@@ -79,14 +79,31 @@ struct ReviewList: View {
                 }
                 Spacer(minLength: 0)
             }
+            // Who wrote the pull/merge requests you review (D67); hidden while there is only one author to pick.
+            let authors = model.reviewAuthorOptions
+            if authors.count > 1 || !model.reviewFilter.authors.isEmpty {
+                AuthorFilterRow(options: authors, selection: $model.reviewFilter.authors, maxVisible: 7)
+            }
         }
     }
 
+    @ViewBuilder
     private var emptyState: some View {
-        NothingSelected(title: "Nothing to review", symbol: "checkmark.bubble",
-                        message: "Pull and merge requests that request your review, or that you commented on or approved, appear here.")
+        if model.reviewFilter.authors.isEmpty {
+            NothingSelected(title: "Nothing to review", symbol: "checkmark.bubble",
+                            message: "Pull and merge requests that request your review, or that you commented on or approved, appear here.")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+        } else {
+            VStack(spacing: 12) {
+                NothingSelected(title: "Nothing from these authors", symbol: "person.2.slash",
+                                message: "None of the pull requests you review are by the selected authors.")
+                Button("Show Every Author") { model.reviewFilter.authors = [] }
+                    .buttonStyle(SecondaryButtonStyle())
+            }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 40)
+        }
     }
 
     static func emptyText(_ lane: ReviewLane) -> String {
