@@ -213,7 +213,8 @@ public nonisolated enum PopoverDerivation {
         }
         let actionable = state.attention.filter { $0.isActionable(now: now) }
         let conversations = ConversationGrouping.group(actionable, snapshots: snapshots) { lhs, rhs in
-            lhs.priority != rhs.priority ? lhs.priority > rhs.priority : lhs.updatedAt > rhs.updatedAt
+            if lhs.priority != rhs.priority { return lhs.priority > rhs.priority }
+            return lhs.updatedAt != rhs.updatedAt ? lhs.updatedAt > rhs.updatedAt : lhs.id < rhs.id
         }
         for members in conversations {
             guard let first = members.first, !members.contains(where: hasActiveTask) else { continue }
@@ -231,11 +232,13 @@ public nonisolated enum PopoverDerivation {
             case .ready: sections.ready.append(row)
             }
         }
+        // Ties break by id so equal dates never swap places between refreshes (D62).
+        let newestFirst = { (lhs: PopoverItem, rhs: PopoverItem) in lhs.date != rhs.date ? lhs.date > rhs.date : lhs.id < rhs.id }
         sections.needsYou.sort { lhs, rhs in
-            lhs.priority != rhs.priority ? lhs.priority > rhs.priority : lhs.date > rhs.date
+            lhs.priority != rhs.priority ? lhs.priority > rhs.priority : newestFirst(lhs, rhs)
         }
-        sections.inProgress.sort { $0.date > $1.date }
-        sections.ready.sort { $0.date > $1.date }
+        sections.inProgress.sort(by: newestFirst)
+        sections.ready.sort(by: newestFirst)
         return sections
     }
 

@@ -197,6 +197,11 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
     /// On-demand unified diff of a change request (bounded, redacted): code context for comments whose provider
     /// sends no diff hunk (Bitbucket, GitLab).
     case loadDiff(ChangeRequestKey)
+    /// The stored CI log excerpt of a check, without contacting the provider (D66): `logExcerpt` + `cached`, or
+    /// neither when nothing is stored.
+    case cachedCheckLog(CheckKey)
+    /// The stored diff of a change request, without contacting the provider (D66): `diff` + `cached`, or neither.
+    case cachedDiff(ChangeRequestKey)
     case openURL(URL)
 
     // MARK: Agent setup (wizard)
@@ -286,6 +291,8 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
         case .openReviewInAgent(_, let agent, _, _): "openReviewInAgent(\(agent.rawValue))"
         case .loadCheckLog: "loadCheckLog"
         case .loadDiff: "loadDiff"
+        case .cachedCheckLog: "cachedCheckLog"
+        case .cachedDiff: "cachedDiff"
         case .openURL: "openURL"
         case .refreshAgents: "refreshAgents"
         case .prepareAgentRegistration(let kind, let action): "prepareAgentRegistration(\(kind.rawValue), \(action.rawValue))"
@@ -320,6 +327,9 @@ public nonisolated struct AppCommandResult: Sendable {
     public var logExcerpt: LogExcerpt?
     /// Set by `.loadDiff`.
     public var diff: DiffPayload?
+    /// Set by `.cachedCheckLog` / `.cachedDiff` with the stored value: when it was fetched and whether it still
+    /// matches the change request (D66).
+    public var cached: CacheStamp?
     /// Set by `.prepareAgentRegistration`: shown in full before the owner consents.
     public var registrationPlan: MCPRegistrationPlan?
     /// Set by `.verifyAgent`.
@@ -342,6 +352,7 @@ public nonisolated struct AppCommandResult: Sendable {
         createdTaskID: TaskID? = nil,
         logExcerpt: LogExcerpt? = nil,
         diff: DiffPayload? = nil,
+        cached: CacheStamp? = nil,
         registrationPlan: MCPRegistrationPlan? = nil,
         verification: AgentVerification? = nil,
         mappingSuggestions: [MappingSuggestion]? = nil,
@@ -358,6 +369,7 @@ public nonisolated struct AppCommandResult: Sendable {
         self.createdTaskID = createdTaskID
         self.logExcerpt = logExcerpt
         self.diff = diff
+        self.cached = cached
         self.registrationPlan = registrationPlan
         self.verification = verification
         self.mappingSuggestions = mappingSuggestions
@@ -365,6 +377,18 @@ public nonisolated struct AppCommandResult: Sendable {
     }
 
     public static let none = AppCommandResult()
+}
+
+/// When a cached detail was fetched and whether it is still current (D66).
+public nonisolated struct CacheStamp: Sendable, Hashable {
+    public var fetchedAt: Date
+    /// Fetched for the current head / check run. A stale value is shown while a refresh runs.
+    public var isCurrent: Bool
+
+    public init(fetchedAt: Date, isCurrent: Bool) {
+        self.fetchedAt = fetchedAt
+        self.isCurrent = isCurrent
+    }
 }
 
 /// The short, agent-agnostic handoff command (PLAN §7). It carries only the task id and its handoff code (S7); the

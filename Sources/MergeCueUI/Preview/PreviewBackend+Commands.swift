@@ -190,6 +190,9 @@ extension PreviewBackend {
         case .loadDiff:
             // Preview threads carry their own hunks; there is no provider diff to read.
             return AppCommandResult(diff: DiffPayload(unifiedDiff: "", files: [], truncated: false))
+        case .cachedCheckLog, .cachedDiff:
+            // The preview keeps no detail cache: its logs are seeded and its threads carry their own hunks.
+            return .none
         case .openURL(let url):
             if Self.isSynthetic(url) {
                 return AppCommandResult(message: "Preview data — \(url.host() ?? "this link") has no such repository, so the link wasn't opened.")

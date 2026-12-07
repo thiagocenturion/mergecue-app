@@ -606,6 +606,12 @@ Implementation notes (binding for callers):
 - Additive reads: `lastSyncAt(account:)`, `event(id:)`, `attentionItems(changeRequest:)`, `taskIDs()`,
   `approvals(previewFingerprint:)`, `hasRuleFired(ruleID:eventID:)`, `mapping(id:)`, `removeSetting(_:)`,
   `auditEntries(limit:taskID:)`, `schemaVersion()`.
+- Detail cache (schema v2, D66): `detail_cache` holds on-demand provider detail (`DetailCacheKind.diff` /
+  `.checkLog`) as bounded, redacted JSON with `revision`, `fetched_at`, `accessed_at`, `byte_size`; rows cascade from
+  `change_requests`. `cachedDetail(_:key:as:touchingAt:) -> CachedDetailRecord<T>?`,
+  `storeDetail(_:kind:key:changeRequest:revision:fetchedAt:maxTotalBytes:) -> Bool` (false for an untracked change
+  request; refuses secret-shaped values; evicts least recently used entries past `maxTotalBytes`),
+  `removeCachedDetail(_:key:)`, `pruneDetailCache(maxTotalBytes:accessedBefore:) -> Int`, `detailCacheUsage()`.
 - Signature details as implemented (integration pass): `attentionItems(includeInactive:now: Date = Date())` returns,
   when `includeInactive == false`, only actionable items (open, or snoozed with `snoozedUntil <= now`), ordered by
   priority then `updatedAt` desc. `deleteAccount(_:)`, `deleteRule(id:)`, `deleteMapping(id:)` and
@@ -967,7 +973,10 @@ Public API groups (UI contract, exact names chosen by the implementer and docume
   verified (`Task ready to start`, no working spinner without a claim or a manual start);
 - data: export database, reset, prune; scheduled housekeeping (`runMaintenanceIfDue()` from the stale-lease monitor,
   `EngineEnvironment.maintenanceInterval` 1 day, `historyRetention` 90 days → `pruneHistory` + WAL checkpoint, report in
-  `engine.last_maintenance`); `worktreeCleanupCandidates()` lists isolated worktrees of finished tasks unchanged for
+  `engine.last_maintenance`; the same run evicts detail cache entries not opened for `detailCacheMaxAge` (14 days) or
+  beyond `detailCacheMaxBytes` (48 MiB), D66); on-demand diffs and CI logs are written through to the store's detail
+  cache and read back without the provider by `cachedDiff(_:)` / `cachedCheckLog(_:) -> CachedDetail<T>?`
+  (`isCurrent` = fetched for the stored head / check run); `worktreeCleanupCandidates()` lists isolated worktrees of finished tasks unchanged for
   `worktreeCleanupAge` (14 days) and `cleanUpWorktrees(_:)` removes them **only** on the owner's confirmed click
   (Settings ▸ Data ▸ Housekeeping) — maintenance never deletes worktrees; ETag caches are bounded per API client
   (512 URLs / 32 MiB); handoff scripts are pruned by `AgentLauncher`;

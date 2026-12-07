@@ -23,16 +23,17 @@ struct ChangeRequestDetail: View {
             }
             ZStack {
                 if let snapshot = model.snapshot(id: model.selectedChangeRequestID) {
+                    // Swapped at once (D66): no cross-fade keeping the old panel alive and rendering while the new
+                    // one builds. `.id` still gives each PR its own scroll position.
                     ChangeRequestPanel(model: model, changeRequest: snapshot.key, focus: nil,
                                        onClose: model.detailTabsEnabled == true ? nil : { model.closeChangeRequestDetail(snapshot.id) })
                         .id(snapshot.id)
-                        .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 18)), removal: .opacity))
                 } else {
                     NothingSelected(title: "Select a pull or merge request", symbol: "arrow.triangle.pull",
                                     message: "Pick a PR/MR to see its reviews, checks and threads.")
                 }
             }
-            .animation(Motion.smooth, value: model.selectedChangeRequestID)
+            .transaction(value: model.selectedChangeRequestID) { $0.animation = nil }
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 14)

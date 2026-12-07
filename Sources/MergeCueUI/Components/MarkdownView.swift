@@ -14,7 +14,7 @@ struct CommentBody: View {
     var onOpen: ((URL) -> Void)?
 
     var body: some View {
-        let blocks = MarkdownParser.parse(UIFormat.untrustedDisplay(text))
+        let blocks = MarkdownMemo.blocks(text)
         MarkdownBlocksView(blocks: blocks, style: MarkdownStyle(font: font, allowsLinks: onOpen != nil), depth: 0)
             .textSelection(.enabled)
             .environment(\.openURL, OpenURLAction { url in
@@ -136,7 +136,68 @@ struct MarkdownBlocksView: View {
     }
 
     private func inline(_ text: String) -> AttributedString {
-        MarkdownInline.render(text, codeSize: style.font.size - 1, textScale: textScale, allowsLinks: style.allowsLinks)
+        MarkdownMemo.inline(text, codeSize: style.font.size - 1, textScale: textScale, allowsLinks: style.allowsLinks)
+    }
+}
+
+/// Memoized Markdown work (D66). Redacting, parsing and the regex/`AttributedString` inline pass ran again for every
+/// comment on every render (each selection switch, clock tick and diff arrival). The results depend only on their
+/// inputs, so they are kept, bounded, for the session: two generations of at most `limit` entries each, the older
+/// one dropped when the newer fills up (recently used entries move to the newer one).
+enum MarkdownMemo {
+    static let limit = 1_500
+
+    private struct InlineKey: Hashable {
+        var text: String
+        var codeSize: CGFloat
+        var textScale: CGFloat
+        var allowsLinks: Bool
+    }
+
+    private static var blockCache = TwoGenerationCache<String, [MarkdownBlock]>(limit: limit)
+    private static var inlineCache = TwoGenerationCache<InlineKey, AttributedString>(limit: limit * 4)
+
+    /// Redacted, control-stripped and parsed blocks of an untrusted body.
+    static func blocks(_ text: String) -> [MarkdownBlock] {
+        if let cached = blockCache.value(for: text) { return cached }
+        let blocks = MarkdownParser.parse(UIFormat.untrustedDisplay(text))
+        blockCache.insert(blocks, for: text)
+        return blocks
+    }
+
+    static func inline(_ text: String, codeSize: CGFloat, textScale: CGFloat, allowsLinks: Bool) -> AttributedString {
+        let key = InlineKey(text: text, codeSize: codeSize, textScale: textScale, allowsLinks: allowsLinks)
+        if let cached = inlineCache.value(for: key) { return cached }
+        let rendered = MarkdownInline.render(text, codeSize: codeSize, textScale: textScale, allowsLinks: allowsLinks)
+        inlineCache.insert(rendered, for: key)
+        return rendered
+    }
+}
+
+/// A small bounded memo: lookups promote entries from the older generation; inserting into a full newer generation
+/// drops the older one.
+struct TwoGenerationCache<Key: Hashable, Value> {
+    let limit: Int
+    private var current: [Key: Value] = [:]
+    private var previous: [Key: Value] = [:]
+
+    init(limit: Int) { self.limit = max(1, limit) }
+
+    var count: Int { current.count + previous.count }
+
+    mutating func value(for key: Key) -> Value? {
+        if let value = current[key] { return value }
+        guard let value = previous.removeValue(forKey: key) else { return nil }
+        insert(value, for: key)
+        return value
+    }
+
+    mutating func insert(_ value: Value, for key: Key) {
+        if current.count >= limit {
+            previous = current
+            current = [:]
+        }
+        current[key] = value
     }
 }
 

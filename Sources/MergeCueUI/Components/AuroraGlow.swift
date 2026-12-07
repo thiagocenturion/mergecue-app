@@ -5,8 +5,10 @@ import SwiftUI
 /// drifting slowly at the top of the content area and dissolving into the background. The blobs are Core Animation
 /// layers drifting in the render server, so the SwiftUI views over them are not re-evaluated every frame.
 ///
-/// Holds still with Reduce Motion and while the window is hidden. Offscreen snapshots (which cannot capture
-/// layers) draw the first keyframe in SwiftUI instead.
+/// Holds still with Reduce Motion and while the window is hidden. Like Calculus's Home aurora it drifts only for a
+/// few seconds after a screen appears and then holds still where it is, so the glass over it stops re-rendering every
+/// frame; scrolling back to the top of a list wakes it again (`AuroraActivity`, D63). Offscreen snapshots (which
+/// cannot capture layers) draw the first keyframe in SwiftUI instead.
 struct AuroraGlow: View {
     var colors: [Color] = AuroraGlow.brandColors
     /// Overall strength; dark mode shows it a little more than light mode.
@@ -20,11 +22,16 @@ struct AuroraGlow: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.glassEffectsEnabled) private var isLiveRendering
+    @Environment(\.auroraActivity) private var sharedActivity
+    /// Used where no screen provides an activity (the popover): a few seconds of drift after it appears.
+    @State private var ownActivity = AuroraActivity()
 
     var body: some View {
+        let activity = sharedActivity ?? ownActivity
         Group {
             if isLiveRendering {
-                AuroraBlobs(colors: colors, keyframeDuration: keyframeDuration, isRunning: !reduceMotion)
+                AuroraBlobs(colors: colors, keyframeDuration: keyframeDuration, isRunning: !reduceMotion, isLive: activity.isLive)
+                    .onAppear { if sharedActivity == nil { ownActivity.wake() } }
             } else {
                 StaticAurora(colors: colors)
             }
@@ -74,21 +81,24 @@ private struct AuroraBlobs: NSViewRepresentable {
     let colors: [Color]
     let keyframeDuration: Double
     let isRunning: Bool
+    let isLive: Bool
 
     func makeNSView(context: Context) -> AuroraBlobsView { AuroraBlobsView() }
 
     func updateNSView(_ view: AuroraBlobsView, context: Context) {
-        view.update(colors: colors.map { NSColor($0) }, keyframeDuration: keyframeDuration, isRunning: isRunning)
+        view.update(colors: colors.map { NSColor($0) }, keyframeDuration: keyframeDuration, isRunning: isRunning, isLive: isLive)
     }
 }
 
 /// One radial-gradient layer per colour, eased through three keyframe layouts and back to the first, forever.
-/// A new size lays the keyframes out again and restarts the drift; a hidden window pauses it.
+/// A new size lays the keyframes out again and restarts the drift; a hidden window or `isLive` false holds it still
+/// where it is, and it picks up from the same frame.
 final class AuroraBlobsView: NSView {
     private var blobs: [CAGradientLayer] = []
     private var colors: [NSColor] = []
     private var keyframeDuration: Double = 5
     private var isRunning = false
+    private var isLive = true
     private var laidOutSize: CGSize = .zero
     private var occlusionObserver: (any NSObjectProtocol)?
 
@@ -103,14 +113,16 @@ final class AuroraBlobsView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    func update(colors: [NSColor], keyframeDuration: Double, isRunning: Bool) {
+    func update(colors: [NSColor], keyframeDuration: Double, isRunning: Bool, isLive: Bool) {
         let rebuilds = colors != self.colors
         let restarts = rebuilds || keyframeDuration != self.keyframeDuration || isRunning != self.isRunning
         self.colors = colors
         self.keyframeDuration = keyframeDuration
         self.isRunning = isRunning
+        self.isLive = isLive
         if rebuilds { rebuildBlobs() }
         if restarts { layOut(force: true) }
+        syncPause()
     }
 
     override func layout() {
@@ -133,10 +145,24 @@ final class AuroraBlobsView: NSView {
         syncPause()
     }
 
-    /// Stops the drift (speed 0) while the window is not visible.
+    /// Holds the drift where it is (speed 0 at the current time) while the window is not visible or the glow is not
+    /// live, and resumes it from that frame (Calculus's `freezeAnimations`). Setting only the speed jumped the blobs
+    /// back to the start of the loop.
     private func syncPause() {
+        guard let layer else { return }
         let visible = window?.occlusionState.contains(.visible) ?? false
-        layer?.speed = visible ? 1 : 0
+        let frozen = !visible || !isLive
+        if frozen, layer.speed != 0 {
+            let now = layer.convertTime(CACurrentMediaTime(), from: nil)
+            layer.speed = 0
+            layer.timeOffset = now
+        } else if !frozen, layer.speed == 0 {
+            let stoppedAt = layer.timeOffset
+            layer.speed = 1
+            layer.timeOffset = 0
+            layer.beginTime = 0
+            layer.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) - stoppedAt
+        }
     }
 
     private func rebuildBlobs() {

@@ -57,6 +57,11 @@ nonisolated extension PreviewWorld {
                 accounts[index].status = AccountSyncStatus(account: accounts[index].id, state: .ok, lastAttemptAt: ago(minutes: 1),
                                                            lastSuccessAt: ago(minutes: 1), nextRunAt: later(minutes: 1.5))
             }
+        case .large:
+            let large = makeLargeAdditions()
+            snapshots += large.snapshots
+            items += large.attention
+            tasks += large.tasks
         case .noAccounts:
             accounts = []
             items = []

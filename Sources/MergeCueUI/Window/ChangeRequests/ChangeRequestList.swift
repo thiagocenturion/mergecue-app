@@ -50,6 +50,7 @@ struct ChangeRequestList: View {
                         .padding(.horizontal, 12)
                         .padding(.bottom, 16)
                     }
+                    .auroraFollowsScroll()
                     .keyboardList(isFocused: $listFocused, hasSelection: model.selectedChangeRequestID != nil,
                                   onMove: { model.moveChangeRequestSelection(by: $0) },
                                   onOpen: { if let id = model.selectedChangeRequestID { model.openChangeRequest(id) } },

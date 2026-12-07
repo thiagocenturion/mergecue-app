@@ -53,6 +53,9 @@ extension AppModel {
         }
         // An item folded into a conversation is shown through the card that represents it.
         if let card = result.containingCard(of: id) { selectedAttentionID = card }
+        // Land on the comment the item is about (D65): its own thread's newest when folded into a card. Asked again
+        // here so opening the item that is already selected scrolls too.
+        if let item = attentionItem(id) { focusInboxItem(item, ownThread: selectedAttentionID != id) }
         // Its change request group opens so the selection is visible.
         if let item = attentionItem(id) { collapsedInboxGroups.remove(item.changeRequest.id) }
         if let item = attentionItem(id), conversationIsUnread(item) {

@@ -44,7 +44,8 @@ struct InboxColumn: View {
     @Environment(\.textScale) private var textScale
 
     var body: some View {
-        let result = InboxQuery.run(state: model.state, filter: model.inboxFilter, now: model.now, showRead: model.showReadInInbox)
+        // Memoized per state, filter and clock tick (D63): selecting a card re-renders this column.
+        let (result, groups) = model.inboxQueryResult
         VStack(alignment: .leading, spacing: 0) {
             header
             HStack(spacing: 10) {
@@ -77,12 +78,23 @@ struct InboxColumn: View {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 12) {
-                            // One collapsible group per pull/merge request (D46), expanded by default.
-                            ForEach(Array(result.prGroups(now: model.now).enumerated()), id: \.element.id) { index, group in
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            // One collapsible group per pull/merge request (D46), expanded by default. The header and
+                            // each card are separate lazy children, so a long group is built card by card as it
+                            // scrolls in, not all at once (D63); the spacing lives in their paddings.
+                            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                                 InboxPRGroupView(model: model, group: group, listFocused: $listFocused)
+                                    .padding(.top, index == 0 ? 0 : 12)
                                     .transition(Motion.listTransition)
                                     .appearStaggered(index)
+                                if !model.isInboxGroupCollapsed(group.changeRequest) {
+                                    ForEach(Array(group.items.enumerated()), id: \.element.id) { position, item in
+                                        InboxGroupedCard(model: model, item: item, position: position, count: group.items.count,
+                                                         listFocused: $listFocused)
+                                            .transition(Motion.listTransition)
+                                            .appearStaggered(index)
+                                    }
+                                }
                             }
                             readToggle(result)
                         }
@@ -92,6 +104,8 @@ struct InboxColumn: View {
                     }
                     .scrollIndicators(.automatic)
                     .shadowRoom()
+                    .staggerWindow()
+                    .auroraFollowsScroll()
                     .keyboardList(isFocused: $listFocused, hasSelection: model.selectedAttentionID != nil,
                                   onMove: { model.moveInboxSelection(by: $0) },
                                   onOpen: { model.openInboxSelection() },
@@ -138,6 +152,8 @@ struct InboxColumn: View {
             }
             .scrollIndicators(.automatic)
             .shadowRoom()
+            .staggerWindow()
+            .auroraFollowsScroll()
             .keyboardList(isFocused: $listFocused, hasSelection: model.selectedChangeRequestID != nil,
                           onMove: { model.moveReviewSelection(by: $0, in: queue) },
                           onOpen: { if let id = model.selectedChangeRequestID { model.openChangeRequest(id) } },
@@ -202,7 +218,7 @@ struct InboxColumn: View {
                     .foregroundStyle(Theme.accentText)
             }
             .buttonStyle(PlainRowButtonStyle())
-            .padding(.top, 6)
+            .padding(.top, 6 + 12)
         } else if model.showReadInInbox && model.inboxFilter.collapseRead {
             Button {
                 model.showReadInInbox = false
@@ -212,7 +228,7 @@ struct InboxColumn: View {
                     .foregroundStyle(Theme.accentText)
             }
             .buttonStyle(PlainRowButtonStyle())
-            .padding(.top, 6)
+            .padding(.top, 6 + 12)
         }
     }
 
@@ -487,18 +503,41 @@ struct InboxItemCard: View {
     /// Inside a change request group: the group header already shows the provider, repository and number.
     var inGroup = false
     @State private var isHovering = false
+    /// The ••• menu, the action button and the quick actions are stand-ins that look the same until the pointer
+    /// first reaches the card (or it is selected); then the real controls are built, once (D63). A `Menu` and a
+    /// styled `Button` each cost more to build than the card's text, and scrolling a long Inbox builds every card
+    /// that comes into view.
+    @State private var controlsLive = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    private var showsLiveControls: Bool {
+        controlsLive || isSelected || CardControls.alwaysLive(voiceOver: voiceOver)
+    }
 
     /// Unread or actionable items are set in a heavier weight (read, settled items used to be dimmed to 72 %).
     private var isActive: Bool { item.isActionable(now: model.now) || isUnread }
     /// The card stands for its whole conversation: unread while any of its items is.
-    private var isUnread: Bool { model.conversationIsUnread(item) }
-    private var activeTask: TaskRecord? { model.activeConversationTask(for: item) }
+    private var isUnread: Bool { model.conversationIndex.isUnread(item) }
+    private var activeTask: TaskRecord? { model.conversationIndex.activeConversationTask(for: item) }
+    /// A finished task handled this conversation and nothing in it needs you any more (D64): green check, task
+    /// progress and "View task" instead of "Fix now".
+    private func finishedTask(active: TaskRecord?) -> TaskRecord? {
+        guard active == nil, let done = model.finishedConversationTask(for: item) else { return nil }
+        return done
+    }
 
     var body: some View {
         let snapshot = model.snapshot(item.changeRequest)
         let text = Presentation.attentionText(item, snapshot: snapshot)
-        let commentCount = model.conversationThread(for: item)?.comments.count ?? text.commentCount
+        let commentCount = model.conversationIndex.thread(for: item)?.comments.count ?? text.commentCount
         let actor = Presentation.actor(item, snapshot: snapshot)
+        // Who said what in the conversation's newest comment (D65); it replaces the generic subtitle.
+        let preview = model.commentPreview(for: item)
+        let subtitle = preview == nil ? text.subtitle : Presentation.commentContext(item, snapshot: snapshot, inGroup: inGroup)
+        let active = activeTask
+        let finished = finishedTask(active: active)
+        let isAddressed = finished != nil && !model.conversationIsActionable(item)
+        let live = showsLiveControls
         HStack(alignment: .top, spacing: 16) {
             if !inGroup {
                 ProviderBadge(kind: item.providerKind, size: 42, style: .circle)
@@ -511,7 +550,8 @@ struct InboxItemCard: View {
                         Circle().fill(Theme.accent).frame(width: 7, height: 7)
                             .accessibilityHidden(true)
                     }
-                    if inGroup, let actor {
+                    // With an excerpt, the commenter's avatar sits beside what they said instead.
+                    if inGroup, preview == nil, let actor {
                         PersonAvatar(person: actor, size: 16)
                     }
                     Text(inGroup ? item.reason.displayName : "\(item.providerKind.shortName)  •  \(item.repoFullPath)  \(item.providerKind.formattedNumber(item.number))")
@@ -524,31 +564,44 @@ struct InboxItemCard: View {
                         .scaledFont(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                         .help(UIFormat.dateTime(item.updatedAt))
-                    InboxQuickActions(model: model, item: item)
+                    InboxQuickActions(model: model, item: item, isLive: live)
                         .padding(.vertical, -4)
-                    ItemActionsMenu(model: model, item: item, size: 24)
-                        .padding(.vertical, -4)
-                        .padding(.trailing, -6)
+                    Group {
+                        if live {
+                            ItemActionsMenu(model: model, item: item, size: 24).controlSwap()
+                        } else {
+                            ItemActionsMenuLabel(size: 24).accessibilityHidden(true).controlSwap()
+                        }
+                    }
+                    .padding(.vertical, -4)
+                    .padding(.trailing, -6)
                 }
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 9) {
-                            StatusGlyph(symbol: text.symbol, color: Theme.reasonColor(item.reason), size: 20)
+                            StatusGlyph(symbol: isAddressed ? "checkmark.circle.fill" : text.symbol,
+                                        color: isAddressed ? Theme.mint : Theme.reasonColor(item.reason), size: 20)
                             Text(text.headline)
                                 .scaledFont(.system(size: 15.5, weight: isActive ? .semibold : .regular))
                                 .foregroundStyle(Theme.textPrimary)
                                 .lineLimit(1)
                         }
-                        Text(text.subtitle)
-                            .scaledFont(.system(size: 13))
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .padding(.leading, 29)
+                        if let subtitle {
+                            Text(subtitle)
+                                .scaledFont(.system(size: 13))
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .padding(.leading, 29)
+                        }
+                        if let preview {
+                            CommentExcerptLine(preview: preview)
+                                .padding(.leading, 29)
+                        }
                     }
                     .layoutPriority(1)
                     Spacer(minLength: 8)
-                    actionButton
+                    actionButton(task: active ?? (isAddressed ? finished : nil), live: live)
                 }
                 .padding(.top, 10)
                 HStack(spacing: 10) {
@@ -557,8 +610,8 @@ struct InboxItemCard: View {
                         .foregroundStyle(Theme.textSecondary)
                         .labelStyle(.titleAndIcon)
                         .accessibilityLabel("\(commentCount) comment\(commentCount == 1 ? "" : "s")")
-                    if let task = activeTask {
-                        TaskStateChip(record: task)
+                    if let task = active ?? finished {
+                        TaskProgressChip(record: task, now: model.now)
                     }
                 }
                 .padding(.top, 10)
@@ -566,9 +619,18 @@ struct InboxItemCard: View {
         }
         .padding(Theme.cardPadding)
         .selectableGlass(isSelected: isSelected, isHovering: isHovering)
+        .overlay {
+            if isAddressed && !isSelected {
+                SmoothRect().strokeBorder(Theme.mint.opacity(0.45), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+        }
         .keyboardSelectionRing(isSelected && showsKeyboardFocus, cornerRadius: Theme.radius)
         .contentShape(SmoothRect())
-        .onHover { isHovering = $0 }
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering, !controlsLive { controlsLive = true }
+        }
         .onTapGesture {
             select()
             onSelect()
@@ -577,7 +639,7 @@ struct InboxItemCard: View {
             ItemActionsMenuContent(model: model, item: item, includesOpen: true)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(isUnread ? "Unread. " : "")\(text.headline). \(text.subtitle). \(item.providerKind.displayName) \(item.repoFullPath) \(item.providerKind.formattedNumber(item.number)). \(UIFormat.spokenAge(from: item.updatedAt, now: model.now))")
+        .accessibilityLabel("\(isUnread ? "Unread. " : "")\(isAddressed ? "Addressed. " : "")\(text.headline). \(subtitle.map { "\($0). " } ?? "")\(preview.map { "\(Presentation.shortName($0.author)) wrote: \($0.excerpt). " } ?? "")\(item.providerKind.displayName) \(item.repoFullPath) \(item.providerKind.formattedNumber(item.number)). \(UIFormat.spokenAge(from: item.updatedAt, now: model.now))")
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityAction { select() }
         .accessibilityAction(named: "Show details") { select() }
@@ -599,11 +661,20 @@ struct InboxItemCard: View {
     }
 
     @ViewBuilder
-    private var actionButton: some View {
-        if let task = activeTask {
+    private func actionButton(task: TaskRecord?, live: Bool) -> some View {
+        if !live {
+            // The resting look of the button below (never the selected card's gradient: a selected card is live).
+            let title = task == nil ? Presentation.compactTitle(PopoverDerivation.primaryAction(for: item)) : "View task"
+            HStack(spacing: 7) { Text(title) }
+                .modifier(SecondaryButtonLook(size: .regular))
+                .fixedSize()
+                .accessibilityHidden(true)
+                .controlSwap()
+        } else if let task {
             Button("View task") { model.showTask(task.id) }
                 .buttonStyle(SecondaryButtonStyle(size: .regular))
                 .fixedSize()
+                .controlSwap()
                 .accessibilityLabel("View task \(task.id.rawValue), \(item.repoFullPath) \(item.providerKind.formattedNumber(item.number))")
         } else {
             let action = PopoverDerivation.primaryAction(for: item)
@@ -627,7 +698,7 @@ struct InboxItemCard: View {
             if isSelected, action.isAI {
                 button.buttonStyle(GradientButtonStyle(size: .regular))
             } else {
-                button.buttonStyle(SecondaryButtonStyle(size: .regular))
+                button.buttonStyle(SecondaryButtonStyle(size: .regular)).controlSwap()
             }
         }
     }
@@ -709,7 +780,8 @@ struct InboxPRGroupView: View {
     var listFocused: FocusState<Bool>.Binding
 
     var body: some View {
-        let unread = group.items.filter { model.conversationIsUnread($0) }.count
+        let conversations = model.conversationIndex
+        let unread = group.items.filter { conversations.isUnread($0) }.count
         PRGroupView(
             providerKind: group.changeRequest.kind, repoFullPath: group.repoFullPath, number: group.changeRequest.number,
             title: model.snapshot(group.changeRequest)?.summary.title ?? group.title, count: group.items.count,
@@ -717,16 +789,10 @@ struct InboxPRGroupView: View {
             isCollapsed: model.isInboxGroupCollapsed(group.changeRequest),
             approval: model.approvalSummary(group.changeRequest),
             onOpenExternal: model.snapshot(group.changeRequest).map { snapshot in { Task { await model.send(.openURL(snapshot.summary.webURL)) } } },
+            showsRows: false,
             toggle: { model.toggleInboxGroup(group.changeRequest) }
         ) {
-            VStack(spacing: 10) {
-                ForEach(group.items) { item in
-                    InboxItemCard(model: model, item: item, isSelected: model.selectedAttentionID == item.id,
-                                  showsKeyboardFocus: listFocused.wrappedValue, onSelect: { listFocused.wrappedValue = true }, inGroup: true)
-                        .id(item.id)
-                        .transition(Motion.listTransition)
-                }
-            }
+            EmptyView()
         }
     }
 
@@ -741,35 +807,82 @@ struct InboxPRGroupView: View {
     }
 }
 
+/// One card of an expanded Inbox group, laid out as its own lazy child (D63): indented under the header with its
+/// segment of the group's rail, which also spans the gap below it so the segments join.
+struct InboxGroupedCard: View {
+    let model: AppModel
+    let item: AttentionItem
+    let position: Int
+    let count: Int
+    var listFocused: FocusState<Bool>.Binding
+
+    var body: some View {
+        let isFirst = position == 0
+        let isLast = position == count - 1
+        InboxItemCard(model: model, item: item, isSelected: model.selectedAttentionID == item.id,
+                      showsKeyboardFocus: listFocused.wrappedValue, onSelect: { listFocused.wrappedValue = true }, inGroup: true)
+            .id(item.id)
+            .padding(.bottom, isLast ? 0 : 10)
+            .padding(.leading, 14)
+            .overlay(alignment: .leading) {
+                PRGroupRail(segment: position, segments: count)
+                    .padding(.top, isFirst ? 4 : 0)
+                    .padding(.bottom, isLast ? 4 : 0)
+            }
+            .padding(.top, isFirst ? 10 : 0)
+    }
+}
+
 /// The most used actions as icons next to the ••• menu (D48): Acknowledge (while it needs you) and open the
 /// comment, thread or PR/MR in the provider.
 struct InboxQuickActions: View {
     let model: AppModel
     let item: AttentionItem
+    /// False draws look-alike icons until the pointer reaches the card (D63).
+    var isLive = true
 
     var body: some View {
         HStack(spacing: 2) {
-            if model.conversationItems(for: item).contains(where: { $0.isActionable(now: model.now) }) {
-                Button {
-                    Task { await model.acknowledgeConversation(item) }
-                } label: {
-                    Image(systemName: "checkmark.circle")
+            if model.conversationIndex.isActionable(item, now: model.now) {
+                Group {
+                    if isLive {
+                        Button {
+                            Task { await model.acknowledgeConversation(item) }
+                        } label: {
+                            Image(systemName: "checkmark.circle")
+                        }
+                        .buttonStyle(IconButtonStyle(size: 24, filled: false))
+                        .help("Acknowledge")
+                        .accessibilityLabel("Acknowledge")
+                        .controlSwap()
+                    } else {
+                        standIn("checkmark.circle")
+                    }
                 }
-                .buttonStyle(IconButtonStyle(size: 24, filled: false))
-                .help("Acknowledge")
-                .accessibilityLabel("Acknowledge")
                 .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }
-            if let url = model.providerURL(for: item) {
-                Button {
-                    Task { await model.send(.openURL(url)) }
-                } label: {
-                    Image(systemName: "arrow.up.right.square")
+            if let url = model.conversationIndex.providerURL(for: item) {
+                if isLive {
+                    Button {
+                        Task { await model.send(.openURL(url)) }
+                    } label: {
+                        Image(systemName: "arrow.up.right.square")
+                    }
+                    .buttonStyle(IconButtonStyle(size: 24, filled: false))
+                    .help(item.thread == nil ? "Open in \(item.providerKind.displayName)" : "Open the comment in \(item.providerKind.displayName)")
+                    .accessibilityLabel("Open in \(item.providerKind.displayName)")
+                    .controlSwap()
+                } else {
+                    standIn("arrow.up.right.square")
                 }
-                .buttonStyle(IconButtonStyle(size: 24, filled: false))
-                .help(item.thread == nil ? "Open in \(item.providerKind.displayName)" : "Open the comment in \(item.providerKind.displayName)")
-                .accessibilityLabel("Open in \(item.providerKind.displayName)")
             }
         }
+    }
+
+    private func standIn(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .modifier(IconButtonLook(size: 24, filled: false))
+            .accessibilityHidden(true)
+            .controlSwap()
     }
 }
