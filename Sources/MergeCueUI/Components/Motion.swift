@@ -36,9 +36,18 @@ extension View {
         modifier(ShimmerModifier(active: active))
     }
 
-    /// Fades and lifts the view in on first appearance, `index` × 40 ms after the first one (capped).
+    /// Fades and lifts the view in on first appearance, `index` × 40 ms after the first one (capped). Inside a
+    /// `staggerWindow()` only rows that appear within its first second do; rows a lazy list builds later (while
+    /// scrolling) show at once.
     func appearStaggered(_ index: Int = 0) -> some View {
         modifier(StaggeredAppear(delay: Double(min(index, 8)) * 0.04))
+    }
+
+    /// Limits `appearStaggered` below to the list's entrance (D63). A `LazyVStack` builds rows as they scroll in,
+    /// and each of them faded and lifted in after its stagger delay, so fast scrolling showed blank gaps filling in.
+    /// Apply to the scroll view (or its content) of a lazy list.
+    func staggerWindow(_ seconds: TimeInterval = 1) -> some View {
+        modifier(StaggerWindow(seconds: seconds))
     }
 
     /// A short accent glow around a card the app just scrolled to (D51).
@@ -138,15 +147,34 @@ private struct ShimmerModifier: ViewModifier {
 private struct StaggeredAppear: ViewModifier {
     let delay: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.staggerDeadline) private var deadline
     @State private var shown = false
 
     func body(content: Content) -> some View {
+        // Past the list's entrance a new row is drawn in place from its first frame.
+        let visible = shown || Date.now >= deadline
         content
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : 12)
+            .opacity(visible ? 1 : 0)
+            .offset(y: visible || reduceMotion ? 0 : 12)
             .onAppear {
+                guard !shown, Date.now < deadline else { return }
                 withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.appear.delay(delay)) { shown = true }
             }
+    }
+}
+
+extension EnvironmentValues {
+    /// Until when `appearStaggered` rows animate in (`staggerWindow`); always outside one.
+    @Entry var staggerDeadline: Date = .distantFuture
+}
+
+private struct StaggerWindow: ViewModifier {
+    let seconds: TimeInterval
+    /// Set when the list is first built (a new screen or filter builds a new one).
+    @State private var opened = Date.now
+
+    func body(content: Content) -> some View {
+        content.environment(\.staggerDeadline, opened.addingTimeInterval(seconds))
     }
 }
 

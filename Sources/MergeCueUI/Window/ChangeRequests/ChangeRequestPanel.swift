@@ -32,7 +32,9 @@ struct ChangeRequestPanel: View {
             .padding(.horizontal, 12)
             ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                // Lazy (D66): only the cards on screen are built and measured, so switching to a PR with hundreds of
+                // comments costs what one screenful costs. An eager VStack laid out every thread on each switch.
+                LazyVStack(alignment: .leading, spacing: 12) {
                     tabContent(snapshot)
                 }
                 .padding(.horizontal, 16)
@@ -244,8 +246,7 @@ struct ChangeRequestPanel: View {
                        unreadSince: unread, currentUserID: snapshot.key.account.remoteUserID,
                        now: model.now, reviewers: reviewerIDs, authorID: snapshot.summary.author.remoteID, checkoutPath: checkout,
                        onOpen: open, showsHeader: false, codeLines: model.codeLines(for: thread, snapshot: snapshot),
-                       isLoadingCode: isLoadingCode(snapshot))
-                .focusHighlight(highlighted == Self.anchor(thread.key))
+                       isLoadingCode: isLoadingCode(snapshot), highlightedAnchor: highlighted)
                 .scrollAnchor(Self.anchor(thread.key))
         } else if let focus, let checkKey = focus.check, let check = snapshot.check(checkKey) {
             CheckDetail(model: model, check: check)
@@ -268,7 +269,9 @@ struct ChangeRequestPanel: View {
                 if lhs.thread.isUnresolved != rhs.thread.isUnresolved { return lhs.thread.isUnresolved }
                 return lhs.thread.lastActivityAt > rhs.thread.lastActivityAt
             }
-            ForEach(threads, id: \.thread.id) { entry in
+            // Identified by the scroll anchor (D66): in the lazy stack `scrollTo` finds a row that is not built yet by
+            // its ForEach identity; the `scrollAnchor` inside it is only there once the row is built.
+            ForEach(threads, id: \.anchor) { entry in
                 // `scrollAnchor` (not `.id`): an `.id` on a ForEach row is never found by `scrollTo`.
                 let (thread, keys) = (entry.thread, entry.keys)
                 let unread = model.state.attention
@@ -278,8 +281,7 @@ struct ChangeRequestPanel: View {
                            unreadSince: unread, currentUserID: snapshot.key.account.remoteUserID,
                            now: model.now, reviewers: reviewerIDs, authorID: snapshot.summary.author.remoteID, checkoutPath: checkout,
                            onOpen: open, codeLines: model.codeLines(for: thread, snapshot: snapshot),
-                           isLoadingCode: isLoadingCode(snapshot))
-                    .focusHighlight(highlighted == entry.anchor)
+                           isLoadingCode: isLoadingCode(snapshot), highlightedAnchor: highlighted)
                     .scrollAnchor(entry.anchor)
                     .padding(.top, 6)
             }
@@ -301,18 +303,34 @@ struct ChangeRequestPanel: View {
 
     static func anchor(_ key: ThreadKey) -> String { "thread|\(key.id)" }
 
-    /// The scroll anchor showing `target`: the conversation card that contains the thread, or the reviewers card.
-    private func anchor(for target: DetailFocusRequest.Target, in snapshot: ChangeRequestSnapshot) -> String? {
-        switch target {
+    /// The scroll anchor showing the request's target: the requested comment (D65) or the conversation card that
+    /// contains the thread, or the reviewers card.
+    private func anchor(for request: DetailFocusRequest, in snapshot: ChangeRequestSnapshot) -> String? {
+        switch request.target {
         case .reviewers:
             return focus == nil ? Self.reviewersAnchor : nil
         case .thread(let key):
-            if let focus, let thread = model.conversationThread(for: focus) { return Self.anchor(thread.key) }
-            for group in ConversationGrouping.conversations(snapshot) where group.contains(where: { $0.key == key }) {
-                return ConversationGrouping.merged(group).map { Self.anchor($0.key) }
+            let shown: ReviewThread? = if let focus { model.conversationThread(for: focus) } else {
+                ConversationGrouping.conversations(snapshot).first { $0.contains { $0.key == key } }
+                    .flatMap(ConversationGrouping.merged)
             }
-            return nil
+            return shown.map { Self.anchor(in: $0, commentID: request.commentID) }
         }
+    }
+
+    /// The conversation card holding the request's thread (nil for the reviewers card and the focused inbox thread).
+    private func rowAnchor(for request: DetailFocusRequest, in snapshot: ChangeRequestSnapshot) -> String? {
+        guard focus == nil, case .thread(let key) = request.target else { return nil }
+        return ConversationGrouping.conversations(snapshot).first { $0.contains { $0.key == key } }
+            .flatMap(ConversationGrouping.merged).map { Self.anchor($0.key) }
+    }
+
+    /// The comment's own anchor when the shown conversation `thread` has it, else the conversation's (D65).
+    static func anchor(in thread: ReviewThread, commentID: String?) -> String {
+        if let commentID, thread.comments.contains(where: { $0.id == commentID }) {
+            return ThreadView.commentAnchor(commentID)
+        }
+        return anchor(thread.key)
     }
 
     /// Scrolls to the requested thread or approvals once the content is laid out, highlights it for about a
@@ -321,8 +339,11 @@ struct ChangeRequestPanel: View {
         guard let request = model.detailFocusRequest, request.changeRequestID == changeRequest.id, let snapshot else { return }
         model.changeRequestTab = .conversation
         try? await Task.sleep(for: .milliseconds(250))
-        guard !Task.isCancelled, let anchor = anchor(for: request.target, in: snapshot) else { return }
-        withAnimation(scrollAnimation) { proxy.scrollTo(anchor, anchor: .top) }
+        guard !Task.isCancelled, let anchor = anchor(for: request, in: snapshot) else { return }
+        // The conversation row first (D66): a row the lazy stack has not built yet is found by its ForEach identity;
+        // a comment's anchor inside it only exists once it is built, which the scroll below does.
+        let row = rowAnchor(for: request, in: snapshot) ?? anchor
+        withAnimation(scrollAnimation) { proxy.scrollTo(row, anchor: .top) }
         // The rest runs on its own: clearing the request changes this task's id, which cancels it.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(350))
@@ -395,6 +416,9 @@ struct ItemActionsMenuContent: View {
                 Button("Remove from Task") { Task { await model.removeConversationFromTask(item) } }
             }
         } else {
+            if let done = model.finishedConversationTask(for: item) {
+                Button("View Finished Task") { model.showTask(done.id) }
+            }
             if case .createTask(let id, let type) = PopoverDerivation.primaryAction(for: item) {
                 Button(type.menuTitle) { Task { await model.createTaskAndShow(attentionID: id, type: type) } }
                 Menu("Start Task") {
@@ -420,7 +444,9 @@ struct ItemActionsMenuContent: View {
             }
         }
         Divider()
-        Button("Show \(item.providerKind.changeRequestAbbreviation) Details") { model.showChangeRequest(item.changeRequest, thread: item.thread) }
+        Button("Show \(item.providerKind.changeRequestAbbreviation) Details") {
+            model.showChangeRequest(item.changeRequest, thread: item.thread, comment: model.focusCommentID(for: item))
+        }
         if let url = model.providerURL(for: item) {
             Button { Task { await model.send(.openURL(url)) } } label: {
                 Label("Open in \(item.providerKind.displayName)", systemImage: OutsideLinkGlyph.symbol)
@@ -451,8 +477,15 @@ struct FocusActionBar: View {
     @Bindable var model: AppModel
     let item: AttentionItem
 
+    /// The task to open instead of "Fix now": the active one, or the finished one once nothing needs you (D64).
+    private var task: TaskRecord? {
+        if let active = model.activeTask(for: item) { return active }
+        guard !model.conversationIsActionable(item) else { return nil }
+        return model.finishedConversationTask(for: item)
+    }
+
     var body: some View {
-        if let task = model.activeTask(for: item) {
+        if let task {
             Button {
                 model.showTask(task.id)
             } label: {
@@ -494,7 +527,7 @@ struct FocusActionBar: View {
             }
             if compactAcknowledge {
                 Button {
-                    Task { await model.send(.acknowledge(attentionID: item.id)) }
+                    Task { await model.acknowledgeConversation(item) }
                 } label: {
                     Image(systemName: "checkmark")
                 }
@@ -504,7 +537,7 @@ struct FocusActionBar: View {
                 .accessibilityLabel("Acknowledge")
             } else {
                 Button {
-                    Task { await model.send(.acknowledge(attentionID: item.id)) }
+                    Task { await model.acknowledgeConversation(item) }
                 } label: {
                     Label("Acknowledge", systemImage: "checkmark")
                 }
@@ -517,7 +550,7 @@ struct FocusActionBar: View {
 
     private var acknowledge: some View {
         Button {
-            Task { await model.send(.acknowledge(attentionID: item.id)) }
+            Task { await model.acknowledgeConversation(item) }
         } label: {
             Label("Acknowledge", systemImage: "checkmark")
         }

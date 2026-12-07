@@ -8,6 +8,8 @@ public struct MainWindowView: View {
     /// Icon-only sidebar below `MainWindowMetrics.compactSidebarThreshold`.
     /// The window is too narrow for the full sidebar.
     @State private var narrowWindow = false
+    /// When the window's aurora drifts: a few seconds per screen, and again back at the top of a list (D63).
+    @State private var aurora = AuroraActivity()
     /// Icon-only sidebar: chosen with the title bar toggle (D48), or forced by a narrow window.
     private var compactSidebar: Bool { model.sidebarCollapsed || narrowWindow }
 
@@ -40,6 +42,9 @@ public struct MainWindowView: View {
         .animation(Motion.smooth, value: compactSidebar)
         // One glow for the whole window, so navigating keeps the loop running instead of restarting it.
         .auroraBackdrop(height: 560)
+        .environment(\.auroraActivity, aurora)
+        .onAppear { aurora.wake() }
+        .onChange(of: model.screen) { aurora.wake() }
         .background(Theme.windowBackground)
         .overlay(alignment: .top) { BannerStack(model: model) }
         .ignoresSafeArea()

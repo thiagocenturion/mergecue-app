@@ -29,6 +29,9 @@ struct PRGroupView<Rows: View>: View {
     var onOpenExternal: (() -> Void)?
     /// Popover sizing (smaller type and badge).
     var compact = false
+    /// False draws only the header: a lazy list then lays out the rows as its own children, so a long group is
+    /// not built in one go when it scrolls in (D63). Draw each row's rail with `PRGroupRail`.
+    var showsRows = true
     var toggle: () -> Void
     @ViewBuilder var rows: Rows
 
@@ -37,17 +40,13 @@ struct PRGroupView<Rows: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             header
-            if !isCollapsed {
+            if !isCollapsed, showsRows {
                 rows
                     .padding(.leading, compact ? 10 : 14)
                     .overlay(alignment: .leading) {
                         // A rail ties the rows to their header.
-                        Capsule()
-                            .fill(LinearGradient(colors: [Theme.accent.opacity(0.45), Theme.accent.opacity(0.05)], startPoint: .top, endPoint: .bottom))
-                            .frame(width: 2)
+                        PRGroupRail(compact: compact)
                             .padding(.vertical, 4)
-                            .padding(.leading, compact ? 2 : 4)
-                            .accessibilityHidden(true)
                     }
                     .transition(.asymmetric(
                         insertion: .opacity.combined(with: .move(edge: .top)),
@@ -191,6 +190,31 @@ struct PRGroupView<Rows: View>: View {
         var text = "\(title), \(repoFullPath) \(providerKind.formattedNumber(number)), \(count) item\(count == 1 ? "" : "s")"
         if unreadCount > 0 { text += ", \(unreadCount) unread" }
         return text + (isCollapsed ? ", collapsed" : ", expanded")
+    }
+}
+
+/// The accent rail that ties a group's rows to its header. A whole group draws one rail from 0.45 to 0.05
+/// opacity; a lazy list that lays out rows one by one draws one segment per row (`segment` of `segments`) so the
+/// pieces join into the same fade (D63).
+struct PRGroupRail: View {
+    var compact = false
+    var segment = 0
+    var segments = 1
+
+    var body: some View {
+        // Rounded only at the rail's two ends, so segments meet without a notch.
+        let top: CGFloat = segment == 0 ? 1 : 0
+        let bottom: CGFloat = segment == segments - 1 ? 1 : 0
+        UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top)
+            .fill(LinearGradient(colors: [Theme.accent.opacity(opacity(at: segment)), Theme.accent.opacity(opacity(at: segment + 1))],
+                                 startPoint: .top, endPoint: .bottom))
+            .frame(width: 2)
+            .padding(.leading, compact ? 2 : 4)
+            .accessibilityHidden(true)
+    }
+
+    private func opacity(at boundary: Int) -> Double {
+        0.45 - 0.4 * Double(boundary) / Double(max(segments, 1))
     }
 }
 

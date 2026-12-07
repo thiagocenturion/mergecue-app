@@ -6,6 +6,9 @@
 //   swift run mergecue-snapshots --app [variant] Run the app interactively with preview data
 //                                                (variants: standard, authExpired, allCaughtUp, noAccounts)
 //   swift run mergecue-snapshots --no-engine-demo  Skip the engine-demo-* set
+//   swift run -c release mergecue-snapshots --bench  Time list derivations and scrolling (variant large, Bench.swift)
+//   swift run -c release mergecue-snapshots --bench-card  Time building one Inbox card (CardBench.swift)
+//   swift run -c release mergecue-snapshots --bench-detail  Time switching the selected PR/MR or inbox item (DetailBench.swift)
 //
 // Preview scenes are labeled "Preview data". The engine-demo-* scenes run the real engine and adapters over the
 // bundled demo fixtures (MergeCueRuntime.makeDemo in a temporary MERGECUE_HOME, no IPC server) and are labeled
@@ -38,6 +41,24 @@ if arguments.contains("--app") {
     delegate.showsWindowOnLaunch = !arguments.contains("--menu-bar-only")
     app.delegate = delegate
     app.run()
+    exit(0)
+}
+
+if arguments.contains("--bench-card") {
+    _ = NSApplication.shared
+    runCardBench()
+    exit(0)
+}
+
+if arguments.contains("--bench-detail") {
+    _ = NSApplication.shared
+    runDetailBench()
+    exit(0)
+}
+
+if arguments.contains("--bench") {
+    _ = NSApplication.shared
+    runListBench()
     exit(0)
 }
 
@@ -152,6 +173,18 @@ func d48Scenes() -> [Scene] {
     list.append(
         Scene(name: "popover-pull-requests", configure: { $0.popoverTab = .pullRequests }, kind: popover),
         // D49: a dragged split (wide Inbox detail) and the roomier card padding.
+    )
+    list.append(
+        // D64: a card whose task is done reads as addressed (green check, task progress, "View task").
+        Scene(name: "window-inbox-addressed", size: windowSize, configure: { model in
+            model.screen = .inbox
+            model.detailTabsEnabled = false
+            model.showReadInInbox = true
+            model.inboxFilter.status = .done
+            model.inboxFilter.collapseRead = false
+            for highlight in model.approvalHighlights { model.markApprovalsSeen(highlight.changeRequest) }
+            model.selectedAttentionID = model.state.attention.first { $0.disposition == .resolved && $0.linkedTaskID != nil }?.id
+        }, kind: window)
     )
     list.append(
         Scene(name: "window-inbox-wide-detail", size: windowSize, configure: { model in

@@ -36,6 +36,8 @@ struct ReviewList: View {
                         .padding(.bottom, 24)
                     }
                     .shadowRoom()
+                    .staggerWindow()
+                    .auroraFollowsScroll()
                     .keyboardList(isFocused: $listFocused, hasSelection: model.selectedChangeRequestID != nil,
                                   onMove: { model.moveReviewSelection(by: $0) },
                                   onOpen: { if let id = model.selectedChangeRequestID { model.openChangeRequest(id) } },
@@ -108,39 +110,42 @@ struct ReviewLanes: View {
         }
     }
 
+    /// The header and every row are separate children of the enclosing `LazyVStack` (spacing 8), so only the rows on
+    /// screen are built. A `VStack` per lane built all of its rows (and their glass) as soon as the lane scrolled in,
+    /// which dropped frames on long lanes and made selection slow (D63). The lane's 8 pt bottom margin goes on its
+    /// last child.
     @ViewBuilder
     private func laneSection(_ lane: ReviewLane, entries: [ReviewEntry]) -> some View {
         let isCollapsed = model.collapsedReviewLanes.contains(lane)
-        VStack(alignment: .leading, spacing: 8) {
-            ReviewLaneHeader(lane: lane, count: entries.count, isCollapsed: isCollapsed) {
-                withAnimation(Motion.smooth) {
-                    if isCollapsed { model.collapsedReviewLanes.remove(lane) } else { model.collapsedReviewLanes.insert(lane) }
-                }
-            }
-            if !isCollapsed {
-                if entries.isEmpty {
-                    Text(ReviewList.emptyText(lane))
-                        .scaledFont(.system(size: 12))
-                        .foregroundStyle(Theme.textTertiary)
-                        .padding(.horizontal, 10)
-                        .padding(.bottom, 6)
-                }
-                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                    let isSelected = model.selectedChangeRequestID == entry.id
-                    ReviewRow(model: model, entry: entry, isSelected: isSelected)
-                        .keyboardSelectionRing(isSelected && listFocused.wrappedValue, cornerRadius: Theme.radius)
-                        .onTapGesture {
-                            model.openChangeRequest(entry.id)
-                            listFocused.wrappedValue = true
-                        }
-                        .accessibilityAction { model.openChangeRequest(entry.id) }
-                        .id(entry.id)
-                        .transition(Motion.listTransition)
-                        .appearStaggered(index)
-                }
+        ReviewLaneHeader(lane: lane, count: entries.count, isCollapsed: isCollapsed) {
+            withAnimation(Motion.smooth) {
+                if isCollapsed { model.collapsedReviewLanes.remove(lane) } else { model.collapsedReviewLanes.insert(lane) }
             }
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, isCollapsed ? 8 : 0)
+        if !isCollapsed {
+            if entries.isEmpty {
+                Text(ReviewList.emptyText(lane))
+                    .scaledFont(.system(size: 12))
+                    .foregroundStyle(Theme.textTertiary)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 6 + 8)
+            }
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                let isSelected = model.selectedChangeRequestID == entry.id
+                ReviewRow(model: model, entry: entry, isSelected: isSelected)
+                    .keyboardSelectionRing(isSelected && listFocused.wrappedValue, cornerRadius: Theme.radius)
+                    .onTapGesture {
+                        model.openChangeRequest(entry.id)
+                        listFocused.wrappedValue = true
+                    }
+                    .accessibilityAction { model.openChangeRequest(entry.id) }
+                    .id(entry.id)
+                    .transition(Motion.listTransition)
+                    .appearStaggered(index)
+                    .padding(.bottom, index == entries.count - 1 ? 8 : 0)
+            }
+        }
     }
 
 }

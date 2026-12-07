@@ -269,7 +269,7 @@ public final class AppModel {
     // MARK: Presentation
     public var banners: [Banner] = []
     /// The error message of the most recent failed `send` (also shown as a banner), for inline error states.
-    public private(set) var lastCommandError: String?
+    public internal(set) var lastCommandError: String?
     /// Presented as the approval sheet.
     public var pendingPreview: ActionPreview?
     public var handoffOffer: HandoffOffer?
@@ -312,6 +312,8 @@ public final class AppModel {
     }
     /// A pending "scroll to this thread / to the approvals" for the detail panel (D51).
     public var detailFocusRequest: DetailFocusRequest?
+    /// Attention edits shown before the backend confirms them, by attention id (`sendAttentionBatch`, D62).
+    var pendingAttentionEdits: [String: PendingAttentionEdit] = [:]
     /// The popover's view: Inbox sections or open pull requests (D48).
     public var popoverTab: PopoverTab = .inbox
     /// Collapsed change request groups in the Inbox (change request ids; expanded by default).
@@ -460,17 +462,22 @@ public final class AppModel {
     }
 
     public func reload() async {
-        let fresh = await backend.loadState()
-        // Cards slide in and out and counters roll when sync or a command changes the state (D41).
+        applyAnimated(await backend.loadState())
+    }
+
+    /// Cards slide in and out and counters roll when sync or a command changes the state (D41).
+    func applyAnimated(_ newState: AppState) {
         if environment.animatesChanges, isLoaded, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            withAnimation(Motion.smooth) { apply(fresh) }
+            withAnimation(Motion.smooth) { apply(newState) }
         } else {
-            apply(fresh)
+            apply(newState)
         }
     }
 
-    /// Replaces the state and recomputes everything derived from it.
-    public func apply(_ newState: AppState) {
+    /// Replaces the state and recomputes everything derived from it. Attention edits that wait for the backend
+    /// stay applied (D62).
+    public func apply(_ loaded: AppState) {
+        let newState = withPendingAttentionEdits(loaded)
         now = environment.now()
         if newState != state { state = newState }
         indexes = Indexes(newState)
@@ -499,6 +506,7 @@ public final class AppModel {
         do {
             let result = try await backend.perform(command)
             handle(result, for: command)
+            if case .markTaskDone(let id) = command { await acknowledgeConversations(coveredBy: id) }
             await reload()
             return result
         } catch {
@@ -563,16 +571,30 @@ public final class AppModel {
         await send(.refresh(account: nil))
     }
 
-    /// Fetches (once) the bounded CI log excerpt of a check.
+    /// Fetches (once) the bounded CI log excerpt of a check, cache-first (D66): a stored excerpt shows at once; it is
+    /// read again from the provider only when the check run changed since (re-run, new attempt or commit), and
+    /// replaced when that succeeds. With nothing stored the log card shimmers while the provider is read. The read
+    /// runs to completion even when the card goes away, so the next visit finds it stored.
     public func loadLog(for check: CheckKey) async {
         guard logExcerpts[check.id] == nil, !loadingLogIDs.contains(check.id) else { return }
         loadingLogIDs.insert(check.id)
         defer { loadingLogIDs.remove(check.id) }
-        do {
-            let result = try await backend.perform(.loadCheckLog(check))
+        let stored = try? await backend.perform(.cachedCheckLog(check))
+        if let excerpt = stored?.logExcerpt, let stamp = stored?.cached {
+            logExcerpts[check.id] = excerpt
+            if stamp.isCurrent { return }
+        }
+        let backend = backend
+        let fetched = await Task { () -> Result<AppCommandResult, any Error> in
+            do { return .success(try await backend.perform(.loadCheckLog(check))) } catch { return .failure(error) }
+        }.value
+        switch fetched {
+        case .success(let result):
             if let excerpt = result.logExcerpt { logExcerpts[check.id] = excerpt }
-        } catch {
+        case .failure(let error) where logExcerpts[check.id] == nil:
             showBanner(.critical, (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+        case .failure:
+            break // The stored excerpt stays; a failed background refresh is not worth a banner.
         }
     }
 
@@ -627,8 +649,7 @@ public final class AppModel {
 
     /// Non-terminal task linked to an attention item, if any.
     public func activeTask(for item: AttentionItem) -> TaskRecord? {
-        if let linked = task(item.linkedTaskID), !linked.task.isTerminal { return linked }
-        return state.tasks.first { !$0.task.isTerminal && $0.task.coveredAttentionIDs.contains(item.id) }
+        conversationIndex.activeTask(for: item)
     }
 
     /// Tasks created from a change request (newest first).

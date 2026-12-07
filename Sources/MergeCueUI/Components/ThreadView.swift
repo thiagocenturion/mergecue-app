@@ -20,13 +20,20 @@ struct ThreadView: View {
     var codeLines: [DiffLine]?
     /// The change request diff that provides `codeLines` is being read.
     var isLoadingCode = false
+    /// The anchor briefly highlighted after a focus request (D51/D65): one comment (`commentAnchor(_:)`) or the
+    /// whole conversation (`ChangeRequestPanel.anchor(thread.key)`), whose comments are then all outlined.
+    var highlightedAnchor: String?
+
+    /// Scroll anchor of one comment, so opening an Inbox card lands on the comment it shows (D65).
+    static func commentAnchor(_ commentID: String) -> String { "comment|\(commentID)" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if showsHeader { header }
             ForEach(Array(thread.comments.enumerated()), id: \.element.id) { index, comment in
                 CommentCard(comment: comment, role: role(of: comment), isNew: isNew(comment), now: now,
-                            providerKind: providerKind, onOpen: onOpen)
+                            providerKind: providerKind, onOpen: onOpen, isHighlighted: isHighlighted(comment))
+                    .scrollAnchor(Self.commentAnchor(comment.id))
                 if index == 0, let anchor = thread.anchor {
                     CodeContextCard(anchor: anchor, lines: codeLines ?? CodeContext.lines(for: anchor, diffFiles: nil),
                                     isLoading: isLoadingCode, checkoutPath: checkoutPath, onOpen: onOpen)
@@ -64,6 +71,11 @@ struct ThreadView: View {
         }
     }
 
+    private func isHighlighted(_ comment: ReviewComment) -> Bool {
+        guard let highlightedAnchor else { return false }
+        return highlightedAnchor == Self.commentAnchor(comment.id) || highlightedAnchor == ChangeRequestPanel.anchor(thread.key)
+    }
+
     private func role(of comment: ReviewComment) -> String? {
         if comment.author.remoteID == authorID { return "Author" }
         if reviewers.contains(comment.author.remoteID) { return "Reviewer" }
@@ -78,12 +90,43 @@ struct ThreadView: View {
 
 /// One comment: initial avatar, name, relative time, role chip, ••• menu and the (untrusted) body.
 struct CommentCard: View {
+    /// Space between the card and its "New" rail, as between Inbox rows and their group rail.
+    static let railGap: CGFloat = 8
+
     var comment: ReviewComment
     var role: String?
     var isNew = false
     var now: Date
     var providerKind: ProviderKind
     var onOpen: ((URL) -> Void)?
+    /// Briefly outlined after a focus request lands on it (D65).
+    var isHighlighted = false
+
+    @ViewBuilder
+    private func badges(showsRole: Bool, labelsNew: Bool) -> some View {
+        HStack(spacing: 12) {
+            if isNew {
+                if labelsNew {
+                    Chip(text: "New", symbol: "circle.fill", tone: .progress)
+                        .fixedSize()
+                        .accessibilityLabel("Unread")
+                } else {
+                    Circle().fill(Theme.textColor(.progress)).frame(width: 7, height: 7)
+                        .help("New")
+                        .accessibilityLabel("Unread")
+                }
+            }
+            if showsRole, let role {
+                Text(role)
+                    .scaledFont(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize()
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3.5)
+                    .background(Capsule().fill(Theme.surfaceRaised))
+            }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -94,32 +137,26 @@ struct CommentCard: View {
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .fixedSize()
-                    .help("@\(comment.author.username)")
+                    .help("@\(comment.author.username)" + (role.map { " · \($0)" } ?? ""))
                 Text(UIFormat.relative(from: comment.createdAt, now: now))
                     .scaledFont(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                     .fixedSize()
                     .help(UIFormat.dateTime(comment.createdAt))
-                if comment.author.isBot { Chip(text: "Bot") }
+                if comment.author.isBot { Chip(text: "Bot").fixedSize() }
                 switch comment.kind {
-                case .question: Chip(text: "Question", symbol: "questionmark", tone: .progress)
-                case .suggestion: Chip(text: "Suggestion", symbol: "chevron.left.forwardslash.chevron.right", tone: .progress)
+                case .question: Chip(text: "Question", symbol: "questionmark", tone: .progress).fixedSize()
+                case .suggestion: Chip(text: "Suggestion", symbol: "chevron.left.forwardslash.chevron.right", tone: .progress).fixedSize()
                 case .comment, .system: EmptyView()
                 }
                 Spacer(minLength: 6)
-                if isNew {
-                    Chip(text: "New", symbol: "circle.fill", tone: .progress)
-                        .accessibilityLabel("Unread")
-                }
-                if let role {
-                    Text(role)
-                        .scaledFont(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize()
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 3.5)
-                        .background(Capsule().fill(Theme.surfaceRaised))
+                // Chips never truncate ("N…"): when the row is tight the role goes first (it stays in the name's
+                // tooltip), then "New" shrinks to its dot.
+                ViewThatFits(in: .horizontal) {
+                    badges(showsRole: true, labelsNew: true)
+                    badges(showsRole: false, labelsNew: true)
+                    badges(showsRole: false, labelsNew: false)
                 }
                 // Quick actions next to the menu (D48): open the comment, copy its text.
                 if let url = comment.webURL, let onOpen {
@@ -160,9 +197,24 @@ struct CommentCard: View {
         .padding(Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground(Theme.surface)
+        .overlay {
+            // A light accent outline on the card's own border, not a ring around it (D65).
+            SmoothRect(radius: Theme.radius)
+                .strokeBorder(Theme.accent.opacity(0.55), lineWidth: 1.5)
+                .opacity(isHighlighted ? 1 : 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .overlay(alignment: .leading) {
+            // New comments carry the Inbox's thin rail, just outside the card's leading edge (D65). The detail's
+            // 16 pt content padding leaves it room, so the scroll view never cuts it.
             if isNew {
-                RoundedRectangle(cornerRadius: 1.5).fill(Theme.accent).frame(width: 3).padding(.vertical, 12)
+                Capsule()
+                    .fill(Theme.accent.opacity(0.45))
+                    .frame(width: 2)
+                    .padding(.vertical, 12)
+                    .offset(x: -Self.railGap - 2)
+                    .accessibilityHidden(true)
             }
         }
         .accessibilityElement(children: .contain)

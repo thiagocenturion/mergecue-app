@@ -71,6 +71,7 @@ struct TaskList: View {
                     .padding(.bottom, 24)
                     .frame(maxWidth: 980, alignment: .leading)
                 }
+                .auroraFollowsScroll()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

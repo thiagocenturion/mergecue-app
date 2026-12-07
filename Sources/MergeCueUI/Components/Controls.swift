@@ -72,16 +72,30 @@ struct SecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .modifier(SecondaryButtonLook(size: size, fullWidth: fullWidth, isEnabled: isEnabled, isPressed: configuration.isPressed))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(Motion.press, value: configuration.isPressed)
+            .contentShape(Capsule())
+    }
+}
+
+/// How `SecondaryButtonStyle` draws its label. A list card applies it to a stand-in label at rest, which is far
+/// cheaper to build than a button, and swaps in the real button when the pointer reaches the card (D63).
+struct SecondaryButtonLook: ViewModifier {
+    var size: ButtonSize = .regular
+    var fullWidth = false
+    var isEnabled = true
+    var isPressed = false
+
+    func body(content: Content) -> some View {
+        content
             .scaledFont(size.font)
             .foregroundStyle(isEnabled ? Theme.textPrimary : Theme.textSecondary)
             .padding(.horizontal, size.horizontalPadding + 4)
             .padding(.vertical, size.verticalPadding)
             .frame(minHeight: size.height)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .glassShape(Capsule(), fallback: configuration.isPressed ? Theme.surfaceHover : Theme.surfaceRaised)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(Motion.press, value: configuration.isPressed)
-            .contentShape(Capsule())
+            .glassShape(Capsule(), fallback: isPressed ? Theme.surfaceHover : Theme.surfaceRaised)
     }
 }
 
@@ -129,26 +143,41 @@ struct TintedOutlineButtonStyle: ButtonStyle {
 struct IconButtonStyle: ButtonStyle {
     var size: CGFloat = 30
     var filled = true
-    @Environment(\.textScale) private var textScale
     @State private var isHovering = false
 
     func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .modifier(IconButtonLook(size: size, filled: filled, isHighlighted: configuration.isPressed || isHovering,
+                                     isPressed: configuration.isPressed))
+            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .animation(Motion.press, value: configuration.isPressed)
+            .contentShape(Circle())
+            .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
+    }
+}
+
+/// How `IconButtonStyle` draws its label; also the look of a card's stand-in icon at rest (D63).
+struct IconButtonLook: ViewModifier {
+    var size: CGFloat = 30
+    var filled = true
+    /// Bare icons: the hover / press circle.
+    var isHighlighted = false
+    var isPressed = false
+    @Environment(\.textScale) private var textScale
+
+    func body(content: Content) -> some View {
         let side = size * max(1, textScale)
-        let label = configuration.label
+        let label = content
             .scaledFont(.system(size: size * 0.45, weight: .medium))
             .foregroundStyle(Theme.textSecondary)
             .frame(width: side, height: side)
-        return Group {
+        Group {
             if filled {
-                label.glassShape(Circle(), fallback: configuration.isPressed ? Theme.surfaceHover : Theme.surfaceRaised)
+                label.glassShape(Circle(), fallback: isPressed ? Theme.surfaceHover : Theme.surfaceRaised)
             } else {
-                label.background(Circle().fill(configuration.isPressed || isHovering ? Theme.surfaceHover : .clear))
+                label.background(Circle().fill(isHighlighted ? Theme.surfaceHover : .clear))
             }
         }
-        .scaleEffect(configuration.isPressed ? 0.92 : 1)
-        .animation(Motion.press, value: configuration.isPressed)
-        .contentShape(Circle())
-        .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
     }
 }
 

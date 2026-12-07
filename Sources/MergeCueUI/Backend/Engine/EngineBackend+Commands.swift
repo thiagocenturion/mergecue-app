@@ -219,6 +219,12 @@ extension EngineBackend {
             return AppCommandResult(logExcerpt: try await engine.loadCheckLog(check))
         case .loadDiff(let key):
             return AppCommandResult(diff: try await engine.loadDiff(key))
+        case .cachedCheckLog(let check):
+            guard let cached = await engine.cachedCheckLog(check) else { return .none }
+            return AppCommandResult(logExcerpt: cached.value, cached: CacheStamp(fetchedAt: cached.fetchedAt, isCurrent: cached.isCurrent))
+        case .cachedDiff(let key):
+            guard let cached = await engine.cachedDiff(key) else { return .none }
+            return AppCommandResult(diff: cached.value, cached: CacheStamp(fetchedAt: cached.fetchedAt, isCurrent: cached.isCurrent))
         case .openURL(let url):
             if mode == .demo, Self.isFixtureLink(url) {
                 return AppCommandResult(message: "Demo data: \(url.host() ?? "this link") has no such repository, so the link wasn't opened.")

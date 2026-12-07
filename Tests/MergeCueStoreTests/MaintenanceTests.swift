@@ -120,7 +120,7 @@ struct MaintenanceTests {
         try MergeCueDatabase.removeDatabaseFiles(atPath: path)
         let fresh = try MergeCueDatabase(path: path)
         #expect(try await fresh.integrityCheck())
-        #expect(try await fresh.schemaVersion() == 1)
+        #expect(try await fresh.schemaVersion() == MergeCueDatabase.latestSchemaVersion)
     }
 
     // MARK: Export
@@ -170,10 +170,10 @@ struct MaintenanceTests {
         #expect(try await database.auditEntries(limit: 10).isEmpty)
         #expect(try await database.rules().isEmpty)
         #expect(try await database.setting("theme", as: String.self) == nil)
-        for table in SchemaV1.tables where table != "store_maintenance" {
+        for table in SchemaV1.tables + SchemaV2.tables where table != "store_maintenance" {
             #expect(try await count(table, in: database) == 0, "\(table) should be empty")
         }
-        #expect(try await database.schemaVersion() == 1)
+        #expect(try await database.schemaVersion() == MergeCueDatabase.latestSchemaVersion)
         #expect(try await database.integrityCheck())
         #expect(DatabaseFile.permissions(atPath: path) == 0o600)
 
@@ -187,7 +187,7 @@ struct MaintenanceTests {
         try await populate(database)
         try await database.resetAll()
         #expect(try await database.accounts().isEmpty)
-        #expect(try await database.schemaVersion() == 1)
+        #expect(try await database.schemaVersion() == MergeCueDatabase.latestSchemaVersion)
     }
 
     // MARK: Retention

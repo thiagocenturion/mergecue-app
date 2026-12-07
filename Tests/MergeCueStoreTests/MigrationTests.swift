@@ -8,14 +8,14 @@ struct MigrationTests {
     @Test func freshDatabaseIsMigratedToTheLatestSchema() async throws {
         let database = try MergeCueDatabase.inMemory()
         #expect(try await database.schemaVersion() == MergeCueDatabase.latestSchemaVersion)
-        #expect(MergeCueDatabase.latestSchemaVersion == 1)
+        #expect(MergeCueDatabase.latestSchemaVersion == 2)
 
         let tables = Set(try await database.queryTextForTesting("SELECT name FROM sqlite_master WHERE type = 'table'"))
-        for table in SchemaV1.tables + ["schema_migrations"] {
+        for table in SchemaV1.tables + SchemaV2.tables + ["schema_migrations"] {
             #expect(tables.contains(table), "missing table \(table)")
         }
         let versions = try await database.queryTextForTesting("SELECT version || ':' || name FROM schema_migrations")
-        #expect(versions == ["1:initial_schema"])
+        #expect(versions == ["1:initial_schema", "2:detail_cache"])
     }
 
     @Test func schemaHasTheRequiredIndexesAndUniqueKeys() async throws {
@@ -24,6 +24,7 @@ struct MigrationTests {
         for index in [
             "change_requests_by_account", "change_requests_by_repo", "change_requests_by_state", "change_requests_by_updated",
             "events_by_account", "events_by_cr", "attention_by_disposition", "tasks_by_state", "rule_firings_by_rule_time",
+            "detail_cache_by_cr", "detail_cache_by_access",
         ] {
             #expect(indexes.contains(index), "missing index \(index)")
         }
@@ -43,12 +44,12 @@ struct MigrationTests {
             try await database.upsertAccount(StoreFixture.account())
             try await database.migrate()
             try await database.migrate()
-            #expect(try await database.queryTextForTesting("SELECT COUNT(*) FROM schema_migrations") == ["1"])
+            #expect(try await database.queryTextForTesting("SELECT COUNT(*) FROM schema_migrations") == ["2"])
         }
         // Reopening applies nothing and keeps the data.
         let reopened = try MergeCueDatabase(path: path)
         try await reopened.migrate()
-        #expect(try await reopened.queryTextForTesting("SELECT COUNT(*) FROM schema_migrations") == ["1"])
+        #expect(try await reopened.queryTextForTesting("SELECT COUNT(*) FROM schema_migrations") == ["2"])
         #expect(try await reopened.accounts().map(\.id) == [StoreFixture.githubAccount])
     }
 
@@ -61,17 +62,17 @@ struct MigrationTests {
         #expect(try await database.queryTextForTesting("PRAGMA secure_delete") == ["1"])
     }
 
-    @Test func simulatedV2MigrationUpgradesAV1DatabaseAndKeepsData() async throws {
-        let path = try StoreFixture.temporaryDatabasePath("v2")
+    @Test func simulatedNextMigrationUpgradesTheCurrentDatabaseAndKeepsData() async throws {
+        let path = try StoreFixture.temporaryDatabasePath("v3")
         do {
-            let v1 = try MergeCueDatabase(path: path)
-            try await v1.upsertAccount(StoreFixture.account())
-            try await v1.insertTask(StoreFixture.task())
-            #expect(try await v1.schemaVersion() == 1)
+            let current = try MergeCueDatabase(path: path)
+            try await current.upsertAccount(StoreFixture.account())
+            try await current.insertTask(StoreFixture.task())
+            #expect(try await current.schemaVersion() == 2)
         }
 
-        // v2 rebuilds `tasks` (the SQLite table-rebuild procedure) to add a column, with foreign keys suspended.
-        let v2 = Migration(version: 2, name: "tasks_priority", disablesForeignKeys: true) { connection in
+        // v3 rebuilds `tasks` (the SQLite table-rebuild procedure) to add a column, with foreign keys suspended.
+        let v2 = Migration(version: 3, name: "tasks_priority", disablesForeignKeys: true) { connection in
             try connection.execute(
                 """
                 CREATE TABLE tasks_new (
@@ -98,8 +99,8 @@ struct MigrationTests {
             )
         }
         let upgraded = try MergeCueDatabase(location: .file(path), migrations: Schema.migrations + [v2])
-        #expect(try await upgraded.schemaVersion() == 2)
-        #expect(try await upgraded.queryTextForTesting("SELECT version FROM schema_migrations ORDER BY version") == ["1", "2"])
+        #expect(try await upgraded.schemaVersion() == 3)
+        #expect(try await upgraded.queryTextForTesting("SELECT version FROM schema_migrations ORDER BY version") == ["1", "2", "3"])
         #expect(try await upgraded.queryTextForTesting("SELECT priority FROM tasks") == ["0"])
         #expect(try await upgraded.task(StoreFixture.task().id) == StoreFixture.task())
         #expect(try await upgraded.queryTextForTesting("PRAGMA foreign_keys") == ["1"])
@@ -112,7 +113,7 @@ struct MigrationTests {
         // Running again (and reopening) applies nothing.
         try await upgraded.migrate()
         let reopened = try MergeCueDatabase(location: .file(path), migrations: Schema.migrations + [v2])
-        #expect(try await reopened.queryTextForTesting("SELECT COUNT(*) FROM schema_migrations") == ["2"])
+        #expect(try await reopened.queryTextForTesting("SELECT COUNT(*) FROM schema_migrations") == ["3"])
     }
 
     @Test func failingMigrationRollsBackCompletely() async throws {
@@ -122,7 +123,7 @@ struct MigrationTests {
             try await v1.upsertAccount(StoreFixture.account())
         }
         struct Boom: Error {}
-        let broken = Migration(version: 2, name: "broken") { connection in
+        let broken = Migration(version: 3, name: "broken") { connection in
             try connection.execute("CREATE TABLE half_done (id INTEGER PRIMARY KEY); DELETE FROM accounts;")
             throw Boom()
         }
@@ -130,7 +131,7 @@ struct MigrationTests {
             _ = try MergeCueDatabase(location: .file(path), migrations: Schema.migrations + [broken])
         }
         let database = try MergeCueDatabase(path: path)
-        #expect(try await database.schemaVersion() == 1)
+        #expect(try await database.schemaVersion() == 2)
         #expect(try await database.queryTextForTesting("SELECT COUNT(*) FROM sqlite_master WHERE name = 'half_done'") == ["0"])
         #expect(try await database.accounts().count == 1)
     }
@@ -143,7 +144,7 @@ struct MigrationTests {
                 "INSERT INTO schema_migrations (version, name, applied_at) VALUES (7, 'from_the_future', 0)"
             )
         }
-        #expect(throws: StoreError.schemaTooNew(found: 7, supported: 1)) {
+        #expect(throws: StoreError.schemaTooNew(found: 7, supported: MergeCueDatabase.latestSchemaVersion)) {
             _ = try MergeCueDatabase(path: path)
         }
     }

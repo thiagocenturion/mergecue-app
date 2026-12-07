@@ -51,7 +51,10 @@ extension AppModel {
 
     /// Return / Space on an inbox row (same as clicking it): shows its conversation and marks it read.
     public func openInboxItem(_ id: String) {
+        let reopened = selectedAttentionID == id
         selectedAttentionID = id
+        // Selecting a new item asks for the focus itself; opening the selected one again scrolls to its comment too.
+        if reopened, let item = attentionItem(id) { focusInboxItem(item) }
         changeRequestTab = .conversation
         if let item = attentionItem(id), conversationIsUnread(item) {
             Task { await markConversation(item, read: true) }

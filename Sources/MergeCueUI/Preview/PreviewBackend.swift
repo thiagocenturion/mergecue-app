@@ -12,6 +12,8 @@ public nonisolated enum PreviewVariant: String, Sendable, Hashable, CaseIterable
     case allCaughtUp
     /// First launch: no accounts connected.
     case noAccounts
+    /// The standard data plus 90 synthetic pull/merge requests with many threads each (list performance, D63).
+    case large
 
     public var id: String { rawValue }
 }
@@ -98,7 +100,7 @@ nonisolated extension AppCommand {
     /// Whether the command can change `AppState` (read-only commands don't notify observers).
     var mutatesState: Bool {
         switch self {
-        case .copyHandoffCommand, .openInAgent, .openPromptInAgent, .openReviewInAgent, .loadCheckLog, .loadDiff, .openURL, .requestActionPreview, .prepareAgentRegistration,
+        case .copyHandoffCommand, .openInAgent, .openPromptInAgent, .openReviewInAgent, .loadCheckLog, .loadDiff, .cachedCheckLog, .cachedDiff, .openURL, .requestActionPreview, .prepareAgentRegistration,
              .findCheckouts, .exportDatabase, .requestNotificationPermission: false
         default: true
         }

@@ -36,6 +36,11 @@ public struct EngineEnvironment: Sendable {
     public var worktreeCleanupAge: TimeInterval
     /// Delivers the engine's own alerts ("agent result ready for review"); nil = none. Sync has its own notifier.
     public var notifier: (any NotificationDelivering)?
+    /// Size cap of the on-demand detail cache (diffs, CI log excerpts; D66), enforced on every write and by
+    /// housekeeping. Default 48 MiB.
+    public var detailCacheMaxBytes: Int
+    /// Cached details not opened for this long are dropped by housekeeping. Default 14 days.
+    public var detailCacheMaxAge: TimeInterval
 
     public init(
         database: MergeCueDatabase,
@@ -56,7 +61,9 @@ public struct EngineEnvironment: Sendable {
         notifier: (any NotificationDelivering)? = nil,
         maintenanceInterval: TimeInterval? = 86_400,
         historyRetention: TimeInterval = 90 * 86_400,
-        worktreeCleanupAge: TimeInterval = 14 * 86_400
+        worktreeCleanupAge: TimeInterval = 14 * 86_400,
+        detailCacheMaxBytes: Int = 48 * 1024 * 1024,
+        detailCacheMaxAge: TimeInterval = 14 * 86_400
     ) {
         self.database = database
         self.credentials = credentials
@@ -77,5 +84,7 @@ public struct EngineEnvironment: Sendable {
         self.maintenanceInterval = maintenanceInterval
         self.historyRetention = historyRetention
         self.worktreeCleanupAge = worktreeCleanupAge
+        self.detailCacheMaxBytes = detailCacheMaxBytes
+        self.detailCacheMaxAge = detailCacheMaxAge
     }
 }

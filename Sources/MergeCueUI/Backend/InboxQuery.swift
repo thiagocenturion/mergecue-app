@@ -159,17 +159,18 @@ public nonisolated enum InboxQuery {
                 latest: items.map(\.updatedAt).max() ?? first.updatedAt
             ))
         }
-        groups.sort { $0.latest > $1.latest }
+        groups.sort { $0.latest != $1.latest ? $0.latest > $1.latest : $0.changeRequest.id < $1.changeRequest.id }
         return InboxResult(groups: groups, hiddenReadCount: hiddenTotal, totalCount: matching.count)
     }
 
-    /// Unread first, then actionable, then most recent.
+    /// Actionable first, then most recent, then by id. Reading an item never moves it (D62): with "unread first",
+    /// opening a card sank it below the rest and changed which item represents its conversation.
     static func itemOrder(now: Date) -> (AttentionItem, AttentionItem) -> Bool {
         { lhs, rhs in
-            if lhs.isUnread != rhs.isUnread { return lhs.isUnread }
             let lhsActionable = lhs.isActionable(now: now)
             if lhsActionable != rhs.isActionable(now: now) { return lhsActionable }
-            return lhs.updatedAt > rhs.updatedAt
+            if lhs.updatedAt != rhs.updatedAt { return lhs.updatedAt > rhs.updatedAt }
+            return lhs.id < rhs.id
         }
     }
 

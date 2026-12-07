@@ -60,10 +60,7 @@ public nonisolated enum Presentation {
         let check = item.check.flatMap { snapshot?.check($0) }
         let rootAuthor = thread?.rootComment.map { shortName($0.author) }
         let latestAuthor = thread?.latestComment.map { shortName($0.author) }
-        let location = thread?.anchor.map { anchor in
-            let file = anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path
-            return anchor.line.map { "\(file):\($0)" } ?? file
-        }
+        let location = thread?.anchor.map(location)
         let prTitle = snapshot?.summary.title ?? item.title
         let comments = thread?.comments.count ?? snapshot?.threads.reduce(0) { $0 + $1.comments.count } ?? 0
 
@@ -102,6 +99,12 @@ public nonisolated enum Presentation {
         }
         return AttentionText(headline: headline, subtitle: subtitle, symbol: statusSymbol(item.reason), tone: item.reason.tone,
                              commentCount: comments)
+    }
+
+    /// "RefundController.swift:88": the file name and line a thread's anchor points at.
+    static func location(_ anchor: DiffAnchor) -> String {
+        let file = anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path
+        return anchor.line.map { "\(file):\($0)" } ?? file
     }
 
     static func statusSymbol(_ reason: AttentionReason) -> String {

@@ -29,7 +29,6 @@ struct InboxDetail: View {
                 ChangeRequestPanel(model: model, changeRequest: item.changeRequest, focus: item,
                                    onClose: model.detailTabsEnabled == true ? nil : { model.closeInboxDetail(item.id) })
                     .id(item.id)
-                    .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 18)), removal: .opacity))
             } else {
                 NothingSelected(title: "Select an item", symbol: "tray",
                                 message: "Pick an item to see its conversation, code context, checks and actions.")
@@ -37,7 +36,8 @@ struct InboxDetail: View {
             }
         }
         }
-        .animation(Motion.smooth, value: model.selectedAttentionID)
+        // Selection swaps the panel at once (D66); only turning tabs on or off animates.
+        .transaction(value: model.selectedAttentionID) { $0.animation = nil }
         .animation(Motion.smooth, value: model.detailTabsEnabled)
         .padding(.top, MainWindowMetrics.contentTopInset - 6)
         .padding(.bottom, 14)
@@ -139,14 +139,32 @@ struct CheckDetail: View {
                 if let excerpt = model.logExcerpts[check.key.id] {
                     LogExcerptView(excerpt: excerpt)
                 } else {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading log excerpt…").scaledFont(Theme.body).foregroundStyle(Theme.textSecondary)
-                    }
-                    .task { await model.loadLog(for: check.key) }
+                    // Nothing stored yet (D66): shimmering log lines while the provider is read.
+                    LogExcerptSkeleton()
+                        .task { await model.loadLog(for: check.key) }
                 }
             }
         }
+    }
+}
+
+/// Placeholder for a CI log excerpt that has never been loaded (D66).
+struct LogExcerptSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach([0.82, 0.64, 0.9, 0.48, 0.7], id: \.self) { fraction in
+                GeometryReader { proxy in
+                    Capsule().fill(Theme.surfaceRaised).frame(width: proxy.size.width * fraction, height: 9)
+                }
+                .frame(height: 9)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface.opacity(0.6)))
+        .shimmering()
+        .accessibilityElement()
+        .accessibilityLabel("Loading log excerpt")
     }
 }
 

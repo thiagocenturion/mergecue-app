@@ -13,7 +13,8 @@ extension InboxResult {
         return groups.filter { !$0.items.isEmpty }.sorted { lhs, rhs in
             let (left, right) = (isActive(lhs), isActive(rhs))
             if left != right { return left }
-            return latest(lhs) > latest(rhs)
+            let (leftLatest, rightLatest) = (latest(lhs), latest(rhs))
+            return leftLatest != rightLatest ? leftLatest > rightLatest : lhs.changeRequest.id < rhs.changeRequest.id
         }
     }
 }

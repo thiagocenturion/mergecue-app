@@ -14,8 +14,36 @@ struct DetailFocusScrollTests {
         let snapshot = try #require(model.state.changeRequests.first { ConversationGrouping.conversations($0).count >= 3 })
         let lastThread = try #require(ConversationGrouping.conversations(snapshot).last?.first?.key)
         model.selectedChangeRequestID = snapshot.key.id
-        model.detailFocusRequest = DetailFocusRequest(changeRequestID: snapshot.key.id,
-                                                      target: reviewers ? .reviewers : .thread(lastThread))
+        let offset = try await Self.scrolledOffset(model, snapshot: snapshot, request: DetailFocusRequest(
+            changeRequestID: snapshot.key.id, target: reviewers ? .reviewers : .thread(lastThread)))
+        #expect(offset > 0, "the panel scrolled to the focus target")
+        #expect(model.detailFocusRequest == nil, "the request is consumed")
+    }
+
+    /// D65: a request for a comment lands on that comment, below the top of its conversation.
+    @Test func focusRequestForACommentScrollsToTheComment() async throws {
+        let model = await makeModel()
+        func longConversation(_ snapshot: ChangeRequestSnapshot) -> ReviewThread? {
+            ConversationGrouping.conversations(snapshot).lazy.compactMap(ConversationGrouping.merged)
+                .first { $0.comments.count >= 3 }
+        }
+        let snapshot = try #require(model.state.changeRequests.first { longConversation($0) != nil })
+        let thread = try #require(longConversation(snapshot))
+        let newest = try #require(thread.latestComment)
+        model.selectedChangeRequestID = snapshot.key.id
+        let conversationOffset = try await Self.scrolledOffset(model, snapshot: snapshot, request: DetailFocusRequest(
+            changeRequestID: snapshot.key.id, target: .thread(thread.key)))
+        let commentOffset = try await Self.scrolledOffset(model, snapshot: snapshot, request: DetailFocusRequest(
+            changeRequestID: snapshot.key.id, target: .thread(thread.key), commentID: newest.id))
+        #expect(commentOffset > 0, "the comment's anchor was found")
+        #expect(commentOffset > conversationOffset, "the newest comment sits below the start of its conversation")
+        #expect(model.detailFocusRequest == nil, "the request is consumed")
+    }
+
+    /// Renders the panel with `request` pending and returns how far it scrolled.
+    private static func scrolledOffset(_ model: AppModel, snapshot: ChangeRequestSnapshot,
+                                       request: DetailFocusRequest) async throws -> CGFloat {
+        model.detailFocusRequest = request
         let hosting = NSHostingView(rootView: ChangeRequestPanel(model: model, changeRequest: snapshot.key, focus: nil)
             .environment(\.glassEffectsEnabled, false)
             .environment(\.animatesFocusScroll, false)
@@ -28,12 +56,13 @@ struct DetailFocusScrollTests {
         defer { window.close() }
 
         var offset: CGFloat = 0
-        for _ in 0..<50 where offset == 0 {
+        for _ in 0..<50 where offset == 0 || model.detailFocusRequest != nil {
             try await Task.sleep(for: .milliseconds(100))
             offset = Self.mainScrollView(in: hosting)?.contentView.bounds.origin.y ?? 0
         }
-        #expect(offset > 0, "the panel scrolled to the focus target")
-        #expect(model.detailFocusRequest == nil, "the request is consumed")
+        // The second scroll, once layout settles, runs 350 ms after the first.
+        try await Task.sleep(for: .milliseconds(500))
+        return mainScrollView(in: hosting)?.contentView.bounds.origin.y ?? offset
     }
 
     /// The tallest scroll view: the panel's content (code snippets add short horizontal ones).
