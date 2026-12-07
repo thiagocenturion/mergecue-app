@@ -50,24 +50,27 @@ public nonisolated struct InboxFilter: Sendable, Hashable {
     public var repo: RepoKey?
     public var status: InboxStatusFilter = .all
     public var searchText: String = ""
+    /// Only these pull/merge request authors (D67); empty shows every author.
+    public var authors: Set<AuthorKey> = []
     /// Show only conversations that still need you (open, or snoozed past its time) and fold the rest
     /// (acknowledged, resolved by the provider, snoozed) behind a "Show cleared" row, read or not (D55).
     public var collapseRead: Bool = true
 
     public init(scope: InboxScope = .all, provider: ProviderKind? = nil, account: AccountKey? = nil, repo: RepoKey? = nil,
-                status: InboxStatusFilter = .all, searchText: String = "", collapseRead: Bool = true) {
+                status: InboxStatusFilter = .all, searchText: String = "", authors: Set<AuthorKey> = [], collapseRead: Bool = true) {
         self.scope = scope
         self.provider = provider
         self.account = account
         self.repo = repo
         self.status = status
         self.searchText = searchText
+        self.authors = authors
         self.collapseRead = collapseRead
     }
 
     /// Whether any narrowing filter (other than collapse read) is set.
     public var isNarrowed: Bool {
-        scope != .all || provider != nil || account != nil || repo != nil || status != .all
+        scope != .all || provider != nil || account != nil || repo != nil || status != .all || !authors.isEmpty
             || !searchText.trimmingCharacters(in: .whitespaces).isEmpty
     }
 }
@@ -120,8 +123,13 @@ public nonisolated enum InboxQuery {
     public static func run(state: AppState, filter: InboxFilter, now: Date, showRead: Bool = false) -> InboxResult {
         let snapshots = Dictionary(state.changeRequests.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         let activeTaskIDs = Set(state.tasks.filter { !$0.task.isTerminal }.map(\.id))
-        let matching = state.attention.filter {
-            matches($0, filter: filter, involvement: snapshots[$0.changeRequest]?.summary.involvement, activeTaskIDs: activeTaskIDs, now: now)
+        let matching = state.attention.filter { item in
+            let snapshot = snapshots[item.changeRequest]
+            if !filter.authors.isEmpty {
+                // An item whose pull/merge request is not stored has no known author, so an author filter hides it.
+                guard let snapshot, filter.authors.contains(AuthorKey(snapshot)) else { return false }
+            }
+            return matches(item, filter: filter, involvement: snapshot?.summary.involvement, activeTaskIDs: activeTaskIDs, now: now)
         }
 
         var order: [ChangeRequestKey] = []
@@ -258,13 +266,17 @@ public nonisolated struct ChangeRequestFilter: Sendable, Hashable {
     public var account: AccountKey?
     public var searchText: String = ""
     public var includeClosed: Bool = false
+    /// Only these authors (D67, the Reviews screen); empty shows every author.
+    public var authors: Set<AuthorKey> = []
 
-    public init(scope: InboxScope = .all, provider: ProviderKind? = nil, account: AccountKey? = nil, searchText: String = "", includeClosed: Bool = false) {
+    public init(scope: InboxScope = .all, provider: ProviderKind? = nil, account: AccountKey? = nil, searchText: String = "",
+                includeClosed: Bool = false, authors: Set<AuthorKey> = []) {
         self.scope = scope
         self.provider = provider
         self.account = account
         self.searchText = searchText
         self.includeClosed = includeClosed
+        self.authors = authors
     }
 }
 

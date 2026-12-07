@@ -82,6 +82,7 @@ public nonisolated struct ReviewQueue: Sendable, Hashable {
         guard summary.state == .open else { return false }
         if let provider = filter.provider, summary.providerKind != provider { return false }
         if let account = filter.account, snapshot.key.account != account { return false }
+        if !filter.authors.isEmpty, !filter.authors.contains(AuthorKey(snapshot)) { return false }
         let query = filter.searchText.trimmingCharacters(in: .whitespaces).lowercased()
         guard !query.isEmpty else { return true }
         let number = query.hasPrefix("#") || query.hasPrefix("!") ? String(query.dropFirst()) : query
@@ -137,7 +138,12 @@ extension AppModel {
 
     /// The review lanes under the Inbox's provider, account and search filters (the Inbox's Reviews filter, D56).
     public var inboxReviewQueue: ReviewQueue {
-        let filter = ChangeRequestFilter(provider: inboxFilter.provider, account: inboxFilter.account, searchText: inboxFilter.searchText)
-        return ReviewQueue.run(state: state, filter: filter, now: now)
+        ReviewQueue.run(state: state, filter: inboxReviewFilter, now: now)
+    }
+
+    /// The Inbox's filters as the review queue's (provider, account, search and authors).
+    var inboxReviewFilter: ChangeRequestFilter {
+        ChangeRequestFilter(provider: inboxFilter.provider, account: inboxFilter.account, searchText: inboxFilter.searchText,
+                            authors: inboxFilter.authors)
     }
 }

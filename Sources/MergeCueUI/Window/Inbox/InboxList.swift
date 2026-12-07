@@ -54,6 +54,12 @@ struct InboxColumn: View {
                 InboxFilterMenu(model: model)
             }
             .padding(.top, 22)
+            // Who wrote the listed pull/merge requests (D67); hidden while there is only one author to pick.
+            let authors = model.inboxAuthorOptions
+            if authors.count > 1 || !model.inboxFilter.authors.isEmpty {
+                AuthorFilterRow(options: authors, selection: $model.inboxFilter.authors)
+                    .padding(.top, 14)
+            }
             InboxSummaryCards(model: model)
                 .padding(.top, 18)
             // New approvals on your pull/merge requests (D47); not under the Reviews filter (others' PRs, D56).
@@ -137,7 +143,16 @@ struct InboxColumn: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ReviewTrackingPrompt(model: model)
-                    if queue.isEmpty {
+                    if queue.isEmpty, !model.inboxFilter.authors.isEmpty {
+                        VStack(spacing: 12) {
+                            NothingSelected(title: "Nothing from these authors", symbol: "person.2.slash",
+                                            message: "None of the pull requests you review are by the selected authors.")
+                            Button("Show Every Author") { model.inboxFilter.authors = [] }
+                                .buttonStyle(SecondaryButtonStyle())
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 40)
+                    } else if queue.isEmpty {
                         NothingSelected(title: "Nothing to review", symbol: "checkmark.bubble",
                                         message: "Pull and merge requests that request your review, or that you commented on or approved, appear here.")
                             .frame(maxWidth: .infinity)
@@ -318,7 +333,8 @@ struct InboxFilterMenu: View {
             if active {
                 Divider()
                 Button("Clear Filters") {
-                    model.inboxFilter = InboxFilter(scope: filter.scope, searchText: filter.searchText, collapseRead: filter.collapseRead)
+                    model.inboxFilter = InboxFilter(scope: filter.scope, searchText: filter.searchText, authors: filter.authors,
+                                                     collapseRead: filter.collapseRead)
                 }
             }
         } label: {

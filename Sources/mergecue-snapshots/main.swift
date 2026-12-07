@@ -214,6 +214,18 @@ func d53Scenes() -> [Scene] {
             $0.summary.providerKind == .bitbucketCloud && $0.summary.key.number == 12
         }?.id
     }, kind: window))
+    // D67: the author filter row with one author picked, on the Reviews screen and in the Inbox.
+    list.append(Scene(name: "window-reviews-authors", size: windowSize, configure: { model in
+        model.screen = .reviews
+        model.collapsedReviewLanes = []
+        if let first = model.reviewAuthorOptions.first { model.reviewFilter.authors = first.keys }
+    }, kind: window))
+    list.append(Scene(name: "window-inbox-authors", size: windowSize, configure: { model in
+        model.screen = .inbox
+        model.detailTabsEnabled = false
+        let options = model.inboxAuthorOptions
+        model.inboxFilter.authors = options.prefix(2).reduce(into: []) { $0.formUnion($1.keys) }
+    }, kind: window))
     list.append(Scene(name: "window-reviews-untracked", size: windowSize, configure: { model in
         model.screen = .reviews
     }, kind: window, prepare: { $0.trackingPreferences = .authoredOnly }))
