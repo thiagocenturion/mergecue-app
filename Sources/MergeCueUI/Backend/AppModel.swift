@@ -141,6 +141,9 @@ public struct AppEnvironment {
     public var animatesChanges = false
     /// Applies Settings › General › Appearance to the whole app (`NSApp.appearance`). Inert in tests and snapshots.
     public var applyAppearance: (AppearancePreference) -> Void = { _ in }
+    /// The app on this Mac that opens links of a URL scheme ("claude", "codex"), for "Open in" the agent's desktop
+    /// app (D71). Finds nothing unless `withSystemServices()`, so tests and snapshots never see or launch an app.
+    public var desktopAppURL: (String) -> URL? = { _ in nil }
 
     public init(now: @escaping () -> Date, copyToPasteboard: @escaping (String) -> Void, openURL: @escaping (URL) -> Void,
                 autoDismissBanners: Bool, tickInterval: Duration?, userFullName: String? = nil) {
@@ -192,6 +195,9 @@ extension AppEnvironment {
         environment.applyAppearance = { preference in NSApp?.appearance = preference.nsAppearance }
         environment.notificationPermission = { await NotificationPermission.current() }
         environment.openNotificationSettings = { NotificationPermission.openSystemSettings() }
+        environment.desktopAppURL = { scheme in
+            URL(string: scheme + "://").flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
+        }
         return environment
     }
 }
@@ -375,6 +381,10 @@ public final class AppModel {
     public var agentCustomInstructions = "" {
         didSet { environment.preferences.save(UIPreferenceKeys.agentCustomInstructions, agentCustomInstructions.isEmpty ? nil : agentCustomInstructions) }
     }
+    /// Where "Open in <agent>" starts each agent: Terminal (the default) or its desktop app (D71, persisted).
+    public var agentOpenTargets: [AgentKind: AgentOpenTarget] = [:] {
+        didSet { saveAgentOpenTargets() }
+    }
     /// Settings › General › Global shortcut that opens the popover from anywhere (persisted).
     public var globalHotKey: HotKeyPreset = .defaultPreset {
         didSet { environment.preferences.save(UIPreferenceKeys.globalHotKey, globalHotKey.rawValue) }
@@ -421,6 +431,7 @@ public final class AppModel {
         self.agentPromptMode = environment.preferences.load(UIPreferenceKeys.agentPromptMode).flatMap(AgentPromptMode.init(rawValue:)) ?? .mcp
         self.agentPromptIncludesDetails = environment.preferences.load(UIPreferenceKeys.agentPromptDetails) != "0"
         self.agentCustomInstructions = environment.preferences.load(UIPreferenceKeys.agentCustomInstructions) ?? ""
+        self.agentOpenTargets = Self.loadAgentOpenTargets(environment.preferences)
         self.sidebarCollapsed = environment.preferences.load(UIPreferenceKeys.sidebarCollapsed) == "1"
         self.detailTabsEnabled = environment.preferences.load(UIPreferenceKeys.detailTabs).map { $0 == "1" }
         if let stored = environment.preferences.load(UIPreferenceKeys.splitWidths)?.data(using: .utf8),
