@@ -225,7 +225,7 @@ public final class AppModel {
     public var screen: MainScreen = .inbox {
         didSet { if screen != oldValue { reviewHandoff = nil } }
     }
-    /// "Review with AI" open on the Reviews screen (D60); cleared when the screen changes.
+    /// The "Review with AI" side panel (D60, D72) on Reviews or Pull requests; cleared when the screen changes.
     public var reviewHandoff: ReviewHandoffRequest?
     public var selectedAttentionID: String? {
         didSet {
@@ -236,7 +236,13 @@ public final class AppModel {
         }
     }
     public var selectedChangeRequestID: String? {
-        didSet { if let selectedChangeRequestID { openDetailTab(selectedChangeRequestID, in: &prTabs) } }
+        didSet {
+            if let selectedChangeRequestID { openDetailTab(selectedChangeRequestID, in: &prTabs) }
+            // The open "Review with AI" panel follows the selection (D72), so several reviews go out in a row.
+            if let selectedChangeRequestID, reviewHandoff != nil, reviewHandoff?.changeRequestID != selectedChangeRequestID {
+                reviewHandoff?.changeRequestID = selectedChangeRequestID
+            }
+        }
     }
     /// Open detail tabs (D48): Inbox item ids and pull request ids, in opening order. Only used with tabs on.
     public var inboxTabs: [String] = []

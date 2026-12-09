@@ -1018,8 +1018,9 @@ unique-constraint violations.
   the panel's prompt is editable (`PromptDraft`, never stored) and `copyHandoffCommand` / `openInAgent` take an optional `prompt`.
   Open targets (D71): `AgentOpenTarget` (`.terminal` / `.desktopApp`, per agent in `AppModel.agentOpenTargets`), `DesktopAgentLink`
   (`claude://code/new`, `codex://new`, 14,000-character Claude guard), `AppEnvironment.desktopAppURL`, `AppModel.openInDesktopApp`.
-  `HandoffStepView(model:target:…)` serves `HandoffTarget.task` and `.review`; `ReviewHandoffScreen` shows on Reviews while
-  `AppModel.reviewHandoff` is set (`startReview(_:focus:)`). `PrimaryAction.reviewWithAI`; `AppCommand.openInAgent` /
+  `HandoffStepView(model:target:…)` serves `HandoffTarget.task` and `.review`; `ReviewAIPanel` is the inspector column of
+  `TwoColumnScreen` on Reviews and Pull requests while `AppModel.reviewHandoff` is set (`startReview(_:focus:)`, `closeReviewPanel()`;
+  it follows `selectedChangeRequestID`, D72). `PrimaryAction.reviewWithAI`; `AppCommand.openInAgent` /
   `.openPromptInAgent` / `.openReviewInAgent` carry the `directory` from `AppModel.localCheckout(for:task:)` (D61). AgentHandoff: `PromptHandoffCommand`, `HandoffCommandBuilder.promptCommand(agent:label:directory:prompt:executable:)`
   (label `[a-z0-9_-]{1,48}`, prompt ≤ `maxPromptBytes`), `AgentLauncher.openInTerminal(prompt:handoffDir:)` (rebuild-checked).
 - Avatars (D58): `PersonAvatar(person:size:)` / `AvatarStack` / `.avatarBadge(_:size:)` draw `Person.avatarURL` through

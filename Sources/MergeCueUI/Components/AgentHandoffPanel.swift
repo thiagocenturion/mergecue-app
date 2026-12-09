@@ -271,9 +271,16 @@ struct HandoffStepView: View {
                 .padding(.top, 8)
             PromptFooter(model: model, isEdited: draft.isEdited(key: draftKey)) { draft.reset() }
                 .padding(.top, 8)
-            HStack(spacing: 12) {
-                openButton(fullWidth: false)
-                copyButton.fixedSize().buttonStyle(SecondaryButtonStyle(size: .tall))
+            // Side by side when they fit; stacked in a narrow column (the Review with AI side panel, D72).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    openButton(fullWidth: false)
+                    copyButton.fixedSize().buttonStyle(SecondaryButtonStyle(size: .tall))
+                }
+                VStack(spacing: 10) {
+                    openButton(fullWidth: true)
+                    copyButton.buttonStyle(SecondaryButtonStyle(size: .tall, fullWidth: true))
+                }
             }
             .padding(.top, 16)
             agentNote

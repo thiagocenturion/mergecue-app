@@ -306,6 +306,17 @@ func d60Scenes() -> [Scene] {
             model.agentPromptMode = .mcp
             if let key = reviewRequested(model) { model.startReview(key, focus: .logic) }
         }, kind: window),
+        // D72: the panel beside the list and detail in a wide window, and a self-review of your own pull request.
+        Scene(name: "window-review-panel-wide", size: NSSize(width: 1_560, height: windowSize.height), configure: { model in
+            model.agentPromptMode = .standalone
+            if let key = reviewRequested(model) { model.startReview(key) }
+        }, kind: window),
+        Scene(name: "window-review-panel-own", size: windowSize, configure: { model in
+            model.agentPromptMode = .standalone
+            if let mine = model.state.changeRequests.first(where: { $0.summary.involvement.contains(.authored) && $0.summary.state == .open }) {
+                model.startReview(mine.key)
+            }
+        }, kind: window),
     ]
 }
 
