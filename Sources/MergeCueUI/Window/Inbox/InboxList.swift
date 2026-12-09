@@ -375,7 +375,8 @@ struct InboxSummaryCards: View {
             if model.inboxFilter.scope == .reviewing {
                 // Reviews filter (D56): the review lanes; a card opens its lane.
                 let queue = model.inboxReviewQueue
-                ForEach(ReviewQueue.lanes, id: \.self) { lane in
+                // Three cards fit a third of the column each; "AI reviewing" (D68) shows as its lane in the list.
+                ForEach(ReviewQueue.lanes.filter { $0 != .aiReviewing }, id: \.self) { lane in
                     card(title: Self.cardTitle(lane), spokenTitle: lane.title, symbol: Self.symbol(lane), count: queue.entries(lane).count,
                          color: Self.color(lane), iconSize: iconSize, flexibleText: flexibleText, hint: "Shows this group") {
                         withAnimation(Motion.smooth) { model.collapsedReviewLanes.remove(lane) }
@@ -396,6 +397,7 @@ struct InboxSummaryCards: View {
     static func cardTitle(_ lane: ReviewLane) -> String {
         switch lane {
         case .toReview: "To review"
+        case .aiReviewing: "AI review"
         case .changesRequested: "Changes"
         case .approved, .closed: "Approved"
         }
@@ -404,6 +406,7 @@ struct InboxSummaryCards: View {
     static func symbol(_ lane: ReviewLane) -> String {
         switch lane {
         case .toReview: "eye"
+        case .aiReviewing: "sparkles"
         case .changesRequested: "exclamationmark.bubble"
         case .approved, .closed: "checkmark.seal"
         }
@@ -412,6 +415,7 @@ struct InboxSummaryCards: View {
     static func color(_ lane: ReviewLane) -> Color {
         switch lane {
         case .toReview: Theme.color(.needsYou)
+        case .aiReviewing: Theme.color(.inProgress)
         case .changesRequested: Theme.violet
         case .approved, .closed: Theme.color(.ready)
         }

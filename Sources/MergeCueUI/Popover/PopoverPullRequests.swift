@@ -40,7 +40,7 @@ struct PopoverTabBar: View {
     @SwiftUI.Namespace private var highlight
 
     var body: some View {
-        let toReview = ReviewQueue.run(state: model.state, filter: ChangeRequestFilter(), now: model.now).needsYouCount
+        let toReview = model.allReviewQueue.needsYouCount
         HStack(spacing: 2) {
             ForEach(PopoverTab.allCases) { tab in
                 let isSelected = model.popoverTab == tab
@@ -140,7 +140,7 @@ struct PopoverReviewList: View {
     @Bindable var model: AppModel
 
     var body: some View {
-        let queue = ReviewQueue.run(state: model.state, filter: ChangeRequestFilter(), now: model.now)
+        let queue = model.allReviewQueue
         VStack(alignment: .leading, spacing: 14) {
             Button {
                 model.showScreen(.reviews)
@@ -172,7 +172,7 @@ struct PopoverReviewList: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 24)
             } else {
-                ForEach(ReviewQueue.lanes, id: \.self) { lane in
+                ForEach(ReviewQueue.lanes.filter { $0 != .aiReviewing || !queue.aiReviewing.isEmpty }, id: \.self) { lane in
                     laneSection(lane, entries: queue.entries(lane))
                 }
             }
@@ -249,7 +249,7 @@ struct PopoverPullRequestRow: View {
                         .scaledFont(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                         if let review {
-                            let chip = ReviewText.chip(review)
+                            let chip = ReviewText.chip(review, now: model.now)
                             Chip(text: chip.text, symbol: chip.symbol, tone: chip.tone)
                         }
                     }

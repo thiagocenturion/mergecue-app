@@ -65,6 +65,9 @@ struct ChangeRequestPanel: View {
                         let secondary = model.showsReviewWithAI(changeRequest)
                         ApproveButton(model: model, changeRequest: changeRequest, fullWidth: !secondary, prominent: !secondary)
                     }
+                    if model.showsReviewMarks(changeRequest) {
+                        ReviewMarkMenu(model: model, key: changeRequest, style: .button)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)

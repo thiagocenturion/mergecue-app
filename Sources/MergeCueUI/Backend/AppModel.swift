@@ -298,6 +298,10 @@ public final class AppModel {
             environment.preferences.save(UIPreferenceKeys.seenApprovals, encoded)
         }
     }
+    /// Local review marks by change request id (persisted; D68, `ReviewMarks.swift`).
+    public var reviewMarks: [String: ReviewMark] = [:] {
+        didSet { saveReviewMarks() }
+    }
     /// True once existing approvals were recorded as seen (stored with them, so a fresh install starts quiet).
     var approvalsBaselined: Bool {
         get { environment.preferences.load(UIPreferenceKeys.seenApprovals) != nil }
@@ -418,6 +422,7 @@ public final class AppModel {
             self.splitWidths = decoded
         }
         self.avatarAccountID = environment.preferences.load(UIPreferenceKeys.avatarAccount)
+        self.reviewMarks = Self.loadReviewMarks(environment.preferences)
         if let stored = environment.preferences.load(UIPreferenceKeys.seenApprovals)?.data(using: .utf8),
            let decoded = try? JSONDecoder().decode([String: Set<String>].self, from: stored) {
             self.seenApprovals = decoded
@@ -490,6 +495,7 @@ public final class AppModel {
         sections = PopoverDerivation.derive(from: newState, now: now)
         isLoaded = true
         baselineApprovalsIfNeeded()
+        pruneReviewMarks()
         if let selection = popoverSelection, !popoverRows.contains(where: { $0.id == selection }) {
             popoverSelection = nil
         }
