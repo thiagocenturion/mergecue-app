@@ -8,10 +8,16 @@ struct InboxScreen: View {
     /// The detail width while the split line is being dragged (saved when the drag ends).
     @State private var dragWidth: CGFloat?
 
+    /// How wide the detail can be dragged in a screen `width` wide.
+    static func detailRange(width: CGFloat) -> ClosedRange<CGFloat> {
+        let minDetail = TwoColumnScreen<EmptyView, EmptyView, EmptyView>.minDetailWidth
+        return minDetail...max(minDetail, width - 500)
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            // The inbox column keeps 500 pt, the detail 400 pt; the owner's dragged width wins over the default (D49).
-            let range = CGFloat(400)...max(400, proxy.size.width - 500)
+            // The inbox column keeps 500 pt, the detail 360 pt; the owner's dragged width wins over the default (D49, D73).
+            let range = InboxScreen.detailRange(width: proxy.size.width)
             let preferred = dragWidth ?? model.splitWidth("inbox") ?? min(620, max(440, proxy.size.width * 0.47))
             let detailWidth = min(max(preferred, range.lowerBound), range.upperBound)
             HStack(spacing: 0) {

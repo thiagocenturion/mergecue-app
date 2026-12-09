@@ -16,7 +16,7 @@ struct ChangeRequestDetail: View {
                     selected: model.selectedChangeRequestID,
                     onSelect: { model.selectedChangeRequestID = $0 },
                     onClose: { model.closeChangeRequestDetail($0) },
-                    onDisable: { withAnimation(Motion.smooth) { model.detailTabsEnabled = false } }
+                    onCloseAll: { model.closeAllDetailTabs() }
                 )
             } else if model.detailTabsEnabled == nil, model.selectedChangeRequestID != nil {
                 DetailTabsPrompt(model: model)
@@ -55,13 +55,18 @@ struct ReviewersCard: View {
                         PersonAvatar(person: reviewer.person, size: 26)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(reviewer.person.displayLabel).scaledFont(.system(size: 13, weight: .medium)).foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
                             Text("@" + reviewer.person.username).scaledFont(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
                         }
-                        Spacer()
+                        Spacer(minLength: 6)
+                        // In a narrow detail (D73) the name truncates; the state stays whole.
                         if reviewer.isRequired == true {
                             Text("Required").scaledFont(.system(size: 11.5)).foregroundStyle(Theme.textTertiary)
+                                .fixedSize()
                         }
                         ReviewStateChip(state: reviewer.state)
+                            .fixedSize()
                     }
                     .accessibilityElement(children: .combine)
                 }

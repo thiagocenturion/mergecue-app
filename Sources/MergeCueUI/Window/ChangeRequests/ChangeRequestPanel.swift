@@ -59,19 +59,21 @@ struct ChangeRequestPanel: View {
                 // One primary action: Review with AI when it applies, Approve beside it as a secondary button. While
                 // the Review with AI panel is open (D72) its Open button is the primary one, so Approve stays
                 // secondary and the Review with AI button steps aside.
-                let showsAI = model.showsReviewWithAI(changeRequest) && model.reviewHandoff == nil
-                let approveIsPrimary = !showsAI && model.reviewHandoff == nil
-                HStack(spacing: 10) {
-                    if showsAI {
-                        AIReviewSplitButton(model: model, changeRequest: changeRequest)
+                // A narrow detail (D73) stacks Review with AI above Approve and the review mark instead of
+                // squeezing all three into one row.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        aiAction
+                        secondaryActions(compact: false)
+                        if model.reviewHandoff != nil { Spacer(minLength: 0) }
                     }
-                    if model.showsApprove(changeRequest) {
-                        ApproveButton(model: model, changeRequest: changeRequest, fullWidth: approveIsPrimary, prominent: approveIsPrimary)
+                    VStack(spacing: 10) {
+                        aiAction
+                        HStack(spacing: 10) {
+                            secondaryActions(compact: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if model.showsReviewMarks(changeRequest) {
-                        ReviewMarkMenu(model: model, key: changeRequest, style: .button)
-                    }
-                    if model.reviewHandoff != nil { Spacer(minLength: 0) }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -90,6 +92,29 @@ struct ChangeRequestPanel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .cardBackground(Theme.panel, radius: 16)
+    }
+
+    /// Review with AI, while its panel is closed (D72).
+    private var showsAI: Bool { model.showsReviewWithAI(changeRequest) && model.reviewHandoff == nil }
+
+    @ViewBuilder
+    private var aiAction: some View {
+        if showsAI {
+            AIReviewSplitButton(model: model, changeRequest: changeRequest)
+        }
+    }
+
+    /// Approve (the primary action when Review with AI is not offered) and the review mark.
+    @ViewBuilder
+    private func secondaryActions(compact: Bool) -> some View {
+        let approveIsPrimary = !showsAI && model.reviewHandoff == nil
+        if model.showsApprove(changeRequest) {
+            ApproveButton(model: model, changeRequest: changeRequest, fullWidth: approveIsPrimary, prominent: approveIsPrimary,
+                          compact: compact && !approveIsPrimary)
+        }
+        if model.showsReviewMarks(changeRequest) {
+            ReviewMarkMenu(model: model, key: changeRequest, style: .button)
+        }
     }
 
     /// The bottom bar: Review with AI, Approve and the review mark, when any of them applies.
@@ -132,22 +157,11 @@ struct ChangeRequestPanel: View {
         if let focus {
             ItemActionsMenu(model: model, item: focus)
         }
-        if model.detailTabsEnabled == false {
-            // The way back after turning tabs off from the tab bar (D50).
-            Button {
-                withAnimation(Motion.smooth) { model.detailTabsEnabled = true }
-            } label: {
-                Image(systemName: "rectangle.on.rectangle")
-            }
-            .buttonStyle(IconButtonStyle(size: 28))
-            .help("Open details in tabs")
-            .accessibilityLabel("Use tabs")
-        }
         if let onClose {
             Button(action: onClose) { Image(systemName: "xmark") }
                 .buttonStyle(IconButtonStyle(size: 28))
-                .keyboardShortcut("w", modifiers: [.command, .shift])
-                .help("Close (⇧⌘W)")
+                // ⌘W is the main menu's Close Tab, which closes this detail too (D73).
+                .help("Close (⌘W)")
                 .accessibilityLabel("Close details")
         }
     }

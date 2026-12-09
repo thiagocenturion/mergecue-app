@@ -436,35 +436,44 @@ struct UnderlineTabs<Value: Hashable>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 22) {
-                ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-                    let isSelected = option.0 == selection
-                    Button {
-                        selection = option.0
-                    } label: {
-                        VStack(spacing: 9) {
-                            HStack(spacing: 7) {
-                                Text(option.1)
-                                    .scaledFont(.system(size: 14, weight: isSelected ? .semibold : .regular))
-                                    .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
-                                if let count = option.2 {
-                                    CountBadge(count: count)
-                                }
-                            }
-                            .padding(.horizontal, 2)
-                            Capsule()
-                                .fill(isSelected ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Color.clear))
-                                .frame(height: 2.5)
-                        }
-                        .fixedSize()
-                    }
-                    .buttonStyle(PlainRowButtonStyle())
-                    .accessibilityLabel(option.2.map { "\(option.1), \($0)" } ?? option.1)
-                    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-                }
-                Spacer(minLength: 0)
+            // A narrow detail (D73) tightens the gaps before the row would push the panel wider than its column.
+            ViewThatFits(in: .horizontal) {
+                row(spacing: 22)
+                row(spacing: 14)
+                row(spacing: 8)
             }
             Rectangle().fill(Theme.divider).frame(height: 1)
+        }
+    }
+
+    private func row(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                let isSelected = option.0 == selection
+                Button {
+                    selection = option.0
+                } label: {
+                    VStack(spacing: 9) {
+                        HStack(spacing: 7) {
+                            Text(option.1)
+                                .scaledFont(.system(size: 14, weight: isSelected ? .semibold : .regular))
+                                .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
+                            if let count = option.2 {
+                                CountBadge(count: count)
+                            }
+                        }
+                        .padding(.horizontal, 2)
+                        Capsule()
+                            .fill(isSelected ? AnyShapeStyle(Theme.brandGradient) : AnyShapeStyle(Color.clear))
+                            .frame(height: 2.5)
+                    }
+                    .fixedSize()
+                }
+                .buttonStyle(PlainRowButtonStyle())
+                .accessibilityLabel(option.2.map { "\(option.1), \($0)" } ?? option.1)
+                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            }
+            Spacer(minLength: 0)
         }
     }
 }

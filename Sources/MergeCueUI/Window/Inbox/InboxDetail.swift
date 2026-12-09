@@ -19,7 +19,7 @@ struct InboxDetail: View {
                     selected: model.selectedAttentionID,
                     onSelect: { model.selectedAttentionID = $0 },
                     onClose: { model.closeInboxDetail($0) },
-                    onDisable: { withAnimation(Motion.smooth) { model.detailTabsEnabled = false } }
+                    onCloseAll: { model.closeAllDetailTabs() }
                 )
             } else if model.detailTabsEnabled == nil, model.selectedAttentionID != nil {
                 DetailTabsPrompt(model: model)

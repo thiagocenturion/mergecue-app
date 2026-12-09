@@ -40,6 +40,8 @@ struct ApproveButton: View {
     var fullWidth = true
     /// The primary (gradient) style; false draws it as a secondary button beside another primary action.
     var prominent = true
+    /// The regular size, for a narrow detail where it sits below Review with AI beside the review mark (D73).
+    var compact = false
 
     var body: some View {
         let route = model.approvalRoute(changeRequest)
@@ -48,11 +50,11 @@ struct ApproveButton: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.seal").accessibilityHidden(true)
-                Text("Approve")
+                Text("Approve").lineLimit(1)
                 if route?.opensBrowser == true { OutsideLinkGlyph(size: 12) }
             }
         }
-        .modifier(ApproveButtonStyle(prominent: prominent, size: prominent && !fullWidth ? .regular : .large, fullWidth: fullWidth))
+        .modifier(ApproveButtonStyle(prominent: prominent, size: compact || (prominent && !fullWidth) ? .regular : .large, fullWidth: fullWidth))
         .help(Self.help(route, kind: changeRequest.kind))
         .accessibilityLabel(route?.opensBrowser == true ? "Approve in \(changeRequest.kind.displayName)" : "Approve")
         .accessibilityHint(Self.help(route, kind: changeRequest.kind))

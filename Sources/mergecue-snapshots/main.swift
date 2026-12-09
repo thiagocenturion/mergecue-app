@@ -194,7 +194,20 @@ func d48Scenes() -> [Scene] {
             model.selectedAttentionID = model.state.attention.first { $0.providerKind == .github && $0.number == 42 && $0.reason == .changesRequested }?.id
         }, kind: window)
     )
-    // D50: a list dragged below what its content needs is held at its minimum; tabs off shows "Use tabs".
+    // D73: the split line dragged all the way right; the detail holds at 360 pt. Tabs on, with the close-all button.
+    list.append(Scene(name: "window-prs-wide-list", size: windowSize, configure: { model in
+        model.screen = .changeRequests
+        model.detailTabsEnabled = true
+        model.setSplitWidth("pullRequests", 2_000)
+        for snapshot in model.state.changeRequests.prefix(3) { model.selectedChangeRequestID = snapshot.key.id }
+    }, kind: window))
+    list.append(Scene(name: "window-inbox-narrow-detail", size: windowSize, configure: { model in
+        model.screen = .inbox
+        model.detailTabsEnabled = true
+        model.setSplitWidth("inbox", 100)
+        model.selectedAttentionID = model.state.attention.first { $0.providerKind == .github && $0.number == 42 && $0.reason == .changesRequested }?.id
+    }, kind: window))
+    // D50: a list dragged below what its content needs is held at its minimum.
     list.append(Scene(name: "window-prs-narrow-list", size: windowSize, configure: { model in
         model.screen = .changeRequests
         model.detailTabsEnabled = false
