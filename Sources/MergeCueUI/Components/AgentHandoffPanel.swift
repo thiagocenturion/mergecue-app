@@ -234,8 +234,9 @@ struct HandoffStepView: View {
         case (.task, .standalone):
             model.copyToPasteboard(promptText, confirmation: "Prompt copied. Paste it into \(agentKind.displayName). "
                 + "Without MCP the task doesn't track the agent: mark it done when it's finished.")
-        case (.review, _):
+        case (.review(let snapshot, _), _):
             model.copyToPasteboard(promptText, confirmation: "Review prompt copied. Paste it into \(agentKind.displayName).")
+            model.markReviewStarted(snapshot.key)
         }
     }
 
@@ -246,7 +247,9 @@ struct HandoffStepView: View {
         switch (target, mode) {
         case (.task(let record), .mcp): Task { await model.send(.openInAgent(record.id, agent: kind, directory: directory)) }
         case (.task(let record), .standalone): Task { await model.send(.openPromptInAgent(record.id, agent: kind, directory: directory, prompt: prompt)) }
-        case (.review(let snapshot, _), _): Task { await model.send(.openReviewInAgent(snapshot.key, agent: kind, directory: directory, prompt: prompt)) }
+        case (.review(let snapshot, _), _):
+            model.markReviewStarted(snapshot.key)
+            Task { await model.send(.openReviewInAgent(snapshot.key, agent: kind, directory: directory, prompt: prompt)) }
         }
     }
 

@@ -220,6 +220,27 @@ func d53Scenes() -> [Scene] {
         model.collapsedReviewLanes = []
         if let first = model.reviewAuthorOptions.first { model.reviewFilter.authors = first.keys }
     }, kind: window))
+    // D68: local review marks: one PR with an AI review running, one marked as commented.
+    let markReviews: @MainActor (AppModel) -> Void = { model in
+        let entries = model.allReviewQueue.toReview.filter { !$0.status.needsReapproval }
+        for (offset, entry) in entries.prefix(2).enumerated() {
+            model.setReviewMark(offset == 0 ? .aiReviewing : .commented, for: entry.key)
+            model.reviewMarks[entry.id]?.markedAt = model.now.addingTimeInterval(-12 * 60)
+        }
+    }
+    list.append(Scene(name: "window-reviews-marks", size: windowSize, configure: { model in
+        model.screen = .reviews
+        model.collapsedReviewLanes = []
+        markReviews(model)
+        model.selectedChangeRequestID = model.allReviewQueue.aiReviewing.first?.id
+    }, kind: window))
+    list.append(Scene(name: "window-inbox-reviews-marks", size: windowSize, configure: { model in
+        model.screen = .inbox
+        model.detailTabsEnabled = false
+        model.inboxFilter.scope = .reviewing
+        model.collapsedReviewLanes = []
+        markReviews(model)
+    }, kind: window))
     list.append(Scene(name: "window-inbox-authors", size: windowSize, configure: { model in
         model.screen = .inbox
         model.detailTabsEnabled = false

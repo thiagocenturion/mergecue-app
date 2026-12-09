@@ -37,6 +37,9 @@ public struct ViewerReviewMemory: Codable, Sendable, Hashable {
 public enum ReviewLane: String, Codable, Sendable, CaseIterable {
     /// Needs the user's first look: a pending request or a lost approval.
     case toReview = "to_review"
+    /// The owner said an AI agent is reviewing it (a local review mark, D68). Sync never derives this lane; only the
+    /// app sets it until the provider shows the review.
+    case aiReviewing = "ai_reviewing"
     /// The user asked for changes or commented. Author updates (new commits, replies) keep it here, flagged and
     /// sorted first (D56).
     case changesRequested = "changes_requested"
@@ -48,6 +51,7 @@ public enum ReviewLane: String, Codable, Sendable, CaseIterable {
     public var title: String {
         switch self {
         case .toReview: "To review"
+        case .aiReviewing: "AI reviewing"
         case .changesRequested: "Changes requested"
         case .approved: "Approved, watching"
         case .closed: "Closed"

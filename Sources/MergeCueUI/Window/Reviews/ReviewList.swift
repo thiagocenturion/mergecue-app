@@ -109,6 +109,7 @@ struct ReviewList: View {
     static func emptyText(_ lane: ReviewLane) -> String {
         switch lane {
         case .toReview: "You're all caught up."
+        case .aiReviewing: "No AI reviews running."
         case .changesRequested: "No pull requests with your requested changes."
         case .approved, .closed: "No approved pull requests to watch."
         }
@@ -122,7 +123,8 @@ struct ReviewLanes: View {
     var listFocused: FocusState<Bool>.Binding
 
     var body: some View {
-        ForEach(ReviewQueue.lanes, id: \.self) { lane in
+        // "AI reviewing" shows only while something is marked (D68).
+        ForEach(ReviewQueue.lanes.filter { $0 != .aiReviewing || !queue.aiReviewing.isEmpty }, id: \.self) { lane in
             laneSection(lane, entries: queue.entries(lane))
         }
     }
@@ -207,6 +209,7 @@ struct ReviewLaneHeader: View {
     static func hint(_ lane: ReviewLane) -> String {
         switch lane {
         case .toReview: "Review requested, or re-approval needed after a push"
+        case .aiReviewing: "You marked these. They move on when your review shows up."
         case .changesRequested: "You asked for changes or commented. Author updates come first."
         case .approved, .closed: "Your approval stands. Leaves the list when merged."
         }
@@ -222,7 +225,7 @@ struct ReviewRow: View {
 
     var body: some View {
         let summary = entry.snapshot.summary
-        let chip = ReviewText.chip(entry)
+        let chip = ReviewText.chip(entry, now: model.now)
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 ChangeRequestRefLabel(kind: summary.providerKind, repoFullPath: summary.repository.fullPath, number: summary.key.number,
@@ -232,6 +235,8 @@ struct ReviewRow: View {
                     .scaledFont(.system(size: 11.5).monospacedDigit())
                     .foregroundStyle(Theme.textTertiary)
                     .accessibilityLabel(UIFormat.spokenAge(from: summary.updatedAt, now: model.now))
+                ReviewMarkMenu(model: model, key: summary.key)
+                    .padding(.vertical, -4)
             }
             Text(UIFormat.untrustedDisplay(summary.title))
                 .scaledFont(.system(size: 13.5, weight: .semibold))
@@ -273,6 +278,8 @@ struct ReviewRow: View {
             Button { Task { await model.send(.openURL(summary.webURL)) } } label: {
                 Label("Open in \(summary.providerKind.displayName)", systemImage: OutsideLinkGlyph.symbol)
             }
+            Divider()
+            ReviewMarkItems(model: model, key: summary.key)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
