@@ -16,6 +16,7 @@ struct HandoffStepView: View {
     var number: String
     var title: String
     var message: String?
+    @State private var showsDetailsInfo = false
 
     init(model: AppModel, record: TaskRecord, wide: Bool, number: String, title: String, message: String?) {
         self.init(model: model, target: .task(record), wide: wide, number: number, title: title, message: message)
@@ -46,6 +47,13 @@ struct HandoffStepView: View {
         switch target {
         case .task(let record): record.task.origin.changeRequestRef.repoFullPath
         case .review(let snapshot, _): snapshot.summary.repository.fullPath
+        }
+    }
+
+    private var providerKind: ProviderKind {
+        switch target {
+        case .task(let record): record.task.origin.providerKind
+        case .review(let snapshot, _): snapshot.summary.providerKind
         }
     }
 
@@ -120,6 +128,44 @@ struct HandoffStepView: View {
             .accessibilityLabel("How the agent gets the context")
     }
 
+    /// Without MCP: copy the pull request's details into the prompt, or only point the agent at it (D69).
+    private var detailsToggle: some View {
+        HStack(spacing: 6) {
+            Toggle(isOn: Binding(get: { model.agentPromptIncludesDetails }, set: { model.agentPromptIncludesDetails = $0 })) {
+                Text("Include \(providerKind.changeRequestNoun) details")
+                    .scaledFont(.system(size: 12.5))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .fixedSize()
+            Button { showsDetailsInfo.toggle() } label: {
+                Image(systemName: "info.circle")
+                    .scaledFont(.system(size: 12.5))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .buttonStyle(.plain)
+            .help(detailsInfo)
+            .accessibilityLabel("About \(providerKind.changeRequestNoun) details")
+            .popover(isPresented: $showsDetailsInfo, arrowEdge: .bottom) {
+                Text(detailsInfo)
+                    .scaledFont(.system(size: 12.5))
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 280, alignment: .leading)
+                    .padding(14)
+            }
+        }
+    }
+
+    private var detailsInfo: String {
+        let noun = providerKind.changeRequestNoun
+        return "On: the prompt carries the \(noun)'s title, author, description, comments and other details. "
+            + "Turn it off when your agent can already read \(providerKind.displayName) \(noun)s on its own, through its MCP "
+            + "connection, the API or a CLI. The prompt then only points it at the \(noun) (repository, number, link, branches "
+            + "and head commit) and states the goal, so it isn't filled with text the agent can get itself."
+    }
+
     private var openButton: some View {
         Button(action: open) {
             HStack(spacing: 9) {
@@ -158,10 +204,14 @@ struct HandoffStepView: View {
             }
             .padding(.top, 18)
             .accessibilityLabel("Coding agent")
-            Text(mode == .mcp ? "Command" : "Prompt")
-                .scaledFont(.system(size: 13))
-                .foregroundStyle(Theme.textSecondary)
-                .padding(.top, 18)
+            HStack(alignment: .center, spacing: 8) {
+                Text(mode == .mcp ? "Command" : "Prompt")
+                    .scaledFont(.system(size: 13))
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 8)
+                if mode == .standalone { detailsToggle }
+            }
+            .padding(.top, 18)
             CommandField(command: promptText, maxHeight: mode == .mcp ? nil : 240, onCopy: copy)
                 .padding(.top, 8)
             HStack(spacing: 12) {
@@ -244,7 +294,14 @@ struct HandoffStepView: View {
     }
 
     private var standaloneNote: String {
-        switch target {
+        if !model.agentPromptIncludesDetails {
+            let reads = "Your agent reads the \(providerKind.changeRequestNoun) itself through its own \(providerKind.displayName) access."
+            return switch target {
+            case .task: reads + " MergeCue won't see the agent's progress: mark the task done when it's finished."
+            case .review: reads
+            }
+        }
+        return switch target {
         case .task: "Everything is in the prompt, no MCP setup needed. MergeCue won't see the agent's progress: mark the task done when it's finished."
         case .review: "Everything is in the prompt, no MCP setup needed."
         }
@@ -368,6 +425,10 @@ struct TerminalPreview: View {
             if model.agentPromptMode == .mcp {
                 return ["MergeCue has prepared the context", "for this task, including:"] + ready
                     + ["", "The agent will start working", "after you run this command."]
+            }
+            if !model.agentPromptIncludesDetails {
+                return ["The prompt points the agent", "at the \(record.task.origin.providerKind.changeRequestNoun). It reads", "the details with its own access.",
+                        "", "No MCP needed. Mark the task", "done when the agent finishes."]
             }
             return ["The prompt carries the context", "itself, including:"] + ready + ["", "No MCP needed. Mark the task", "done when the agent finishes."]
         case .review(_, let focus):

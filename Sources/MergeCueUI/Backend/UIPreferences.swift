@@ -50,6 +50,8 @@ public nonisolated enum UIPreferenceKeys {
     public static let splitWidths = "MergeCueSplitWidths"
     /// "With MCP" / "Without MCP" in agent handoffs (D60).
     public static let agentPromptMode = "MergeCueAgentPromptMode"
+    /// "Include pull request details" in Without MCP prompts (D69); stored only when off.
+    public static let agentPromptDetails = "MergeCueAgentPromptDetails"
     /// JSON `{changeRequestID: [approverRemoteID]}` of approvals already seen (D47).
     public static let seenApprovals = "MergeCueSeenApprovals"
 }

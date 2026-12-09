@@ -298,6 +298,10 @@ public final class AppModel {
             environment.preferences.save(UIPreferenceKeys.seenApprovals, encoded)
         }
     }
+    /// Local review marks by change request id (persisted; D68, `ReviewMarks.swift`).
+    public var reviewMarks: [String: ReviewMark] = [:] {
+        didSet { saveReviewMarks() }
+    }
     /// True once existing approvals were recorded as seen (stored with them, so a fresh install starts quiet).
     var approvalsBaselined: Bool {
         get { environment.preferences.load(UIPreferenceKeys.seenApprovals) != nil }
@@ -361,6 +365,11 @@ public final class AppModel {
     public var agentPromptMode: AgentPromptMode = .mcp {
         didSet { environment.preferences.save(UIPreferenceKeys.agentPromptMode, agentPromptMode == .mcp ? nil : agentPromptMode.rawValue) }
     }
+    /// Without MCP prompts copy the pull request's details (title, author, description, comments, logs) or, off,
+    /// only locate it for an agent that reads the provider itself (D69, persisted).
+    public var agentPromptIncludesDetails = true {
+        didSet { environment.preferences.save(UIPreferenceKeys.agentPromptDetails, agentPromptIncludesDetails ? nil : "0") }
+    }
     /// Settings › General › Global shortcut that opens the popover from anywhere (persisted).
     public var globalHotKey: HotKeyPreset = .defaultPreset {
         didSet { environment.preferences.save(UIPreferenceKeys.globalHotKey, globalHotKey.rawValue) }
@@ -405,6 +414,7 @@ public final class AppModel {
         environment.applyAppearance(appearance)
         self.handoffCollapsed = environment.preferences.load(UIPreferenceKeys.handoffCollapsed) == "1"
         self.agentPromptMode = environment.preferences.load(UIPreferenceKeys.agentPromptMode).flatMap(AgentPromptMode.init(rawValue:)) ?? .mcp
+        self.agentPromptIncludesDetails = environment.preferences.load(UIPreferenceKeys.agentPromptDetails) != "0"
         self.sidebarCollapsed = environment.preferences.load(UIPreferenceKeys.sidebarCollapsed) == "1"
         self.detailTabsEnabled = environment.preferences.load(UIPreferenceKeys.detailTabs).map { $0 == "1" }
         if let stored = environment.preferences.load(UIPreferenceKeys.splitWidths)?.data(using: .utf8),
@@ -412,6 +422,7 @@ public final class AppModel {
             self.splitWidths = decoded
         }
         self.avatarAccountID = environment.preferences.load(UIPreferenceKeys.avatarAccount)
+        self.reviewMarks = Self.loadReviewMarks(environment.preferences)
         if let stored = environment.preferences.load(UIPreferenceKeys.seenApprovals)?.data(using: .utf8),
            let decoded = try? JSONDecoder().decode([String: Set<String>].self, from: stored) {
             self.seenApprovals = decoded
@@ -484,6 +495,7 @@ public final class AppModel {
         sections = PopoverDerivation.derive(from: newState, now: now)
         isLoaded = true
         baselineApprovalsIfNeeded()
+        pruneReviewMarks()
         if let selection = popoverSelection, !popoverRows.contains(where: { $0.id == selection }) {
             popoverSelection = nil
         }

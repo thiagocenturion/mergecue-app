@@ -1012,7 +1012,8 @@ unique-constraint violations.
   (waiting for an agent or being worked on) / Ready (top 3 each + counts), main window (Inbox, PRs & MRs, Tasks, Rules, Settings), onboarding,
   agent wizard, task detail, diff and CI excerpt viewers, action previews. See §4 of PLAN.
 - Agent prompts (D60): `AgentPromptMode` (`.mcp` / `.standalone`, persisted as `AppModel.agentPromptMode`), `ReviewFocus`,
-  `AgentPrompts.investigate(_:snapshot:)`, `.review(_:focus:)`, `.reviewWithMCP(_:focus:)` (pure, redacted, bounded; goal only, D61).
+  `AgentPrompts.investigate(_:snapshot:includesDetails:)`, `.review(_:focus:includesDetails:)`, `.reviewWithMCP(_:focus:)` (pure, redacted,
+  bounded; goal only, D61). `includesDetails: false` (D69, `AppModel.agentPromptIncludesDetails`, persisted) only locates the change request.
   `HandoffStepView(model:target:…)` serves `HandoffTarget.task` and `.review`; `ReviewHandoffScreen` shows on Reviews while
   `AppModel.reviewHandoff` is set (`startReview(_:focus:)`). `PrimaryAction.reviewWithAI`; `AppCommand.openInAgent` /
   `.openPromptInAgent` / `.openReviewInAgent` carry the `directory` from `AppModel.localCheckout(for:task:)` (D61). AgentHandoff: `PromptHandoffCommand`, `HandoffCommandBuilder.promptCommand(agent:label:directory:prompt:executable:)`
