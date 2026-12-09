@@ -1,6 +1,7 @@
 import Foundation
 import MergeCueCore
 @testable import MergeCueUI
+import SwiftUI
 import Testing
 
 @Suite("Detail tabs, sidebar and popover tabs (D48)")
@@ -30,6 +31,68 @@ struct WindowAndPopoverTests {
         #expect(model.inboxTabs.isEmpty)
         model.closeInboxDetail(ids[0])
         #expect(model.selectedAttentionID == nil)
+    }
+
+    @Test func commandWClosesTheOpenTabThenNothing() async throws {
+        let model = await makeModel()
+        model.detailTabsEnabled = true
+        model.screen = .changeRequests
+        let ids = model.state.changeRequests.prefix(3).map(\.key.id)
+        try #require(ids.count == 3)
+        for id in ids { model.selectedChangeRequestID = id }
+        #expect(model.currentDetailTabs == ids)
+        #expect(model.closeCurrentDetail())
+        #expect(model.prTabs == Array(ids.prefix(2)))
+        #expect(model.selectedChangeRequestID == ids[1])
+        #expect(model.closeCurrentDetail())
+        #expect(model.closeCurrentDetail())
+        #expect(model.selectedChangeRequestID == nil)
+        // Nothing left open: the window closes instead.
+        #expect(!model.closeCurrentDetail())
+
+        // The Inbox closes its own tabs, not the pull request ones.
+        model.selectedChangeRequestID = ids[0]
+        model.screen = .inbox
+        let item = try #require(model.state.attention.first { $0.disposition == .open })
+        model.selectedAttentionID = item.id
+        #expect(model.closeCurrentDetail())
+        #expect(model.inboxTabs.isEmpty)
+        #expect(model.prTabs == [ids[0]])
+
+        // Without tabs, ⌘W closes the open detail.
+        model.detailTabsEnabled = false
+        model.selectedAttentionID = item.id
+        #expect(model.closeCurrentDetail())
+        #expect(model.selectedAttentionID == nil)
+    }
+
+    @Test func closeAllTabsEmptiesOnlyTheCurrentScreen() async throws {
+        let model = await makeModel()
+        model.detailTabsEnabled = true
+        model.screen = .reviews
+        let ids = model.state.changeRequests.prefix(3).map(\.key.id)
+        for id in ids { model.selectedChangeRequestID = id }
+        let item = try #require(model.state.attention.first { $0.disposition == .open })
+        model.selectedAttentionID = item.id
+        model.startReview(try #require(model.snapshot(id: ids[2])).key)
+        #expect(model.reviewHandoff != nil)
+        model.screen = .reviews
+        model.closeAllDetailTabs()
+        #expect(model.prTabs.isEmpty)
+        #expect(model.selectedChangeRequestID == nil)
+        #expect(model.reviewHandoff == nil, "The Review with AI panel closes with the last pull request")
+        #expect(model.inboxTabs == [item.id])
+        #expect(model.detailTabsEnabled == true, "Closing every tab keeps tabs on")
+    }
+
+    @Test func splitLineMovesUntilTheDetailIsAtItsMinimum() {
+        typealias Screen = TwoColumnScreen<EmptyView, EmptyView, EmptyView>
+        // Default window minus the sidebar: the list can grow until the detail is 360 pt (it stopped at 440 before).
+        #expect(Screen.listRange(width: 1_128, minListWidth: 380, inspector: false) == 380...768)
+        // A wide window: no fixed 720 pt cap on the list any more.
+        #expect(Screen.listRange(width: 2_000, minListWidth: 380, inspector: false).upperBound == 1_640)
+        // The Inbox detail narrows to 360 pt too; its list keeps 500.
+        #expect(InboxScreen.detailRange(width: 1_128) == 360...628)
     }
 
     @Test func sidebarCollapseAndTabChoiceArePersisted() async {

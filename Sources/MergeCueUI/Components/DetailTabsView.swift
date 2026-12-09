@@ -10,13 +10,13 @@ struct DetailTab: Identifiable, Hashable {
 }
 
 /// The tab strip above the detail panel (D48): glass capsules with a close button each, the active one tinted, and
-/// a button at the right end that turns tabs off.
+/// a button at the right end that closes them all (D73). Tabs are turned off in Settings, not here.
 struct DetailTabBar: View {
     var tabs: [DetailTab]
     var selected: String?
     var onSelect: (String) -> Void
     var onClose: (String) -> Void
-    var onDisable: () -> Void
+    var onCloseAll: () -> Void
     @SwiftUI.Namespace private var highlight
 
     var body: some View {
@@ -36,12 +36,12 @@ struct DetailTabBar: View {
             .shadowRail()
             .scrollIndicators(.never)
             .animation(Motion.smooth, value: tabs.map(\.id))
-            Button(action: onDisable) {
-                Image(systemName: "rectangle.on.rectangle.slash")
+            Button { withAnimation(Motion.smooth) { onCloseAll() } } label: {
+                Image(systemName: "xmark.circle")
             }
             .buttonStyle(IconButtonStyle(size: 26, filled: false))
-            .help("Turn off tabs")
-            .accessibilityLabel("Turn off detail tabs")
+            .help("Close all tabs (⌥⌘W)")
+            .accessibilityLabel("Close all tabs")
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Open details")
@@ -82,7 +82,7 @@ private struct DetailTabChip: View {
                     .contentShape(Circle())
             }
             .buttonStyle(PressScaleButtonStyle())
-            .help("Close tab")
+            .help(isSelected ? "Close tab (⌘W)" : "Close tab")
             .accessibilityLabel("Close \(tab.title)")
         }
         .padding(.leading, 10)
@@ -109,7 +109,7 @@ struct DetailTabsPrompt: View {
                 Text("Open details in tabs?")
                     .scaledFont(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
-                Text("Keep several pull requests open and switch between them. You can turn this off from the tab bar.")
+                Text("Keep several pull requests open and switch between them. You can turn this off in Settings.")
                     .scaledFont(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

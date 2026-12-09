@@ -18,6 +18,7 @@ struct AISplitButton<MenuContent: View>: View {
                     SparkleIcon(size: 16)
                         .symbolEffect(.bounce, options: .repeat(.periodic(delay: 4)))
                     Text(title)
+                        .lineLimit(1)
                 }
                 .scaledFont(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white)

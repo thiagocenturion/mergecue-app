@@ -182,8 +182,10 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
     /// The width while the split line is being dragged (saved when the drag ends).
     @State private var dragWidth: CGFloat?
 
-    /// The detail keeps this much next to the list (D49, D50); a little less while the inspector shows.
-    static var minDetailWidth: CGFloat { 440 }
+    /// The narrowest the detail gets when the split line is dragged right (D49, D50, D73). The pull request panel
+    /// still reads at this width: its header, tabs and action bar wrap or stack.
+    static var minDetailWidth: CGFloat { 360 }
+    /// While the inspector shows, the detail keeps a little more, so the list folds away before the detail is cramped.
     static var minDetailWidthWithInspector: CGFloat { 420 }
 
     init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, showsInspector: Bool = false,
@@ -209,14 +211,20 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
         return width - inspectorWidth(for: width) - minListWidth >= minDetailWidthWithInspector
     }
 
+    /// How far the split line moves in a screen `width` wide: the list keeps what its content needs, the detail
+    /// keeps its minimum; nothing else caps it (D73).
+    static func listRange(width: CGFloat, minListWidth: CGFloat, inspector: Bool) -> ClosedRange<CGFloat> {
+        let inspectorWidth = inspector ? inspectorWidth(for: width) : 0
+        let minDetail = inspector ? minDetailWidthWithInspector : minDetailWidth
+        return minListWidth...max(minListWidth, width - inspectorWidth - minDetail)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let total = proxy.size.width
             let inspectorWidth = showsInspector ? Self.inspectorWidth(for: total) : 0
             let showsList = Self.showsList(width: total, minListWidth: minListWidth, inspector: showsInspector)
-            let minDetail = showsInspector ? Self.minDetailWidthWithInspector : Self.minDetailWidth
-            // The list keeps what its content needs; the detail keeps its minimum.
-            let range = minListWidth...max(minListWidth, min(720, total - inspectorWidth - minDetail))
+            let range = Self.listRange(width: total, minListWidth: minListWidth, inspector: showsInspector)
             let width = min(max(dragWidth ?? model.splitWidth(key) ?? listWidth, range.lowerBound), range.upperBound)
             HStack(spacing: 0) {
                 if showsList {
