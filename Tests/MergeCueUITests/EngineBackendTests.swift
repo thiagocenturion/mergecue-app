@@ -113,6 +113,9 @@ struct EngineBackendTests {
         #expect(copied.handoffCommand == TaskHandoff.command(for: taskID, handoffCode: record.task.handoffCode))
         #expect(record.task.handoffCode.map { copied.handoffCommand?.contains("(handoff code: \($0))") == true } == true)
         #expect(copied.message?.contains("Task ready to start") == true)
+        // The owner's edit or custom instructions replace the generated command (D70).
+        let edited = try await backend.perform(.copyHandoffCommand(taskID, agent: .claudeCode, prompt: "Edited command"))
+        #expect(edited.handoffCommand == "Edited command")
         state = await harness.state()
         #expect(state.tasks.first { $0.id == taskID }?.state == .waitingForAgent)
 

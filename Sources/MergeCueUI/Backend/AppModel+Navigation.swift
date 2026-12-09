@@ -12,7 +12,7 @@ extension AppModel {
         case .openAttention(let attentionID, _):
             showAttention(attentionID)
         case .copyCommand(let taskID):
-            await send(.copyHandoffCommand(taskID, agent: preferredAgent?.kind))
+            await send(.copyHandoffCommand(taskID, agent: preferredAgent?.kind, prompt: mcpCommandOverride(for: taskID)))
         case .openTask(let taskID, _):
             showTask(taskID)
         case .retryTask(let taskID):

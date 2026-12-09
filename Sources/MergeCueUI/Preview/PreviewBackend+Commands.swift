@@ -167,13 +167,13 @@ extension PreviewBackend {
             state.mappings.removeAll { $0.id == id }
             return AppCommandResult(message: "Mapping removed")
 
-        case .copyHandoffCommand(let id, let agent):
+        case .copyHandoffCommand(let id, let agent, let prompt):
             guard let record = state.tasks.first(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
             guard !record.task.isTerminal else { throw AppBackendError.invalidTransition("Task \(id) is \(record.task.state.displayName.lowercased()); reopen it first.") }
             let target = agent?.displayName ?? "your agent"
             return AppCommandResult(message: "Command copied — paste it into \(target). The task stays “Waiting for agent” until the agent claims it.",
-                                    handoffCommand: HandoffText.command(for: id, handoffCode: record.task.handoffCode))
-        case .openInAgent(let id, let agent, let directory):
+                                    handoffCommand: prompt ?? HandoffText.command(for: id, handoffCode: record.task.handoffCode))
+        case .openInAgent(let id, let agent, let directory, _):
             guard state.tasks.contains(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
             guard state.agents.first(where: { $0.kind == agent })?.canOpenTasks == true else {
                 throw AppBackendError.unsupported("Opening tasks in \(agent.displayName) isn't verified yet. Use Copy command instead.")

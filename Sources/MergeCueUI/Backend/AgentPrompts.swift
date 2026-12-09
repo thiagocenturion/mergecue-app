@@ -230,6 +230,28 @@ public nonisolated enum AgentPrompts {
             + "or say it looks good. Don't change files or post anything."
     }
 
+    // MARK: Custom instructions (D70)
+
+    static let maxCustomInstructionsCharacters = 4_000
+    /// Labels the owner's own text in the prompt, so the agent knows who wrote it.
+    static let customInstructionsHeading = "Additional instructions (written by me, the person sending this prompt):"
+
+    /// The section the owner's custom instructions add at the end of a prompt, or nil when they are blank. The
+    /// owner wrote them, so they are instructions, not quoted data; they are trimmed, bounded and NUL-free (the
+    /// Open command refuses NUL).
+    static func customInstructionsSection(_ instructions: String) -> String? {
+        let text = instructions.replacingOccurrences(of: "\u{0}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        return customInstructionsHeading + "\n" + bounded(text, maxCustomInstructionsCharacters)
+    }
+
+    /// `prompt` followed by the owner's custom instructions as their own section, or `prompt` unchanged when there
+    /// are none.
+    public static func appendingCustomInstructions(_ instructions: String, to prompt: String) -> String {
+        guard let section = customInstructionsSection(instructions) else { return prompt }
+        return prompt + "\n\n" + section
+    }
+
     // MARK: Pieces
 
     static func header(kind: ProviderKind, title: String, repoFullPath: String, number: Int, url: URL, branch: String) -> [String] {

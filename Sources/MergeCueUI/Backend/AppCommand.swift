@@ -185,9 +185,12 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
     case removeMapping(id: String)
 
     // MARK: Handoff and links
-    case copyHandoffCommand(TaskID, agent: AgentKind?)
-    /// Opens the agent with the MCP handoff prompt in `directory`, the repository's local checkout (D61).
-    case openInAgent(TaskID, agent: AgentKind, directory: String)
+    /// Copies the MCP handoff command. `prompt` replaces the generated command when the owner added custom
+    /// instructions or edited it in the handoff panel (D70).
+    case copyHandoffCommand(TaskID, agent: AgentKind?, prompt: String? = nil)
+    /// Opens the agent with the MCP handoff prompt in `directory`, the repository's local checkout (D61); `prompt`
+    /// as in `copyHandoffCommand` (D70).
+    case openInAgent(TaskID, agent: AgentKind, directory: String, prompt: String? = nil)
     /// "Without MCP" (D60): opens the agent in `directory` with a self-contained prompt.
     case openPromptInAgent(TaskID, agent: AgentKind, directory: String, prompt: String)
     /// "Review with AI" (D60): opens the agent in `directory` with a review prompt.
@@ -286,7 +289,7 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
         case .confirmMapping: "confirmMapping"
         case .removeMapping: "removeMapping"
         case .copyHandoffCommand: "copyHandoffCommand"
-        case .openInAgent(_, let agent, _): "openInAgent(\(agent.rawValue))"
+        case .openInAgent(_, let agent, _, _): "openInAgent(\(agent.rawValue))"
         case .openPromptInAgent(_, let agent, _, _): "openPromptInAgent(\(agent.rawValue))"
         case .openReviewInAgent(_, let agent, _, _): "openReviewInAgent(\(agent.rawValue))"
         case .loadCheckLog: "loadCheckLog"

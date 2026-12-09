@@ -17,6 +17,8 @@ struct HandoffStepView: View {
     var title: String
     var message: String?
     @State private var showsDetailsInfo = false
+    /// The owner's edit of the prompt before Copy / Open (D70); never stored.
+    @State private var draft = PromptDraft()
 
     init(model: AppModel, record: TaskRecord, wide: Bool, number: String, title: String, message: String?) {
         self.init(model: model, target: .task(record), wide: wide, number: number, title: title, message: message)
@@ -57,12 +59,31 @@ struct HandoffStepView: View {
         }
     }
 
-    /// The exact text Copy puts on the clipboard and Open hands to the agent.
-    private var promptText: String {
+    /// The prompt MergeCue generates for the target, mode and details switch, with the custom instructions.
+    private var generatedPrompt: String {
         switch target {
         case .task(let record): model.taskPrompt(record, mode: mode)
         case .review(let snapshot, let focus): model.reviewPrompt(snapshot, focus: focus, mode: mode)
         }
+    }
+
+    /// An edit belongs to one target, mode and details choice; changing any of them shows the generated prompt (D70).
+    private var draftKey: String {
+        let subject = switch target {
+        case .task(let record): "task:\(record.id.rawValue)"
+        case .review(let snapshot, let focus): "review:\(snapshot.key.id):\(focus.rawValue)"
+        }
+        return "\(subject)|\(mode.rawValue)|\(model.agentPromptIncludesDetails)"
+    }
+
+    /// The exact text Copy puts on the clipboard and Open hands to the agent: the owner's edit, else the generated
+    /// prompt.
+    private var promptText: String {
+        draft.resolved(generated: generatedPrompt, key: draftKey)
+    }
+
+    private var editablePrompt: Binding<String> {
+        Binding(get: { promptText }, set: { draft.edit($0, generated: generatedPrompt, key: draftKey) })
     }
 
     var body: some View {
@@ -212,7 +233,9 @@ struct HandoffStepView: View {
                 if mode == .standalone { detailsToggle }
             }
             .padding(.top, 18)
-            CommandField(command: promptText, maxHeight: mode == .mcp ? nil : 240, onCopy: copy)
+            EditablePromptField(text: editablePrompt, height: mode == .mcp ? 96 : 240, onCopy: copy)
+                .padding(.top, 8)
+            PromptFooter(model: model, isEdited: draft.isEdited(key: draftKey)) { draft.reset() }
                 .padding(.top, 8)
             HStack(spacing: 12) {
                 openButton.fixedSize().buttonStyle(GradientButtonStyle(size: .tall))
@@ -230,7 +253,7 @@ struct HandoffStepView: View {
     private func copy() {
         switch (target, mode) {
         case (.task(let record), .mcp):
-            Task { await model.send(.copyHandoffCommand(record.id, agent: agentKind)) }
+            Task { await model.send(.copyHandoffCommand(record.id, agent: agentKind, prompt: promptText)) }
         case (.task, .standalone):
             model.copyToPasteboard(promptText, confirmation: "Prompt copied. Paste it into \(agentKind.displayName). "
                 + "Without MCP the task doesn't track the agent: mark it done when it's finished.")
@@ -245,7 +268,7 @@ struct HandoffStepView: View {
         let prompt = promptText
         let kind = agentKind
         switch (target, mode) {
-        case (.task(let record), .mcp): Task { await model.send(.openInAgent(record.id, agent: kind, directory: directory)) }
+        case (.task(let record), .mcp): Task { await model.send(.openInAgent(record.id, agent: kind, directory: directory, prompt: prompt)) }
         case (.task(let record), .standalone): Task { await model.send(.openPromptInAgent(record.id, agent: kind, directory: directory, prompt: prompt)) }
         case (.review(let snapshot, _), _):
             model.markReviewStarted(snapshot.key)
@@ -328,50 +351,6 @@ struct HandoffStepView: View {
             .scaledFont(.system(size: 12))
             .foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// The exact handoff command or prompt in a monospaced field with a copy button. Long prompts scroll inside
-/// `maxHeight`.
-struct CommandField: View {
-    var command: String
-    var maxHeight: CGFloat?
-    var onCopy: () -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            text
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onCopy) {
-                Image(systemName: "doc.on.doc")
-            }
-            .buttonStyle(IconButtonStyle(size: 28, filled: false))
-            .help("Copy")
-            .accessibilityLabel("Copy")
-        }
-        .padding(.horizontal, Theme.cardPadding)
-        .padding(.vertical, 13)
-        .cardBackground(Theme.surfaceSunken, radius: 11, border: Theme.borderStrong)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Handoff text: \(command)")
-    }
-
-    @ViewBuilder
-    private var text: some View {
-        let label = Text(command)
-            .scaledFont(.system(size: 13, design: .monospaced))
-            .foregroundStyle(Theme.textPrimary)
-            .lineSpacing(3)
-            .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        if let maxHeight {
-            ScrollView { label }
-                .frame(maxHeight: maxHeight)
-                .scrollIndicators(.automatic)
-        } else {
-            label
-        }
     }
 }
 

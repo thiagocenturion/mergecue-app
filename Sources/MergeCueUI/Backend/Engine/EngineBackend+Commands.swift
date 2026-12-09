@@ -188,17 +188,17 @@ extension EngineBackend {
                 : "Search folders saved (\(saved.count))")
 
         // MARK: Handoff and links
-        case .copyHandoffCommand(let id, let agent):
+        case .copyHandoffCommand(let id, let agent, let prompt):
             let handoff = try await engine.handoff(for: id)
             try await engine.recordHandoffCopied(id, agentName: agent?.displayName)
             let target = agent?.displayName ?? "your agent"
             return AppCommandResult(message: "Command copied. Paste it into \(target). The task stays “\(handoff.statusText)” until the agent claims it.",
-                                    handoffCommand: handoff.command)
-        case .openInAgent(let id, let kind, let directory):
+                                    handoffCommand: prompt ?? handoff.command)
+        case .openInAgent(let id, let kind, let directory, let custom):
             // The agent starts in the repository's own folder (D61); MergeCue MCP hands it the task.
             let agent = try detected(kind)
             let handoff = try await engine.handoff(for: id)
-            let prompt = HandoffCommandBuilder.prompt(for: id, handoffCode: handoff.handoffCode)
+            let prompt = custom ?? HandoffCommandBuilder.prompt(for: id, handoffCode: handoff.handoffCode)
             _ = try await runtime.openPromptInAgent(agent: agent, label: id.rawValue, directory: directory, prompt: prompt)
             try await engine.recordHandoffCopied(id, agentName: kind.displayName)
             return AppCommandResult(message: "Opened \(kind.displayName) in a new Terminal window at \(UIFormat.abbreviatedPath(directory)). "

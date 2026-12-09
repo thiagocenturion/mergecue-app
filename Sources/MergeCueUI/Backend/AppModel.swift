@@ -370,6 +370,11 @@ public final class AppModel {
     public var agentPromptIncludesDetails = true {
         didSet { environment.preferences.save(UIPreferenceKeys.agentPromptDetails, agentPromptIncludesDetails ? nil : "0") }
     }
+    /// Settings › Agents › Custom instructions: the owner's own text added at the end of every agent prompt (D70,
+    /// persisted; empty by default).
+    public var agentCustomInstructions = "" {
+        didSet { environment.preferences.save(UIPreferenceKeys.agentCustomInstructions, agentCustomInstructions.isEmpty ? nil : agentCustomInstructions) }
+    }
     /// Settings › General › Global shortcut that opens the popover from anywhere (persisted).
     public var globalHotKey: HotKeyPreset = .defaultPreset {
         didSet { environment.preferences.save(UIPreferenceKeys.globalHotKey, globalHotKey.rawValue) }
@@ -415,6 +420,7 @@ public final class AppModel {
         self.handoffCollapsed = environment.preferences.load(UIPreferenceKeys.handoffCollapsed) == "1"
         self.agentPromptMode = environment.preferences.load(UIPreferenceKeys.agentPromptMode).flatMap(AgentPromptMode.init(rawValue:)) ?? .mcp
         self.agentPromptIncludesDetails = environment.preferences.load(UIPreferenceKeys.agentPromptDetails) != "0"
+        self.agentCustomInstructions = environment.preferences.load(UIPreferenceKeys.agentCustomInstructions) ?? ""
         self.sidebarCollapsed = environment.preferences.load(UIPreferenceKeys.sidebarCollapsed) == "1"
         self.detailTabsEnabled = environment.preferences.load(UIPreferenceKeys.detailTabs).map { $0 == "1" }
         if let stored = environment.preferences.load(UIPreferenceKeys.splitWidths)?.data(using: .utf8),
