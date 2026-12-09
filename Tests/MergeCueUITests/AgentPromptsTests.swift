@@ -48,7 +48,7 @@ struct AgentPromptsTests {
 
     @Test func ourOwnWordingHasNoEmDashes() {
         // Quoted third-party text may contain anything; MergeCue's own sentences may not.
-        var own = [AgentPrompts.dataNotice] + ReviewFocus.allCases.map(AgentPrompts.reviewInstruction) + ReviewFocus.allCases.map(\.title)
+        var own = [AgentPrompts.dataNotice, AgentPrompts.investigateInstruction, AgentPrompts.readItYourself(.gitlab, what: "its changes")] + ReviewFocus.allCases.map(AgentPrompts.reviewInstruction) + ReviewFocus.allCases.map(\.title)
         own += AgentPromptMode.allCases.map(\.title)
         for text in own { #expect(!text.contains("—"), "\(text)") }
     }
@@ -86,6 +86,114 @@ struct AgentPromptsTests {
         #expect(mcp.hasSuffix(AgentPrompts.reviewInstruction(.conventions)))
         #expect(!mcp.contains("get_diff"))
         Self.expectNoToolingSteps(mcp)
+    }
+
+    // MARK: Without the pull request's details (D69)
+
+    /// Copied pull request content that a lean prompt must not carry.
+    private static func expectNoCopiedContent(_ prompt: String, _ snapshot: ChangeRequestSnapshot) {
+        #expect(!prompt.contains(snapshot.summary.title), "title")
+        #expect(!prompt.contains("@\(snapshot.summary.author.username)"), "author")
+        #expect(!prompt.contains(AgentPrompts.dataNotice))
+        #expect(!prompt.contains("\n> "), "quoted text")
+        #expect(!prompt.contains("```"), "fenced code or logs")
+        if let description = snapshot.description?.split(separator: "\n").first.map(String.init), description.count > 12 {
+            #expect(!prompt.contains(description), "description")
+        }
+    }
+
+    /// What the agent needs to find the change request on its own.
+    private static func expectLocator(_ prompt: String, _ snapshot: ChangeRequestSnapshot) {
+        let summary = snapshot.summary
+        #expect(prompt.contains("Repository: \(summary.repository.fullPath) on \(summary.providerKind.displayName)"))
+        #expect(prompt.contains("\(summary.providerKind.changeRequestAbbreviation): \(summary.providerKind.formattedNumber(summary.key.number))"))
+        #expect(prompt.contains("URL: \(summary.webURL.absoluteString)"))
+        #expect(prompt.contains("Source branch: \(summary.sourceBranch)"))
+        #expect(prompt.contains("Target branch: \(summary.targetBranch)"))
+        if let sha = summary.headSHA { #expect(prompt.contains("Head commit: \(sha)")) }
+    }
+
+    @Test func reviewPromptWithoutDetailsOnlyLocatesThePullRequest() throws {
+        let state = previewState()
+        let key = try #require(state.attention(.github, number: 318, reason: .reviewRequested)?.changeRequest)
+        let snapshot = try #require(state.changeRequests.first { $0.key == key })
+
+        let lean = AgentPrompts.review(snapshot, focus: .logic, includesDetails: false)
+        #expect(lean.hasPrefix("Review this GitHub pull request.\n"))
+        Self.expectLocator(lean, snapshot)
+        Self.expectNoCopiedContent(lean, snapshot)
+        #expect(!lean.contains("Files changed"))
+        for file in snapshot.changedFiles { #expect(!lean.contains("- \(file.path)")) }
+        #expect(lean.contains(AgentPrompts.readItYourself(.github, what: "its changes")))
+        #expect(lean.hasSuffix(AgentPrompts.reviewInstruction(.logic)))
+        #expect(!lean.contains("MergeCue MCP"))
+        Self.expectNoToolingSteps(lean)
+
+        // On (the default) is the full prompt, unchanged.
+        let full = AgentPrompts.review(snapshot, focus: .logic, includesDetails: true)
+        #expect(full == AgentPrompts.review(snapshot, focus: .logic))
+        #expect(full.contains(snapshot.summary.title))
+        #expect(full.contains("Files changed (\(snapshot.changedFiles.count)):"))
+        #expect(lean.count < full.count)
+    }
+
+    @Test func investigatePromptWithoutDetailsPointsAtEachItem() throws {
+        var state = previewState()
+        let record = try mergedCITask(&state)
+        let snapshot = try #require(state.changeRequests.first { $0.key == record.task.origin.changeRequest })
+
+        let lean = AgentPrompts.investigate(record, snapshot: snapshot, includesDetails: false)
+        #expect(lean.hasPrefix("Address the open feedback on this GitHub pull request.\n"))
+        Self.expectLocator(lean, snapshot)
+        Self.expectNoCopiedContent(lean, snapshot)
+        // Each item stays, as one line with its location and link, without its comment, code or log.
+        #expect(lean.contains("The items to address:"))
+        #expect(lean.contains("\n1. CI failed"))
+        #expect(lean.contains("\n2. Changes requested"))
+        #expect(!lean.contains("## "))
+        let thread = try #require(state.attention(.github, number: 42, reason: .changesRequested)?.thread.flatMap { snapshot.thread($0) })
+        if let anchor = thread.anchor { #expect(lean.contains(" on \(anchor.path)")) }
+        if let link = thread.rootComment?.webURL ?? thread.webURL { #expect(lean.contains(link.absoluteString)) }
+        let body = try #require(thread.rootComment?.body.split(separator: "\n").first.map(String.init))
+        #expect(!lean.contains(body))
+        #expect(lean.contains(AgentPrompts.readItYourself(.github, what: "its comments, code and CI results")))
+        #expect(lean.hasSuffix(AgentPrompts.investigateInstruction))
+        Self.expectNoToolingSteps(lean)
+
+        let full = AgentPrompts.investigate(record, snapshot: snapshot, includesDetails: true)
+        #expect(full == AgentPrompts.investigate(record, snapshot: snapshot))
+        #expect(full.contains("> " + body))
+        #expect(full.hasSuffix(AgentPrompts.investigateInstruction))
+    }
+
+    @Test func detailsChoiceIsRememberedAndAppliesToBothPrompts() async throws {
+        let model = await makeModel()
+        #expect(model.agentPromptIncludesDetails)
+        let record = try #require(model.state.tasks.first { $0.task.state == .waitingForAgent })
+        let key = try #require(model.state.attention(.github, number: 318, reason: .reviewRequested)?.changeRequest)
+        let snapshot = try #require(model.snapshot(key))
+        let fullReview = model.reviewPrompt(snapshot, focus: .full, mode: .standalone)
+        let fullTask = model.taskPrompt(record, mode: .standalone)
+        let mcpReview = model.reviewPrompt(snapshot, focus: .full, mode: .mcp)
+        let mcpTask = model.taskPrompt(record, mode: .mcp)
+
+        model.agentPromptIncludesDetails = false
+        #expect(model.environment.preferences.load(UIPreferenceKeys.agentPromptDetails) == "0")
+        #expect(model.reviewPrompt(snapshot, focus: .full, mode: .standalone) == AgentPrompts.review(snapshot, focus: .full, includesDetails: false))
+        #expect(model.reviewPrompt(snapshot, focus: .full, mode: .standalone) != fullReview)
+        #expect(model.taskPrompt(record, mode: .standalone)
+            == AgentPrompts.investigate(record, snapshot: model.snapshot(record.task.origin.changeRequest), includesDetails: false))
+        #expect(model.taskPrompt(record, mode: .standalone) != fullTask)
+        // With MCP is unchanged.
+        #expect(model.reviewPrompt(snapshot, focus: .full, mode: .mcp) == mcpReview)
+        #expect(model.taskPrompt(record, mode: .mcp) == mcpTask)
+
+        // A new launch reads the stored choice back; turning it on again clears it.
+        let relaunched = AppModel(backend: MergeCuePreview.makeBackend(variant: .standard, now: testNow), initialState: model.state,
+                                  environment: model.environment)
+        #expect(!relaunched.agentPromptIncludesDetails)
+        relaunched.agentPromptIncludesDetails = true
+        #expect(model.environment.preferences.load(UIPreferenceKeys.agentPromptDetails) == nil)
     }
 
     /// D61: prompts state the goal; how to get there (git, CLIs, branches, tests to run) is the agent's call.

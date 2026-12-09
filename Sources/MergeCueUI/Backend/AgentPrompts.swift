@@ -57,15 +57,34 @@ public nonisolated enum AgentPrompts {
     /// Everything about a task's items written out: the pull request, then each covered item (review comments with
     /// their code and replies, CI failures with their log excerpt) and one short instruction (D61: no git or tooling
     /// steps; the agent decides how).
-    public static func investigate(_ record: TaskRecord, snapshot: ChangeRequestSnapshot?) -> String {
+    ///
+    /// With `includesDetails` off (D69) the prompt only locates the change request and its items (repository,
+    /// number, link, branches, head commit, each item's file and link) for an agent that reads the provider itself.
+    public static func investigate(_ record: TaskRecord, snapshot: ChangeRequestSnapshot?, includesDetails: Bool = true) -> String {
         let task = record.task
         let kind = task.origin.providerKind
+        let number = task.origin.changeRequest.number
+        let url = snapshot?.summary.webURL ?? task.origin.webURL
+        let branch = task.checkout?.sourceBranch ?? task.trigger.sourceBranch
         var lines: [String] = []
         lines.append("Address the open feedback on this \(kind.displayName) \(kind.changeRequestNoun).")
         lines.append("")
+        guard includesDetails else {
+            lines += locator(kind: kind, repoFullPath: task.origin.changeRequestRef.repoFullPath, number: number, url: url,
+                             sourceBranch: branch, targetBranch: task.checkout?.targetBranch ?? task.trigger.targetBranch,
+                             headSHA: snapshot?.summary.headSHA ?? task.trigger.headSHA)
+            lines.append("")
+            lines.append(items(of: task).count == 1 ? "The item to address:" : "The items to address:")
+            for (index, item) in items(of: task).enumerated() {
+                lines.append(pointer(item, number: index + 1, task: task, snapshot: snapshot))
+            }
+            lines.append("")
+            lines.append(readItYourself(kind, what: "its comments, code and CI results"))
+            lines.append(investigateInstruction)
+            return lines.joined(separator: "\n")
+        }
         lines += header(kind: kind, title: snapshot?.summary.title ?? task.origin.title, repoFullPath: task.origin.changeRequestRef.repoFullPath,
-                        number: task.origin.changeRequest.number, url: snapshot?.summary.webURL ?? task.origin.webURL,
-                        branch: task.checkout?.sourceBranch ?? task.trigger.sourceBranch)
+                        number: number, url: url, branch: branch)
         lines.append("")
         lines.append(dataNotice)
         for (index, item) in items(of: task).enumerated() {
@@ -73,9 +92,16 @@ public nonisolated enum AgentPrompts {
             lines += describe(item, number: index + 1, task: task, snapshot: snapshot)
         }
         lines.append("")
-        lines.append("Address each item above, following the project's existing patterns and conventions, without over-engineering. "
-            + "For questions, draft a reply instead. Don't push or post anything.")
+        lines.append(investigateInstruction)
         return lines.joined(separator: "\n")
+    }
+
+    static let investigateInstruction = "Address each item above, following the project's existing patterns and conventions, without "
+        + "over-engineering. For questions, draft a reply instead. Don't push or post anything."
+
+    /// The one line, without details (D69), that tells the agent to read the change request through its own access.
+    static func readItYourself(_ kind: ProviderKind, what: String) -> String {
+        "Read the \(kind.changeRequestNoun) and \(what) from \(kind.displayName) yourself, with the access you already have."
     }
 
     /// One covered item of a task: the main one first, then the attachments.
@@ -133,6 +159,22 @@ public nonisolated enum AgentPrompts {
         return lines
     }
 
+    /// One line locating an item without copying its content (D69): what it is, where, and its link.
+    static func pointer(_ item: Item, number: Int, task: MCTask, snapshot: ChangeRequestSnapshot?) -> String {
+        let check = item.check.flatMap { snapshot?.check($0) }
+        let isCI = item.check != nil || item.reason == .ciFailed || (item.reason == nil && task.type == .investigateCI)
+        if isCI {
+            let name = check.map { ": \(bounded(untrusted($0.name), 120))" } ?? ""
+            return "\(number). CI failed\(name)\(check?.detailsURL.map { " (\($0.absoluteString))" } ?? "")"
+        }
+        let thread = item.thread.flatMap { snapshot?.thread($0) }
+        let anchor = thread?.anchor ?? item.anchor
+        let what = item.reason.map(Presentation.statusPill) ?? task.type.itemTitle
+        let location = anchor.map { " on \(untrusted($0.path))\($0.line.map { ":\($0)" } ?? "")" } ?? ""
+        let link = (thread?.rootComment?.webURL ?? thread?.webURL).map { " (\($0.absoluteString))" } ?? ""
+        return "\(number). \(what)\(location)\(link)"
+    }
+
     // MARK: Review (someone else's pull request)
 
     /// "Review with AI" through MergeCue MCP: one line naming the change request, then the review goal.
@@ -144,10 +186,23 @@ public nonisolated enum AgentPrompts {
 
     /// "Review with AI" without MCP: the pull request in a few lines (title, link, branch, the author's description,
     /// changed files) and the review goal. How to read the diff is the agent's call (D61).
-    public static func review(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus) -> String {
+    ///
+    /// With `includesDetails` off (D69) the prompt only locates the change request (repository, number, link,
+    /// branches, head commit) for an agent that reads the provider itself: no title, author, description or files.
+    public static func review(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus, includesDetails: Bool = true) -> String {
         let summary = snapshot.summary
         let kind = summary.providerKind
         var lines: [String] = []
+        guard includesDetails else {
+            lines.append("Review this \(kind.displayName) \(kind.changeRequestNoun).")
+            lines.append("")
+            lines += locator(kind: kind, repoFullPath: summary.repository.fullPath, number: summary.key.number, url: summary.webURL,
+                             sourceBranch: summary.sourceBranch, targetBranch: summary.targetBranch, headSHA: summary.headSHA)
+            lines.append("")
+            lines.append(readItYourself(kind, what: "its changes"))
+            lines.append(reviewInstruction(focus))
+            return lines.joined(separator: "\n")
+        }
         lines.append("Review this \(kind.displayName) \(kind.changeRequestNoun) by \(personLabel(summary.author)).")
         lines.append("")
         lines += header(kind: kind, title: summary.title, repoFullPath: summary.repository.fullPath, number: summary.key.number,
@@ -183,6 +238,20 @@ public nonisolated enum AgentPrompts {
             "URL: \(url.absoluteString)",
             "Branch: \(untrusted(branch))",
         ]
+    }
+
+    /// Where the change request is, without its content (D69): repository, number, link, branches and head commit.
+    static func locator(kind: ProviderKind, repoFullPath: String, number: Int, url: URL, sourceBranch: String,
+                        targetBranch: String, headSHA: String?) -> [String] {
+        var lines = [
+            "Repository: \(repoFullPath) on \(kind.displayName)",
+            "\(kind.changeRequestAbbreviation): \(kind.formattedNumber(number))",
+            "URL: \(url.absoluteString)",
+            "Source branch: \(untrusted(sourceBranch))",
+            "Target branch: \(untrusted(targetBranch))",
+        ]
+        if let headSHA = headSHA.map(untrusted), !headSHA.isEmpty { lines.append("Head commit: \(headSHA)") }
+        return lines
     }
 
     /// "Roman Koval (@rkoval)" or "@rkoval".

@@ -37,19 +37,22 @@ extension AppModel {
         return (mappings.first { $0.confirmedAt != nil || $0.confidence == .exact } ?? mappings.first)?.checkoutPath
     }
 
-    /// The prompt a task's handoff copies or opens in `mode`.
+    /// The prompt a task's handoff copies or opens in `mode` (Without MCP: with or without the pull request's
+    /// details, per `agentPromptIncludesDetails`, D69).
     func taskPrompt(_ record: TaskRecord, mode: AgentPromptMode) -> String {
         switch mode {
         case .mcp: HandoffText.command(for: record.id, handoffCode: record.task.handoffCode)
-        case .standalone: AgentPrompts.investigate(record, snapshot: snapshot(record.task.origin.changeRequest))
+        case .standalone: AgentPrompts.investigate(record, snapshot: snapshot(record.task.origin.changeRequest),
+                                                   includesDetails: agentPromptIncludesDetails)
         }
     }
 
-    /// The prompt "Review with AI" copies or opens in `mode`.
+    /// The prompt "Review with AI" copies or opens in `mode` (Without MCP: with or without the pull request's
+    /// details, per `agentPromptIncludesDetails`, D69).
     func reviewPrompt(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus, mode: AgentPromptMode) -> String {
         switch mode {
         case .mcp: AgentPrompts.reviewWithMCP(snapshot, focus: focus)
-        case .standalone: AgentPrompts.review(snapshot, focus: focus)
+        case .standalone: AgentPrompts.review(snapshot, focus: focus, includesDetails: agentPromptIncludesDetails)
         }
     }
 
