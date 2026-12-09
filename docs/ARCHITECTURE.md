@@ -1016,6 +1016,8 @@ unique-constraint violations.
   bounded; goal only, D61). `includesDetails: false` (D69, `AppModel.agentPromptIncludesDetails`, persisted) only locates the change request.
   `AgentPrompts.appendingCustomInstructions(_:to:)` ends every prompt with `AppModel.agentCustomInstructions` (D70, persisted);
   the panel's prompt is editable (`PromptDraft`, never stored) and `copyHandoffCommand` / `openInAgent` take an optional `prompt`.
+  Open targets (D71): `AgentOpenTarget` (`.terminal` / `.desktopApp`, per agent in `AppModel.agentOpenTargets`), `DesktopAgentLink`
+  (`claude://code/new`, `codex://new`, 14,000-character Claude guard), `AppEnvironment.desktopAppURL`, `AppModel.openInDesktopApp`.
   `HandoffStepView(model:target:…)` serves `HandoffTarget.task` and `.review`; `ReviewHandoffScreen` shows on Reviews while
   `AppModel.reviewHandoff` is set (`startReview(_:focus:)`). `PrimaryAction.reviewWithAI`; `AppCommand.openInAgent` /
   `.openPromptInAgent` / `.openReviewInAgent` carry the `directory` from `AppModel.localCheckout(for:task:)` (D61). AgentHandoff: `PromptHandoffCommand`, `HandoffCommandBuilder.promptCommand(agent:label:directory:prompt:executable:)`

@@ -54,6 +54,8 @@ public nonisolated enum UIPreferenceKeys {
     public static let agentPromptDetails = "MergeCueAgentPromptDetails"
     /// The owner's custom instructions added to every agent prompt (D70); stored only when not empty.
     public static let agentCustomInstructions = "MergeCueAgentCustomInstructions"
+    /// JSON `{agentKind: "terminal" | "desktop_app"}`: where "Open in <agent>" starts each agent (D71).
+    public static let agentOpenTargets = "MergeCueAgentOpenTargets"
     /// JSON `{changeRequestID: [approverRemoteID]}` of approvals already seen (D47).
     public static let seenApprovals = "MergeCueSeenApprovals"
 }

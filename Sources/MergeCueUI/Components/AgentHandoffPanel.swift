@@ -107,7 +107,7 @@ struct HandoffStepView: View {
             header(showsMessage: false)
             modeTabs
             VStack(spacing: 10) {
-                openButton.buttonStyle(GradientButtonStyle(size: .tall, fullWidth: true))
+                openButton(fullWidth: true)
                 copyButton.buttonStyle(SecondaryButtonStyle(size: .tall, fullWidth: true))
             }
             agentNote
@@ -187,17 +187,51 @@ struct HandoffStepView: View {
             + "and head commit) and states the goal, so it isn't filled with text the agent can get itself."
     }
 
-    private var openButton: some View {
-        Button(action: open) {
-            HStack(spacing: 9) {
-                AgentMark(kind: agentKind, size: 16, monochrome: .white)
-                Text("Open in \(agentKind.shortName)")
-                Image(systemName: "arrow.right").scaledFont(.system(size: 13, weight: .semibold))
-            }
-            .lineLimit(1)
+    // MARK: Open target (D71)
+
+    private var openTarget: AgentOpenTarget { model.openTarget(for: agentKind) }
+    private var desktopApp: DesktopAgentApp? { model.desktopApp(for: agentKind) }
+
+    /// The prompt is longer than the desktop app takes through a link (Claude: about 14,000 characters).
+    private var promptTooLongForLink: Bool {
+        openTarget == .desktopApp && !DesktopAgentLink.fits(promptText, for: agentKind)
+    }
+
+    private var canOpen: Bool {
+        guard directory != nil else { return false }
+        return switch openTarget {
+        case .terminal: detected?.canOpenTasks ?? false
+        case .desktopApp: desktopApp != nil && !promptTooLongForLink
         }
-        .disabled(!(detected?.canOpenTasks ?? false) || directory == nil)
-        .help(openHelp)
+    }
+
+    /// "Open in Claude Code" (Terminal) or "Open in Claude" (the desktop app).
+    private var openTitle: String {
+        if openTarget == .desktopApp, let desktopApp { return "Open in \(desktopApp.name)" }
+        return "Open in \(agentKind.shortName)"
+    }
+
+    private func openButton(fullWidth: Bool) -> some View {
+        OpenSplitButton(isEnabled: canOpen, fullWidth: fullWidth, help: openHelp, action: open) {
+            HStack(spacing: 9) {
+                AgentMark(kind: agentKind, size: 16, monochrome: canOpen ? .white : nil)
+                Text(openTitle)
+                Image(systemName: openTarget == .desktopApp ? "macwindow" : "arrow.right")
+                    .scaledFont(.system(size: 13, weight: .semibold))
+            }
+        } menu: {
+            Section("Open \(agentKind.shortName) in") {
+                Toggle("Terminal", isOn: Binding(get: { openTarget == .terminal },
+                                                 set: { if $0 { model.setOpenTarget(.terminal, for: agentKind) } }))
+                if let desktopApp {
+                    Toggle("\(desktopApp.name) desktop app", isOn: Binding(get: { openTarget == .desktopApp },
+                                                                            set: { if $0 { model.setOpenTarget(.desktopApp, for: agentKind) } }))
+                } else {
+                    Button("Desktop app: not found on this Mac") {}
+                        .disabled(true)
+                }
+            }
+        }
     }
 
     private var copyButton: some View {
@@ -238,7 +272,7 @@ struct HandoffStepView: View {
             PromptFooter(model: model, isEdited: draft.isEdited(key: draftKey)) { draft.reset() }
                 .padding(.top, 8)
             HStack(spacing: 12) {
-                openButton.fixedSize().buttonStyle(GradientButtonStyle(size: .tall))
+                openButton(fullWidth: false)
                 copyButton.fixedSize().buttonStyle(SecondaryButtonStyle(size: .tall))
             }
             .padding(.top, 16)
@@ -267,6 +301,12 @@ struct HandoffStepView: View {
         guard let directory else { return }
         let prompt = promptText
         let kind = agentKind
+        if openTarget == .desktopApp {
+            // The desktop app gets the same text Copy uses; it only fills in the prompt (D71).
+            let opened = model.openInDesktopApp(kind, prompt: prompt, directory: directory)
+            if opened, case .review(let snapshot, _) = target { model.markReviewStarted(snapshot.key) }
+            return
+        }
         switch (target, mode) {
         case (.task(let record), .mcp): Task { await model.send(.openInAgent(record.id, agent: kind, directory: directory, prompt: prompt)) }
         case (.task(let record), .standalone): Task { await model.send(.openPromptInAgent(record.id, agent: kind, directory: directory, prompt: prompt)) }
@@ -279,6 +319,15 @@ struct HandoffStepView: View {
     private var copyTitle: String { mode == .mcp ? "Copy command" : "Copy prompt" }
 
     private var openHelp: String {
+        if openTarget == .desktopApp, let desktopApp {
+            guard let directory else { return "Map \(repoFullPath) to its folder in Settings › Repositories to open \(desktopApp.name) there." }
+            if promptTooLongForLink {
+                return "This prompt is too long for a \(desktopApp.name) link. Use \(copyTitle)."
+            }
+            let confirm = agentKind == .claudeCode ? " Claude asks you to confirm the folder." : ""
+            return "Opens the \(desktopApp.name) desktop app on \(UIFormat.abbreviatedPath(directory)) with the prompt filled in. "
+                + "Press Return there to start.\(confirm)"
+        }
         guard let detected else { return "\(agentKind.shortName) wasn't found on this Mac. Use \(copyTitle)." }
         guard detected.canOpenTasks else { return "Opening \(detected.name) isn't verified yet. Use \(copyTitle)." }
         guard let directory else { return "Map \(repoFullPath) to its folder in Settings › Repositories to open \(detected.name) there." }
@@ -298,6 +347,12 @@ struct HandoffStepView: View {
                     .fixedSize()
             }
             .padding(.bottom, 4)
+        }
+        if promptTooLongForLink, let desktopApp, let limit = DesktopAgentLink.maxPromptCharacters(for: agentKind) {
+            note(symbol: "exclamationmark.triangle.fill", color: Theme.waitingText,
+                 text: "This prompt has \(promptText.count.formatted()) characters, more than a \(desktopApp.name) link takes "
+                    + "(about \(limit.formatted())). Use \(copyTitle) and paste it there, or open it in Terminal.")
+                .padding(.bottom, 4)
         }
         switch mode {
         case .standalone:
