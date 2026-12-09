@@ -6,7 +6,12 @@ import SwiftUI
 public struct MainWindowView: View {
     @Bindable var model: AppModel
     /// Icon-only sidebar below `MainWindowMetrics.compactSidebarThreshold`.
-    @State private var compactSidebar = false
+    /// The window is too narrow for the full sidebar.
+    @State private var narrowWindow = false
+    /// When the window's aurora drifts: a few seconds per screen, and again back at the top of a list (D63).
+    @State private var aurora = AuroraActivity()
+    /// Icon-only sidebar: chosen with the title bar toggle (D48), or forced by a narrow window.
+    private var compactSidebar: Bool { model.sidebarCollapsed || narrowWindow }
 
     public init(model: AppModel) {
         self.model = model
@@ -20,34 +25,50 @@ public struct MainWindowView: View {
     public var body: some View {
         HStack(spacing: 0) {
             if !isFocusedReview {
+                // A floating glass sidebar (D43): inset from the window edges, the glow running underneath.
                 Sidebar(model: model, compact: compactSidebar)
                     .frame(width: compactSidebar ? Theme.compactSidebarWidth : Theme.sidebarWidth)
-                    .background(Theme.sidebarBackground)
-                Rectangle().fill(Theme.divider).frame(width: 1)
+                    .frame(maxHeight: .infinity)
+                    .glassCard()
+                    // The panel floats below the traffic lights and the sidebar toggle, never under them (D48).
+                    .padding(.top, MainWindowMetrics.titlebarInset)
+                    .padding([.leading, .bottom, .trailing], Sidebar.floatingInset)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
             }
             ScreenContent(model: model)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .animation(Motion.smooth, value: isFocusedReview)
+        .animation(Motion.smooth, value: compactSidebar)
+        // One glow for the whole window, so navigating keeps the loop running instead of restarting it.
+        .auroraBackdrop(height: 560)
+        .environment(\.auroraActivity, aurora)
+        .onAppear { aurora.wake() }
+        .onChange(of: model.screen) { aurora.wake() }
         .background(Theme.windowBackground)
         .overlay(alignment: .top) { BannerStack(model: model) }
         .ignoresSafeArea()
         .frame(minWidth: MainWindowMetrics.minimumSize.width, minHeight: MainWindowMetrics.minimumSize.height)
-        .onGeometryChange(for: Bool.self) { $0.size.width < MainWindowMetrics.compactSidebarThreshold } action: { compactSidebar = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width < MainWindowMetrics.compactSidebarThreshold } action: { narrowWindow = $0 }
         .sheet(item: $model.pendingPreview) { preview in
             ApprovalSheet(model: model, preview: preview)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
+                .environment(\.avatarImages, model.avatarImages)
         }
         .sheet(item: $model.ruleEditor) { context in
             RuleEditorSheet(model: model, context: context)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
+                .environment(\.avatarImages, model.avatarImages)
         }
         .sheet(item: connectSheetBinding) { item in
             ConnectAccountSheet(model: model, kind: item.kind)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
+                .environment(\.avatarImages, model.avatarImages)
         }
         .sheet(isPresented: $model.showsOnboarding) {
             OnboardingView(model: model)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
+                .environment(\.avatarImages, model.avatarImages)
         }
         .alert(
             "Open a link to \(model.pendingLinkConfirmation?.host ?? "another site")?",
@@ -59,7 +80,12 @@ public struct MainWindowView: View {
         } message: { pending in
             Text("This link comes from provider data and points outside your connected accounts and known CI services:\n\(pending.url.absoluteString)")
         }
+        .approvalConfirmation(model)
         .dynamicTypeSize(model.textSize.dynamicTypeSize)
+        .environment(\.avatarImages, model.avatarImages)
+        .defaultGlassButtons()
+        // Palette colours resolve the dark style when drawn; a new identity redraws everything after a change.
+        .id(model.darkStyle)
     }
 
     private var linkConfirmationBinding: Binding<Bool> {
@@ -82,14 +108,38 @@ struct ScreenContent: View {
     let model: AppModel
 
     var body: some View {
+        // The "Review with AI" panel opens inside the screen (D72), not as a screen change.
+        let key = "\(model.screen)|\(model.selectedTaskID?.rawValue ?? "")"
+        ZStack {
+            screen
+                .id(key)
+                .transition(Motion.screenTransition)
+        }
+        .animation(Motion.smooth, value: key)
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         switch model.screen {
         case .inbox:
             InboxScreen(model: model)
+        case .reviews:
+            TwoColumnScreen(model: model, key: "reviews", listWidth: 400, minListWidth: 380,
+                            showsInspector: model.reviewHandoff != nil) {
+                ReviewList(model: model)
+            } detail: {
+                ChangeRequestDetail(model: model)
+            } inspector: {
+                ReviewAIPanel(model: model)
+            }
         case .changeRequests:
-            TwoColumnScreen(listWidth: 380) {
+            TwoColumnScreen(model: model, key: "pullRequests", listWidth: 380, minListWidth: 380,
+                            showsInspector: model.reviewHandoff != nil) {
                 ChangeRequestList(model: model)
             } detail: {
                 ChangeRequestDetail(model: model)
+            } inspector: {
+                ReviewAIPanel(model: model)
             }
         case .tasks:
             if let record = model.task(model.selectedTaskID) {
@@ -99,13 +149,13 @@ struct ScreenContent: View {
                 TaskList(model: model)
             }
         case .rules:
-            TwoColumnScreen(listWidth: 360) {
+            TwoColumnScreen(model: model, key: "rules", listWidth: 360, minListWidth: 300) {
                 RuleList(model: model)
             } detail: {
                 RuleDetail(model: model)
             }
         case .settings:
-            TwoColumnScreen(listWidth: 250) {
+            TwoColumnScreen(model: model, key: "settings", listWidth: 250, minListWidth: 230) {
                 SettingsList(model: model)
             } detail: {
                 SettingsDetail(model: model)
@@ -114,25 +164,107 @@ struct ScreenContent: View {
     }
 }
 
-/// A list column and a detail column below the invisible title bar.
-struct TwoColumnScreen<List: View, Detail: View>: View {
+/// A list column and a detail column below the invisible title bar, and optionally an inspector column on the
+/// right (the "Review with AI" panel, D72). While the inspector shows, the list folds away when the window has no
+/// room for all three, so the detail and the inspector keep theirs.
+struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
+    let model: AppModel
+    /// Saves the dragged list width per screen.
+    var key: String
+    /// Default list width.
     var listWidth: CGFloat
-    @ViewBuilder var list: List
-    @ViewBuilder var detail: Detail
+    /// The narrowest the list content fits in (its filters and rows); dragging stops there.
+    var minListWidth: CGFloat
+    var showsInspector: Bool
+    var list: List
+    var detail: Detail
+    var inspector: Inspector
+    /// The width while the split line is being dragged (saved when the drag ends).
+    @State private var dragWidth: CGFloat?
+
+    /// The narrowest the detail gets when the split line is dragged right (D49, D50, D73). The pull request panel
+    /// still reads at this width: its header, tabs and action bar wrap or stack.
+    static var minDetailWidth: CGFloat { 360 }
+    /// While the inspector shows, the detail keeps a little more, so the list folds away before the detail is cramped.
+    static var minDetailWidthWithInspector: CGFloat { 420 }
+
+    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, showsInspector: Bool = false,
+         @ViewBuilder list: () -> List, @ViewBuilder detail: () -> Detail, @ViewBuilder inspector: () -> Inspector) {
+        self.model = model
+        self.key = key
+        self.listWidth = listWidth
+        self.minListWidth = minListWidth
+        self.showsInspector = showsInspector
+        self.list = list()
+        self.detail = detail()
+        self.inspector = inspector()
+    }
+
+    /// The inspector's width for a screen `width` wide: about a third, between 380 and 500 pt.
+    static func inspectorWidth(for width: CGFloat) -> CGFloat {
+        min(max(width * 0.32, 380), 500)
+    }
+
+    /// Whether the list fits beside the detail and the inspector.
+    static func showsList(width: CGFloat, minListWidth: CGFloat, inspector: Bool) -> Bool {
+        guard inspector else { return true }
+        return width - inspectorWidth(for: width) - minListWidth >= minDetailWidthWithInspector
+    }
+
+    /// How far the split line moves in a screen `width` wide: the list keeps what its content needs, the detail
+    /// keeps its minimum; nothing else caps it (D73).
+    static func listRange(width: CGFloat, minListWidth: CGFloat, inspector: Bool) -> ClosedRange<CGFloat> {
+        let inspectorWidth = inspector ? inspectorWidth(for: width) : 0
+        let minDetail = inspector ? minDetailWidthWithInspector : minDetailWidth
+        return minListWidth...max(minListWidth, width - inspectorWidth - minDetail)
+    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            list
-                .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                .frame(width: listWidth)
-                .frame(maxHeight: .infinity)
-                .background(Theme.contentBackground)
-            Rectangle().fill(Theme.divider).frame(width: 1)
-            detail
-                .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Theme.windowBackground)
+        GeometryReader { proxy in
+            let total = proxy.size.width
+            let inspectorWidth = showsInspector ? Self.inspectorWidth(for: total) : 0
+            let showsList = Self.showsList(width: total, minListWidth: minListWidth, inspector: showsInspector)
+            let range = Self.listRange(width: total, minListWidth: minListWidth, inspector: showsInspector)
+            let width = min(max(dragWidth ?? model.splitWidth(key) ?? listWidth, range.lowerBound), range.upperBound)
+            HStack(spacing: 0) {
+                if showsList {
+                    list
+                        .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                        // Anchored left: content wider than the pane never spills over the sidebar.
+                        .frame(width: width, alignment: .leading)
+                        .frame(maxHeight: .infinity)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                    SplitDivider(
+                        width: Binding(get: { width }, set: { dragWidth = $0 }), range: range, controlsLeadingPane: true,
+                        onReset: { model.setSplitWidth(key, nil) },
+                        onCommit: {
+                            if let dragWidth { model.setSplitWidth(key, dragWidth) }
+                            dragWidth = nil
+                        }
+                    )
+                }
+                detail
+                    .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showsInspector {
+                    inspector
+                        .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                        .frame(width: inspectorWidth)
+                        .frame(maxHeight: .infinity)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .animation(Motion.smooth, value: showsInspector)
+            .animation(Motion.smooth, value: showsList)
         }
+    }
+}
+
+extension TwoColumnScreen where Inspector == EmptyView {
+    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat,
+         @ViewBuilder list: () -> List, @ViewBuilder detail: () -> Detail) {
+        self.init(model: model, key: key, listWidth: listWidth, minListWidth: minListWidth, showsInspector: false,
+                  list: list, detail: detail, inspector: { EmptyView() })
     }
 }
 

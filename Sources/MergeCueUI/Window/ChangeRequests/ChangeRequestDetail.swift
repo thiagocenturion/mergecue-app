@@ -7,14 +7,33 @@ struct ChangeRequestDetail: View {
     let model: AppModel
 
     var body: some View {
-        Group {
-            if let snapshot = model.snapshot(id: model.selectedChangeRequestID) {
-                ChangeRequestPanel(model: model, changeRequest: snapshot.key, focus: nil)
-                    .id(snapshot.id)
-            } else {
-                NothingSelected(title: "Select a pull or merge request", symbol: "arrow.triangle.pull",
-                                message: "Pick a PR/MR to see its reviews, checks and threads.")
+        VStack(spacing: 10) {
+            if model.detailTabsEnabled == true, !model.prTabs.isEmpty {
+                DetailTabBar(
+                    tabs: model.prTabs.compactMap { id in
+                        model.snapshot(id: id).map { DetailTab(id: id, title: $0.summary.title, providerKind: $0.key.kind) }
+                    },
+                    selected: model.selectedChangeRequestID,
+                    onSelect: { model.selectedChangeRequestID = $0 },
+                    onClose: { model.closeChangeRequestDetail($0) },
+                    onCloseAll: { model.closeAllDetailTabs() }
+                )
+            } else if model.detailTabsEnabled == nil, model.selectedChangeRequestID != nil {
+                DetailTabsPrompt(model: model)
             }
+            ZStack {
+                if let snapshot = model.snapshot(id: model.selectedChangeRequestID) {
+                    // Swapped at once (D66): no cross-fade keeping the old panel alive and rendering while the new
+                    // one builds. `.id` still gives each PR its own scroll position.
+                    ChangeRequestPanel(model: model, changeRequest: snapshot.key, focus: nil,
+                                       onClose: model.detailTabsEnabled == true ? nil : { model.closeChangeRequestDetail(snapshot.id) })
+                        .id(snapshot.id)
+                } else {
+                    NothingSelected(title: "Select a pull or merge request", symbol: "arrow.triangle.pull",
+                                    message: "Pick a PR/MR to see its reviews, checks and threads.")
+                }
+            }
+            .transaction(value: model.selectedChangeRequestID) { $0.animation = nil }
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 14)
@@ -33,23 +52,34 @@ struct ReviewersCard: View {
                 }
                 ForEach(snapshot.reviewers, id: \.person.remoteID) { reviewer in
                     HStack(spacing: 10) {
-                        Avatar(name: reviewer.person.displayLabel, size: 26)
+                        PersonAvatar(person: reviewer.person, size: 26)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(reviewer.person.displayLabel).scaledFont(.system(size: 13, weight: .medium)).foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
                             Text("@" + reviewer.person.username).scaledFont(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
                         }
-                        Spacer()
+                        Spacer(minLength: 6)
+                        // In a narrow detail (D73) the name truncates; the state stays whole.
                         if reviewer.isRequired == true {
                             Text("Required").scaledFont(.system(size: 11.5)).foregroundStyle(Theme.textTertiary)
+                                .fixedSize()
                         }
                         ReviewStateChip(state: reviewer.state)
+                            .fixedSize()
                     }
                     .accessibilityElement(children: .combine)
                 }
                 ThemeDivider()
-                Text(approvalText)
-                    .scaledFont(.system(size: 12))
-                    .foregroundStyle(snapshot.approvals.isSatisfied == true ? Theme.mint : Theme.textSecondary)
+                HStack(spacing: 8) {
+                    let approvers = ApprovalDerivation.approvers(snapshot).people
+                    if !approvers.isEmpty {
+                        AvatarStack(people: approvers, size: 20, limit: 5)
+                    }
+                    Text(approvalText)
+                        .scaledFont(.system(size: 12))
+                        .foregroundStyle(snapshot.approvals.isSatisfied == true ? Theme.mint : Theme.textSecondary)
+                }
             }
         }
     }

@@ -274,7 +274,8 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
     }
 }
 
-/// The main menu: app menu, Edit (text editing in fields), View (⌘1–⌘5, ⌘R) and Window.
+/// The main menu: app menu, File (close tab, all tabs or the window), Edit (text editing in fields), View (⌘1–⌘6, ⌘R)
+/// and Window.
 enum MainMenuBuilder {
     static func makeMenu(model: AppModel) -> NSMenu {
         let main = NSMenu()
@@ -294,6 +295,21 @@ enum MainMenuBuilder {
         appMenu.addItem(NSMenuItem(title: "Quit MergeCue", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         appItem.submenu = appMenu
         main.addItem(appItem)
+
+        let fileItem = NSMenuItem()
+        let file = NSMenu(title: "File")
+        // ⌘W closes the open detail tab and, with none open, the window, as in a browser (D73).
+        file.addItem(MenuItemFactory.item(title: "Close Tab", key: "w") {
+            if NSApp.keyWindow?.windowController is MainWindowController, model.closeCurrentDetail() { return }
+            NSApp.sendAction(#selector(NSWindow.performClose(_:)), to: nil, from: nil)
+        })
+        file.addItem(MenuItemFactory.item(title: "Close All Tabs", key: "w", modifiers: [.command, .option]) {
+            guard NSApp.keyWindow?.windowController is MainWindowController else { return }
+            model.closeAllDetailTabs()
+        })
+        file.addItem(NSMenuItem(title: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "W"))
+        fileItem.submenu = file
+        main.addItem(fileItem)
 
         let editItem = NSMenuItem()
         let edit = NSMenu(title: "Edit")
@@ -322,7 +338,6 @@ enum MainMenuBuilder {
         let windowItem = NSMenuItem()
         let window = NSMenu(title: "Window")
         window.addItem(NSMenuItem(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
-        window.addItem(NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
         windowItem.submenu = window
         main.addItem(windowItem)
         NSApp.windowsMenu = window

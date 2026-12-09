@@ -11,12 +11,27 @@ public struct MaintenanceReport: Codable, Sendable, Hashable {
     public var cutoff: Date
     /// Database + WAL size after the run (0 in memory).
     public var databaseBytes: Int
+    /// Detail cache entries evicted by age or size (D66; `MergeCueDatabase.pruneDetailCache`).
+    public var evictedCacheEntries: Int
 
-    public init(at: Date, removedRows: Int, cutoff: Date, databaseBytes: Int) {
+    public init(at: Date, removedRows: Int, cutoff: Date, databaseBytes: Int, evictedCacheEntries: Int = 0) {
         self.at = at
         self.removedRows = removedRows
         self.cutoff = cutoff
         self.databaseBytes = databaseBytes
+        self.evictedCacheEntries = evictedCacheEntries
+    }
+
+    private enum CodingKeys: String, CodingKey { case at, removedRows, cutoff, databaseBytes, evictedCacheEntries }
+
+    /// Reports stored before D66 have no `evictedCacheEntries`.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        at = try container.decode(Date.self, forKey: .at)
+        removedRows = try container.decode(Int.self, forKey: .removedRows)
+        cutoff = try container.decode(Date.self, forKey: .cutoff)
+        databaseBytes = try container.decode(Int.self, forKey: .databaseBytes)
+        evictedCacheEntries = try container.decodeIfPresent(Int.self, forKey: .evictedCacheEntries) ?? 0
     }
 }
 
@@ -68,22 +83,26 @@ extension MergeCueEngine {
     }
 
     /// Prunes history older than `historyRetention` (events, activities and audit of finished tasks, stale rule
-    /// firings, resolved items of untracked change requests — never anything of an active task), then truncates the
-    /// WAL. Worktrees are **not** removed here (see `worktreeCleanupCandidates()`).
+    /// firings, resolved items of untracked change requests — never anything of an active task), evicts detail cache
+    /// entries not opened for `detailCacheMaxAge` or beyond `detailCacheMaxBytes` (D66), then truncates the WAL.
+    /// Worktrees are **not** removed here (see `worktreeCleanupCandidates()`).
     @discardableResult
     public func runMaintenance() async throws(EngineError) -> MaintenanceReport {
         try await uiCall {
             let cutoff = now.addingTimeInterval(-max(0, env.historyRetention))
             let removed = try await database.pruneHistory(olderThan: cutoff)
+            let evicted = try await database.pruneDetailCache(
+                maxTotalBytes: env.detailCacheMaxBytes, accessedBefore: now.addingTimeInterval(-max(0, env.detailCacheMaxAge)))
             try? await database.checkpointAndOptimize()
-            let report = MaintenanceReport(at: now, removedRows: removed, cutoff: cutoff, databaseBytes: await database.fileSizes())
+            let report = MaintenanceReport(at: now, removedRows: removed, cutoff: cutoff, databaseBytes: await database.fileSizes(),
+                                           evictedCacheEntries: evicted)
             try await database.setSetting(SettingsKey.lastMaintenance, report)
             if removed > 0 {
                 await appendAudit(actor: "system", action: "prune_history", target: "\(removed) rows", outcome: .succeeded)
                 emit(.attention)
                 emit(.tasks(nil))
             }
-            log.info("maintenance: pruned \(removed) rows older than \(cutoff)")
+            log.info("maintenance: pruned \(removed) rows older than \(cutoff), evicted \(evicted) cached details")
             return report
         }
     }

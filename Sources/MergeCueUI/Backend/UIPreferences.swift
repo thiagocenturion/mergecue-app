@@ -41,6 +41,48 @@ public struct PreferenceStore: Sendable {
 public nonisolated enum UIPreferenceKeys {
     public static let textSize = "MergeCueTextSize"
     public static let globalHotKey = "MergeCueGlobalHotKey"
+    public static let appearance = "MergeCueAppearance"
+    public static let darkStyle = "MergeCueDarkStyle"
+    public static let handoffCollapsed = "MergeCueHandoffCollapsed"
+    public static let sidebarCollapsed = "MergeCueSidebarCollapsed"
+    public static let avatarAccount = "MergeCueAvatarAccount"
+    public static let detailTabs = "MergeCueDetailTabs"
+    public static let splitWidths = "MergeCueSplitWidths"
+    /// "With MCP" / "Without MCP" in agent handoffs (D60).
+    public static let agentPromptMode = "MergeCueAgentPromptMode"
+    /// "Include pull request details" in Without MCP prompts (D69); stored only when off.
+    public static let agentPromptDetails = "MergeCueAgentPromptDetails"
+    /// The owner's custom instructions added to every agent prompt (D70); stored only when not empty.
+    public static let agentCustomInstructions = "MergeCueAgentCustomInstructions"
+    /// JSON `{agentKind: "terminal" | "desktop_app"}`: where "Open in <agent>" starts each agent (D71).
+    public static let agentOpenTargets = "MergeCueAgentOpenTargets"
+    /// JSON `{changeRequestID: [approverRemoteID]}` of approvals already seen (D47).
+    public static let seenApprovals = "MergeCueSeenApprovals"
+}
+
+/// Settings › General › Appearance.
+public nonisolated enum AppearancePreference: String, Sendable, Hashable, CaseIterable, Identifiable {
+    case system, light, dark
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .system: "Match System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    /// nil follows macOS.
+    @MainActor
+    public var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
 }
 
 /// The global shortcut that shows the popover from any app (Settings › General › Keyboard). Registered as a Carbon

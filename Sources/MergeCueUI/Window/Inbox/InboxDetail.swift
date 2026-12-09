@@ -6,9 +6,28 @@ struct InboxDetail: View {
     let model: AppModel
 
     var body: some View {
-        Group {
+        VStack(spacing: 10) {
+            if model.detailTabsEnabled == true, !model.inboxTabs.isEmpty {
+                DetailTabBar(
+                    tabs: model.inboxTabs.compactMap { id in
+                        model.attentionItem(id).map { item in
+                            // The item's own headline ("Roman requested changes"): several tabs can share one PR.
+                            DetailTab(id: id, title: Presentation.attentionText(item, snapshot: model.snapshot(item.changeRequest)).headline,
+                                      providerKind: item.providerKind, isUnread: model.conversationIsUnread(item))
+                        }
+                    },
+                    selected: model.selectedAttentionID,
+                    onSelect: { model.selectedAttentionID = $0 },
+                    onClose: { model.closeInboxDetail($0) },
+                    onCloseAll: { model.closeAllDetailTabs() }
+                )
+            } else if model.detailTabsEnabled == nil, model.selectedAttentionID != nil {
+                DetailTabsPrompt(model: model)
+            }
+        ZStack {
             if let item = model.attentionItem(model.selectedAttentionID) {
-                ChangeRequestPanel(model: model, changeRequest: item.changeRequest, focus: item)
+                ChangeRequestPanel(model: model, changeRequest: item.changeRequest, focus: item,
+                                   onClose: model.detailTabsEnabled == true ? nil : { model.closeInboxDetail(item.id) })
                     .id(item.id)
             } else {
                 NothingSelected(title: "Select an item", symbol: "tray",
@@ -16,6 +35,10 @@ struct InboxDetail: View {
                     .cardBackground(Theme.panel, radius: 16)
             }
         }
+        }
+        // Selection swaps the panel at once (D66); only turning tabs on or off animates.
+        .transaction(value: model.selectedAttentionID) { $0.animation = nil }
+        .animation(Motion.smooth, value: model.detailTabsEnabled)
         .padding(.top, MainWindowMetrics.contentTopInset - 6)
         .padding(.bottom, 14)
         .padding(.trailing, 14)
@@ -60,7 +83,7 @@ struct LinkedTaskCard: View {
                 .buttonStyle(SecondaryButtonStyle(size: .small))
         }
         .padding(12)
-        .cardBackground(color.opacity(0.07), border: color.opacity(0.3))
+        .glassCard(tint: color)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Task \(record.id.rawValue), \(TaskStateStyle.label(record)): \(headline)")
     }
@@ -116,14 +139,32 @@ struct CheckDetail: View {
                 if let excerpt = model.logExcerpts[check.key.id] {
                     LogExcerptView(excerpt: excerpt)
                 } else {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading log excerpt…").scaledFont(Theme.body).foregroundStyle(Theme.textSecondary)
-                    }
-                    .task { await model.loadLog(for: check.key) }
+                    // Nothing stored yet (D66): shimmering log lines while the provider is read.
+                    LogExcerptSkeleton()
+                        .task { await model.loadLog(for: check.key) }
                 }
             }
         }
+    }
+}
+
+/// Placeholder for a CI log excerpt that has never been loaded (D66).
+struct LogExcerptSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach([0.82, 0.64, 0.9, 0.48, 0.7], id: \.self) { fraction in
+                GeometryReader { proxy in
+                    Capsule().fill(Theme.surfaceRaised).frame(width: proxy.size.width * fraction, height: 9)
+                }
+                .frame(height: 9)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface.opacity(0.6)))
+        .shimmering()
+        .accessibilityElement()
+        .accessibilityLabel("Loading log excerpt")
     }
 }
 

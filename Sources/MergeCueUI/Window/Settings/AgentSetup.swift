@@ -18,6 +18,7 @@ struct AgentsSettings: View {
                 .fixedSize(horizontal: false, vertical: true)
             AgentSetupList(model: model)
             AgentReadAccessCard(model: model)
+            CustomInstructionsCard(model: model)
             AgentBackupsCard(model: model)
         }
     }
@@ -322,7 +323,7 @@ struct CommandBlock: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.surfaceSunken))
+            .cardBackground(Theme.surfaceSunken)
     }
 }
 
