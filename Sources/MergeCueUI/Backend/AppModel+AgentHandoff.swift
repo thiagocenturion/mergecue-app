@@ -1,7 +1,8 @@
 import Foundation
 import MergeCueCore
 
-/// "Review with AI" on someone else's pull/merge request (D60): which one and what to look for.
+/// "Review with AI" (D60, D72): the side panel next to a pull/merge request's detail, and what to look for. It
+/// follows the selected change request while open.
 public nonisolated struct ReviewHandoffRequest: Sendable, Hashable {
     public var changeRequestID: String
     public var focus: ReviewFocus
@@ -13,19 +14,29 @@ public nonisolated struct ReviewHandoffRequest: Sendable, Hashable {
 }
 
 extension AppModel {
-    /// Opens "Review with AI" for `key` on the Reviews screen (no task is created; the agent reports in its own
-    /// session).
+    /// Opens "Review with AI" for `key` as a side panel next to its detail (D72): on Reviews for someone else's
+    /// change request, on Pull requests for your own. No task is created; the agent reports in its own session.
     public func startReview(_ key: ChangeRequestKey, focus: ReviewFocus = .full) {
-        screen = .reviews
+        screen = isOwnChangeRequest(key) ? .changeRequests : .reviews
         selectedChangeRequestID = key.id
         reviewHandoff = ReviewHandoffRequest(changeRequestID: key.id, focus: focus)
         openMainWindow()
     }
 
-    /// "Review with AI" fits open pull/merge requests someone else authored.
+    /// Closes the "Review with AI" panel; the list and detail stay as they were.
+    public func closeReviewPanel() {
+        reviewHandoff = nil
+    }
+
+    /// "Review with AI" fits any open pull/merge request: someone else's for a review, your own for a self-review
+    /// before asking others (D72).
     public func showsReviewWithAI(_ key: ChangeRequestKey) -> Bool {
-        guard let snapshot = snapshot(key), snapshot.summary.state == .open else { return false }
-        return !ViewerReview.isAuthored(snapshot, userID: key.account.remoteUserID)
+        snapshot(key)?.summary.state == .open
+    }
+
+    /// Your own PRs/MRs live on Pull requests, others' on Reviews (D54). Unknown ones count as yours.
+    func isOwnChangeRequest(_ key: ChangeRequestKey) -> Bool {
+        snapshot(key).map { $0.summary.involvement.contains(.authored) || $0.summary.author.remoteID == key.account.remoteUserID } ?? true
     }
 
     /// Where "Open in <agent>" starts the agent (D61): the repository's own folder on this Mac, as mapped during

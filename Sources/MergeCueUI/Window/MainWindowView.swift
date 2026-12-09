@@ -108,7 +108,8 @@ struct ScreenContent: View {
     let model: AppModel
 
     var body: some View {
-        let key = "\(model.screen)|\(model.selectedTaskID?.rawValue ?? "")|\(model.reviewHandoff?.changeRequestID ?? "")"
+        // The "Review with AI" panel opens inside the screen (D72), not as a screen change.
+        let key = "\(model.screen)|\(model.selectedTaskID?.rawValue ?? "")"
         ZStack {
             screen
                 .id(key)
@@ -123,20 +124,22 @@ struct ScreenContent: View {
         case .inbox:
             InboxScreen(model: model)
         case .reviews:
-            if let request = model.reviewHandoff, let snapshot = model.snapshot(id: request.changeRequestID) {
-                ReviewHandoffScreen(model: model, snapshot: snapshot, focus: request.focus)
-            } else {
-                TwoColumnScreen(model: model, key: "reviews", listWidth: 400, minListWidth: 380) {
-                    ReviewList(model: model)
-                } detail: {
-                    ChangeRequestDetail(model: model)
-                }
+            TwoColumnScreen(model: model, key: "reviews", listWidth: 400, minListWidth: 380,
+                            showsInspector: model.reviewHandoff != nil) {
+                ReviewList(model: model)
+            } detail: {
+                ChangeRequestDetail(model: model)
+            } inspector: {
+                ReviewAIPanel(model: model)
             }
         case .changeRequests:
-            TwoColumnScreen(model: model, key: "pullRequests", listWidth: 380, minListWidth: 380) {
+            TwoColumnScreen(model: model, key: "pullRequests", listWidth: 380, minListWidth: 380,
+                            showsInspector: model.reviewHandoff != nil) {
                 ChangeRequestList(model: model)
             } detail: {
                 ChangeRequestDetail(model: model)
+            } inspector: {
+                ReviewAIPanel(model: model)
             }
         case .tasks:
             if let record = model.task(model.selectedTaskID) {
@@ -161,8 +164,10 @@ struct ScreenContent: View {
     }
 }
 
-/// A list column and a detail column below the invisible title bar.
-struct TwoColumnScreen<List: View, Detail: View>: View {
+/// A list column and a detail column below the invisible title bar, and optionally an inspector column on the
+/// right (the "Review with AI" panel, D72). While the inspector shows, the list folds away when the window has no
+/// room for all three, so the detail and the inspector keep theirs.
+struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
     let model: AppModel
     /// Saves the dragged list width per screen.
     var key: String
@@ -170,35 +175,88 @@ struct TwoColumnScreen<List: View, Detail: View>: View {
     var listWidth: CGFloat
     /// The narrowest the list content fits in (its filters and rows); dragging stops there.
     var minListWidth: CGFloat
-    @ViewBuilder var list: List
-    @ViewBuilder var detail: Detail
+    var showsInspector: Bool
+    var list: List
+    var detail: Detail
+    var inspector: Inspector
     /// The width while the split line is being dragged (saved when the drag ends).
     @State private var dragWidth: CGFloat?
 
+    /// The detail keeps this much next to the list (D49, D50); a little less while the inspector shows.
+    static var minDetailWidth: CGFloat { 440 }
+    static var minDetailWidthWithInspector: CGFloat { 420 }
+
+    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, showsInspector: Bool = false,
+         @ViewBuilder list: () -> List, @ViewBuilder detail: () -> Detail, @ViewBuilder inspector: () -> Inspector) {
+        self.model = model
+        self.key = key
+        self.listWidth = listWidth
+        self.minListWidth = minListWidth
+        self.showsInspector = showsInspector
+        self.list = list()
+        self.detail = detail()
+        self.inspector = inspector()
+    }
+
+    /// The inspector's width for a screen `width` wide: about a third, between 380 and 500 pt.
+    static func inspectorWidth(for width: CGFloat) -> CGFloat {
+        min(max(width * 0.32, 380), 500)
+    }
+
+    /// Whether the list fits beside the detail and the inspector.
+    static func showsList(width: CGFloat, minListWidth: CGFloat, inspector: Bool) -> Bool {
+        guard inspector else { return true }
+        return width - inspectorWidth(for: width) - minListWidth >= minDetailWidthWithInspector
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            // The list keeps what its content needs; the detail keeps 440 pt (D49, D50).
-            let range = minListWidth...max(minListWidth, min(720, proxy.size.width - 440))
+            let total = proxy.size.width
+            let inspectorWidth = showsInspector ? Self.inspectorWidth(for: total) : 0
+            let showsList = Self.showsList(width: total, minListWidth: minListWidth, inspector: showsInspector)
+            let minDetail = showsInspector ? Self.minDetailWidthWithInspector : Self.minDetailWidth
+            // The list keeps what its content needs; the detail keeps its minimum.
+            let range = minListWidth...max(minListWidth, min(720, total - inspectorWidth - minDetail))
             let width = min(max(dragWidth ?? model.splitWidth(key) ?? listWidth, range.lowerBound), range.upperBound)
             HStack(spacing: 0) {
-                list
-                    .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                    // Anchored left: content wider than the pane never spills over the sidebar.
-                    .frame(width: width, alignment: .leading)
-                    .frame(maxHeight: .infinity)
-                SplitDivider(
-                    width: Binding(get: { width }, set: { dragWidth = $0 }), range: range, controlsLeadingPane: true,
-                    onReset: { model.setSplitWidth(key, nil) },
-                    onCommit: {
-                        if let dragWidth { model.setSplitWidth(key, dragWidth) }
-                        dragWidth = nil
-                    }
-                )
+                if showsList {
+                    list
+                        .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                        // Anchored left: content wider than the pane never spills over the sidebar.
+                        .frame(width: width, alignment: .leading)
+                        .frame(maxHeight: .infinity)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                    SplitDivider(
+                        width: Binding(get: { width }, set: { dragWidth = $0 }), range: range, controlsLeadingPane: true,
+                        onReset: { model.setSplitWidth(key, nil) },
+                        onCommit: {
+                            if let dragWidth { model.setSplitWidth(key, dragWidth) }
+                            dragWidth = nil
+                        }
+                    )
+                }
                 detail
                     .padding(.top, MainWindowMetrics.contentTopInset - 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showsInspector {
+                    inspector
+                        .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                        .frame(width: inspectorWidth)
+                        .frame(maxHeight: .infinity)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
             }
+            .animation(Motion.smooth, value: showsInspector)
+            .animation(Motion.smooth, value: showsList)
         }
+    }
+}
+
+extension TwoColumnScreen where Inspector == EmptyView {
+    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat,
+         @ViewBuilder list: () -> List, @ViewBuilder detail: () -> Detail) {
+        self.init(model: model, key: key, listWidth: listWidth, minListWidth: minListWidth, showsInspector: false,
+                  list: list, detail: detail, inspector: { EmptyView() })
     }
 }
 

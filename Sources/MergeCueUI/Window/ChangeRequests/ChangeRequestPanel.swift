@@ -55,19 +55,23 @@ struct ChangeRequestPanel: View {
                 await consumeFocusRequest(snapshot, proxy: proxy)
             }
             }
-            if focus == nil, model.showsReviewWithAI(changeRequest) || model.showsApprove(changeRequest) {
-                // One primary action: Review with AI when it applies, Approve beside it as a secondary button.
+            if focus == nil, showsActionBar {
+                // One primary action: Review with AI when it applies, Approve beside it as a secondary button. While
+                // the Review with AI panel is open (D72) its Open button is the primary one, so Approve stays
+                // secondary and the Review with AI button steps aside.
+                let showsAI = model.showsReviewWithAI(changeRequest) && model.reviewHandoff == nil
+                let approveIsPrimary = !showsAI && model.reviewHandoff == nil
                 HStack(spacing: 10) {
-                    if model.showsReviewWithAI(changeRequest) {
+                    if showsAI {
                         AIReviewSplitButton(model: model, changeRequest: changeRequest)
                     }
                     if model.showsApprove(changeRequest) {
-                        let secondary = model.showsReviewWithAI(changeRequest)
-                        ApproveButton(model: model, changeRequest: changeRequest, fullWidth: !secondary, prominent: !secondary)
+                        ApproveButton(model: model, changeRequest: changeRequest, fullWidth: approveIsPrimary, prominent: approveIsPrimary)
                     }
                     if model.showsReviewMarks(changeRequest) {
                         ReviewMarkMenu(model: model, key: changeRequest, style: .button)
                     }
+                    if model.reviewHandoff != nil { Spacer(minLength: 0) }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -86,6 +90,12 @@ struct ChangeRequestPanel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .cardBackground(Theme.panel, radius: 16)
+    }
+
+    /// The bottom bar: Review with AI, Approve and the review mark, when any of them applies.
+    private var showsActionBar: Bool {
+        (model.showsReviewWithAI(changeRequest) && model.reviewHandoff == nil) || model.showsApprove(changeRequest)
+            || (model.showsReviewMarks(changeRequest) && model.reviewHandoff != nil)
     }
 
     // MARK: Header

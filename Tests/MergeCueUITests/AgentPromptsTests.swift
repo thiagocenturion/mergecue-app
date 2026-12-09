@@ -1,6 +1,7 @@
 import Foundation
 import MergeCueCore
 @testable import MergeCueUI
+import SwiftUI
 import Testing
 
 @MainActor
@@ -243,10 +244,55 @@ struct AgentPromptsTests {
         #expect(model.reviewHandoff == nil)
     }
 
-    @Test func ownPullRequestsAreNotOfferedForReview() async throws {
+    @Test func ownPullRequestsOpenASelfReviewOnPullRequests() async throws {
         let model = await makeModel()
         let mine = try #require(model.state.changeRequests.first { $0.summary.involvement.contains(.authored) && $0.summary.state == .open })
-        #expect(!model.showsReviewWithAI(mine.key))
+        #expect(model.showsReviewWithAI(mine.key))
+        model.startReview(mine.key, focus: .logic)
+        #expect(model.screen == .changeRequests)
+        #expect(model.selectedChangeRequestID == mine.id)
+        #expect(model.reviewHandoff == ReviewHandoffRequest(changeRequestID: mine.id, focus: .logic))
+    }
+
+    @Test func closedPullRequestsAreNotOfferedForReview() async throws {
+        let model = await makeModel()
+        let closed = try #require(model.state.changeRequests.first { $0.summary.state != .open })
+        #expect(!model.showsReviewWithAI(closed.key))
+    }
+
+    @Test func reviewPanelFollowsTheSelectionAndCloses() async throws {
+        let model = await makeModel()
+        let item = try #require(model.state.attention(.github, number: 318, reason: .reviewRequested))
+        model.startReview(item.changeRequest, focus: .conventions)
+        let other = try #require(model.reviewQueue.all.first { $0.snapshot.id != item.changeRequest.id })
+
+        // Picking another pull request keeps the panel open on it, with the same focus (D72).
+        model.selectedChangeRequestID = other.snapshot.id
+        #expect(model.reviewHandoff == ReviewHandoffRequest(changeRequestID: other.snapshot.id, focus: .conventions))
+
+        // Clearing the selection leaves the panel where it was; closing it keeps the selection.
+        model.selectedChangeRequestID = nil
+        #expect(model.reviewHandoff?.changeRequestID == other.snapshot.id)
+        model.selectedChangeRequestID = other.snapshot.id
+        model.closeReviewPanel()
+        #expect(model.reviewHandoff == nil)
+        #expect(model.screen == .reviews)
+        #expect(model.selectedChangeRequestID == other.snapshot.id)
+
+        // Selecting with the panel closed doesn't open it.
+        model.selectedChangeRequestID = item.changeRequest.id
+        #expect(model.reviewHandoff == nil)
+    }
+
+    @Test func reviewPanelFoldsTheListAwayInNarrowWindows() {
+        typealias Screen = TwoColumnScreen<EmptyView, EmptyView, EmptyView>
+        // Default window (1360 pt) minus the sidebar: detail and panel only.
+        #expect(!Screen.showsList(width: 1_128, minListWidth: 400, inspector: true))
+        // A wide window, or the compact sidebar: all three columns.
+        #expect(Screen.showsList(width: 1_284, minListWidth: 400, inspector: true))
+        #expect(Screen.showsList(width: 1_128, minListWidth: 400, inspector: false))
+        #expect(Screen.inspectorWidth(for: 1_000) == 380)
+        #expect(Screen.inspectorWidth(for: 2_000) == 500)
     }
 
     @Test func promptModeIsRememberedAndPicksTheText() async throws {
