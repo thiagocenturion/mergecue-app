@@ -52,6 +52,8 @@ public nonisolated enum UIPreferenceKeys {
     public static let agentPromptMode = "MergeCueAgentPromptMode"
     /// "Include pull request details" in Without MCP prompts (D69); stored only when off.
     public static let agentPromptDetails = "MergeCueAgentPromptDetails"
+    /// The owner's custom instructions added to every agent prompt (D70); stored only when not empty.
+    public static let agentCustomInstructions = "MergeCueAgentCustomInstructions"
     /// JSON `{changeRequestID: [approverRemoteID]}` of approvals already seen (D47).
     public static let seenApprovals = "MergeCueSeenApprovals"
 }

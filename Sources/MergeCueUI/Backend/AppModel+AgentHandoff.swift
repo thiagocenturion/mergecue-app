@@ -38,22 +38,32 @@ extension AppModel {
     }
 
     /// The prompt a task's handoff copies or opens in `mode` (Without MCP: with or without the pull request's
-    /// details, per `agentPromptIncludesDetails`, D69).
+    /// details, per `agentPromptIncludesDetails`, D69), ending with the owner's custom instructions (D70).
     func taskPrompt(_ record: TaskRecord, mode: AgentPromptMode) -> String {
-        switch mode {
+        let prompt = switch mode {
         case .mcp: HandoffText.command(for: record.id, handoffCode: record.task.handoffCode)
         case .standalone: AgentPrompts.investigate(record, snapshot: snapshot(record.task.origin.changeRequest),
                                                    includesDetails: agentPromptIncludesDetails)
         }
+        return AgentPrompts.appendingCustomInstructions(agentCustomInstructions, to: prompt)
+    }
+
+    /// The MCP command for a task's Copy / Open outside the handoff panel (popover, ⌘↩): the generated command
+    /// with the owner's custom instructions, or nil (the backend's own command) when there are none (D70).
+    func mcpCommandOverride(for id: TaskID) -> String? {
+        guard AgentPrompts.customInstructionsSection(agentCustomInstructions) != nil,
+              let record = state.tasks.first(where: { $0.id == id }) else { return nil }
+        return taskPrompt(record, mode: .mcp)
     }
 
     /// The prompt "Review with AI" copies or opens in `mode` (Without MCP: with or without the pull request's
-    /// details, per `agentPromptIncludesDetails`, D69).
+    /// details, per `agentPromptIncludesDetails`, D69), ending with the owner's custom instructions (D70).
     func reviewPrompt(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus, mode: AgentPromptMode) -> String {
-        switch mode {
+        let prompt = switch mode {
         case .mcp: AgentPrompts.reviewWithMCP(snapshot, focus: focus)
         case .standalone: AgentPrompts.review(snapshot, focus: focus, includesDetails: agentPromptIncludesDetails)
         }
+        return AgentPrompts.appendingCustomInstructions(agentCustomInstructions, to: prompt)
     }
 
     /// MergeCue MCP can read a change request without a task only with whole-inbox read access.

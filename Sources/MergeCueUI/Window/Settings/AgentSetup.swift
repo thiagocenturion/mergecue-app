@@ -18,6 +18,7 @@ struct AgentsSettings: View {
                 .fixedSize(horizontal: false, vertical: true)
             AgentSetupList(model: model)
             AgentReadAccessCard(model: model)
+            CustomInstructionsCard(model: model)
             AgentBackupsCard(model: model)
         }
     }

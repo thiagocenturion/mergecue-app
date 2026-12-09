@@ -524,7 +524,8 @@ struct HandoffCallout: View {
                 if let agent = model.preferredAgent, agent.canOpenTasks, let record = model.task(offer.taskID),
                    let directory = model.localCheckout(for: record.task.origin.changeRequest, task: record) {
                     Button {
-                        Task { await model.send(.openInAgent(offer.taskID, agent: agent.kind, directory: directory)) }
+                        Task { await model.send(.openInAgent(offer.taskID, agent: agent.kind, directory: directory,
+                                                                prompt: model.mcpCommandOverride(for: offer.taskID))) }
                     } label: {
                         HStack(spacing: 6) {
                             AgentMark(kind: agent.kind, size: 13, monochrome: .white)
@@ -534,7 +535,8 @@ struct HandoffCallout: View {
                     .buttonStyle(GradientButtonStyle(size: .small))
                 }
                 Button("Copy command") {
-                    Task { await model.send(.copyHandoffCommand(offer.taskID, agent: model.preferredAgent?.kind)) }
+                    Task { await model.send(.copyHandoffCommand(offer.taskID, agent: model.preferredAgent?.kind,
+                                                    prompt: model.mcpCommandOverride(for: offer.taskID))) }
                 }
                 .buttonStyle(SecondaryButtonStyle(size: .small))
                 Spacer()
