@@ -135,7 +135,7 @@ struct BoardListRowContent: View, Equatable {
             BoardTileMenuItems(model: model, key: key, tile: tile, snapshot: snapshot, onRename: onRename)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(summary.providerKind.formattedNumber(summary.key.number)) \(UIFormat.untrustedDisplay(summary.title))")
+        .accessibilityLabel(Text(verbatim: "\(summary.providerKind.formattedNumber(summary.key.number)) \(UIFormat.untrustedDisplay(summary.title))"))
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
         .accessibilityAction { onOpen() }
         .accessibilityHint("Shows the conversation. Drag to rearrange.")
@@ -155,7 +155,7 @@ struct BoardListRowContent: View, Equatable {
                 }
                 if let syncError {
                     Chip(text: "Not refreshed", symbol: "exclamationmark.triangle", tone: .attention)
-                        .help("Couldn't refresh: \(syncError.reasonText). \(SecretRedactor.redact(syncError.message))")
+                        .help(Text(verbatim: "Couldn't refresh: \(syncError.reasonText). \(SecretRedactor.redact(syncError.message))"))
                 }
             }
         }
@@ -186,7 +186,7 @@ struct BoardListRowContent: View, Equatable {
                     withAnimation(Motion.smooth) { showsCommits.toggle() }
                 } label: {
                     HStack(spacing: 3) {
-                        Text("\(snapshot.commits.count) commits")
+                        Text(verbatim: "\(snapshot.commits.count) commits")
                         Image(systemName: "chevron.right")
                             .scaledFont(.system(size: 8.5, weight: .bold))
                             .rotationEffect(.degrees(showsCommits ? 90 : 0))
@@ -217,7 +217,7 @@ struct BoardPeople: View {
         if key == .reviews || snapshot.reviewers.isEmpty {
             HStack(spacing: 6) {
                 PersonAvatar(person: snapshot.summary.author, size: 18)
-                Text("@\(snapshot.summary.author.username)")
+                Text(verbatim: "@\(snapshot.summary.author.username)")
                     .scaledFont(.system(size: 11.5))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
@@ -236,7 +236,7 @@ struct BoardPeople: View {
                     .lineLimit(1)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Reviewers: \(snapshot.reviewers.map { $0.person.displayLabel }.joined(separator: ", "))")
+            .accessibilityLabel(Text(verbatim: "Reviewers: \(snapshot.reviewers.map { $0.person.displayLabel }.joined(separator: ", "))"))
         }
     }
 }

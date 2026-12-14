@@ -12,6 +12,10 @@ struct PullRequestBoard: View {
     let key: BoardKey
     var presentation: BoardPresentation = .grid
     @State private var session = BoardDragSession()
+    /// Builds cards where they can be seen (D79).
+    @State private var mountGate = BoardMountGate()
+    @Environment(\.staggersBoardMounting) private var staggersMounting
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var renamingGroupID: String?
     @State private var width: CGFloat = 1_000
     @FocusState private var boardFocused: Bool
@@ -50,6 +54,8 @@ struct PullRequestBoard: View {
                                   onPrimary: { model.performChangeRequestPrimaryAction() })
                     .onChange(of: model.selectedChangeRequestID) { _, id in
                         guard boardFocused, let id else { return }
+                        // A card not built yet (below the fold) is built for the keyboard, then scrolled to.
+                        if let tile = model.board(key).tile(containing: id) { mountGate.build(tile.id) }
                         withAnimation(Motion.smooth) { proxy.scrollTo(id) }
                     }
                     // A drag dropped outside the window never reports back: the next pointer move with the button
@@ -68,7 +74,11 @@ struct PullRequestBoard: View {
     // MARK: Grid
 
     private func gridBody(_ content: BoardContent) -> some View {
-        VStack(alignment: .leading, spacing: 22) {
+        // Collapsed blocks build nothing; the others build what can be seen (D79).
+        // VoiceOver reads the whole board, so it gets every card built.
+        mountGate.isEnabled = staggersMounting && !voiceOver
+        let mounted = mountGate.built(content.sections.filter { !model.isBoardSectionCollapsed($0, in: key) }.flatMap { $0.tiles.map(\.id) })
+        return VStack(alignment: .leading, spacing: 22) {
             BoardNotices(model: model, key: key)
             if content.hasCards {
                 ForEach(content.rows, id: \.self) { row in
@@ -76,12 +86,12 @@ struct PullRequestBoard: View {
                     if sections.count > 1, width / CGFloat(sections.count) >= Self.minBlockWidth {
                         HStack(alignment: .top, spacing: 18) {
                             ForEach(sections) { section in
-                                block(section, content: content)
+                                block(section, content: content, mounted: mounted)
                                     .frame(maxWidth: .infinity, alignment: .top)
                             }
                         }
                     } else {
-                        ForEach(sections) { section in block(section, content: content) }
+                        ForEach(sections) { section in block(section, content: content, mounted: mounted) }
                     }
                 }
                 newGroupZone
@@ -94,8 +104,8 @@ struct PullRequestBoard: View {
         .animation(Motion.smooth, value: content.rows)
     }
 
-    private func block(_ section: BoardSection, content: BoardContent) -> some View {
-        BoardSectionView(model: model, key: key, section: section, content: content, session: session,
+    private func block(_ section: BoardSection, content: BoardContent, mounted: Set<String>) -> some View {
+        BoardSectionView(model: model, key: key, section: section, content: content, mounted: mounted, mountGate: mountGate, session: session,
                          renamingGroupID: $renamingGroupID, boardFocused: $boardFocused)
             .transition(.opacity)
     }
@@ -137,6 +147,7 @@ struct PullRequestBoard: View {
                 .padding(.top, 12)
                 .padding(.bottom, 2)
                 .onDrag {
+                    session.end()
                     session.blockID = section.id
                     return NSItemProvider(object: section.title as NSString)
                 }
