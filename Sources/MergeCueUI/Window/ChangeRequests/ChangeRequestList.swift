@@ -10,7 +10,7 @@ struct ChangeRequestList: View {
     var body: some View {
         let sections = ChangeRequestQueryUI.run(state: model.state, filter: model.changeRequestFilter)
         VStack(alignment: .leading, spacing: 0) {
-            filterBar
+            ChangeRequestFilterBar(model: model)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
             ThemeDivider()
@@ -66,40 +66,6 @@ struct ChangeRequestList: View {
         }
     }
 
-    private var filterBar: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Pull requests")
-                .scaledFont(.system(size: 24, weight: .bold))
-                .foregroundStyle(Theme.textPrimary)
-                .padding(.top, 8)
-                .accessibilityAddTraits(.isHeader)
-            SearchField(text: $model.changeRequestFilter.searchText, prompt: "Search title, repo, author, #42…")
-            HStack(spacing: 8) {
-                FilterMenu(title: model.changeRequestFilter.provider?.displayName ?? "Provider", isActive: model.changeRequestFilter.provider != nil) {
-                    Button("Any Provider") { model.changeRequestFilter.provider = nil }
-                    Divider()
-                    ForEach(ProviderKind.allCases, id: \.self) { kind in
-                        Button(kind.displayName) { model.changeRequestFilter.provider = kind }
-                    }
-                }
-                FilterMenu(title: model.changeRequestFilter.account.map { model.accountTitle($0) } ?? "Account",
-                           isActive: model.changeRequestFilter.account != nil) {
-                    Button("Any Account") { model.changeRequestFilter.account = nil }
-                    Divider()
-                    ForEach(model.state.accounts) { account in
-                        Button(model.accountTitle(account.id)) { model.changeRequestFilter.account = account.id }
-                    }
-                }
-                Spacer(minLength: 0)
-                Toggle("Closed", isOn: $model.changeRequestFilter.includeClosed)
-                    .toggleStyle(.checkbox)
-                    .scaledFont(.system(size: 12))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize()
-                    .help("Include merged and closed PRs/MRs")
-            }
-        }
-    }
 }
 
 struct AccountSectionHeader: View {

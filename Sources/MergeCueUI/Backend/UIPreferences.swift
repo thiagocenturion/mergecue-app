@@ -56,6 +56,10 @@ public nonisolated enum UIPreferenceKeys {
     public static let agentCustomInstructions = "MergeCueAgentCustomInstructions"
     /// JSON `{agentKind: "terminal" | "desktop_app"}`: where "Open in <agent>" starts each agent (D71).
     public static let agentOpenTargets = "MergeCueAgentOpenTargets"
+    /// JSON `{boardKey: "list"}`: Reviews and Pull requests shown as a list instead of the grid (D74).
+    public static let pullRequestViewModes = "MergeCuePullRequestViewModes"
+    /// JSON `{boardKey: BoardLayout}`: the owner's groups and card order on each board (D74).
+    public static let boardLayouts = "MergeCueBoardLayouts"
     /// JSON `{changeRequestID: [approverRemoteID]}` of approvals already seen (D47).
     public static let seenApprovals = "MergeCueSeenApprovals"
 }

@@ -21,13 +21,18 @@ nonisolated struct PreviewCatalog {
     var ghPayments64: ChangeRequestSnapshot
     var bbCheckout133: ChangeRequestSnapshot
     var ghDashboard310: ChangeRequestSnapshot
+    /// Stacked branches (D74): #63 on #42, #66 on #63 (Mona's), !325 on !322 (to review).
+    var ghPayments63: ChangeRequestSnapshot
+    var ghPayments66: ChangeRequestSnapshot
+    var glLedger325: ChangeRequestSnapshot
     var logs: [String: LogExcerpt]
 
     var all: [ChangeRequestSnapshot] {
         [ghPayments42, ghPayments61, ghDashboard318, ghPayments57,
          glPayments42, glLedger318, glIOS77, glPayments39,
          bbPayments42, bbCheckout128, bbRisk9, bbCheckout131,
-         bbRisk12, glLedger322, ghPayments64, bbCheckout133, ghDashboard310]
+         bbRisk12, glLedger322, ghPayments64, bbCheckout133, ghDashboard310,
+         ghPayments63, ghPayments66, glLedger325]
     }
 }
 
@@ -55,6 +60,9 @@ nonisolated extension PreviewWorld {
             ghPayments64: githubPayments64(),
             bbCheckout133: bitbucketCheckout133(),
             ghDashboard310: githubDashboard310(),
+            ghPayments63: githubPayments63(),
+            ghPayments66: githubPayments66(),
+            glLedger325: gitlabLedger325(),
             logs: logs
         )
     }

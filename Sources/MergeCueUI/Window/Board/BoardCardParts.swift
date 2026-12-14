@@ -1,0 +1,264 @@
+import MergeCueCore
+import SwiftUI
+
+/// "⎇ feature/refund-webhooks → main": where a change request merges, in a quiet monospaced well.
+struct BranchLine: View {
+    var source: String
+    var target: String?
+    /// The target is another change request's branch (a stack): it reads as "on #42".
+    var targetLabel: String?
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "arrow.triangle.branch")
+                .scaledFont(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Theme.textTertiary)
+                .accessibilityHidden(true)
+            Text(source)
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .layoutPriority(1)
+            if let target {
+                Image(systemName: "arrow.right")
+                    .scaledFont(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Theme.textTertiary)
+                    .accessibilityHidden(true)
+                Text(targetLabel ?? target)
+                    .foregroundStyle(Theme.textTertiary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .scaledFont(Theme.monoSmall)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(Theme.surfaceSunken.opacity(0.7)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(target.map { "Branch \(source) into \(targetLabel ?? $0)" } ?? "Branch \(source)")
+        .help(target.map { "\(source) → \($0)" } ?? source)
+    }
+}
+
+/// The newest commits as a small graph (a dot per commit on one line), with "N more" to show them all.
+struct CommitTrail: View {
+    var commits: [CommitInfo]
+    var now: Date
+    /// Commits shown before "N more".
+    var limit = 3
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        let newestFirst = Array(commits.reversed())
+        let shown = isExpanded ? newestFirst : Array(newestFirst.prefix(limit))
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { index, commit in
+                row(commit, isFirst: index == 0, isLast: index == shown.count - 1 && newestFirst.count <= shown.count)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+            if newestFirst.count > limit {
+                Button {
+                    withAnimation(Motion.smooth) { isExpanded.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: isExpanded ? "chevron.up" : "ellipsis")
+                            .scaledFont(.system(size: 9, weight: .bold))
+                            .frame(width: 11)
+                        Text(isExpanded ? "Show fewer" : "\(newestFirst.count - limit) more commit\(newestFirst.count - limit == 1 ? "" : "s")")
+                    }
+                    .scaledFont(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Theme.accentText)
+                    .padding(.vertical, 3)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isExpanded ? "Show fewer commits" : "Show all \(newestFirst.count) commits")
+            }
+        }
+    }
+
+    private func row(_ commit: CommitInfo, isFirst: Bool, isLast: Bool) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            // The commit graph: a line through every dot, the newest one filled.
+            ZStack {
+                Rectangle()
+                    .fill(Theme.divider)
+                    .frame(width: 1.5)
+                    .padding(.top, isFirst ? 11 : 0)
+                    .padding(.bottom, isLast ? 11 : 0)
+                Circle()
+                    .strokeBorder(Theme.accent, lineWidth: 1.5)
+                    .background(Circle().fill(isFirst ? Theme.accent : Theme.windowBackground))
+                    .frame(width: 8, height: 8)
+            }
+            .frame(width: 11)
+            .accessibilityHidden(true)
+            Text(String(commit.sha.prefix(7)))
+                .scaledFont(Theme.monoSmall)
+                .foregroundStyle(Theme.textTertiary)
+            Text(UIFormat.untrustedDisplay(commit.title))
+                .scaledFont(.system(size: 12))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if let date = commit.authoredAt {
+                Text(UIFormat.compactAge(from: date, now: now))
+                    .scaledFont(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(Theme.textTertiary)
+            }
+        }
+        .frame(minHeight: 22)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Commit \(String(commit.sha.prefix(7))): \(UIFormat.untrustedDisplay(commit.title))")
+    }
+}
+
+/// "+142 −12 · 3 files" with a proportion bar, like a diffstat.
+struct DiffStatBar: View {
+    var files: [ChangedFile]
+
+    var body: some View {
+        let additions = files.compactMap(\.additions).reduce(0, +)
+        let deletions = files.compactMap(\.deletions).reduce(0, +)
+        let total = max(1, additions + deletions)
+        HStack(spacing: 8) {
+            HStack(spacing: 1.5) {
+                ForEach(0..<5, id: \.self) { index in
+                    let addedBlocks = Int((Double(additions) / Double(total) * 5).rounded())
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(additions + deletions == 0 ? Theme.divider : index < addedBlocks ? Theme.mint : Theme.critical)
+                        .frame(width: 7, height: 7)
+                }
+            }
+            .accessibilityHidden(true)
+            Text("+\(additions)").foregroundStyle(Theme.diffAddedText)
+            Text("−\(deletions)").foregroundStyle(Theme.diffRemovedText)
+            Text("\(files.count) file\(files.count == 1 ? "" : "s")").foregroundStyle(Theme.textTertiary)
+        }
+        .scaledFont(.system(size: 11.5, weight: .medium).monospacedDigit())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(additions) lines added, \(deletions) removed, in \(files.count) files")
+    }
+}
+
+/// Checks, approvals and open threads, the same signals the list rows show.
+struct ChangeRequestSignals: View {
+    let model: AppModel
+    let snapshot: ChangeRequestSnapshot
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ChecksBadge(state: snapshot.aggregateCheckState)
+            if let approval = model.approvalSummary(snapshot.key) {
+                ApprovalChip(text: approval.short, isNew: approval.isNew, compact: true)
+            } else if let required = snapshot.approvals.requiredCount {
+                Label("0/\(required)", systemImage: "hand.thumbsup")
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityLabel("0 of \(required) approvals")
+            }
+            if snapshot.unresolvedThreadCount > 0 {
+                Label("\(snapshot.unresolvedThreadCount)", systemImage: "bubble.left")
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityLabel("\(snapshot.unresolvedThreadCount) unresolved threads")
+            }
+        }
+        .scaledFont(.system(size: 11.5))
+        .labelStyle(.titleAndIcon)
+        // The signals never truncate ("Fa…"); the text beside them gives way instead.
+        .fixedSize()
+    }
+}
+
+/// A card's quick actions, shown on hover, on the selected card and to VoiceOver: Review with AI, open on the
+/// provider, copy the branch, and the card menu.
+struct BoardCardActions: View {
+    let model: AppModel
+    let key: BoardKey
+    let tile: BoardTile
+    let snapshot: ChangeRequestSnapshot
+    var onRename: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            if model.showsReviewWithAI(snapshot.key) {
+                Button { model.startReview(snapshot.key) } label: { Image(systemName: "sparkles") }
+                    .help(key == .reviews ? "Review with AI" : "Self-review with AI")
+                    .accessibilityLabel(key == .reviews ? "Review with AI" : "Self-review with AI")
+            }
+            Button { Task { await model.send(.openURL(snapshot.summary.webURL)) } } label: { Image(systemName: OutsideLinkGlyph.symbol) }
+                .help("Open in \(snapshot.summary.providerKind.displayName)")
+                .accessibilityLabel("Open in \(snapshot.summary.providerKind.displayName)")
+            Button { model.copyToPasteboard(snapshot.summary.sourceBranch, confirmation: "Branch name copied") } label: {
+                Image(systemName: "doc.on.doc")
+            }
+            .help("Copy branch name")
+            .accessibilityLabel("Copy branch name")
+            Menu {
+                BoardTileMenuItems(model: model, key: key, tile: tile, snapshot: snapshot, onRename: onRename)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .modifier(IconButtonLook(size: 26, filled: false))
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("More")
+            .accessibilityLabel("More actions")
+        }
+        .buttonStyle(IconButtonStyle(size: 26, filled: false))
+    }
+}
+
+/// The card menu (the ••• button and the context menu): move to a group, make one, leave it, copy the link, and
+/// on Reviews the review marks (D68).
+struct BoardTileMenuItems: View {
+    let model: AppModel
+    let key: BoardKey
+    let tile: BoardTile
+    let snapshot: ChangeRequestSnapshot
+    var onRename: (String) -> Void
+
+    var body: some View {
+        let layout = model.boardLayout(key)
+        let current = tile.members.lazy.compactMap { layout.groupID(of: $0) }.first
+        Menu {
+            ForEach(layout.groups) { group in
+                Button {
+                    withAnimation(Motion.smooth) { model.moveBoardTile(tile, to: .group(group.id), before: nil, in: key) }
+                } label: {
+                    if group.id == current { Label(group.name, systemImage: "checkmark") } else { Text(group.name) }
+                }
+                .disabled(group.id == current)
+            }
+            if !layout.groups.isEmpty { Divider() }
+            Button("New Group…") {
+                var id = ""
+                withAnimation(Motion.smooth) { id = model.addBoardGroup(key, with: tile) }
+                onRename(id)
+            }
+        } label: {
+            Label(tile.stack == nil ? "Move to Group" : "Move Stack to Group", systemImage: "square.stack.3d.up")
+        }
+        if current != nil {
+            Button {
+                withAnimation(Motion.smooth) { model.moveBoardTile(tile, to: .loose, before: nil, in: key) }
+            } label: {
+                Label("Remove from Group", systemImage: "rectangle.stack.badge.minus")
+            }
+        }
+        Divider()
+        Button { model.copyToPasteboard(snapshot.summary.webURL.absoluteString, confirmation: "Link copied") } label: {
+            Label("Copy Link", systemImage: "link")
+        }
+        Button { model.copyToPasteboard(snapshot.summary.sourceBranch, confirmation: "Branch name copied") } label: {
+            Label("Copy Branch Name", systemImage: "arrow.triangle.branch")
+        }
+        Button { Task { await model.send(.openURL(snapshot.summary.webURL)) } } label: {
+            Label("Open in \(snapshot.summary.providerKind.displayName)", systemImage: OutsideLinkGlyph.symbol)
+        }
+        if key == .reviews {
+            Divider()
+            ReviewMarkItems(model: model, key: snapshot.key)
+        }
+    }
+}

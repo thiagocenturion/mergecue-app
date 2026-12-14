@@ -217,6 +217,54 @@ func d48Scenes() -> [Scene] {
     return list
 }
 
+/// D74 scenes: Reviews and Pull requests as a board of cards, with groups, a stack and the detail panel.
+func d74Scenes() -> [Scene] {
+    let number: @MainActor (AppModel, ProviderKind, Int) -> String? = { model, kind, number in
+        model.state.changeRequests.first { $0.summary.providerKind == kind && $0.summary.key.number == number }?.id
+    }
+    let groups: @MainActor (AppModel) -> Void = { model in
+        let board = model.changeRequestBoard
+        let tiles = board.sections.flatMap(\.tiles)
+        if let stack = tiles.first(where: { $0.stack != nil }) {
+            model.addBoardGroup(.pullRequests, named: "Refunds v2", with: stack)
+        }
+        let infra = tiles.filter { tile in
+            tile.stack == nil && ["deps/swift-nio-2.81", "mona/payout-rounding"].contains(model.snapshot(id: tile.id)?.summary.sourceBranch ?? "")
+        }
+        let id = model.addBoardGroup(.pullRequests, named: "Platform chores", with: infra.first)
+        for tile in infra.dropFirst() { model.moveBoardTile(tile, to: .group(id), before: nil, in: .pullRequests) }
+        model.updateBoard(.pullRequests) { $0.recolorGroup(id, .amber) }
+    }
+    return [
+        Scene(name: "window-board-prs", size: windowSize, configure: { model in
+            model.screen = .changeRequests
+        }, kind: window),
+        Scene(name: "window-board-prs-groups", size: NSSize(width: 1_560, height: 980), configure: { model in
+            model.screen = .changeRequests
+            groups(model)
+        }, kind: window),
+        Scene(name: "window-board-prs-detail", size: windowSize, configure: { model in
+            model.screen = .changeRequests
+            model.detailTabsEnabled = false
+            groups(model)
+            model.selectedChangeRequestID = number(model, .github, 63)
+        }, kind: window),
+        Scene(name: "window-board-reviews", size: windowSize, configure: { model in
+            model.screen = .reviews
+            model.collapsedReviewLanes = []
+        }, kind: window),
+        Scene(name: "window-board-reviews-detail", size: windowSize, configure: { model in
+            model.screen = .reviews
+            model.detailTabsEnabled = false
+            model.selectedChangeRequestID = number(model, .gitlab, 325)
+        }, kind: window),
+        Scene(name: "window-board-narrow", size: MainWindowMetrics.minimumSize, configure: { model in
+            model.screen = .changeRequests
+            model.selectedChangeRequestID = number(model, .github, 42)
+        }, kind: window),
+    ]
+}
+
 /// D53 scenes: the Reviews screen with every lane open, and the prompt shown while reviews are not tracked.
 func d53Scenes() -> [Scene] {
     var list: [Scene] = []
@@ -734,6 +782,7 @@ func renderEngineDemo() -> [String] {
     for scene in engineScenes where filter.map({ scene.name.contains($0) }) ?? true {
         for (suffix, appearance) in [("dark", NSAppearance.Name.darkAqua), ("light", NSAppearance.Name.aqua)] {
             let model = AppModel(backend: backend, initialState: state, environment: .fixed(now: now, userFullName: NSFullUserName()))
+            for key in BoardKey.allCases { model.setViewMode(.list, for: key) }
             scene.configure(model)
             let url = outputDirectory.appending(path: "\(scene.name)-\(suffix).png")
             let ok = if let make = scene.view {
@@ -754,7 +803,9 @@ if !arguments.contains("--no-engine-demo"), filter.map({ $0.hasPrefix("engine") 
     written += renderEngineDemo()
 }
 
-for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
+// Scenes made before the board (D74) document the list: they keep it. The board has its own scenes.
+let boardScenes = Set(d74Scenes().map(\.name))
+for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
     for (suffix, appearance) in [("dark", NSAppearance.Name.darkAqua), ("light", NSAppearance.Name.aqua)] {
         let model: AppModel
         if let prepare = scene.prepare {
@@ -765,6 +816,9 @@ for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() where filter.map({
             for (id, excerpt) in PreviewBackend.logExcerpts(now: now) { model.seedLogExcerpt(excerpt, checkID: id) }
         } else {
             model = MergeCuePreview.makeModel(variant: scene.variant, now: now)
+        }
+        if !boardScenes.contains(scene.name) {
+            for key in BoardKey.allCases { model.setViewMode(.list, for: key) }
         }
         scene.configure(model)
         let url = outputDirectory.appending(path: "\(scene.name)-\(suffix).png")

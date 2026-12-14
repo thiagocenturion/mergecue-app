@@ -1,0 +1,209 @@
+import Foundation
+import MergeCueCore
+
+/// What a board shows (D74): its sections and cards, and the data each card is drawn from.
+public struct BoardContent: Sendable, Hashable {
+    public var sections: [BoardSection]
+    public var snapshots: [String: ChangeRequestSnapshot]
+    /// Reviews only: the review state of each change request.
+    public var reviewEntries: [String: ReviewEntry]
+    /// Pull requests only: the last refresh of these failed (the card shows the stored data).
+    public var syncErrors: [String: ChangeRequestSyncError]
+
+    /// Every change request on the board, section by section and card by card.
+    public var orderedIDs: [String] { sections.flatMap(\.ids) }
+    /// The board's cards outside the owner's groups, in display order (what `BoardLayout.move` ranks).
+    public var looseIDs: [String] { sections.filter { $0.group == nil }.flatMap(\.ids) }
+    public var hasCards: Bool { sections.contains { !$0.tiles.isEmpty } }
+
+    /// The section holding the card `tileID`.
+    public func section(ofTile tileID: String) -> BoardSection? {
+        sections.first { $0.tiles.contains { $0.id == tileID } }
+    }
+
+    public func tile(_ tileID: String) -> BoardTile? {
+        sections.lazy.flatMap(\.tiles).first { $0.id == tileID }
+    }
+
+    /// The card showing change request `id`.
+    public func tile(containing id: String) -> BoardTile? {
+        sections.lazy.flatMap(\.tiles).first { $0.members.contains(id) }
+    }
+}
+
+extension AppModel {
+    // MARK: View mode
+
+    /// Grid unless the owner picked the list for this screen.
+    public func viewMode(_ key: BoardKey) -> PullRequestViewMode {
+        pullRequestViewModes[key] ?? .grid
+    }
+
+    public func setViewMode(_ mode: PullRequestViewMode, for key: BoardKey) {
+        pullRequestViewModes[key] = mode == .grid ? nil : mode
+    }
+
+    /// The board key of the current screen, when it is Reviews or Pull requests.
+    var currentBoardKey: BoardKey? {
+        switch screen {
+        case .reviews: .reviews
+        case .changeRequests: .pullRequests
+        default: nil
+        }
+    }
+
+    /// The current screen shows its board.
+    public var showsBoard: Bool {
+        currentBoardKey.map { viewMode($0) == .grid } ?? false
+    }
+
+    // MARK: Arrangement
+
+    public func boardLayout(_ key: BoardKey) -> BoardLayout {
+        boardLayouts[key] ?? BoardLayout()
+    }
+
+    /// Changes a board's arrangement and forgets ids no longer known at all.
+    public func updateBoard(_ key: BoardKey, _ change: (inout BoardLayout) -> Void) {
+        var layout = boardLayout(key)
+        change(&layout)
+        layout.prune(keeping: Set(state.changeRequests.map(\.id)))
+        boardLayouts[key] = layout == BoardLayout() ? nil : layout
+    }
+
+    /// Moves a card (all of a stack's change requests) on the board `key`.
+    public func moveBoardTile(_ tile: BoardTile, to destination: BoardDestination, before target: BoardTile?, in key: BoardKey) {
+        let loose = board(key).looseIDs
+        updateBoard(key) { $0.move(tile.members, to: destination, before: target?.members, looseOrder: loose) }
+    }
+
+    /// Makes a group holding `tile` (or an empty one) and returns its id.
+    @discardableResult
+    public func addBoardGroup(_ key: BoardKey, named name: String = "New group", with tile: BoardTile? = nil) -> String {
+        var id = ""
+        updateBoard(key) { id = $0.addGroup(named: name, with: tile?.members ?? []) }
+        return id
+    }
+
+    // MARK: Boards
+
+    /// The board of `key` with the screen's current filters.
+    public func board(_ key: BoardKey) -> BoardContent {
+        switch key {
+        case .reviews: reviewBoard
+        case .pullRequests: changeRequestBoard
+        }
+    }
+
+    /// Reviews (D53, D74): the owner's groups, then the review lanes ("AI reviewing" only while something is marked).
+    public var reviewBoard: BoardContent {
+        let queue = reviewQueue
+        let lanes = ReviewQueue.lanes.filter { $0 != .aiReviewing || !queue.aiReviewing.isEmpty }
+        let sections = lanes.map { lane in
+            BoardAutoSection(id: lane.rawValue, title: lane.title, hint: ReviewLaneHeader.hint(lane),
+                             ids: queue.entries(lane).map(\.id), showsWhenEmpty: true, emptyText: ReviewList.emptyText(lane))
+        }
+        let entries = queue.all
+        return BoardContent(
+            sections: BoardArrangement.arrange(sections: sections, snapshots: entries.map(\.snapshot), layout: boardLayout(.reviews)),
+            snapshots: Dictionary(entries.map { ($0.id, $0.snapshot) }, uniquingKeysWith: { first, _ in first }),
+            reviewEntries: Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+            syncErrors: [:]
+        )
+    }
+
+    /// Pull requests (D74): the owner's groups, then the open ones (latest activity first), then merged and closed
+    /// ones while they are included.
+    public var changeRequestBoard: BoardContent {
+        let accounts = ChangeRequestQueryUI.run(state: state, filter: changeRequestFilter)
+        let items = accounts.flatMap(\.items).sorted { ($0.summary.updatedAt, $0.id) > ($1.summary.updatedAt, $1.id) }
+        let open = items.filter { $0.summary.state == .open }.map(\.id)
+        let finished = items.filter { $0.summary.state != .open }.map(\.id)
+        let layout = boardLayout(.pullRequests)
+        // The open section needs no title on its own; next to groups or closed ones it says what it holds.
+        let openTitle = !finished.isEmpty ? "Open" : layout.groups.isEmpty ? "" : "Not in a group"
+        var sections = [BoardAutoSection(id: "open", title: openTitle, ids: open)]
+        if !finished.isEmpty { sections.append(BoardAutoSection(id: "closed", title: "Merged and closed", ids: finished)) }
+        var errors: [String: ChangeRequestSyncError] = [:]
+        for account in accounts {
+            for snapshot in account.items { if let failure = account.failure(for: snapshot.key) { errors[snapshot.id] = failure } }
+        }
+        return BoardContent(
+            sections: BoardArrangement.arrange(sections: sections, snapshots: items, layout: layout),
+            snapshots: Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+            reviewEntries: [:],
+            syncErrors: errors
+        )
+    }
+
+    // MARK: Collapsing
+
+    public func isBoardSectionCollapsed(_ section: BoardSection, in key: BoardKey) -> Bool {
+        switch section.kind {
+        case .group(let group): return group.isCollapsed
+        case .auto(let auto):
+            if key == .reviews, let lane = ReviewLane(rawValue: auto.id) { return collapsedReviewLanes.contains(lane) }
+            return collapsedBoardSections.contains(section.id)
+        }
+    }
+
+    public func toggleBoardSection(_ section: BoardSection, in key: BoardKey) {
+        let collapsed = !isBoardSectionCollapsed(section, in: key)
+        switch section.kind {
+        case .group(let group):
+            updateBoard(key) { $0.setGroupCollapsed(group.id, collapsed) }
+        case .auto(let auto):
+            if key == .reviews, let lane = ReviewLane(rawValue: auto.id) {
+                if collapsed { collapsedReviewLanes.insert(lane) } else { collapsedReviewLanes.remove(lane) }
+            } else if collapsed {
+                collapsedBoardSections.insert(section.id)
+            } else {
+                collapsedBoardSections.remove(section.id)
+            }
+        }
+    }
+
+    // MARK: Keyboard
+
+    /// Change request ids in board order, skipping collapsed sections (↑/↓ and ←/→ on the board).
+    public func boardKeyboardOrder(_ key: BoardKey) -> [String] {
+        board(key).sections.filter { !isBoardSectionCollapsed($0, in: key) }.flatMap(\.ids)
+    }
+
+    public func moveBoardSelection(_ key: BoardKey, by delta: Int) {
+        guard let next = KeyboardSelection.step(boardKeyboardOrder(key), from: selectedChangeRequestID, by: delta) else { return }
+        if next != selectedChangeRequestID { changeRequestTab = .conversation }
+        selectedChangeRequestID = next
+    }
+
+    // MARK: Persistence
+
+    func saveBoardPreferences() {
+        let modes = Dictionary(uniqueKeysWithValues: pullRequestViewModes.map { ($0.key.rawValue, $0.value.rawValue) })
+        environment.preferences.save(UIPreferenceKeys.pullRequestViewModes, modes.isEmpty ? nil : Self.json(modes))
+        let layouts = Dictionary(uniqueKeysWithValues: boardLayouts.map { ($0.key.rawValue, $0.value) })
+        environment.preferences.save(UIPreferenceKeys.boardLayouts, layouts.isEmpty ? nil : Self.json(layouts))
+    }
+
+    static func loadBoardPreferences(_ preferences: PreferenceStore) -> ([BoardKey: PullRequestViewMode], [BoardKey: BoardLayout]) {
+        var modes: [BoardKey: PullRequestViewMode] = [:]
+        if let data = preferences.load(UIPreferenceKeys.pullRequestViewModes)?.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
+            for (key, value) in decoded {
+                if let key = BoardKey(rawValue: key), let mode = PullRequestViewMode(rawValue: value) { modes[key] = mode }
+            }
+        }
+        var layouts: [BoardKey: BoardLayout] = [:]
+        if let data = preferences.load(UIPreferenceKeys.boardLayouts)?.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode([String: BoardLayout].self, from: data) {
+            for (key, value) in decoded { if let key = BoardKey(rawValue: key) { layouts[key] = value } }
+        }
+        return (modes, layouts)
+    }
+
+    private static func json<T: Encodable>(_ value: T) -> String? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return (try? encoder.encode(value)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+}
