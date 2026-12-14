@@ -112,7 +112,7 @@ struct BoardPRCardContent: View, Equatable {
             BoardTileMenuItems(model: model, key: key, tile: tile, snapshot: snapshot, onRename: onRename)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(summary.providerKind.formattedNumber(summary.key.number)) \(UIFormat.untrustedDisplay(summary.title))")
+        .accessibilityLabel(Text(verbatim: "\(summary.providerKind.formattedNumber(summary.key.number)) \(UIFormat.untrustedDisplay(summary.title))"))
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
         .accessibilityAction { onOpen() }
         .accessibilityHint("Shows the conversation. Drag to rearrange.")
@@ -132,7 +132,7 @@ struct BoardPRCardContent: View, Equatable {
                 }
                 if let syncError {
                     Chip(text: "Not refreshed", symbol: "exclamationmark.triangle", tone: .attention)
-                        .help("Couldn't refresh: \(syncError.reasonText). \(SecretRedactor.redact(syncError.message))")
+                        .help(Text(verbatim: "Couldn't refresh: \(syncError.reasonText). \(SecretRedactor.redact(syncError.message))"))
                 }
             }
         }
@@ -232,7 +232,7 @@ struct BoardStackCardContent: View, Equatable {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Stack of \(stack.nodes.count) \(top?.summary.providerKind.changeRequestNounPlural ?? "pull requests") on \(stack.trunk)")
+        .accessibilityLabel(Text(verbatim: "Stack of \(stack.nodes.count) \(top?.summary.providerKind.changeRequestNounPlural ?? "pull requests") on \(stack.trunk)"))
         .accessibilityHint("Drag to rearrange the stack as one card.")
     }
 
@@ -245,7 +245,7 @@ struct BoardStackCardContent: View, Equatable {
                 .background(Circle().fill(Theme.brandGradientDiagonal))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Stack · \(stack.nodes.count) \(top?.summary.providerKind.changeRequestAbbreviation ?? "PR")s")
+                Text(verbatim: "Stack · \(stack.nodes.count) \(top?.summary.providerKind.changeRequestAbbreviation ?? "PR")s")
                     .scaledFont(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 if let top {
@@ -313,7 +313,7 @@ struct BoardStackCardContent: View, Equatable {
                 .scaledFont(Theme.monoSmall)
                 .foregroundStyle(Theme.textTertiary)
                 .labelStyle(.titleAndIcon)
-                .accessibilityLabel("Merges into \(stack.trunk)")
+                .accessibilityLabel(Text(verbatim: "Merges into \(stack.trunk)"))
         }
         .padding(.leading, 2)
     }
@@ -397,7 +397,7 @@ struct StackNodeRow: View {
         .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
         .onTapGesture(perform: onOpen)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(summary.providerKind.formattedNumber(summary.key.number)) \(UIFormat.untrustedDisplay(summary.title))")
+        .accessibilityLabel(Text(verbatim: "\(summary.providerKind.formattedNumber(summary.key.number)) \(UIFormat.untrustedDisplay(summary.title))"))
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
         .accessibilityAction { onOpen() }
     }
@@ -412,7 +412,7 @@ struct StackNodeRow: View {
                     Image(systemName: "chevron.right")
                         .scaledFont(.system(size: 8.5, weight: .bold))
                         .rotationEffect(.degrees(showsCommits ? 90 : 0))
-                    Text("\(snapshot.commits.count) commit\(snapshot.commits.count == 1 ? "" : "s")")
+                    Text(verbatim: "\(snapshot.commits.count) commit\(snapshot.commits.count == 1 ? "" : "s")")
                 }
                 .scaledFont(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Theme.accentText)

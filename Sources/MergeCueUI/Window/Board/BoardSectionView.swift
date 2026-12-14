@@ -14,10 +14,15 @@ struct BoardSectionView: View {
     let key: BoardKey
     let section: BoardSection
     let content: BoardContent
+    /// The board's cards built so far (`BoardMountGate`, D79); the others are placeholders until they scroll into
+    /// view.
+    var mounted: Set<String>? = nil
+    var mountGate: BoardMountGate? = nil
     let session: BoardDragSession
     @Binding var renamingGroupID: String?
     var boardFocused: FocusState<Bool>.Binding
     @State private var size: CGSize = .zero
+
 
     var body: some View {
         let isCollapsed = model.isBoardSectionCollapsed(section, in: key)
@@ -28,6 +33,7 @@ struct BoardSectionView: View {
                 BoardSectionHeader(model: model, key: key, section: section, presentation: .grid, rows: content.rows, isCollapsed: isCollapsed,
                                    renamingGroupID: $renamingGroupID)
                     .onDrag {
+                        session.end()
                         session.blockID = section.id
                         return NSItemProvider(object: section.title as NSString)
                     }
@@ -39,7 +45,7 @@ struct BoardSectionView: View {
                 } else if isList {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(section.tiles.enumerated()), id: \.element.id) { index, tile in
-                            tileView(tile, isList: true)
+                            tileOrPlaceholder(tile, isList: true)
                                 .transition(Motion.boardTransition)
                                 .appearStaggered(index)
                         }
@@ -48,7 +54,7 @@ struct BoardSectionView: View {
                 } else {
                     BoardMasonryLayout {
                         ForEach(Array(section.tiles.enumerated()), id: \.element.id) { index, tile in
-                            tileView(tile, isList: false)
+                            tileOrPlaceholder(tile, isList: false)
                                 .transition(Motion.boardTransition)
                                 .appearStaggered(index)
                         }
@@ -93,6 +99,25 @@ struct BoardSectionView: View {
             SmoothRect(radius: 40)
                 .strokeBorder(Theme.accent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [6, 6]))
                 .padding(-10)
+        }
+    }
+
+    /// The card, or (not built yet, D79) a placeholder of its height that builds it when it scrolls into view. The
+    /// placeholder still takes dropped cards, and carries the card's id for the keyboard's scrolling.
+    @ViewBuilder
+    private func tileOrPlaceholder(_ tile: BoardTile, isList: Bool) -> some View {
+        if let mountGate, let mounted, !mounted.contains(tile.id) {
+            Color.clear
+                .frame(height: isList ? 150 : mountGate.estimatedHeight(tile))
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .onScrollVisibilityChange(threshold: 0.01) { visible in if visible { mountGate.build(tile.id) } }
+                .onDrop(of: BoardDrop.types, delegate: BoardTileDropDelegate(model: model, key: key, session: session, target: tile, section: section))
+                .id(tile.id)
+                .accessibilityHidden(true)
+        } else {
+            tileView(tile, isList: isList)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { mountGate?.remember(tile.id, height: $0) }
         }
     }
 
@@ -182,6 +207,7 @@ struct BoardTileView: View {
         }
         .animation(Motion.hover, value: isDragged)
         .onDrag {
+            session.end()
             session.tileID = tile.id
             return BoardDrop.itemProvider(for: content.snapshots[tile.members.first ?? tile.id])
         }

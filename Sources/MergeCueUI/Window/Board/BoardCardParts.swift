@@ -110,7 +110,7 @@ struct CommitTrail: View {
         }
         .frame(minHeight: 22)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Commit \(String(commit.sha.prefix(7))): \(UIFormat.untrustedDisplay(commit.title))")
+        .accessibilityLabel(Text(verbatim: "Commit \(String(commit.sha.prefix(7))): \(UIFormat.untrustedDisplay(commit.title))"))
     }
 }
 
@@ -132,13 +132,13 @@ struct DiffStatBar: View {
                 }
             }
             .accessibilityHidden(true)
-            Text("+\(additions)").foregroundStyle(Theme.diffAddedText)
-            Text("−\(deletions)").foregroundStyle(Theme.diffRemovedText)
-            Text("\(files.count) file\(files.count == 1 ? "" : "s")").foregroundStyle(Theme.textTertiary)
+            Text(verbatim: "+\(additions)").foregroundStyle(Theme.diffAddedText)
+            Text(verbatim: "−\(deletions)").foregroundStyle(Theme.diffRemovedText)
+            Text(verbatim: "\(files.count) file\(files.count == 1 ? "" : "s")").foregroundStyle(Theme.textTertiary)
         }
         .scaledFont(.system(size: 11.5, weight: .medium).monospacedDigit())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(additions) lines added, \(deletions) removed, in \(files.count) files")
+        .accessibilityLabel(Text(verbatim: "\(additions) lines added, \(deletions) removed, in \(files.count) files"))
     }
 }
 
@@ -158,14 +158,14 @@ struct ChangeRequestSignals: View {
             if let approval = model.approvalSummary(snapshot.key) {
                 ApprovalChip(text: approval.short, isNew: approval.isNew, compact: true)
             } else if let required = snapshot.approvals.requiredCount {
-                Label("0/\(required)", systemImage: "hand.thumbsup")
+                Label { Text(verbatim: "0/\(required)") } icon: { Image(systemName: "hand.thumbsup") }
                     .foregroundStyle(Theme.textSecondary)
-                    .accessibilityLabel("0 of \(required) approvals")
+                    .accessibilityLabel(Text(verbatim: "0 of \(required) approvals"))
             }
             if snapshot.unresolvedThreadCount > 0 {
-                Label("\(snapshot.unresolvedThreadCount)", systemImage: "bubble.left")
+                Label { Text(verbatim: "\(snapshot.unresolvedThreadCount)") } icon: { Image(systemName: "bubble.left") }
                     .foregroundStyle(Theme.textSecondary)
-                    .accessibilityLabel("\(snapshot.unresolvedThreadCount) unresolved threads")
+                    .accessibilityLabel(Text(verbatim: "\(snapshot.unresolvedThreadCount) unresolved threads"))
             }
         }
         .scaledFont(.system(size: 11.5))
@@ -215,7 +215,7 @@ struct FailingChecksButton: View {
         }
         .onDisappear { if isHovering { NSCursor.pop() } }
         .help(help)
-        .accessibilityLabel("Checks failing. \(action.title)")
+        .accessibilityLabel(Text(verbatim: "Checks failing. \(action.title)"))
     }
 
     private var help: String {
@@ -248,10 +248,10 @@ struct BoardTaskLine: View {
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     if open.count > 1 {
-                        Text("+\(open.count - 1)")
+                        Text(verbatim: "+\(open.count - 1)")
                             .scaledFont(.system(size: 11.5, weight: .semibold).monospacedDigit())
                             .foregroundStyle(Theme.textSecondary)
-                            .help("\(open.count - 1) more open task\(open.count == 2 ? "" : "s")")
+                            .help(Text(verbatim: "\(open.count - 1) more open task\(open.count == 2 ? "" : "s")"))
                     }
                     Spacer(minLength: 4)
                     if !compact {
@@ -272,7 +272,7 @@ struct BoardTaskLine: View {
             .buttonStyle(PressScaleButtonStyle())
             .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
             .help("Open the task")
-            .accessibilityLabel("Task: \(record.task.type.displayName), \(TaskStateStyle.label(record))\(open.count > 1 ? ", and \(open.count - 1) more" : "")")
+            .accessibilityLabel(Text(verbatim: "Task: \(record.task.type.displayName), \(TaskStateStyle.label(record))\(open.count > 1 ? ", and \(open.count - 1) more" : "")"))
             .accessibilityHint("Opens the task")
         }
     }
@@ -295,8 +295,8 @@ struct BoardCardActions: View {
                     .accessibilityLabel(key == .reviews ? "Review with AI" : "Self-review with AI")
             }
             Button { Task { await model.send(.openURL(snapshot.summary.webURL)) } } label: { Image(systemName: OutsideLinkGlyph.symbol) }
-                .help("Open in \(snapshot.summary.providerKind.displayName)")
-                .accessibilityLabel("Open in \(snapshot.summary.providerKind.displayName)")
+                .help(Text(verbatim: "Open in \(snapshot.summary.providerKind.displayName)"))
+                .accessibilityLabel(Text(verbatim: "Open in \(snapshot.summary.providerKind.displayName)"))
             Button { model.copyToPasteboard(snapshot.summary.sourceBranch, confirmation: "Branch name copied") } label: {
                 Image(systemName: "doc.on.doc")
             }

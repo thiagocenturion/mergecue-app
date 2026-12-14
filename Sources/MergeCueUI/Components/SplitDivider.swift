@@ -31,8 +31,20 @@ struct SplitDivider: View {
         .frame(width: 12)
         .contentShape(Rectangle())
         .onHover { hovering in
+            // A drag passing over the line (a card or a group being moved, D74) is not the owner aiming at it, and
+            // macOS reports no exit until the drag ends: the line would stay lit. Hovers with a button down are
+            // ignored; its own resize starts from a hover that came first.
+            if hovering, dragStart == nil, NSEvent.pressedMouseButtons != 0 { return }
+            guard hovering != isHovering else { return }
             isHovering = hovering
             if hovering { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+        }
+        // A missed exit is corrected by the next pointer move that isn't over the line.
+        .onContinuousHover { phase in
+            if case .ended = phase, isHovering, dragStart == nil {
+                isHovering = false
+                NSCursor.pop()
+            }
         }
         .onDisappear { if isHovering { NSCursor.pop() } }
         .gesture(

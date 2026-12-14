@@ -1,13 +1,28 @@
 import Foundation
 import MergeCueCore
+import Synchronization
 
 /// Deterministic text formatting against an explicit `now` (so previews and snapshots are reproducible).
 public nonisolated enum UIFormat {
     /// Untrusted provider text (comment bodies, review summaries, check summaries) as it may be displayed and
     /// selected: terminal control sequences stripped and secrets redacted (S9).
+    ///
+    /// Short texts (titles, commit messages, branch names) are remembered once cleaned (D79): a board redraws dozens
+    /// of them on every change, and redaction runs a set of regular expressions each time.
     public static func untrustedDisplay(_ text: String) -> String {
-        SecretRedactor.redact(TerminalControlStripper.strip(text))
+        guard text.utf8.count <= maxCachedDisplayLength else { return SecretRedactor.redact(TerminalControlStripper.strip(text)) }
+        if let cached = displayCache.withLock({ $0[text] }) { return cached }
+        let cleaned = SecretRedactor.redact(TerminalControlStripper.strip(text))
+        displayCache.withLock { cache in
+            if cache.count >= maxCachedDisplays { cache.removeAll(keepingCapacity: true) }
+            cache[text] = cleaned
+        }
+        return cleaned
     }
+
+    static let maxCachedDisplayLength = 512
+    static let maxCachedDisplays = 4_000
+    private static let displayCache = Mutex<[String: String]>([:])
 
     /// "now", "6m", "2h", "3d", "5w".
     public static func compactAge(from date: Date, now: Date) -> String {
