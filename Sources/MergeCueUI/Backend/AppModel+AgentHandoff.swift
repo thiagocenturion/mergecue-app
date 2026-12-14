@@ -54,8 +54,7 @@ extension AppModel {
     /// Opens "Review with AI" for `key` as a side panel next to its detail (D72): on Reviews for someone else's
     /// change request, on Pull requests for your own. No task is created; the agent reports in its own session.
     public func startReview(_ key: ChangeRequestKey, focus: ReviewFocus = .full) {
-        guard !isOwnChangeRequest(key) else { return showChangeRequest(key) }
-        screen = .reviews
+        screen = isOwnChangeRequest(key) ? .changeRequests : .reviews
         selectedChangeRequestID = key.id
         reviewHandoff = ReviewHandoffRequest(changeRequestID: key.id, focus: focus)
         openMainWindow()
@@ -66,10 +65,16 @@ extension AppModel {
         reviewHandoff = nil
     }
 
-    /// "Review with AI" fits someone else's open pull/merge request. Your own get no review actions (D76): their
-    /// threads offer "Address with AI" and "Write tests with AI" instead.
+    /// "Review with AI" fits any open pull/merge request: someone else's for a review, your own as a self-review
+    /// before asking others (D72). On your own it is a secondary action, never the primary one (D78); their threads
+    /// also offer "Address with AI" and "Write tests with AI" (D76).
     public func showsReviewWithAI(_ key: ChangeRequestKey) -> Bool {
-        snapshot(key)?.summary.state == .open && !isOwnChangeRequest(key)
+        snapshot(key)?.summary.state == .open
+    }
+
+    /// Review with AI on your own change request is a self-review (D72, D78).
+    public func isSelfReview(_ key: ChangeRequestKey) -> Bool {
+        isOwnChangeRequest(key)
     }
 
     /// Thread actions fit the threads of your own open change requests (D76).

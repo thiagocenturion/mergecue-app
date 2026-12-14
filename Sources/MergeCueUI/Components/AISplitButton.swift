@@ -116,6 +116,32 @@ struct AIReviewSplitButton: View {
     }
 }
 
+/// "Self-review with AI" on your own pull request (D72, D78): a secondary button (never the gradient primary) whose
+/// menu picks the review focus.
+struct SelfReviewButton: View {
+    @Bindable var model: AppModel
+    let changeRequest: ChangeRequestKey
+
+    var body: some View {
+        Menu {
+            Section("Self-review") {
+                ForEach(ReviewFocus.allCases, id: \.self) { focus in
+                    Button(focus == .full ? "Full review" : focus.title) { model.startReview(changeRequest, focus: focus) }
+                }
+            }
+        } label: {
+            Label("Self-review with AI", systemImage: "sparkles")
+        } primaryAction: {
+            model.startReview(changeRequest)
+        }
+        .menuStyle(.button)
+        .buttonStyle(SecondaryButtonStyle())
+        .fixedSize()
+        .help("Hand your \(changeRequest.kind.changeRequestNoun) to your coding agent for a review before asking others")
+        .accessibilityHint("Opens the review handoff for your agent")
+    }
+}
+
 extension TaskType {
     /// Menu wording (Fix now / Address with AI / Draft reply / Investigate CI).
     var menuTitle: String {

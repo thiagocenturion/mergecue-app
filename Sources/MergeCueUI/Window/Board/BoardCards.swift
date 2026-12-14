@@ -70,6 +70,7 @@ struct BoardPRCardContent: View, Equatable {
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
             chips
+            BoardTaskLine(model: model, key: snapshot.key)
             BranchLine(source: summary.sourceBranch, target: summary.targetBranch)
             if !snapshot.commits.isEmpty {
                 CommitTrail(commits: snapshot.commits, now: model.now, isExpanded: $commitsExpanded)
@@ -361,6 +362,7 @@ struct StackNodeRow: View {
                     if summary.isDraft { Chip(text: "Draft", symbol: "pencil.line") }
                     if let baseLabel { Chip(text: baseLabel, symbol: "arrow.turn.left.down") }
                 }
+                BoardTaskLine(model: model, key: snapshot.key, compact: true)
                 BranchLine(source: summary.sourceBranch, target: nil)
                 // Commits and signals share a row while they fit, else the signals go under the commits.
                 ViewThatFits(in: .horizontal) {

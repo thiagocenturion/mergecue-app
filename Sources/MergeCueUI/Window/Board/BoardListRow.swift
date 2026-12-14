@@ -70,6 +70,7 @@ struct BoardListRowContent: View, Equatable {
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(2)
             chips
+            BoardTaskLine(model: model, key: snapshot.key)
             BranchLine(source: summary.sourceBranch, target: summary.targetBranch)
             if let latest = snapshot.commits.last {
                 latestCommit(latest)

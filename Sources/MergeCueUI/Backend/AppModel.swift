@@ -240,10 +240,8 @@ public final class AppModel {
             if let selectedChangeRequestID { openDetailTab(selectedChangeRequestID, in: &prTabs) }
             // The open "Review with AI" panel follows the selection (D72), so several reviews go out in a row.
             if let selectedChangeRequestID, reviewHandoff != nil, reviewHandoff?.changeRequestID != selectedChangeRequestID {
-                // A thread's panel belongs to its change request (D76); a review follows the selection (D72), but
-                // never onto your own change request.
-                let ownSelected = snapshot(id: selectedChangeRequestID).map { isOwnChangeRequest($0.key) } ?? false
-                if reviewHandoff?.thread != nil || ownSelected {
+                // A thread's panel belongs to its change request (D76); a review follows the selection (D72).
+                if reviewHandoff?.thread != nil {
                     reviewHandoff = nil
                 } else {
                     reviewHandoff?.changeRequestID = selectedChangeRequestID

@@ -5,8 +5,8 @@ import SwiftUI
 /// checks, approvals and threads stay in view while the owner hands it to an agent. It holds the same "Open in your
 /// coding agent" step a task has, with a review prompt (With MCP / Without MCP), and follows the selected change
 /// request. No task is created: the agent opens in the repository's folder (D61), reports its findings in its own
-/// session and nothing is posted. Reviews are for others' change requests; on your own, the panel hands one thread
-/// to the agent instead ("Address with AI" / "Write tests with AI", D76).
+/// session and nothing is posted. Works on others' change requests and, as a self-review, on your own (D72, D78); on
+/// your own it can also hand one thread to the agent ("Address with AI" / "Write tests with AI", D76).
 struct ReviewAIPanel: View {
     @Bindable var model: AppModel
 

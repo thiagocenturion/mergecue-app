@@ -1,3 +1,4 @@
+import AppKit
 import MergeCueCore
 import SwiftUI
 
@@ -148,7 +149,12 @@ struct ChangeRequestSignals: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ChecksBadge(state: snapshot.aggregateCheckState)
+            // Your own pull request's failing checks are a button to fix them (D78); everyone else's stay a badge.
+            if let action = model.failingChecksAction(snapshot.key) {
+                FailingChecksButton(model: model, key: snapshot.key, action: action)
+            } else {
+                ChecksBadge(state: snapshot.aggregateCheckState)
+            }
             if let approval = model.approvalSummary(snapshot.key) {
                 ApprovalChip(text: approval.short, isNew: approval.isNew, compact: true)
             } else if let required = snapshot.approvals.requiredCount {
@@ -166,6 +172,109 @@ struct ChangeRequestSignals: View {
         .labelStyle(.titleAndIcon)
         // The signals never truncate ("Fa…"); the text beside them gives way instead.
         .fixedSize()
+    }
+}
+
+/// "✕ Failing | ✦ Fix with AI" (D78): your own pull request's failing checks as a red button. It creates the CI
+/// task as the Inbox's "Investigate CI" does (the task's handoff opens), opens the CI task already on it, or shows
+/// the checks when there is nothing to start from. Red because it blocks the pull request; the stroke, the
+/// divider and the hover say it can be clicked.
+struct FailingChecksButton: View {
+    let model: AppModel
+    let key: ChangeRequestKey
+    let action: FailingChecksAction
+    @State private var isHovering = false
+
+    var body: some View {
+        Button {
+            Task { await model.fixFailingChecks(key) }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "xmark.circle.fill")
+                Text("Failing")
+                Capsule()
+                    .fill(Theme.critical.opacity(0.4))
+                    .frame(width: 1, height: 11)
+                    .accessibilityHidden(true)
+                Image(systemName: action.symbol)
+                Text(action.title)
+            }
+            .scaledFont(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(Theme.criticalText)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Theme.critical.opacity(isHovering ? 0.22 : 0.12)))
+            .overlay(Capsule().strokeBorder(Theme.critical.opacity(isHovering ? 0.9 : 0.55), lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PressScaleButtonStyle())
+        .fixedSize()
+        .onHover { hovering in
+            withAnimation(Motion.hover) { isHovering = hovering }
+            if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
+        .onDisappear { if isHovering { NSCursor.pop() } }
+        .help(help)
+        .accessibilityLabel("Checks failing. \(action.title)")
+    }
+
+    private var help: String {
+        switch action {
+        case .openTask: "Checks are failing. Open the CI task that is already on it."
+        case .createTask: "Checks are failing. Create a task to investigate and hand it to your coding agent."
+        case .showChecks: "Checks are failing. Show them."
+        }
+    }
+}
+
+/// The change request's open task (D78), as the Inbox shows it: its status pill and type, newest first, with how
+/// many more there are. Click to open the task.
+struct BoardTaskLine: View {
+    let model: AppModel
+    let key: ChangeRequestKey
+    var compact = false
+    @State private var isHovering = false
+
+    var body: some View {
+        let open = model.openTasks(for: key)
+        if let record = open.first {
+            let color = TaskStateStyle.color(record)
+            Button { model.showTask(record.id) } label: {
+                HStack(spacing: 8) {
+                    StatusPill(text: TaskStateStyle.label(record), color: color, textColor: TaskStateStyle.textColor(record),
+                               symbol: TaskStateStyle.symbol(record), size: 11)
+                    Text(record.task.type.displayName)
+                        .scaledFont(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    if open.count > 1 {
+                        Text("+\(open.count - 1)")
+                            .scaledFont(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(Theme.textSecondary)
+                            .help("\(open.count - 1) more open task\(open.count == 2 ? "" : "s")")
+                    }
+                    Spacer(minLength: 4)
+                    if !compact {
+                        Text(UIFormat.compactAge(from: record.task.updatedAt, now: model.now))
+                            .scaledFont(.system(size: 11).monospacedDigit())
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                    Image(systemName: "chevron.right")
+                        .scaledFont(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(color.opacity(isHovering ? 0.14 : 0.07)))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(color.opacity(0.28), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(PressScaleButtonStyle())
+            .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
+            .help("Open the task")
+            .accessibilityLabel("Task: \(record.task.type.displayName), \(TaskStateStyle.label(record))\(open.count > 1 ? ", and \(open.count - 1) more" : "")")
+            .accessibilityHint("Opens the task")
+        }
     }
 }
 
