@@ -100,7 +100,7 @@ nonisolated extension AppCommand {
     /// Whether the command can change `AppState` (read-only commands don't notify observers).
     var mutatesState: Bool {
         switch self {
-        case .copyHandoffCommand, .openInAgent, .openPromptInAgent, .openReviewInAgent, .loadCheckLog, .loadDiff, .cachedCheckLog, .cachedDiff, .openURL, .requestActionPreview, .prepareAgentRegistration,
+        case .copyHandoffCommand, .openInAgent, .openPromptInAgent, .openReviewInAgent, .openThreadPromptInAgent, .loadCheckLog, .loadDiff, .cachedCheckLog, .cachedDiff, .openURL, .requestActionPreview, .prepareAgentRegistration,
              .findCheckouts, .exportDatabase, .requestNotificationPermission: false
         default: true
         }

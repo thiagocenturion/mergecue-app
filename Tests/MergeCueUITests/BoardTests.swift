@@ -136,13 +136,88 @@ struct BoardTests {
         layout.renameGroup("1", to: String(repeating: "x", count: 100))
         #expect(layout.groups[0].name.count == BoardLayout.maxNameLength)
         layout.recolorGroup("1", .rose)
-        layout.moveGroup("2", before: "1")
-        #expect(layout.groups.map(\.id) == ["2", "1"])
-        layout.shiftGroup("2", by: 1)
-        #expect(layout.groups.map(\.id) == ["1", "2"])
+        #expect(layout.groups[0].color == .rose)
+        layout.rows = [["group:1", "group:2"]]
+        layout.setList("group:1", true)
         layout.deleteGroup("1")
         #expect(layout.groups.map(\.id) == ["2"])
         #expect(layout.groupID(of: "a") == nil)
+        #expect(layout.rows == [["group:2"]])
+        #expect(layout.listBlocks.isEmpty)
+    }
+
+    // MARK: Blocks (groups and sections in rows and columns)
+
+    @Test func newBlocksTakeTheirDefaultPlaceAroundSavedRows() {
+        let layout = BoardLayout(rows: [["auto:open"], ["group:a"]])
+        // A new group goes before the first row holding one of the screen's sections; an unseen section at the end;
+        // a saved block that isn't shown is skipped.
+        #expect(layout.resolvedRows(blocks: ["group:a", "group:new", "auto:open", "auto:closed"])
+            == [["group:new"], ["auto:open"], ["group:a"], ["auto:closed"]])
+        #expect(BoardLayout().resolvedRows(blocks: ["group:a", "auto:open"]) == [["group:a"], ["auto:open"]])
+    }
+
+    @Test func blocksMoveAboveBelowAndBesideEachOther() {
+        var layout = BoardLayout()
+        let shown = [["group:a"], ["group:b"], ["auto:open"]]
+        // The ungrouped section moves up between two groups.
+        layout.moveBlock("auto:open", to: "group:b", edge: .above, shown: shown)
+        #expect(layout.rows == [["group:a"], ["auto:open"], ["group:b"]])
+        // A group moves beside another as a column, on either side.
+        layout.moveBlock("group:b", to: "group:a", edge: .trailing, shown: layout.rows)
+        #expect(layout.rows == [["group:a", "group:b"], ["auto:open"]])
+        layout.moveBlock("auto:open", to: "group:a", edge: .leading, shown: layout.rows)
+        #expect(layout.rows == [["auto:open", "group:a", "group:b"]])
+        // Out of the row again, below it.
+        layout.moveBlock("group:a", to: "group:b", edge: .below, shown: layout.rows)
+        #expect(layout.rows == [["auto:open", "group:b"], ["group:a"]])
+        // Onto itself: nothing changes.
+        layout.moveBlock("group:a", to: "group:a", edge: .above, shown: layout.rows)
+        #expect(layout.rows == [["auto:open", "group:b"], ["group:a"]])
+    }
+
+    @Test func hiddenBlocksKeepTheirPlaceThroughAMove() {
+        var layout = BoardLayout(rows: [["auto:to_review"], ["auto:ai_reviewing"], ["auto:changes_requested"], ["group:g"]])
+        // "AI reviewing" has nothing in it right now, so it isn't shown.
+        layout.moveBlock("group:g", to: "auto:to_review", edge: .above,
+                         shown: [["auto:to_review"], ["auto:changes_requested"], ["group:g"]])
+        #expect(layout.rows == [["group:g"], ["auto:to_review"], ["auto:ai_reviewing"], ["auto:changes_requested"]])
+    }
+
+    @Test func blocksShiftByMenuForTheKeyboard() {
+        var layout = BoardLayout()
+        let shown = [["group:a", "group:b"], ["auto:open"]]
+        #expect(!layout.canShift("group:a", .left, shown: shown))
+        #expect(layout.canShift("group:a", .up, shown: shown))
+        layout.shiftBlock("group:a", .right, shown: shown)
+        #expect(layout.rows == [["group:b", "group:a"], ["auto:open"]])
+        // Up out of a shared row: its own row just above.
+        layout.shiftBlock("group:a", .up, shown: layout.rows)
+        #expect(layout.rows == [["group:a"], ["group:b"], ["auto:open"]])
+        // Down past the next row.
+        layout.shiftBlock("group:a", .down, shown: layout.rows)
+        #expect(layout.rows == [["group:b"], ["group:a"], ["auto:open"]])
+        #expect(!layout.canShift("auto:open", .down, shown: layout.rows))
+    }
+
+    @Test func layoutsSavedBeforeBlocksStillLoad() throws {
+        let saved = #"{"groups":[{"color":"blue","id":"g","isCollapsed":false,"members":["a"],"name":"G"}],"ranking":["b"]}"#
+        let layout = try JSONDecoder().decode(BoardLayout.self, from: Data(saved.utf8))
+        #expect(layout.groups.map(\.name) == ["G"])
+        #expect(layout.ranking == ["b"])
+        #expect(layout.rows.isEmpty)
+        #expect(layout.listBlocks.isEmpty)
+        let roundTrip = try JSONDecoder().decode(BoardLayout.self, from: JSONEncoder().encode(BoardLayout(rows: [["group:g"]], listBlocks: ["group:g"])))
+        #expect(roundTrip.rows == [["group:g"]])
+        #expect(roundTrip.listBlocks == ["group:g"])
+    }
+
+    @Test func pruningForgetsDeletedGroupBlocks() {
+        var layout = BoardLayout(groups: [BoardGroup(id: "g", name: "G", color: .blue)], rows: [["group:g", "group:gone"], ["auto:open"]],
+                                 listBlocks: ["group:gone", "auto:open"])
+        layout.prune(keeping: [])
+        #expect(layout.rows == [["group:g"], ["auto:open"]])
+        #expect(layout.listBlocks == ["auto:open"])
     }
 
     @Test func pruningForgetsUnknownIds() {
@@ -193,6 +268,20 @@ struct BoardTests {
         model.moveBoardTile(tile, to: .loose, before: board.sections.last?.tiles.first, in: .pullRequests)
         #expect(model.changeRequestBoard.sections.first?.tiles.isEmpty == true)
         #expect(model.changeRequestBoard.sections.last?.tiles.first?.id == tile.id)
+    }
+
+    @Test func theAppBoardFollowsTheOwnersRows() async throws {
+        let model = await makeModel()
+        let group = model.addBoardGroup(.pullRequests, named: "Refunds")
+        #expect(model.changeRequestBoard.rows == [[BoardBlock.group(group)], [BoardBlock.auto("open")]])
+        model.moveBoardBlock(BoardBlock.auto("open"), to: BoardBlock.group(group), edge: .leading, in: .pullRequests)
+        let board = model.changeRequestBoard
+        #expect(board.rows == [[BoardBlock.auto("open"), BoardBlock.group(group)]])
+        #expect(board.sections.map(\.id) == [BoardBlock.auto("open"), BoardBlock.group(group)])
+        // The keyboard follows the rows too.
+        #expect(model.boardKeyboardOrder(.pullRequests).first == board.sections.first?.ids.first)
+        model.setBoardBlockList(BoardBlock.group(group), true, in: .pullRequests)
+        #expect(model.isBoardBlockList(BoardBlock.group(group), in: .pullRequests))
     }
 
     @Test func arrowKeysFollowTheBoardAndSkipCollapsedSections() async throws {

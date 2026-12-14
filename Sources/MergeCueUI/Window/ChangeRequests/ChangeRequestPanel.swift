@@ -308,7 +308,9 @@ struct ChangeRequestPanel: View {
                            unreadSince: unread, currentUserID: snapshot.key.account.remoteUserID,
                            now: model.now, reviewers: reviewerIDs, authorID: snapshot.summary.author.remoteID, checkoutPath: checkout,
                            onOpen: open, codeLines: model.codeLines(for: thread, snapshot: snapshot),
-                           isLoadingCode: isLoadingCode(snapshot), highlightedAnchor: highlighted)
+                           isLoadingCode: isLoadingCode(snapshot), highlightedAnchor: highlighted,
+                           footer: model.showsThreadAI(snapshot.key)
+                               ? AnyView(ThreadAIActions(model: model, changeRequest: snapshot.key, thread: thread)) : nil)
                     .scrollAnchor(entry.anchor)
                     .padding(.top, 6)
             }

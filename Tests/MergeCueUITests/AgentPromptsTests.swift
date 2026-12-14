@@ -51,6 +51,7 @@ struct AgentPromptsTests {
         // Quoted third-party text may contain anything; MergeCue's own sentences may not.
         var own = [AgentPrompts.dataNotice, AgentPrompts.investigateInstruction, AgentPrompts.readItYourself(.gitlab, what: "its changes")] + ReviewFocus.allCases.map(AgentPrompts.reviewInstruction) + ReviewFocus.allCases.map(\.title)
         own += AgentPromptMode.allCases.map(\.title)
+        own += ThreadAIGoal.allCases.flatMap { [$0.title, AgentPrompts.goalInstruction($0, kind: .github), AgentPrompts.goalLead($0)] }
         for text in own { #expect(!text.contains("—"), "\(text)") }
     }
 
@@ -244,14 +245,18 @@ struct AgentPromptsTests {
         #expect(model.reviewHandoff == nil)
     }
 
-    @Test func ownPullRequestsOpenASelfReviewOnPullRequests() async throws {
+    @Test func ownPullRequestsGetNoReviewActions() async throws {
         let model = await makeModel()
         let mine = try #require(model.state.changeRequests.first { $0.summary.involvement.contains(.authored) && $0.summary.state == .open })
-        #expect(model.showsReviewWithAI(mine.key))
+        // D76: no Review with AI, Approve or review marks on your own; their threads get the AI actions instead.
+        #expect(!model.showsReviewWithAI(mine.key))
+        #expect(!model.showsApprove(mine.key))
+        #expect(!model.showsReviewMarks(mine.key))
+        #expect(model.showsThreadAI(mine.key))
         model.startReview(mine.key, focus: .logic)
+        #expect(model.reviewHandoff == nil)
         #expect(model.screen == .changeRequests)
         #expect(model.selectedChangeRequestID == mine.id)
-        #expect(model.reviewHandoff == ReviewHandoffRequest(changeRequestID: mine.id, focus: .logic))
     }
 
     @Test func closedPullRequestsAreNotOfferedForReview() async throws {

@@ -131,7 +131,7 @@ struct ScreenContent: View {
         case .reviews:
             TwoColumnScreen(model: model, key: "reviews", listWidth: 400, minListWidth: 380,
                             showsInspector: model.reviewHandoff != nil) {
-                ReviewList(model: model)
+                PullRequestBoard(model: model, key: .reviews, presentation: .list)
             } detail: {
                 ChangeRequestDetail(model: model)
             } inspector: {
@@ -140,7 +140,7 @@ struct ScreenContent: View {
         case .changeRequests:
             TwoColumnScreen(model: model, key: "pullRequests", listWidth: 380, minListWidth: 380,
                             showsInspector: model.reviewHandoff != nil) {
-                ChangeRequestList(model: model)
+                PullRequestBoard(model: model, key: .pullRequests, presentation: .list)
             } detail: {
                 ChangeRequestDetail(model: model)
             } inspector: {

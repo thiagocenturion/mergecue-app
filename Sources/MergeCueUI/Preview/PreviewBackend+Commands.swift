@@ -184,6 +184,8 @@ extension PreviewBackend {
             return AppCommandResult(message: "Preview: MergeCue would open \(agent.displayName) in \(directory) with the prompt. Nothing was launched.")
         case .openReviewInAgent(_, let agent, let directory, _):
             return AppCommandResult(message: "Preview: MergeCue would open \(agent.displayName) in \(directory) with the review prompt. Nothing was launched.")
+        case .openThreadPromptInAgent(_, let agent, let directory, _):
+            return AppCommandResult(message: "Preview: MergeCue would open \(agent.displayName) in \(directory) with the thread prompt. Nothing was launched.")
         case .loadCheckLog(let check):
             let excerpt = logs[check.id] ?? LogExcerpt(text: "No log excerpt for this check in the preview data.", truncated: false)
             return AppCommandResult(logExcerpt: excerpt)

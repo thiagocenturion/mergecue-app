@@ -215,6 +215,12 @@ extension EngineBackend {
             return AppCommandResult(message: "Opened \(kind.displayName) in a new Terminal window at \(UIFormat.abbreviatedPath(directory)) "
                                         + "to review \(key.kind.formattedNumber(key.number)).",
                                     tone: .success)
+        case .openThreadPromptInAgent(let key, let kind, let directory, let prompt):
+            _ = try await runtime.openPromptInAgent(agent: try detected(kind), label: "thread-" + key.shortID.lowercased(),
+                                                    directory: directory, prompt: prompt)
+            return AppCommandResult(message: "Opened \(kind.displayName) in a new Terminal window at \(UIFormat.abbreviatedPath(directory)) "
+                                        + "for a thread of \(key.kind.formattedNumber(key.number)).",
+                                    tone: .success)
         case .loadCheckLog(let check):
             return AppCommandResult(logExcerpt: try await engine.loadCheckLog(check))
         case .loadDiff(let key):

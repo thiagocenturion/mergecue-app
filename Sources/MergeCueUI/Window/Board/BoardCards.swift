@@ -3,7 +3,30 @@ import SwiftUI
 
 /// One pull/merge request on the board (D74): reference and age, title, review or state chips, the branch, the
 /// newest commits as a small graph, the diff size, and checks, approvals and threads. Quick actions appear on hover.
+///
+/// The card's content is an equatable view: when the board changes (a filter, a drag, a group) every card's parent
+/// re-renders, but a card whose pull request, review and selection are unchanged is not built again. Its closures
+/// are left out of the comparison (they always do the same thing for the same card).
 struct BoardPRCard: View {
+    let model: AppModel
+    let key: BoardKey
+    let tile: BoardTile
+    let snapshot: ChangeRequestSnapshot
+    var reviewEntry: ReviewEntry?
+    var syncError: ChangeRequestSyncError?
+    var isSelected: Bool
+    var showsFocusRing: Bool
+    var onOpen: () -> Void
+    var onRename: (String) -> Void
+
+    var body: some View {
+        BoardPRCardContent(model: model, key: key, tile: tile, snapshot: snapshot, reviewEntry: reviewEntry, syncError: syncError,
+                           isSelected: isSelected, showsFocusRing: showsFocusRing, onOpen: onOpen, onRename: onRename)
+            .equatable()
+    }
+}
+
+struct BoardPRCardContent: View, Equatable {
     let model: AppModel
     let key: BoardKey
     let tile: BoardTile
@@ -16,6 +39,16 @@ struct BoardPRCard: View {
     var onRename: (String) -> Void
     @State private var isHovering = false
     @State private var commitsExpanded = false
+    /// The quick actions (three buttons and a menu) are built when the pointer first reaches the card, or for the
+    /// selected card, then kept (as the Inbox cards do, D63): a `Menu` costs more to build and to move during an
+    /// animation than the rest of the card, and a board shows dozens of cards at once.
+    @State private var controlsLive = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.model === rhs.model && lhs.key == rhs.key && lhs.isSelected == rhs.isSelected && lhs.showsFocusRing == rhs.showsFocusRing
+            && lhs.tile == rhs.tile && lhs.reviewEntry == rhs.reviewEntry && lhs.syncError == rhs.syncError && lhs.snapshot == rhs.snapshot
+    }
 
     var body: some View {
         let summary = snapshot.summary
@@ -44,7 +77,7 @@ struct BoardPRCard: View {
             }
             ThemeDivider()
             HStack(spacing: 10) {
-                person
+                BoardPeople(key: key, snapshot: snapshot)
                 Spacer(minLength: 4)
                 if !snapshot.changedFiles.isEmpty {
                     DiffStatBar(files: snapshot.changedFiles)
@@ -55,17 +88,24 @@ struct BoardPRCard: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
-            BoardCardActions(model: model, key: key, tile: tile, snapshot: snapshot, onRename: onRename)
-                .padding(.top, 11)
-                .padding(.trailing, 12)
-                .opacity(showsActions ? 1 : 0)
-                .offset(y: showsActions ? 0 : -3)
-                .animation(Motion.hover, value: showsActions)
+            if controlsLive || showsActions || CardControls.alwaysLive(voiceOver: voiceOver) {
+                BoardCardActions(model: model, key: key, tile: tile, snapshot: snapshot, onRename: onRename)
+                    .padding(.top, 11)
+                    .padding(.trailing, 12)
+                    .opacity(showsActions ? 1 : 0)
+                    .offset(y: showsActions ? 0 : -3)
+                    .allowsHitTesting(showsActions)
+                    .animation(Motion.hover, value: showsActions)
+                    .transition(.opacity.animation(Motion.hover))
+            }
         }
         .selectableGlass(isSelected: isSelected, isHovering: isHovering)
         .keyboardSelectionRing(showsFocusRing, cornerRadius: Theme.radius)
         .contentShape(SmoothRect())
-        .onHover { isHovering = $0 }
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering { controlsLive = true }
+        }
         .onTapGesture(perform: onOpen)
         .contextMenu {
             BoardTileMenuItems(model: model, key: key, tile: tile, snapshot: snapshot, onRename: onRename)
@@ -101,39 +141,12 @@ struct BoardPRCard: View {
                 .foregroundStyle(Theme.textSecondary)
         }
     }
-
-    /// Reviews: who wrote it. Your own: who reviews it.
-    @ViewBuilder
-    private var person: some View {
-        if key == .reviews || snapshot.reviewers.isEmpty {
-            HStack(spacing: 6) {
-                PersonAvatar(person: snapshot.summary.author, size: 18)
-                Text("@\(snapshot.summary.author.username)")
-                    .scaledFont(.system(size: 11.5))
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
-            }
-        } else {
-            HStack(spacing: 6) {
-                HStack(spacing: -5) {
-                    ForEach(Array(snapshot.reviewers.prefix(4).enumerated()), id: \.offset) { _, reviewer in
-                        PersonAvatar(person: reviewer.person, size: 18)
-                            .overlay(Circle().strokeBorder(Theme.windowBackground, lineWidth: 1.5))
-                    }
-                }
-                Text(snapshot.reviewers.count == 1 ? "1 reviewer" : "\(snapshot.reviewers.count) reviewers")
-                    .scaledFont(.system(size: 11.5))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Reviewers: \(snapshot.reviewers.map { $0.person.displayLabel }.joined(separator: ", "))")
-        }
-    }
 }
 
 /// Pull requests built on each other, as one card (D74): a rail from the newest branch at the top down to the trunk,
 /// one row per pull request with its branch, commits and signals. Each row opens its pull request; the stack moves
-/// as a whole on the board (the stack itself can't be reordered here).
+/// as a whole on the board (the stack itself can't be reordered here). Like `BoardPRCard`, its content is only built
+/// again when its own pull requests, reviews or selection change, not on every change of the board.
 struct BoardStackCard: View {
     let model: AppModel
     let key: BoardKey
@@ -144,16 +157,49 @@ struct BoardStackCard: View {
     var showsFocusRing: Bool
     var onOpen: (String) -> Void
     var onRename: (String) -> Void
-    @State private var isHovering = false
 
     var body: some View {
-        let top = content.snapshots[stack.nodes.first?.id ?? ""]
+        let ids = stack.nodes.map(\.id)
+        BoardStackCardContent(
+            model: model, key: key, tile: tile, stack: stack,
+            snapshots: Dictionary(ids.compactMap { id in content.snapshots[id].map { (id, $0) } }, uniquingKeysWith: { first, _ in first }),
+            reviewEntries: Dictionary(ids.compactMap { id in content.reviewEntries[id].map { (id, $0) } }, uniquingKeysWith: { first, _ in first }),
+            selectedID: selectedID, showsFocusRing: showsFocusRing, onOpen: onOpen, onRename: onRename
+        )
+        .equatable()
+    }
+}
+
+struct BoardStackCardContent: View, Equatable {
+    let model: AppModel
+    let key: BoardKey
+    let tile: BoardTile
+    let stack: PRStack
+    /// The stack's own pull requests (and bases) only.
+    let snapshots: [String: ChangeRequestSnapshot]
+    let reviewEntries: [String: ReviewEntry]
+    var selectedID: String?
+    var showsFocusRing: Bool
+    var onOpen: (String) -> Void
+    var onRename: (String) -> Void
+    @State private var isHovering = false
+    /// The header's menu is a stand-in until the pointer first reaches the card (see `BoardPRCardContent`).
+    @State private var controlsLive = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.model === rhs.model && lhs.key == rhs.key && lhs.selectedID == rhs.selectedID && lhs.showsFocusRing == rhs.showsFocusRing
+            && lhs.tile == rhs.tile && lhs.stack == rhs.stack && lhs.reviewEntries == rhs.reviewEntries && lhs.snapshots == rhs.snapshots
+    }
+
+    var body: some View {
+        let top = snapshots[stack.nodes.first?.id ?? ""]
         VStack(alignment: .leading, spacing: 12) {
             header(top)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(stack.nodes.enumerated()), id: \.element.id) { index, node in
-                    if let snapshot = content.snapshots[node.id] {
-                        StackNodeRow(model: model, key: key, snapshot: snapshot, reviewEntry: content.reviewEntries[node.id],
+                    if let snapshot = snapshots[node.id] {
+                        StackNodeRow(model: model, key: key, snapshot: snapshot, reviewEntry: reviewEntries[node.id],
                                      baseLabel: baseLabel(for: node, at: index),
                                      isSelected: selectedID == node.id, showsFocusRing: showsFocusRing && selectedID == node.id,
                                      isTop: index == 0, onOpen: { onOpen(node.id) })
@@ -175,7 +221,10 @@ struct BoardStackCard: View {
                 .accessibilityHidden(true)
         }
         .contentShape(SmoothRect())
-        .onHover { isHovering = $0 }
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering { controlsLive = true }
+        }
         .contextMenu {
             if let top {
                 BoardTileMenuItems(model: model, key: key, tile: tile, snapshot: top, onRename: onRename)
@@ -211,18 +260,28 @@ struct BoardStackCard: View {
             }
             Spacer(minLength: 4)
             if let top {
-                Menu {
-                    BoardTileMenuItems(model: model, key: key, tile: tile, snapshot: top, onRename: onRename)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .modifier(IconButtonLook(size: 26, filled: false))
+                Group {
+                    if controlsLive || CardControls.alwaysLive(voiceOver: voiceOver) {
+                        Menu {
+                            BoardTileMenuItems(model: model, key: key, tile: tile, snapshot: top, onRename: onRename)
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .modifier(IconButtonLook(size: 26, filled: false))
+                        }
+                        .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .help("More")
+                        .accessibilityLabel("Stack actions")
+                    } else {
+                        // Looks the same until the pointer arrives.
+                        Image(systemName: "ellipsis")
+                            .modifier(IconButtonLook(size: 26, filled: false))
+                            .accessibilityHidden(true)
+                    }
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
                 .opacity(isHovering ? 1 : 0.55)
-                .help("More")
-                .accessibilityLabel("Stack actions")
+                .transition(.identity)
             }
         }
     }
@@ -231,7 +290,7 @@ struct BoardStackCard: View {
     private func baseLabel(for node: PRStack.Node, at index: Int) -> String? {
         guard let parent = node.parentID else { return nil }
         let below = stack.nodes.indices.contains(index + 1) ? stack.nodes[index + 1].id : nil
-        guard parent != below, let base = content.snapshots[parent] else { return nil }
+        guard parent != below, let base = snapshots[parent] else { return nil }
         return "on \(base.summary.providerKind.formattedNumber(base.summary.key.number))"
     }
 

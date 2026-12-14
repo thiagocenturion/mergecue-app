@@ -60,7 +60,8 @@ public nonisolated enum AgentPrompts {
     ///
     /// With `includesDetails` off (D69) the prompt only locates the change request and its items (repository,
     /// number, link, branches, head commit, each item's file and link) for an agent that reads the provider itself.
-    public static func investigate(_ record: TaskRecord, snapshot: ChangeRequestSnapshot?, includesDetails: Bool = true) -> String {
+    public static func investigate(_ record: TaskRecord, snapshot: ChangeRequestSnapshot?, includesDetails: Bool = true,
+                                   instruction: String? = nil) -> String {
         let task = record.task
         let kind = task.origin.providerKind
         let number = task.origin.changeRequest.number
@@ -80,7 +81,7 @@ public nonisolated enum AgentPrompts {
             }
             lines.append("")
             lines.append(readItYourself(kind, what: "its comments, code and CI results"))
-            lines.append(investigateInstruction)
+            lines.append(instruction ?? investigateInstruction)
             return lines.joined(separator: "\n")
         }
         lines += header(kind: kind, title: snapshot?.summary.title ?? task.origin.title, repoFullPath: task.origin.changeRequestRef.repoFullPath,
@@ -92,7 +93,7 @@ public nonisolated enum AgentPrompts {
             lines += describe(item, number: index + 1, task: task, snapshot: snapshot)
         }
         lines.append("")
-        lines.append(investigateInstruction)
+        lines.append(instruction ?? investigateInstruction)
         return lines.joined(separator: "\n")
     }
 
@@ -178,10 +179,10 @@ public nonisolated enum AgentPrompts {
     // MARK: Review (someone else's pull request)
 
     /// "Review with AI" through MergeCue MCP: one line naming the change request, then the review goal.
-    public static func reviewWithMCP(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus) -> String {
+    public static func reviewWithMCP(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus, instruction: String? = nil) -> String {
         let summary = snapshot.summary
         return "Review the \(summary.providerKind.displayName) \(summary.providerKind.changeRequestNoun) \(summary.ref.description) "
-            + "by \(personLabel(summary.author)), using MergeCue MCP for its context.\n\n" + reviewInstruction(focus)
+            + "by \(personLabel(summary.author)), using MergeCue MCP for its context.\n\n" + (instruction ?? reviewInstruction(focus))
     }
 
     /// "Review with AI" without MCP: the pull request in a few lines (title, link, branch, the author's description,
@@ -189,7 +190,8 @@ public nonisolated enum AgentPrompts {
     ///
     /// With `includesDetails` off (D69) the prompt only locates the change request (repository, number, link,
     /// branches, head commit) for an agent that reads the provider itself: no title, author, description or files.
-    public static func review(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus, includesDetails: Bool = true) -> String {
+    public static func review(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus, includesDetails: Bool = true,
+                              instruction: String? = nil) -> String {
         let summary = snapshot.summary
         let kind = summary.providerKind
         var lines: [String] = []
@@ -200,7 +202,7 @@ public nonisolated enum AgentPrompts {
                              sourceBranch: summary.sourceBranch, targetBranch: summary.targetBranch, headSHA: summary.headSHA)
             lines.append("")
             lines.append(readItYourself(kind, what: "its changes"))
-            lines.append(reviewInstruction(focus))
+            lines.append(instruction ?? reviewInstruction(focus))
             return lines.joined(separator: "\n")
         }
         lines.append("Review this \(kind.displayName) \(kind.changeRequestNoun) by \(personLabel(summary.author)).")
@@ -221,7 +223,7 @@ public nonisolated enum AgentPrompts {
             if snapshot.changedFiles.count > maxFiles { lines.append("- and \(snapshot.changedFiles.count - maxFiles) more") }
         }
         lines.append("")
-        lines.append(reviewInstruction(focus))
+        lines.append(instruction ?? reviewInstruction(focus))
         return lines.joined(separator: "\n")
     }
 

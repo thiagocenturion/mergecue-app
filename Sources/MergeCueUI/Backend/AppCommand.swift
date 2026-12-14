@@ -195,6 +195,9 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
     case openPromptInAgent(TaskID, agent: AgentKind, directory: String, prompt: String)
     /// "Review with AI" (D60): opens the agent in `directory` with a review prompt.
     case openReviewInAgent(ChangeRequestKey, agent: AgentKind, directory: String, prompt: String)
+    /// "Address with AI" / "Write tests with AI" on a thread of your own change request (D76): the prompt in a new
+    /// Terminal window at the repository's folder, like a review.
+    case openThreadPromptInAgent(ChangeRequestKey, agent: AgentKind, directory: String, prompt: String)
     /// On-demand CI log excerpt for a failing check (bounded, redacted).
     case loadCheckLog(CheckKey)
     /// On-demand unified diff of a change request (bounded, redacted): code context for comments whose provider
@@ -292,6 +295,7 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
         case .openInAgent(_, let agent, _, _): "openInAgent(\(agent.rawValue))"
         case .openPromptInAgent(_, let agent, _, _): "openPromptInAgent(\(agent.rawValue))"
         case .openReviewInAgent(_, let agent, _, _): "openReviewInAgent(\(agent.rawValue))"
+        case .openThreadPromptInAgent(_, let agent, _, _): "openThreadPromptInAgent(\(agent.rawValue))"
         case .loadCheckLog: "loadCheckLog"
         case .loadDiff: "loadDiff"
         case .cachedCheckLog: "cachedCheckLog"

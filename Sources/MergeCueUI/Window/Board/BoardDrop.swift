@@ -63,23 +63,18 @@ struct BoardTileDropDelegate: DropDelegate {
     }
 }
 
-/// A section's header or empty space: a card joins the group (at its end) or leaves its group for the screen's own
-/// sections; a dragged group header takes this group's place.
+/// A section's header or empty space under a dragged card: the card joins the group (at its end) or leaves its
+/// group for the screen's own sections.
 struct BoardSectionDropDelegate: DropDelegate {
     let model: AppModel
     let key: BoardKey
     let session: BoardDragSession
     let section: BoardSection
 
-    func validateDrop(info: DropInfo) -> Bool { session.isActive }
+    func validateDrop(info: DropInfo) -> Bool { session.tileID != nil }
 
     func dropEntered(info: DropInfo) {
         withAnimation(Motion.hover) { session.targetSectionID = section.id }
-        if let groupID = session.groupID {
-            guard let target = section.group, target.id != groupID else { return }
-            withAnimation(Motion.snappy) { model.updateBoard(key) { $0.moveGroup(groupID, before: target.id) } }
-            return
-        }
         guard let draggedID = session.tileID else { return }
         let board = model.board(key)
         guard let dragged = board.tile(draggedID), let from = board.section(ofTile: draggedID), from.id != section.id else { return }
@@ -99,6 +94,85 @@ struct BoardSectionDropDelegate: DropDelegate {
     func performDrop(info: DropInfo) -> Bool {
         withAnimation(Motion.snappy) { session.end() }
         return true
+    }
+}
+
+/// A block under a dragged block (D74): the pointer's edge says where it lands, above or below in a row of its own,
+/// or beside it as a column. An accent bar shows the spot; the move happens on drop, so nothing jumps while you aim.
+struct BoardBlockDropDelegate: DropDelegate {
+    let model: AppModel
+    let key: BoardKey
+    let session: BoardDragSession
+    let block: String
+    /// The edge a pointer location (in the target's coordinates) means.
+    let edge: (CGPoint) -> BoardEdge
+
+    func validateDrop(info: DropInfo) -> Bool { session.blockID != nil && session.blockID != block }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let target = BoardDragSession.BlockTarget(block: block, edge: edge(info.location))
+        if session.blockTarget != target { withAnimation(Motion.hover) { session.blockTarget = target } }
+        return DropProposal(operation: .move)
+    }
+
+    func dropExited(info: DropInfo) {
+        if session.blockTarget?.block == block { withAnimation(Motion.hover) { session.blockTarget = nil } }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        guard let dragged = session.blockID else { return false }
+        let landing = edge(info.location)
+        withAnimation(Motion.smooth) {
+            model.moveBoardBlock(dragged, to: block, edge: landing, in: key)
+            session.end()
+        }
+        return true
+    }
+}
+
+/// A list header: a dragged card joins or leaves the section, a dragged block lands before it (or after the last).
+struct BoardHeaderDropDelegate: DropDelegate {
+    let cards: BoardSectionDropDelegate
+    let blocks: BoardBlockDropDelegate
+    let session: BoardDragSession
+
+    func validateDrop(info: DropInfo) -> Bool { cards.validateDrop(info: info) || blocks.validateDrop(info: info) }
+    func dropEntered(info: DropInfo) { if session.tileID != nil { cards.dropEntered(info: info) } }
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        session.blockID != nil ? blocks.dropUpdated(info: info) : cards.dropUpdated(info: info)
+    }
+    func dropExited(info: DropInfo) {
+        if session.blockID != nil { blocks.dropExited(info: info) } else { cards.dropExited(info: info) }
+    }
+    func performDrop(info: DropInfo) -> Bool {
+        session.blockID != nil ? blocks.performDrop(info: info) : cards.performDrop(info: info)
+    }
+}
+
+/// Where a dragged block would land: a glowing bar on the target's edge.
+struct BlockDropIndicator: View {
+    var edge: BoardEdge
+
+    var body: some View {
+        let vertical = edge == .leading || edge == .trailing
+        Capsule()
+            .fill(Theme.brandGradient)
+            .frame(width: vertical ? 4 : nil, height: vertical ? nil : 4)
+            .shadow(color: Theme.accent.opacity(0.7), radius: 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+            .padding(vertical ? .horizontal : .vertical, -9)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .transition(.opacity)
+    }
+
+    private var alignment: Alignment {
+        switch edge {
+        case .above: .top
+        case .below: .bottom
+        case .leading: .leading
+        case .trailing: .trailing
+        }
     }
 }
 

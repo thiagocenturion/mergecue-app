@@ -58,11 +58,13 @@ struct ScreenFilterHeader<Filters: View, Extra: View, Actions: View>: View {
 /// Grid or list, as two icons in a small segmented track.
 struct ViewModeToggle: View {
     @Binding var mode: PullRequestViewMode
+    /// A block header's smaller switch.
+    var compact = false
 
     var body: some View {
-        SegmentedTrack(options: PullRequestViewMode.allCases, selection: $mode, height: 26, equalWidths: false) { option, isSelected in
+        SegmentedTrack(options: PullRequestViewMode.allCases, selection: $mode, height: compact ? 20 : 26, equalWidths: false) { option, isSelected in
             Image(systemName: option.symbol)
-                .scaledFont(.system(size: 12, weight: .semibold))
+                .scaledFont(.system(size: compact ? 10.5 : 12, weight: .semibold))
                 .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
                 .frame(width: 14)
                 .accessibilityLabel(option.title)

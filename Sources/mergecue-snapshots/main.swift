@@ -258,6 +258,47 @@ func d74Scenes() -> [Scene] {
             model.detailTabsEnabled = false
             model.selectedChangeRequestID = number(model, .gitlab, 325)
         }, kind: window),
+        // Blocks as columns: the stack's group beside the chores group (as a list), the ungrouped section between.
+        Scene(name: "window-board-prs-columns", size: NSSize(width: 1_560, height: 980), configure: { model in
+            model.screen = .changeRequests
+            groups(model)
+            let ids = model.boardLayout(.pullRequests).groups.map { BoardBlock.group($0.id) }
+            if ids.count == 2 {
+                model.moveBoardBlock(ids[1], to: ids[0], edge: .trailing, in: .pullRequests)
+                model.setBoardBlockList(ids[1], true, in: .pullRequests)
+                model.moveBoardBlock(BoardBlock.auto("open"), to: ids[0], edge: .below, in: .pullRequests)
+            }
+        }, kind: window),
+        Scene(name: "window-board-reviews-columns", size: NSSize(width: 1_560, height: 980), configure: { model in
+            model.screen = .reviews
+            model.collapsedReviewLanes = []
+            let lanes = [ReviewLane.toReview, .changesRequested, .approved].map { BoardBlock.auto($0.rawValue) }
+            model.moveBoardBlock(lanes[1], to: lanes[0], edge: .trailing, in: .reviews)
+            model.moveBoardBlock(lanes[2], to: lanes[1], edge: .trailing, in: .reviews)
+            for lane in lanes { model.setBoardBlockList(lane, true, in: .reviews) }
+        }, kind: window),
+        Scene(name: "window-board-list-groups", size: windowSize, configure: { model in
+            model.screen = .changeRequests
+            groups(model)
+            model.setViewMode(.list, for: .pullRequests)
+            model.detailTabsEnabled = false
+            model.selectedChangeRequestID = number(model, .github, 57)
+        }, kind: window),
+        // D76: your own pull request: no review actions, threads with code first, indented replies and AI actions.
+        Scene(name: "window-own-pr-threads", size: NSSize(width: 1_560, height: 1_400), configure: { model in
+            model.screen = .changeRequests
+            model.detailTabsEnabled = false
+            model.setSplitWidth("pullRequests.boardDetail", 760)
+            model.selectedChangeRequestID = number(model, .github, 42)
+        }, kind: window),
+        Scene(name: "window-own-pr-thread-panel", size: NSSize(width: 1_560, height: 1_000), configure: { model in
+            model.screen = .changeRequests
+            model.detailTabsEnabled = false
+            if let id = number(model, .github, 42), let snapshot = model.snapshot(id: id),
+               let thread = snapshot.threads.first(where: { $0.anchor != nil }) {
+                model.startThreadAI(snapshot.key, thread: thread.key, goal: .tests)
+            }
+        }, kind: window),
         Scene(name: "window-board-narrow", size: MainWindowMetrics.minimumSize, configure: { model in
             model.screen = .changeRequests
             model.selectedChangeRequestID = number(model, .github, 42)
