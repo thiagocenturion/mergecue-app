@@ -126,3 +126,9 @@ public struct ChangeRequestSnapshot: Codable, Sendable, Hashable, Identifiable {
         checks.first { $0.key == key }
     }
 }
+
+extension ChangeRequestSnapshot {
+    /// Set by Sync in `nativeRefs` of the `previous` snapshot it hands an adapter on a manual refresh (D80): the
+    /// adapter re-reads what it would otherwise reuse from it. Never stored.
+    public static let refreshRequestedRef = "mergecue.refresh_requested"
+}
