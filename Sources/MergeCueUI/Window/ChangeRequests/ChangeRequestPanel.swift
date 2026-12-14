@@ -100,7 +100,13 @@ struct ChangeRequestPanel: View {
     @ViewBuilder
     private var aiAction: some View {
         if showsAI {
-            AIReviewSplitButton(model: model, changeRequest: changeRequest)
+            if model.isSelfReview(changeRequest) {
+                // Your own pull request (D78): a self-review is on offer, as a secondary action.
+                SelfReviewButton(model: model, changeRequest: changeRequest)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                AIReviewSplitButton(model: model, changeRequest: changeRequest)
+            }
         }
     }
 

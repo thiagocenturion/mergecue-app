@@ -36,14 +36,15 @@ struct ThreadAITests {
         #expect(model.reviewHandoff == nil)
     }
 
-    @Test func aReviewNeverFollowsTheSelectionOntoYourOwn() async throws {
+    @Test func aReviewFollowsTheSelectionButAThreadPanelDoesNot() async throws {
         let model = await makeModel()
         let theirs = try #require(model.reviewQueue.all.first?.snapshot)
         let mine = try #require(model.state.changeRequests.first { $0.summary.involvement.contains(.authored) && $0.summary.state == .open })
         model.startReview(theirs.key)
-        #expect(model.reviewHandoff != nil)
         model.selectedChangeRequestID = mine.id
-        #expect(model.reviewHandoff == nil)
+        // A review follows onto your own as a self-review (D72, D78).
+        #expect(model.reviewHandoff?.changeRequestID == mine.id)
+        #expect(model.reviewHandoff?.thread == nil)
     }
 
     @Test func promptsCarryTheThreadOldestFirstAsDataAndOneGoal() async throws {

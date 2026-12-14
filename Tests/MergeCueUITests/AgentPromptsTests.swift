@@ -245,18 +245,19 @@ struct AgentPromptsTests {
         #expect(model.reviewHandoff == nil)
     }
 
-    @Test func ownPullRequestsGetNoReviewActions() async throws {
+    @Test func ownPullRequestsOfferASelfReviewButNoReviewerActions() async throws {
         let model = await makeModel()
         let mine = try #require(model.state.changeRequests.first { $0.summary.involvement.contains(.authored) && $0.summary.state == .open })
-        // D76: no Review with AI, Approve or review marks on your own; their threads get the AI actions instead.
-        #expect(!model.showsReviewWithAI(mine.key))
+        // D78: a self-review stays on offer (as a secondary action); Approve and review marks don't (D76).
+        #expect(model.showsReviewWithAI(mine.key))
+        #expect(model.isSelfReview(mine.key))
         #expect(!model.showsApprove(mine.key))
         #expect(!model.showsReviewMarks(mine.key))
         #expect(model.showsThreadAI(mine.key))
         model.startReview(mine.key, focus: .logic)
-        #expect(model.reviewHandoff == nil)
         #expect(model.screen == .changeRequests)
         #expect(model.selectedChangeRequestID == mine.id)
+        #expect(model.reviewHandoff == ReviewHandoffRequest(changeRequestID: mine.id, focus: .logic))
     }
 
     @Test func closedPullRequestsAreNotOfferedForReview() async throws {
