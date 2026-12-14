@@ -163,6 +163,28 @@ struct SyncScheduleTests {
         #expect(schedule.errors(listInterval: nil, configuration: config).first?.nextRetryAt == nil, "Manually only")
     }
 
+    /// D80: a manual refresh re-reads open CRs not read in the last few minutes, even when their listing is unchanged
+    /// (a submitted Bitbucket review moves no listing indicator), and marks the snapshots it hands the adapter.
+    @Test func aManualRefreshReReadsOpenCRsNotReadRecently() {
+        var schedule = ChangeRequestSchedule()
+        let key = F.crKey()
+        let snapshot = F.snapshot(key, updatedAt: F.at(-86_400))
+        schedule.recordSuccess(snapshot, previous: nil, now: F.at(0))
+        func should(at seconds: TimeInterval, manual: Bool) -> Bool {
+            var hints = ScheduleHints(now: F.at(seconds))
+            hints.isManualRefresh = manual
+            return schedule.shouldHydrate(listed: snapshot.summary, listVersion: "v1", storedListVersion: "v1", hasSnapshot: true,
+                                          hints: hints, configuration: config)
+        }
+        #expect(!should(at: 60, manual: true), "read a minute ago: a repeated Refresh stays cheap")
+        #expect(should(at: ChangeRequestSchedule.manualRefreshMinAge + 1, manual: true))
+        #expect(!should(at: ChangeRequestSchedule.manualRefreshMinAge + 1, manual: false), "automatic cycles keep their slots")
+
+        let marked = SyncCycle.markedForRefresh([key: snapshot])
+        #expect(marked[key]?.nativeRefs[ChangeRequestSnapshot.refreshRequestedRef] == "1")
+        #expect(snapshot.nativeRefs[ChangeRequestSnapshot.refreshRequestedRef] == nil, "the stored snapshot is untouched")
+    }
+
     @Test func terminalFailuresStopUntilTheListVersionChangesOrAReset() {
         var schedule = ChangeRequestSchedule()
         let summary = F.summary(F.crKey())

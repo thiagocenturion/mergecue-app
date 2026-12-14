@@ -21,7 +21,15 @@ extension BitbucketCloudProvider {
         /// Pipelines-mirrored commit statuses (`build:state`, sorted) the cached step checks belong to.
         static let pipelineStatuses = "pipeline_statuses"
         static let openTaskCount = "open_task_count"
+        /// How many comments the last `/comments` read returned (deleted and the viewer's own pending ones included).
+        static let fetchedCommentCount = "fetched_comment_count"
+        /// When `/comments` was last read (seconds since the reference date).
+        static let commentsFetchedAt = "comments_fetched_at"
     }
+
+    /// Comments are re-read at least this often, even when no indicator moved: Bitbucket changes some comments
+    /// without touching `comment_count` or `updated_on` (a submitted review publishes its pending comments, D80).
+    static let commentReuseMaxAge: TimeInterval = 60 * 60
 
     /// Full pull request state: detail, comments (threads), tasks, commit statuses, Pipelines steps, commits and
     /// diffstat. Readiness is evaluated honestly (see `BitbucketReadiness`).
@@ -32,7 +40,9 @@ extension BitbucketCloudProvider {
     /// Incremental hydration (DECISIONS D36). Request rules, each from a provider change indicator:
     /// - the pull request object comes from the listing of the same cycle when it carried participants (no detail
     ///   request), else `GET …/pullrequests/{id}`;
-    /// - `/comments` only when `comment_count` is non-zero and it, `updated_on` or the source commit changed;
+    /// - `/comments` only when `comment_count` is non-zero and it, `updated_on` or the source commit changed, the last
+    ///   read returned fewer comments than `comment_count` (comments in someone's unsubmitted review, D80), the last
+    ///   read is over an hour old, or the owner asked for a refresh (`ChangeRequestSnapshot.refreshRequestedRef`);
     /// - `/tasks` only when `task_count` (open tasks) is non-zero and changed;
     /// - commits and diffstat only when the source or destination commit changed, read from the repository
     ///   (`/commits/{src}?exclude={dst}`, `/diffstat/{src}..{dst}?topic=true`) to avoid the pull request
@@ -140,8 +150,19 @@ extension BitbucketCloudProvider {
             threads = BitbucketThreadBuilder(
                 mapper: mapper, changeRequest: fresh.key, pullRequestURL: fresh.webURL, headSHA: fresh.headSHA
             ).build(comments)
+            // What this read saw, so the next hydration can tell whether it saw everything (D80).
+            nativeRefs[IndicatorKey.fetchedCommentCount] = String(comments.count)
+            nativeRefs[IndicatorKey.commentsFetchedAt] = String(now.timeIntervalSinceReferenceDate)
         } else {
             threads = reuse?.comments ?? []
+            if let read = reuse?.commentsRead {
+                nativeRefs[IndicatorKey.fetchedCommentCount] = read.count
+                nativeRefs[IndicatorKey.commentsFetchedAt] = read.at
+            } else if !needComments {
+                // No comment to read (`comment_count` is 0): nothing can be missing.
+                nativeRefs[IndicatorKey.fetchedCommentCount] = "0"
+                nativeRefs[IndicatorKey.commentsFetchedAt] = String(now.timeIntervalSinceReferenceDate)
+            }
         }
         let openTaskCount: Int
         switch try await tasksTask {
@@ -295,6 +316,8 @@ struct BitbucketReuse {
     }
 
     var comments: [ReviewThread]?
+    /// The markers of the read the reused comments come from (`fetched_comment_count`, `comments_fetched_at`).
+    var commentsRead: (count: String, at: String)?
     var openTaskCount: (count: Int, unavailable: Bool)?
     var commits: (commits: [CommitInfo], files: [ChangedFile])?
     var checks: Checks?
@@ -315,9 +338,18 @@ struct BitbucketReuse {
             fullHeadSHA = previous.summary.headSHA
             headSeenAt = refs[Key.headSeenAt]
         }
-        if headUnchanged, let count = pr.commentCount, refs[Key.commentCount] == String(count),
-           let updated = pr.updatedOn, refs[Key.updatedOn] == updated {
+        // Comments are reused only when nothing moved AND the last read saw every comment the count reports, is
+        // under an hour old, and no refresh was asked for (D80). Bitbucket returns someone's unsubmitted review
+        // comments to them only, and submitting the review may move neither `comment_count` nor `updated_on`: a
+        // read taken before the submit would otherwise be kept for good.
+        let refreshRequested = refs[ChangeRequestSnapshot.refreshRequestedRef] == "1"
+        if headUnchanged, !refreshRequested, let count = pr.commentCount, refs[Key.commentCount] == String(count),
+           let updated = pr.updatedOn, refs[Key.updatedOn] == updated,
+           let fetched = refs[Key.fetchedCommentCount], (Int(fetched) ?? -1) >= count,
+           let fetchedAt = refs[Key.commentsFetchedAt], let readAt = TimeInterval(fetchedAt),
+           now.timeIntervalSinceReferenceDate - readAt < BitbucketCloudProvider.commentReuseMaxAge {
             comments = previous.threads
+            commentsRead = (fetched, fetchedAt)
         } else if headUnchanged, pr.commentCount == 0 {
             comments = []
         }

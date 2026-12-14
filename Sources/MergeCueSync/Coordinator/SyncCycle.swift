@@ -115,9 +115,11 @@ struct SyncCycle {
         // 2. Hydrate with bounded concurrency.
         let account = account.id
         let environment = environment
+        // A manual refresh asks adapters to re-read what they would otherwise reuse from the stored snapshot (D80).
+        let previous = hints.isManualRefresh ? Self.markedForRefresh(stored) : stored
         let results = try await Self.hydrate(
             toHydrate + departedToHydrate, provider: provider, limit: configuration.hydrateConcurrency,
-            previous: stored, onCall: { environment.recordProviderCall(account) }
+            previous: previous, onCall: { environment.recordProviderCall(account) }
         )
 
         // 3. Derive events and attention per CR.
@@ -420,6 +422,16 @@ struct SyncCycle {
                 }
             }
             return results
+        }
+    }
+
+    /// `stored` with `ChangeRequestSnapshot.refreshRequestedRef` set on each snapshot (a manual refresh, D80). Only
+    /// handed to adapters, never stored.
+    static func markedForRefresh(_ stored: [ChangeRequestKey: ChangeRequestSnapshot]) -> [ChangeRequestKey: ChangeRequestSnapshot] {
+        stored.mapValues { snapshot in
+            var marked = snapshot
+            marked.nativeRefs[ChangeRequestSnapshot.refreshRequestedRef] = "1"
+            return marked
         }
     }
 

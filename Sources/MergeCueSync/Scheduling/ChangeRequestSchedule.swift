@@ -97,14 +97,21 @@ struct ChangeRequestSchedule: Sendable {
         }
         if !hasSnapshot && tracker.failures == 0 { return true }
         if hasSnapshot, storedListVersion != listVersion { return true }
-        // Refresh re-reads every CR whose state the listing cannot show, stuck checks included (the user asked).
+        // Refresh re-reads every CR whose state the listing cannot show, stuck checks included (the user asked), and
+        // every other open CR not read in the last few minutes: some provider changes move no listing indicator at
+        // all (a submitted Bitbucket review publishes its pending comments, D80).
         if hints.isManualRefresh, tracker.failures == 0, !tracker.isFinished,
-           tracker.checksPending || hints.isHot(summary.key) {
+           tracker.checksPending || hints.isHot(summary.key)
+            || tracker.lastAttemptAt.map { hints.now.timeIntervalSince($0) >= Self.manualRefreshMinAge } ?? true {
             return true
         }
         guard let due = dueDate(tracker, hints: hints, configuration: configuration) else { return false }
         return due <= hints.now
     }
+
+    /// A manual refresh re-reads an open CR read longer ago than this, even when nothing in its listing changed
+    /// (D80). Shorter gaps keep repeated presses of Refresh cheap.
+    static let manualRefreshMinAge: TimeInterval = 5 * 60
 
     /// Keys due for a detail refresh (manual detail-only cycles; automatic cycles always list first).
     func dueKeys(hints: ScheduleHints, configuration: SyncConfiguration) -> [ChangeRequestKey] {

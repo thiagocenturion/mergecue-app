@@ -79,6 +79,65 @@ struct BitbucketIncrementalHydrationTests {
         #expect(!paths.contains { $0.contains("/diffstat") }, "same head: files reused")
     }
 
+    // MARK: Comments a read did not see (D80)
+
+    private typealias Key = BitbucketCloudProvider.IndicatorKey
+
+    /// The review-session case: an earlier read came back without comments Bitbucket already counted (someone's
+    /// pending review), and submitting the review moved neither `comment_count` nor `updated_on`.
+    @Test func commentsTheLastReadMissedAreReadAgainWithTheSameCount() async throws {
+        let setup = Setup()
+        let summary = try await setup.listed(42)
+        let first = try await setup.provider.hydrate(summary)
+        #expect(!first.threads.isEmpty)
+        var missed = first
+        missed.threads = []
+        missed.nativeRefs[Key.fetchedCommentCount] = "0"
+        let before = setup.transport.requests.count
+        let second = try await setup.provider.hydrate(summary, previous: missed)
+        #expect(setup.paths(after: before).contains { $0.hasSuffix("/pullrequests/42/comments") }, "comments re-read")
+        #expect(second.threads == first.threads, "the comments the earlier read missed are back")
+        #expect(second.nativeRefs[Key.fetchedCommentCount] == first.nativeRefs[Key.fetchedCommentCount])
+        // Now the read saw everything: the next hydration reuses it.
+        let again = setup.transport.requests.count
+        _ = try await setup.provider.hydrate(summary, previous: second)
+        #expect(!setup.paths(after: again).contains { $0.contains("/comments") })
+    }
+
+    @Test func commentsAreReadAgainAfterAnHour() async throws {
+        let setup = Setup()
+        let first = try await setup.provider.hydrate(try await setup.listed(42))
+        setup.clock.advance(by: BitbucketCloudProvider.commentReuseMaxAge + 1)
+        let before = setup.transport.requests.count
+        let second = try await setup.provider.hydrate(try await setup.listed(42), previous: first)
+        #expect(setup.paths(after: before).contains { $0.hasSuffix("/pullrequests/42/comments") })
+        #expect(second.threads == first.threads)
+    }
+
+    @Test func aManualRefreshReadsCommentsAgainAndIsNotStored() async throws {
+        let setup = Setup()
+        let summary = try await setup.listed(42)
+        var first = try await setup.provider.hydrate(summary)
+        first.nativeRefs[ChangeRequestSnapshot.refreshRequestedRef] = "1"
+        let before = setup.transport.requests.count
+        let second = try await setup.provider.hydrate(summary, previous: first)
+        #expect(setup.paths(after: before).contains { $0.hasSuffix("/pullrequests/42/comments") })
+        #expect(second.nativeRefs[ChangeRequestSnapshot.refreshRequestedRef] == nil)
+    }
+
+    @Test func snapshotsStoredBeforeTheMarkersReadCommentsOnce() async throws {
+        let setup = Setup()
+        let summary = try await setup.listed(42)
+        var old = try await setup.provider.hydrate(summary)
+        old.nativeRefs[Key.fetchedCommentCount] = nil
+        old.nativeRefs[Key.commentsFetchedAt] = nil
+        let before = setup.transport.requests.count
+        let second = try await setup.provider.hydrate(summary, previous: old)
+        #expect(setup.paths(after: before).contains { $0.hasSuffix("/pullrequests/42/comments") })
+        #expect(second.nativeRefs[Key.fetchedCommentCount] != nil)
+        #expect(second.nativeRefs[Key.commentsFetchedAt] != nil)
+    }
+
     @Test func checksAreReReadWhilePendingOrRecent() throws {
         let key = ChangeRequestKey(repo: RepoKey(account: BitbucketFixtures.accountKey, remoteRepoID: "{r}"), remoteID: "1", number: 1)
         let now = Self.later
