@@ -21,6 +21,13 @@ enum Motion {
         removal: .opacity.combined(with: .scale(scale: 0.96))
     )
 
+    /// Cards entering and leaving a board (D74): a plain cross-fade while the other cards slide to their new places.
+    /// `listTransition`'s lift and scale are geometry effects: on a board of Liquid Glass cards every glass surface
+    /// is laid out again on every frame they run (measured: twice the main-thread time per frame, and cards flying in
+    /// from above across the ones sliding into place). Opacity alone is drawn by Core Animation, and it reads the
+    /// same with Reduce Motion on.
+    static let boardTransition = AnyTransition.opacity
+
     /// Screen and detail changes.
     static let screenTransition = AnyTransition.opacity.combined(with: .offset(y: 10))
 }

@@ -5,7 +5,8 @@ import SwiftUI
 /// checks, approvals and threads stay in view while the owner hands it to an agent. It holds the same "Open in your
 /// coding agent" step a task has, with a review prompt (With MCP / Without MCP), and follows the selected change
 /// request. No task is created: the agent opens in the repository's folder (D61), reports its findings in its own
-/// session and nothing is posted. Works on others' change requests and, as a self-review, on your own.
+/// session and nothing is posted. Reviews are for others' change requests; on your own, the panel hands one thread
+/// to the agent instead ("Address with AI" / "Write tests with AI", D76).
 struct ReviewAIPanel: View {
     @Bindable var model: AppModel
 
@@ -20,7 +21,11 @@ struct ReviewAIPanel: View {
             ThemeDivider().padding(.top, 16)
             if let snapshot, snapshot.summary.state == .open {
                 ScrollView {
-                    content(snapshot, focus: focus)
+                    if let threadRequest = request?.thread, let thread = snapshot.thread(threadRequest.thread) {
+                        threadContent(snapshot, thread: thread, goal: threadRequest.goal)
+                    } else {
+                        content(snapshot, focus: focus)
+                    }
                 }
                 // Room inside the scroll view so the buttons' shadows aren't cut at its edges.
                 .contentMargins(.horizontal, 22, for: .scrollContent)
@@ -36,7 +41,7 @@ struct ReviewAIPanel: View {
         .padding(.trailing, 14)
         .padding(.bottom, 14)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Review with AI")
+        .accessibilityLabel(request?.thread?.goal.title ?? "Review with AI")
     }
 
     private func isOwn(_ snapshot: ChangeRequestSnapshot) -> Bool {
@@ -46,10 +51,11 @@ struct ReviewAIPanel: View {
     // MARK: Header
 
     private func header(_ snapshot: ChangeRequestSnapshot?, focus: ReviewFocus) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let threadRequest = model.reviewHandoff?.thread
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 SparkleIcon(size: 15)
-                Text("Review with AI")
+                Text(threadRequest?.goal.title ?? "Review with AI")
                     .scaledFont(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .accessibilityAddTraits(.isHeader)
@@ -58,7 +64,7 @@ struct ReviewAIPanel: View {
                     .buttonStyle(IconButtonStyle(size: 28))
                     .keyboardShortcut(.cancelAction)
                     .help("Close (Esc)")
-                    .accessibilityLabel("Close Review with AI")
+                    .accessibilityLabel("Close \(threadRequest?.goal.title ?? "Review with AI")")
             }
             if let snapshot {
                 let summary = snapshot.summary
@@ -69,7 +75,11 @@ struct ReviewAIPanel: View {
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                focusMenu(focus)
+                if let threadRequest {
+                    goalPicker(threadRequest)
+                } else {
+                    focusMenu(focus)
+                }
             }
         }
     }
@@ -121,6 +131,68 @@ struct ReviewAIPanel: View {
                     .scaledFont(.system(size: 15))
                 Text(own ? "Nothing is posted. You decide what to change before asking for reviews."
                          : "Nothing is posted. You decide what to comment, approve or ask for.")
+                    .scaledFont(.system(size: 13))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(Theme.textSecondary)
+            .padding(.top, 18)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Thread (D76)
+
+    /// Address or write tests: the same thread, the other goal.
+    private func goalPicker(_ request: ThreadAIRequest) -> some View {
+        SegmentedTrack(options: ThreadAIGoal.allCases, selection: Binding(
+            get: { request.goal },
+            set: { goal in model.reviewHandoff?.thread?.goal = goal }
+        ), height: 28, equalWidths: false) { goal, isSelected in
+            Label(goal == .address ? "Address" : "Write tests", systemImage: goal.symbol)
+                .scaledFont(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textSecondary)
+        }
+        .fixedSize()
+        .accessibilityLabel("What the agent does with the thread")
+    }
+
+    private func threadContent(_ snapshot: ChangeRequestSnapshot, thread: ReviewThread, goal: ThreadAIGoal) -> some View {
+        let location = thread.anchor.map { "\($0.path)\($0.line.map { ":\($0)" } ?? "")" }
+        let first = thread.comments.min { $0.createdAt < $1.createdAt }
+        return VStack(alignment: .leading, spacing: 0) {
+            // Which thread this is, so the panel reads on its own.
+            VStack(alignment: .leading, spacing: 6) {
+                if let location {
+                    Label(location, systemImage: "doc.text")
+                        .scaledFont(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                }
+                if let first {
+                    HStack(alignment: .top, spacing: 8) {
+                        PersonAvatar(person: first.author, size: 20)
+                        Text(CommentExcerpt.flatten(first.body, limit: 160))
+                            .scaledFont(.system(size: 12.5))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(3)
+                    }
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardBackground(Theme.surface)
+            .padding(.bottom, 20)
+            HandoffStepView(model: model, target: .thread(snapshot, thread, goal), wide: false, number: "1", title: "Open in your coding agent",
+                            message: goal == .address
+                                ? "MergeCue wrote a prompt to address this thread in your checkout. Your agent tells you what it changed."
+                                : "MergeCue wrote a prompt to cover this thread with tests in your checkout. Your agent tells you what it added.")
+                .id("\(snapshot.id)|\(thread.key.id)|\(goal.rawValue)")
+            ThemeDivider().padding(.top, 24)
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "info.circle")
+                    .scaledFont(.system(size: 15))
+                Text("Nothing is committed, pushed or posted. You review the changes and reply to the thread yourself.")
                     .scaledFont(.system(size: 13))
                     .fixedSize(horizontal: false, vertical: true)
             }

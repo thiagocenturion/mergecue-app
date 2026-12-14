@@ -5,6 +5,8 @@ import SwiftUI
 enum HandoffTarget {
     case task(TaskRecord)
     case review(ChangeRequestSnapshot, ReviewFocus)
+    /// One thread of your own change request (D76).
+    case thread(ChangeRequestSnapshot, ReviewThread, ThreadAIGoal)
 }
 
 /// "1 Open in your coding agent": With MCP / Without MCP tabs, the agent picker, the exact command or prompt,
@@ -34,6 +36,16 @@ struct HandoffStepView: View {
     }
 
     private var agentKind: AgentKind { model.effectiveAgentKind }
+    private var isTask: Bool { if case .task = target { true } else { false } }
+
+    /// Which prompts the picker offers (D77): reviews, or your own pull request's feedback and tests.
+    private var scenario: PromptScenario {
+        switch target {
+        case .task: .address
+        case .review: .review
+        case .thread(_, _, let goal): AppModel.scenario(for: goal)
+        }
+    }
     private var detected: AgentStatus? { model.state.agents.first { $0.kind == agentKind } }
     private var mode: AgentPromptMode { model.agentPromptMode }
 
@@ -41,21 +53,21 @@ struct HandoffStepView: View {
     private var directory: String? {
         switch target {
         case .task(let record): model.localCheckout(for: record.task.origin.changeRequest, task: record)
-        case .review(let snapshot, _): model.localCheckout(for: snapshot.key)
+        case .review(let snapshot, _), .thread(let snapshot, _, _): model.localCheckout(for: snapshot.key)
         }
     }
 
     private var repoFullPath: String {
         switch target {
         case .task(let record): record.task.origin.changeRequestRef.repoFullPath
-        case .review(let snapshot, _): snapshot.summary.repository.fullPath
+        case .review(let snapshot, _), .thread(let snapshot, _, _): snapshot.summary.repository.fullPath
         }
     }
 
     private var providerKind: ProviderKind {
         switch target {
         case .task(let record): record.task.origin.providerKind
-        case .review(let snapshot, _): snapshot.summary.providerKind
+        case .review(let snapshot, _), .thread(let snapshot, _, _): snapshot.summary.providerKind
         }
     }
 
@@ -64,6 +76,7 @@ struct HandoffStepView: View {
         switch target {
         case .task(let record): model.taskPrompt(record, mode: mode)
         case .review(let snapshot, let focus): model.reviewPrompt(snapshot, focus: focus, mode: mode)
+        case .thread(let snapshot, let thread, let goal): model.threadPrompt(snapshot, thread: thread, goal: goal, mode: mode)
         }
     }
 
@@ -72,8 +85,11 @@ struct HandoffStepView: View {
         let subject = switch target {
         case .task(let record): "task:\(record.id.rawValue)"
         case .review(let snapshot, let focus): "review:\(snapshot.key.id):\(focus.rawValue)"
+        case .thread(let snapshot, let thread, let goal): "thread:\(snapshot.key.id):\(thread.key.id):\(goal.rawValue)"
         }
-        return "\(subject)|\(mode.rawValue)|\(model.agentPromptIncludesDetails)"
+        // Picking another prompt (D77) also shows the generated text again.
+        let prompt = model.promptLibrary.selected(for: scenario)?.id ?? PromptLibrary.defaultID
+        return "\(subject)|\(mode.rawValue)|\(model.agentPromptIncludesDetails)|\(prompt)"
     }
 
     /// The exact text Copy puts on the clipboard and Open hands to the agent: the owner's edit, else the generated
@@ -263,6 +279,7 @@ struct HandoffStepView: View {
                 Text(mode == .mcp ? "Command" : "Prompt")
                     .scaledFont(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
+                PromptPicker(model: model, scenario: scenario)
                 Spacer(minLength: 8)
                 if mode == .standalone { detailsToggle }
             }
@@ -301,6 +318,8 @@ struct HandoffStepView: View {
         case (.review(let snapshot, _), _):
             model.copyToPasteboard(promptText, confirmation: "Review prompt copied. Paste it into \(agentKind.displayName).")
             model.markReviewStarted(snapshot.key)
+        case (.thread, _):
+            model.copyToPasteboard(promptText, confirmation: "Prompt copied. Paste it into \(agentKind.displayName).")
         }
     }
 
@@ -320,6 +339,8 @@ struct HandoffStepView: View {
         case (.review(let snapshot, _), _):
             model.markReviewStarted(snapshot.key)
             Task { await model.send(.openReviewInAgent(snapshot.key, agent: kind, directory: directory, prompt: prompt)) }
+        case (.thread(let snapshot, _, _), _):
+            Task { await model.send(.openThreadPromptInAgent(snapshot.key, agent: kind, directory: directory, prompt: prompt)) }
         }
     }
 
@@ -366,10 +387,10 @@ struct HandoffStepView: View {
             note(symbol: "info.circle", color: Theme.textSecondary, text: standaloneNote)
         case .mcp:
             VStack(alignment: .leading, spacing: 8) {
-                if case .review = target, !model.mcpCanReadAnyChangeRequest {
+                if !model.mcpCanReadAnyChangeRequest, !isTask {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         note(symbol: "lock.shield", color: Theme.waitingText,
-                             text: "MergeCue MCP only shares pull requests of your tasks. Allow reads of the whole inbox to review this one with MCP, or use Without MCP.")
+                             text: "MergeCue MCP only shares pull requests of your tasks. Allow reads of the whole inbox to hand this one over with MCP, or use Without MCP.")
                         Button("Allow") { Task { await model.send(.setAgentReadAccess(.allInbox)) } }
                             .buttonStyle(SecondaryButtonStyle(size: .small))
                             .fixedSize()
@@ -386,12 +407,12 @@ struct HandoffStepView: View {
             let reads = "Your agent reads the \(providerKind.changeRequestNoun) itself through its own \(providerKind.displayName) access."
             return switch target {
             case .task: reads + " MergeCue won't see the agent's progress: mark the task done when it's finished."
-            case .review: reads
+            case .review, .thread: reads
             }
         }
         return switch target {
         case .task: "Everything is in the prompt, no MCP setup needed. MergeCue won't see the agent's progress: mark the task done when it's finished."
-        case .review: "Everything is in the prompt, no MCP setup needed."
+        case .review, .thread: "Everything is in the prompt, no MCP setup needed."
         }
     }
 
@@ -482,6 +503,12 @@ struct TerminalPreview: View {
             case .logic: ["- bugs and logic gaps", "- edge cases", "- performance"]
             }
             return ["The agent reviews the changes for:"] + points + ["", "Findings only. Nothing is", "changed or published."]
+        case .thread(_, _, let goal):
+            let points = switch goal {
+            case .address: ["- reads the thread and its code", "- makes the change it asks for", "- runs the relevant tests"]
+            case .tests: ["- reads the thread and its code", "- writes focused tests", "- runs them"]
+            }
+            return ["The agent works in your checkout:"] + points + ["", "Nothing is committed,", "pushed or posted."]
         }
     }
 

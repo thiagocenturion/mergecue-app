@@ -83,10 +83,28 @@ public nonisolated struct BoardLayout: Sendable, Hashable, Codable {
     /// Change request ids outside groups, in the order the owner dragged them to. Cards never dragged keep their place
     /// in the screen's own order (see `BoardArrangement.applyRanking`).
     public var ranking: [String]
+    /// The board's blocks (groups and the screen's own sections, by `BoardSection.id`) in rows; blocks in one row
+    /// sit side by side as columns. Blocks not listed take their default place (`resolvedRows`).
+    public var rows: [[String]]
+    /// Blocks shown as a list of rows instead of a grid of cards (on the board; the list view always lists).
+    public var listBlocks: Set<String>
 
-    public init(groups: [BoardGroup] = [], ranking: [String] = []) {
+    public init(groups: [BoardGroup] = [], ranking: [String] = [], rows: [[String]] = [], listBlocks: Set<String> = []) {
         self.groups = groups
         self.ranking = ranking
+        self.rows = rows
+        self.listBlocks = listBlocks
+    }
+
+    private enum CodingKeys: String, CodingKey { case groups, ranking, rows, listBlocks }
+
+    /// Layouts saved before blocks could be arranged (D74) have only groups and ranking.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        groups = try container.decodeIfPresent([BoardGroup].self, forKey: .groups) ?? []
+        ranking = try container.decodeIfPresent([String].self, forKey: .ranking) ?? []
+        rows = try container.decodeIfPresent([[String]].self, forKey: .rows) ?? []
+        listBlocks = try container.decodeIfPresent(Set<String>.self, forKey: .listBlocks) ?? []
     }
 
     /// Longest group name kept.
@@ -150,22 +168,9 @@ public nonisolated struct BoardLayout: Sendable, Hashable, Codable {
     /// Removes a group; its cards go back to the screen's own sections.
     public mutating func deleteGroup(_ id: String) {
         groups.removeAll { $0.id == id }
-    }
-
-    /// Moves group `id` in front of group `before`, or to the end.
-    public mutating func moveGroup(_ id: String, before: String?) {
-        guard id != before, let from = groups.firstIndex(where: { $0.id == id }) else { return }
-        let group = groups.remove(at: from)
-        let at = before.flatMap { target in groups.firstIndex { $0.id == target } } ?? groups.endIndex
-        groups.insert(group, at: at)
-    }
-
-    /// Moves group `id` one place up (`-1`) or down (`+1`).
-    public mutating func shiftGroup(_ id: String, by offset: Int) {
-        guard let from = groups.firstIndex(where: { $0.id == id }) else { return }
-        let to = from + offset
-        guard groups.indices.contains(to) else { return }
-        groups.swapAt(from, to)
+        let block = BoardBlock.group(id)
+        rows = rows.map { $0.filter { $0 != block } }.filter { !$0.isEmpty }
+        listBlocks.remove(block)
     }
 
     /// Forgets ids that are no longer known at all (closed long ago and gone from the store), so the saved layout
@@ -173,6 +178,10 @@ public nonisolated struct BoardLayout: Sendable, Hashable, Codable {
     public mutating func prune(keeping known: Set<String>) {
         for index in groups.indices { groups[index].members.removeAll { !known.contains($0) } }
         ranking.removeAll { !known.contains($0) }
+        let groupBlocks = Set(groups.map { BoardBlock.group($0.id) })
+        let keep: (String) -> Bool = { !BoardBlock.isGroup($0) || groupBlocks.contains($0) }
+        rows = rows.map { $0.filter(keep) }.filter { !$0.isEmpty }
+        listBlocks = listBlocks.filter(keep)
     }
 
     static func cleanName(_ name: String) -> String {

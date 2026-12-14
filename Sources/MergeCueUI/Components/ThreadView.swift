@@ -2,7 +2,8 @@ import AppKit
 import MergeCueCore
 import SwiftUI
 
-/// A review thread: root comment, the code it points at, then every reply in time order.
+/// A review thread (D76): the code it points at first, then the first comment as the thread's parent, then every
+/// reply in time order (the newest last), indented on a thread line under the parent.
 struct ThreadView: View {
     var thread: ReviewThread
     var providerKind: ProviderKind
@@ -16,30 +17,72 @@ struct ThreadView: View {
     var checkoutPath: String?
     var onOpen: ((URL) -> Void)?
     var showsHeader = true
-    /// Code rows under the first comment; nil = only what the anchor's own hunk carries (`CodeContext`).
+    /// Code rows above the first comment; nil = only what the anchor's own hunk carries (`CodeContext`).
     var codeLines: [DiffLine]?
     /// The change request diff that provides `codeLines` is being read.
     var isLoadingCode = false
     /// The anchor briefly highlighted after a focus request (D51/D65): one comment (`commentAnchor(_:)`) or the
     /// whole conversation (`ChangeRequestPanel.anchor(thread.key)`), whose comments are then all outlined.
     var highlightedAnchor: String?
+    /// Actions under the thread (your own pull request's "Address with AI" / "Write tests with AI", D76).
+    var footer: AnyView?
 
     /// Scroll anchor of one comment, so opening an Inbox card lands on the comment it shows (D65).
     static func commentAnchor(_ commentID: String) -> String { "comment|\(commentID)" }
 
+    /// Oldest first, so the newest reply is the last one; ties keep the provider's order.
+    static func ordered(_ comments: [ReviewComment]) -> [ReviewComment] {
+        comments.enumerated()
+            .sorted { ($0.element.createdAt, $0.offset) < ($1.element.createdAt, $1.offset) }
+            .map(\.element)
+    }
+
     var body: some View {
+        let comments = Self.ordered(thread.comments)
         VStack(alignment: .leading, spacing: 12) {
             if showsHeader { header }
-            ForEach(Array(thread.comments.enumerated()), id: \.element.id) { index, comment in
-                CommentCard(comment: comment, role: role(of: comment), isNew: isNew(comment), now: now,
-                            providerKind: providerKind, onOpen: onOpen, isHighlighted: isHighlighted(comment))
-                    .scrollAnchor(Self.commentAnchor(comment.id))
-                if index == 0, let anchor = thread.anchor {
-                    CodeContextCard(anchor: anchor, lines: codeLines ?? CodeContext.lines(for: anchor, diffFiles: nil),
-                                    isLoading: isLoadingCode, checkoutPath: checkoutPath, onOpen: onOpen)
+            if let anchor = thread.anchor {
+                CodeContextCard(anchor: anchor, lines: codeLines ?? CodeContext.lines(for: anchor, diffFiles: nil),
+                                isLoading: isLoadingCode, checkoutPath: checkoutPath, onOpen: onOpen)
+            }
+            if let first = comments.first {
+                card(first, isReply: false)
+            }
+            let replies = Array(comments.dropFirst())
+            if !replies.isEmpty {
+                HStack(alignment: .top, spacing: 14) {
+                    // The thread line the replies hang from.
+                    Capsule()
+                        .fill(Theme.borderStrong)
+                        .frame(width: 2)
+                        .frame(maxHeight: .infinity)
+                        .padding(.vertical, 6)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(replies.count == 1 ? "1 reply" : "\(replies.count) replies")
+                            .scaledFont(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textTertiary)
+                            .padding(.leading, 4)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(replies, id: \.id) { reply in
+                            card(reply, isReply: true)
+                        }
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 26)
+            }
+            if let footer {
+                footer
+                    .padding(.leading, replies.isEmpty ? 0 : 42)
             }
         }
+    }
+
+    private func card(_ comment: ReviewComment, isReply: Bool) -> some View {
+        CommentCard(comment: comment, role: role(of: comment), isNew: isNew(comment), now: now,
+                    providerKind: providerKind, onOpen: onOpen, isHighlighted: isHighlighted(comment), isReply: isReply)
+            .scrollAnchor(Self.commentAnchor(comment.id))
     }
 
     private var header: some View {
@@ -101,6 +144,8 @@ struct CommentCard: View {
     var onOpen: ((URL) -> Void)?
     /// Briefly outlined after a focus request lands on it (D65).
     var isHighlighted = false
+    /// A reply under the thread's first comment: a smaller avatar and tighter padding (D76).
+    var isReply = false
 
     @ViewBuilder
     private func badges(showsRole: Bool, labelsNew: Bool) -> some View {
@@ -131,7 +176,7 @@ struct CommentCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                PersonAvatar(person: comment.author, size: 34)
+                PersonAvatar(person: comment.author, size: isReply ? 26 : 34)
                 Text(comment.author.displayName.flatMap(Presentation.firstName) ?? comment.author.username)
                     .scaledFont(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
@@ -192,9 +237,9 @@ struct CommentCard: View {
                 .accessibilityLabel("Comment actions")
             }
             CommentBody(text: comment.body, onOpen: onOpen)
-                .padding(.leading, 46)
+                .padding(.leading, isReply ? 38 : 46)
         }
-        .padding(Theme.cardPadding)
+        .padding(isReply ? 16 : Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground(Theme.surface)
         .overlay {

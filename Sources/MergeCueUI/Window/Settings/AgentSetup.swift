@@ -19,6 +19,7 @@ struct AgentsSettings: View {
             AgentSetupList(model: model)
             AgentReadAccessCard(model: model)
             CustomInstructionsCard(model: model)
+            PromptLibraryCard(model: model)
             AgentBackupsCard(model: model)
         }
     }

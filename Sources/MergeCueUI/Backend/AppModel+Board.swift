@@ -3,7 +3,10 @@ import MergeCueCore
 
 /// What a board shows (D74): its sections and cards, and the data each card is drawn from.
 public struct BoardContent: Sendable, Hashable {
+    /// Every section, row by row and left to right within a row.
     public var sections: [BoardSection]
+    /// The sections' ids (`BoardSection.id`, the block ids) in rows; a row's blocks sit side by side on the board.
+    public var rows: [[String]]
     public var snapshots: [String: ChangeRequestSnapshot]
     /// Reviews only: the review state of each change request.
     public var reviewEntries: [String: ReviewEntry]
@@ -15,6 +18,10 @@ public struct BoardContent: Sendable, Hashable {
     /// The board's cards outside the owner's groups, in display order (what `BoardLayout.move` ranks).
     public var looseIDs: [String] { sections.filter { $0.group == nil }.flatMap(\.ids) }
     public var hasCards: Bool { sections.contains { !$0.tiles.isEmpty } }
+
+    public func section(id: String) -> BoardSection? {
+        sections.first { $0.id == id }
+    }
 
     /// The section holding the card `tileID`.
     public func section(ofTile tileID: String) -> BoardSection? {
@@ -85,6 +92,41 @@ extension AppModel {
         return id
     }
 
+    // MARK: Blocks
+
+    /// Moves a block (a group or one of the screen's sections) next to another (D74).
+    public func moveBoardBlock(_ block: String, to target: String, edge: BoardEdge, in key: BoardKey) {
+        let shown = board(key).rows
+        updateBoard(key) { $0.moveBlock(block, to: target, edge: edge, shown: shown) }
+    }
+
+    public func shiftBoardBlock(_ block: String, _ shift: BoardShift, in key: BoardKey) {
+        let shown = board(key).rows
+        updateBoard(key) { $0.shiftBlock(block, shift, shown: shown) }
+    }
+
+    public func canShiftBoardBlock(_ block: String, _ shift: BoardShift, in key: BoardKey) -> Bool {
+        boardLayout(key).canShift(block, shift, shown: board(key).rows)
+    }
+
+    /// The block shows its cards as a list on the board.
+    public func isBoardBlockList(_ block: String, in key: BoardKey) -> Bool {
+        boardLayout(key).isList(block)
+    }
+
+    public func setBoardBlockList(_ block: String, _ list: Bool, in key: BoardKey) {
+        updateBoard(key) { $0.setList(block, list) }
+    }
+
+    /// Sections in the owner's rows: `sections` come in the default order (groups, then the screen's own).
+    static func boardContent(sections: [BoardSection], layout: BoardLayout, snapshots: [String: ChangeRequestSnapshot],
+                             reviewEntries: [String: ReviewEntry], syncErrors: [String: ChangeRequestSyncError]) -> BoardContent {
+        let rows = layout.resolvedRows(blocks: sections.map(\.id))
+        let byID = Dictionary(sections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return BoardContent(sections: rows.joined().compactMap { byID[$0] }, rows: rows, snapshots: snapshots,
+                            reviewEntries: reviewEntries, syncErrors: syncErrors)
+    }
+
     // MARK: Boards
 
     /// The board of `key` with the screen's current filters.
@@ -104,8 +146,9 @@ extension AppModel {
                              ids: queue.entries(lane).map(\.id), showsWhenEmpty: true, emptyText: ReviewList.emptyText(lane))
         }
         let entries = queue.all
-        return BoardContent(
-            sections: BoardArrangement.arrange(sections: sections, snapshots: entries.map(\.snapshot), layout: boardLayout(.reviews)),
+        let layout = boardLayout(.reviews)
+        return Self.boardContent(
+            sections: BoardArrangement.arrange(sections: sections, snapshots: entries.map(\.snapshot), layout: layout), layout: layout,
             snapshots: Dictionary(entries.map { ($0.id, $0.snapshot) }, uniquingKeysWith: { first, _ in first }),
             reviewEntries: Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
             syncErrors: [:]
@@ -128,8 +171,8 @@ extension AppModel {
         for account in accounts {
             for snapshot in account.items { if let failure = account.failure(for: snapshot.key) { errors[snapshot.id] = failure } }
         }
-        return BoardContent(
-            sections: BoardArrangement.arrange(sections: sections, snapshots: items, layout: layout),
+        return Self.boardContent(
+            sections: BoardArrangement.arrange(sections: sections, snapshots: items, layout: layout), layout: layout,
             snapshots: Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
             reviewEntries: [:],
             syncErrors: errors

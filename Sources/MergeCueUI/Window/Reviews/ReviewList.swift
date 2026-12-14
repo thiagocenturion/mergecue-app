@@ -1,59 +1,16 @@
 import MergeCueCore
 import SwiftUI
 
-/// Reviews (D53, D56): pull/merge requests of others you review, in three lanes. "To review" needs your first look
-/// (requested, or re-approval needed); "Changes requested" holds the ones you asked changes for or commented on, with
-/// author updates (new commits, replies) flagged and first; "Approved, watching" keeps your approvals until they merge.
-struct ReviewList: View {
-    @Bindable var model: AppModel
-    @FocusState private var listFocused: Bool
-
-    var body: some View {
-        let queue = model.reviewQueue
-        VStack(alignment: .leading, spacing: 0) {
-            ReviewFilterBar(model: model)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 10)
-            ThemeDivider()
-            if model.state.accounts.isEmpty {
-                NothingSelected(title: "No accounts", symbol: "person.crop.circle.badge.plus",
-                                message: "Connect GitHub, GitLab or Bitbucket Cloud in Settings › Accounts.")
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 8) {
-                            ReviewTrackingPrompt(model: model)
-                            if queue.isEmpty {
-                                emptyState
-                            } else {
-                                ReviewLanes(model: model, queue: queue, listFocused: $listFocused)
-                            }
-                            ReviewCoverageNote(model: model)
-                                .padding(.top, 10)
-                        }
-                        .padding(.top, 12)
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 24)
-                    }
-                    .shadowRoom()
-                    .staggerWindow()
-                    .auroraFollowsScroll()
-                    .keyboardList(isFocused: $listFocused, hasSelection: model.selectedChangeRequestID != nil,
-                                  onMove: { model.moveReviewSelection(by: $0) },
-                                  onOpen: { if let id = model.selectedChangeRequestID { model.openChangeRequest(id) } },
-                                  onPrimary: { model.performChangeRequestPrimaryAction() })
-                    .onChange(of: model.selectedChangeRequestID) { _, id in
-                        guard listFocused, let id else { return }
-                        proxy.scrollTo(id)
-                    }
-                    .accessibilityLabel("Pull and merge requests you review")
-                    .accessibilityHint("Use the up and down arrow keys to move, Return to open")
-                }
-            }
+/// Copy for the review lanes (D53, D56), shared by the board's sections and the Inbox's Reviews filter.
+enum ReviewList {
+    static func emptyText(_ lane: ReviewLane) -> String {
+        switch lane {
+        case .toReview: "You're all caught up."
+        case .aiReviewing: "No AI reviews running."
+        case .changesRequested: "No pull requests with your requested changes."
+        case .approved, .closed: "No approved pull requests to watch."
         }
     }
-
-    private var emptyState: some View { ReviewEmptyState(model: model) }
 }
 
 /// Nothing on the Reviews screen: nothing tracked to review, or nothing from the picked authors.
@@ -75,17 +32,6 @@ struct ReviewEmptyState: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 40)
-        }
-    }
-}
-
-extension ReviewList {
-    static func emptyText(_ lane: ReviewLane) -> String {
-        switch lane {
-        case .toReview: "You're all caught up."
-        case .aiReviewing: "No AI reviews running."
-        case .changesRequested: "No pull requests with your requested changes."
-        case .approved, .closed: "No approved pull requests to watch."
         }
     }
 }

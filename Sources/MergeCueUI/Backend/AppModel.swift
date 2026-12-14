@@ -240,7 +240,14 @@ public final class AppModel {
             if let selectedChangeRequestID { openDetailTab(selectedChangeRequestID, in: &prTabs) }
             // The open "Review with AI" panel follows the selection (D72), so several reviews go out in a row.
             if let selectedChangeRequestID, reviewHandoff != nil, reviewHandoff?.changeRequestID != selectedChangeRequestID {
-                reviewHandoff?.changeRequestID = selectedChangeRequestID
+                // A thread's panel belongs to its change request (D76); a review follows the selection (D72), but
+                // never onto your own change request.
+                let ownSelected = snapshot(id: selectedChangeRequestID).map { isOwnChangeRequest($0.key) } ?? false
+                if reviewHandoff?.thread != nil || ownSelected {
+                    reviewHandoff = nil
+                } else {
+                    reviewHandoff?.changeRequestID = selectedChangeRequestID
+                }
             }
         }
     }
@@ -333,6 +340,13 @@ public final class AppModel {
     /// The owner's groups and card order on each board (persisted; D74, `AppModel+Board.swift`).
     public var boardLayouts: [BoardKey: BoardLayout] = [:] {
         didSet { saveBoardPreferences() }
+    }
+    /// The owner's own prompts and which one each scenario starts with (persisted; D77).
+    public var promptLibrary = PromptLibrary() {
+        didSet {
+            let encoded = (try? JSONEncoder().encode(promptLibrary)).flatMap { String(data: $0, encoding: .utf8) }
+            environment.preferences.save(UIPreferenceKeys.promptLibrary, promptLibrary == PromptLibrary() ? nil : encoded)
+        }
     }
     /// Collapsed sections of the Pull requests board (`BoardSection.id`); Reviews uses `collapsedReviewLanes`.
     public var collapsedBoardSections: Set<String> = []
@@ -456,6 +470,10 @@ public final class AppModel {
         }
         self.avatarAccountID = environment.preferences.load(UIPreferenceKeys.avatarAccount)
         (self.pullRequestViewModes, self.boardLayouts) = Self.loadBoardPreferences(environment.preferences)
+        if let stored = environment.preferences.load(UIPreferenceKeys.promptLibrary)?.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode(PromptLibrary.self, from: stored) {
+            self.promptLibrary = decoded
+        }
         self.reviewMarks = Self.loadReviewMarks(environment.preferences)
         if let stored = environment.preferences.load(UIPreferenceKeys.seenApprovals)?.data(using: .utf8),
            let decoded = try? JSONDecoder().decode([String: Set<String>].self, from: stored) {

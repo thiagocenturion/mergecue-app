@@ -60,6 +60,8 @@ public nonisolated enum UIPreferenceKeys {
     public static let pullRequestViewModes = "MergeCuePullRequestViewModes"
     /// JSON `{boardKey: BoardLayout}`: the owner's groups and card order on each board (D74).
     public static let boardLayouts = "MergeCueBoardLayouts"
+    /// JSON `PromptLibrary`: the owner's own prompts per scenario and which one each starts with (D77).
+    public static let promptLibrary = "MergeCuePromptLibrary"
     /// JSON `{changeRequestID: [approverRemoteID]}` of approvals already seen (D47).
     public static let seenApprovals = "MergeCueSeenApprovals"
 }
