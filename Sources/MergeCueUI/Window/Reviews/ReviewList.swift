@@ -11,7 +11,7 @@ struct ReviewList: View {
     var body: some View {
         let queue = model.reviewQueue
         VStack(alignment: .leading, spacing: 0) {
-            filterBar
+            ReviewFilterBar(model: model)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
             ThemeDivider()
@@ -53,42 +53,14 @@ struct ReviewList: View {
         }
     }
 
-    private var filterBar: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Reviews")
-                .scaledFont(.system(size: 24, weight: .bold))
-                .foregroundStyle(Theme.textPrimary)
-                .padding(.top, 8)
-                .accessibilityAddTraits(.isHeader)
-            SearchField(text: $model.reviewFilter.searchText, prompt: "Search title, repo, author, #42…")
-            HStack(spacing: 8) {
-                FilterMenu(title: model.reviewFilter.provider?.displayName ?? "Provider", isActive: model.reviewFilter.provider != nil) {
-                    Button("Any Provider") { model.reviewFilter.provider = nil }
-                    Divider()
-                    ForEach(ProviderKind.allCases, id: \.self) { kind in
-                        Button(kind.displayName) { model.reviewFilter.provider = kind }
-                    }
-                }
-                FilterMenu(title: model.reviewFilter.account.map { model.accountTitle($0) } ?? "Account",
-                           isActive: model.reviewFilter.account != nil) {
-                    Button("Any Account") { model.reviewFilter.account = nil }
-                    Divider()
-                    ForEach(model.state.accounts) { account in
-                        Button(model.accountTitle(account.id)) { model.reviewFilter.account = account.id }
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            // Who wrote the pull/merge requests you review (D67); hidden while there is only one author to pick.
-            let authors = model.reviewAuthorOptions
-            if authors.count > 1 || !model.reviewFilter.authors.isEmpty {
-                AuthorFilterRow(options: authors, selection: $model.reviewFilter.authors, maxVisible: 7)
-            }
-        }
-    }
+    private var emptyState: some View { ReviewEmptyState(model: model) }
+}
 
-    @ViewBuilder
-    private var emptyState: some View {
+/// Nothing on the Reviews screen: nothing tracked to review, or nothing from the picked authors.
+struct ReviewEmptyState: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
         if model.reviewFilter.authors.isEmpty {
             NothingSelected(title: "Nothing to review", symbol: "checkmark.bubble",
                             message: "Pull and merge requests that request your review, or that you commented on or approved, appear here.")
@@ -105,7 +77,9 @@ struct ReviewList: View {
             .padding(.vertical, 40)
         }
     }
+}
 
+extension ReviewList {
     static func emptyText(_ lane: ReviewLane) -> String {
         switch lane {
         case .toReview: "You're all caught up."

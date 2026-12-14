@@ -326,6 +326,16 @@ public final class AppModel {
             environment.preferences.save(UIPreferenceKeys.splitWidths, splitWidths.isEmpty ? nil : encoded)
         }
     }
+    /// Reviews and Pull requests as a grid (the default) or a list, per screen (persisted; D74).
+    public var pullRequestViewModes: [BoardKey: PullRequestViewMode] = [:] {
+        didSet { saveBoardPreferences() }
+    }
+    /// The owner's groups and card order on each board (persisted; D74, `AppModel+Board.swift`).
+    public var boardLayouts: [BoardKey: BoardLayout] = [:] {
+        didSet { saveBoardPreferences() }
+    }
+    /// Collapsed sections of the Pull requests board (`BoardSection.id`); Reviews uses `collapsedReviewLanes`.
+    public var collapsedBoardSections: Set<String> = []
     /// A pending "scroll to this thread / to the approvals" for the detail panel (D51).
     public var detailFocusRequest: DetailFocusRequest?
     /// Attention edits shown before the backend confirms them, by attention id (`sendAttentionBatch`, D62).
@@ -445,6 +455,7 @@ public final class AppModel {
             self.splitWidths = decoded
         }
         self.avatarAccountID = environment.preferences.load(UIPreferenceKeys.avatarAccount)
+        (self.pullRequestViewModes, self.boardLayouts) = Self.loadBoardPreferences(environment.preferences)
         self.reviewMarks = Self.loadReviewMarks(environment.preferences)
         if let stored = environment.preferences.load(UIPreferenceKeys.seenApprovals)?.data(using: .utf8),
            let decoded = try? JSONDecoder().decode([String: Set<String>].self, from: stored) {

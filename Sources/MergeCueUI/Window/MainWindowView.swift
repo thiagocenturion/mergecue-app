@@ -109,7 +109,8 @@ struct ScreenContent: View {
 
     var body: some View {
         // The "Review with AI" panel opens inside the screen (D72), not as a screen change.
-        let key = "\(model.screen)|\(model.selectedTaskID?.rawValue ?? "")"
+        // Switching Reviews or Pull requests between grid and list cross-fades too (D74).
+        let key = "\(model.screen)|\(model.selectedTaskID?.rawValue ?? "")|\(model.showsBoard)"
         ZStack {
             screen
                 .id(key)
@@ -123,6 +124,10 @@ struct ScreenContent: View {
         switch model.screen {
         case .inbox:
             InboxScreen(model: model)
+        case .reviews where model.viewMode(.reviews) == .grid:
+            board(.reviews)
+        case .changeRequests where model.viewMode(.pullRequests) == .grid:
+            board(.pullRequests)
         case .reviews:
             TwoColumnScreen(model: model, key: "reviews", listWidth: 400, minListWidth: 380,
                             showsInspector: model.reviewHandoff != nil) {
@@ -160,6 +165,21 @@ struct ScreenContent: View {
             } detail: {
                 SettingsDetail(model: model)
             }
+        }
+    }
+}
+
+extension ScreenContent {
+    /// Reviews or Pull requests as a board, the opened pull request in a panel beside it (D74).
+    private func board(_ key: BoardKey) -> some View {
+        BoardScreen(model: model, key: "\(key.rawValue).boardDetail",
+                    showsDetail: model.snapshot(id: model.selectedChangeRequestID) != nil,
+                    showsInspector: model.reviewHandoff != nil) {
+            PullRequestBoard(model: model, key: key)
+        } detail: {
+            ChangeRequestDetail(model: model)
+        } inspector: {
+            ReviewAIPanel(model: model)
         }
     }
 }
