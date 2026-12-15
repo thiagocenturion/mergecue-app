@@ -75,6 +75,15 @@ public nonisolated struct FinishedPullRequests: Codable, Sendable, Hashable {
         }
     }
 
+    /// Undoes `archive(ids)` (D92): back where they were, kept on the board again if they were (`kept`).
+    public mutating func unarchive(_ ids: [String], kept wasKept: Set<String>) {
+        for id in ids {
+            archived[id] = nil
+            archivedOpen.remove(id)
+            if wasKept.contains(id) { kept.insert(id) }
+        }
+    }
+
     /// Back to the board; a merged or closed one that finished before the window is kept there.
     public mutating func restore(_ snapshot: ChangeRequestSnapshot, now: Date) {
         archived[snapshot.id] = nil
@@ -145,8 +154,16 @@ extension AppModel {
         guard !ids.isEmpty else { return }
         let wanted = Set(ids)
         let open = Set(state.changeRequests.lazy.filter { wanted.contains($0.id) && $0.summary.state == .open }.map(\.id))
+        let wasKept = finishedPullRequests.kept.intersection(ids)
         finishedPullRequests.archive(ids, open: open, now: environment.now())
-        showBanner(.success, ids.count == 1 ? "Archived. Turn on Archived to see it again." : "Archived \(ids.count) pull requests")
+        showBanner(.success, ids.count == 1 ? "Archived. Turn on Archived to see it again." : "Archived \(ids.count) pull requests",
+                   action: .unarchive(ids: ids, kept: wasKept))
+        updateSyncPausedPullRequests()
+    }
+
+    /// The archive banner's Undo (D92).
+    func undoArchive(_ ids: [String], kept: Set<String>) {
+        finishedPullRequests.unarchive(ids, kept: kept)
         updateSyncPausedPullRequests()
     }
 

@@ -173,6 +173,26 @@ struct FinishedPullRequestTests {
         #expect(try JSONDecoder().decode(FinishedPullRequests.self, from: Data(#"{"window":"7d"}"#.utf8)).asksBeforeArchivingOpen)
     }
 
+    @Test func theArchiveBannerUndoesTheArchive() async throws {
+        let (model, recent, old) = try await makeBoard()
+        let open = try #require(model.state.changeRequests.first { $0.key.number == 903 })
+        model.setPullRequestKept(old.key, true)
+        model.archivePullRequests([recent.id, old.id, open.id])
+        #expect(model.finishedPullRequests.syncPaused == [open.id])
+
+        // The banner offers Undo (D92): all three are back where they were, the kept one kept again, and Sync may
+        // read the open one again.
+        let banner = try #require(model.banners.last)
+        #expect(banner.action?.title == "Undo")
+        model.performBannerAction(banner)
+        #expect(!model.banners.contains { $0.id == banner.id })
+        #expect(section(model, holding: recent.id) == "closed")
+        #expect(section(model, holding: old.id) == "closed")
+        #expect(section(model, holding: open.id) == "open")
+        #expect(model.finishedPullRequests.kept == [old.id])
+        #expect(model.finishedPullRequests.archived.isEmpty && model.finishedPullRequests.syncPaused.isEmpty)
+    }
+
     @Test func archivedOpenChoicesSurviveAndAreDroppedWhenGone() {
         var choices = FinishedPullRequests()
         choices.archive(["a", "b"], open: ["a"], now: testNow)

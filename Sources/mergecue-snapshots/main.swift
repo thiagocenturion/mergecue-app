@@ -289,6 +289,13 @@ func d74Scenes() -> [Scene] {
             groups(model)
             model.selectedChangeRequestID = number(model, .gitlab, 39)
         }, kind: window),
+        // A merged card just archived (D92): the banner offers Undo.
+        Scene(name: "window-board-prs-archived-undo", size: NSSize(width: 1_560, height: 980), configure: { model in
+            model.screen = .changeRequests
+            model.detailTabsEnabled = false
+            groups(model)
+            if let id = number(model, .gitlab, 39) { model.archivePullRequests([id]) }
+        }, kind: window),
         // A re-run (D84): #57's check failed, then a newer run passed. The card shows passing checks; the Checks tab
         // lists the older run dimmed, without its failure log.
         Scene(name: "window-board-prs-rerun", size: NSSize(width: 1_560, height: 980), configure: { model in
