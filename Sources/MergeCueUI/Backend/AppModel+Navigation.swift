@@ -74,7 +74,7 @@ extension AppModel {
         screen = isOwnChangeRequest(key) ? .changeRequests : .reviews
         reviewHandoff = nil
         selectedChangeRequestID = key.id
-        if let snapshot = snapshot(key), isFinishedHidden(snapshot) { changeRequestFilter.includeArchived = true }
+        if let snapshot = snapshot(key), isPullRequestArchived(snapshot) { changeRequestFilter.includeArchived = true }
         openMainWindow()
     }
 

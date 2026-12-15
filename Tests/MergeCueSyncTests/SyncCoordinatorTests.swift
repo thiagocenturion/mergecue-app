@@ -256,6 +256,45 @@ struct SyncCoordinatorTests {
         #expect(remote.hydrateCalls(merged) == 2)
     }
 
+    @Test func archivedOpenPullRequestsAreNotReadUntilRestored() async throws {
+        let h = try await SyncHarness()
+        let remote = h.remote()
+        let archived = F.crKey(number: 50), other = F.crKey(number: 51)
+        remote.put(F.snapshot(archived))
+        remote.put(F.snapshot(other))
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
+        await h.start(coordinator)
+        #expect(remote.hydrateCalls(archived) == 1)
+
+        // Archived on the board (D89): no detail cycle, list change or manual refresh reads it.
+        var tracking = await coordinator.trackingPreferences()
+        tracking.archivedChangeRequests = [archived.id]
+        await coordinator.setTrackingPreferences(tracking)
+        remote.update(archived) { $0 = $0.touched(60) }
+        remote.update(other) { $0 = $0.touched(60) }
+        await h.advance(900)
+        await coordinator.refresh(account: F.github)
+        await h.advance(30)
+        #expect(remote.hydrateCalls(archived) == 1, "an archived open CR is never read")
+        #expect(remote.hydrateCalls(other) > 1)
+        #expect(try await h.database.snapshots(account: F.github).contains { $0.key == archived })
+
+        // Restored: the change made meanwhile is read at the next list.
+        tracking.archivedChangeRequests = []
+        await coordinator.setTrackingPreferences(tracking)
+        await h.advance(900)
+        #expect(remote.hydrateCalls(archived) == 2)
+
+        // Archived again, then it leaves the lists (merged): forgotten without a read.
+        tracking.archivedChangeRequests = [archived.id]
+        await coordinator.setTrackingPreferences(tracking)
+        remote.delete(archived)
+        await h.advance(900)
+        await coordinator.stop()
+        #expect(remote.hydrateCalls(archived) == 2)
+        #expect(try await !h.database.snapshots(account: F.github).contains { $0.key == archived })
+    }
+
     @Test func ownMergeAlertFollowsItsSwitch() {
         let account = F.account(F.github)
         var snapshot = F.snapshot(F.crKey(), state: .merged)

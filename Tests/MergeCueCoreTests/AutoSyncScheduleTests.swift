@@ -96,11 +96,19 @@ struct AutoSyncScheduleTests {
         #expect(decoded.includeReviewRequests)
         #expect(decoded.autoSyncSchedule == .off)
         #expect(decoded.autoSyncPausedUntil == nil)
+        #expect(decoded.archivedChangeRequests.isEmpty)
         let full = TrackingPreferences(
             autoSyncPausedUntil: Self.at(day: 3, 9),
             autoSyncSchedule: AutoSyncSchedule(pauseOnWeekends: true, pauseOnHolidays: true, holidayCalendarIDs: ["cal-1"]),
-            autoSyncScheduleOverrideUntil: Self.at(day: 4, 9)
+            autoSyncScheduleOverrideUntil: Self.at(day: 4, 9),
+            archivedChangeRequests: ["cr-1"]
         )
+        // Archiving changes nothing that is listed: no refresh needed (D89).
+        #expect(full.listsTheSame(as: TrackingPreferences(
+            autoSyncPausedUntil: full.autoSyncPausedUntil, autoSyncSchedule: full.autoSyncSchedule,
+            autoSyncScheduleOverrideUntil: full.autoSyncScheduleOverrideUntil
+        )))
+        #expect(!full.listsTheSame(as: .all))
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         let decoder = JSONDecoder()

@@ -336,6 +336,8 @@ public final class AppModel {
     public var finishedPullRequests = FinishedPullRequests() {
         didSet { saveFinishedPullRequests() }
     }
+    /// Pull requests waiting for the owner to confirm archiving them, because one is still open (D89).
+    public var pendingArchive: [String]?
     /// True once existing approvals were recorded as seen (stored with them, so a fresh install starts quiet).
     var approvalsBaselined: Bool {
         get { environment.preferences.load(UIPreferenceKeys.seenApprovals) != nil }
