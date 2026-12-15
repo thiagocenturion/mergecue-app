@@ -51,11 +51,11 @@ struct PromptLibraryTests {
         #expect(placed.contains("on feature/x."))
         #expect(placed.contains("CONTEXT\n\nBe brief."))
         #expect(!placed.contains("\u{1B}"))
-        // Without {{context}}, the context comes first.
-        #expect(PromptTemplate.fill("Be brief.", context: "CONTEXT", values: values) == "CONTEXT\n\nBe brief.")
+        // Without {{context}}, the prompt is only the owner's text (D89).
+        #expect(PromptTemplate.fill("Be brief.", context: "CONTEXT", values: values) == "Be brief.")
     }
 
-    @Test func aCustomPromptKeepsTheContextAndReplacesTheInstructions() async throws {
+    @Test func aCustomPromptHasTheContextOnlyWhereItSaysSo() async throws {
         let model = await makeModel()
         let theirs = try #require(model.reviewQueue.all.first?.snapshot)
         let builtIn = model.reviewPrompt(theirs, focus: .full, mode: .standalone)
@@ -65,10 +65,14 @@ struct PromptLibraryTests {
         let custom = model.reviewPrompt(theirs, focus: .full, mode: .standalone)
         #expect(!custom.contains(AgentPrompts.reviewInstruction(.full)))
         #expect(custom.hasSuffix("Only look for security issues in \(theirs.summary.providerKind.formattedNumber(theirs.summary.key.number))."))
-        // The context MergeCue wrote is still there (title and link).
-        #expect(custom.contains(theirs.summary.webURL.absoluteString))
+        // No {{context}}: none of MergeCue's text, in either mode (D89).
+        #expect(custom == "Only look for security issues in \(theirs.summary.providerKind.formattedNumber(theirs.summary.key.number)).")
+        #expect(!model.reviewPrompt(theirs, focus: .full, mode: .mcp).contains("using MergeCue MCP"))
 
-        // With MCP, the MCP lead stays and the instruction is the owner's.
+        // With {{context}}, MergeCue's context is there (title and link), and With MCP its lead line.
+        model.savePrompt(SavedPrompt(scenario: .review, name: "Security", body: "{{context}}\n\nOnly look for security issues in {{number}}.",
+                                     updatedAt: testNow))
+        #expect(model.reviewPrompt(theirs, focus: .full, mode: .standalone).contains(theirs.summary.webURL.absoluteString))
         let mcp = model.reviewPrompt(theirs, focus: .full, mode: .mcp)
         #expect(mcp.contains("using MergeCue MCP for its context."))
         #expect(mcp.hasSuffix("Only look for security issues in \(theirs.summary.providerKind.formattedNumber(theirs.summary.key.number))."))
@@ -82,7 +86,10 @@ struct PromptLibraryTests {
         let model = await makeModel()
         let record = try #require(model.state.tasks.first { $0.task.state == .waitingForAgent })
         let builtIn = model.taskPrompt(record, mode: .mcp)
-        model.savePrompt(SavedPrompt(scenario: .address, name: "Small diffs", body: "Keep the diff small.", updatedAt: testNow))
+        // Without {{context}} the command is gone too: the owner asked for only their text (D89).
+        model.savePrompt(SavedPrompt(scenario: .address, name: "Bare", body: "Keep the diff small.", updatedAt: testNow))
+        #expect(model.taskPrompt(record, mode: .mcp) == "Keep the diff small.")
+        model.savePrompt(SavedPrompt(scenario: .address, name: "Small diffs", body: "{{context}}\n\nKeep the diff small.", updatedAt: testNow))
         let custom = model.taskPrompt(record, mode: .mcp)
         #expect(custom.hasPrefix(builtIn))
         #expect(custom.hasSuffix("Keep the diff small."))

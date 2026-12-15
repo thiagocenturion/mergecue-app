@@ -29,7 +29,7 @@ public nonisolated enum PromptScenario: String, Sendable, Hashable, Codable, Cas
 }
 
 /// One of the owner's own prompts (D77). Its text replaces MergeCue's instructions; MergeCue still says which pull
-/// request, task or thread it is about, before the text or where it says `{{context}}`.
+/// request, task or thread it is about only where the text says `{{context}}` (D89).
 public nonisolated struct SavedPrompt: Sendable, Hashable, Codable, Identifiable {
     public var id: String
     public var scenario: PromptScenario

@@ -104,6 +104,18 @@ struct HandoffStepView: View {
         return model.promptLibrary.selected(for: scenario) == nil ? 96 : 190
     }
 
+    /// The picked prompt leaves out `{{context}}` (D89): With MCP a task then has no command to claim it, and any
+    /// prompt that names no pull request leaves the agent guessing.
+    private var contextNote: String? {
+        guard let prompt = model.promptLibrary.selected(for: scenario), !PromptTemplate.placesContext(prompt.body) else { return nil }
+        if isTask, mode == .mcp {
+            return "“\(prompt.name)” leaves out {{context}}, so there is no task or handoff code here and your agent can't claim "
+                + "the task. Add {{context}} to the prompt, or use Without MCP."
+        }
+        guard !PromptTemplate.locatesChangeRequest(prompt.body) else { return nil }
+        return "“\(prompt.name)” leaves out {{context}}, so nothing here says which \(providerKind.changeRequestNoun) it is."
+    }
+
     private var editablePrompt: Binding<String> {
         Binding(get: { promptText }, set: { draft.edit($0, generated: generatedPrompt, key: draftKey) })
     }
@@ -302,6 +314,10 @@ struct HandoffStepView: View {
                 .padding(.top, 8)
             PromptFooter(model: model, isEdited: draft.isEdited(key: draftKey)) { draft.reset() }
                 .padding(.top, 8)
+            if let contextNote {
+                note(symbol: "exclamationmark.triangle.fill", color: Theme.waitingText, text: contextNote)
+                    .padding(.top, 8)
+            }
             // Side by side when they fit; stacked in a narrow column (the Review with AI side panel, D72).
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
