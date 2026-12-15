@@ -142,6 +142,37 @@ struct FinishedPullRequestTests {
         try await waitUntil { model.state.trackingPreferences.archivedChangeRequests.isEmpty }
     }
 
+    @Test func theArchiveButtonAlsoUnarchivesAndTheQuestionCanBeTurnedOff() async throws {
+        let (model, recent, _) = try await makeBoard()
+        let open = try #require(model.state.changeRequests.first { $0.key.number == 903 })
+        model.changeRequestFilter.includeArchived = true
+
+        // The same button archives and unarchives (D91), merged or open.
+        model.toggleArchived(recent)
+        #expect(model.isPullRequestArchived(recent))
+        model.toggleArchived(recent)
+        #expect(!model.isPullRequestArchived(recent))
+        #expect(section(model, holding: recent.id) == "closed")
+
+        // "Don't ask again": an open one archives at once, and unarchives with the same button.
+        model.toggleArchived(open)
+        #expect(model.pendingArchive == [open.id])
+        model.pendingArchive = nil
+        model.finishedPullRequests.asksBeforeArchivingOpen = false
+        model.toggleArchived(open)
+        #expect(model.pendingArchive == nil)
+        #expect(model.isPullRequestArchived(open))
+        #expect(model.finishedPullRequests.syncPaused.contains(open.id))
+        model.toggleArchived(open)
+        #expect(!model.isPullRequestArchived(open))
+        #expect(model.finishedPullRequests.syncPaused.isEmpty)
+
+        // The choice persists, and older saved choices keep asking.
+        let data = try JSONEncoder().encode(model.finishedPullRequests)
+        #expect(try !JSONDecoder().decode(FinishedPullRequests.self, from: data).asksBeforeArchivingOpen)
+        #expect(try JSONDecoder().decode(FinishedPullRequests.self, from: Data(#"{"window":"7d"}"#.utf8)).asksBeforeArchivingOpen)
+    }
+
     @Test func archivedOpenChoicesSurviveAndAreDroppedWhenGone() {
         var choices = FinishedPullRequests()
         choices.archive(["a", "b"], open: ["a"], now: testNow)
