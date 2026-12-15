@@ -631,9 +631,12 @@ struct ChangeRequestChecksTab: View {
                 .scaledFont(Theme.body)
                 .foregroundStyle(Theme.textSecondary)
         }
+        // Runs a newer run of the same check replaced (D84) are listed dimmed and no longer count or open a log.
+        let current = Set(CheckRun.currentRuns(snapshot.checks).map(\.id))
         VStack(spacing: 0) {
             ForEach(Array(snapshot.checks.enumerated()), id: \.element.id) { index, check in
                 if index > 0 { ThemeDivider() }
+                let isReplaced = !current.contains(check.id)
                 HStack(spacing: 10) {
                     CheckStatusIcon(status: check.status)
                     Text(check.name)
@@ -642,7 +645,7 @@ struct ChangeRequestChecksTab: View {
                         .lineLimit(1)
                     if check.isRequired == true { Chip(text: "Required") }
                     Spacer(minLength: 6)
-                    Text(check.summary ?? check.status.displayName)
+                    Text(isReplaced ? "Older run, replaced by a newer one" : check.summary ?? check.status.displayName)
                         .scaledFont(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
@@ -659,12 +662,15 @@ struct ChangeRequestChecksTab: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
+                .opacity(isReplaced ? 0.55 : 1)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel("\(check.name)\(check.isRequired == true ? ", required" : ""): \(check.summary ?? check.status.displayName)")
+                .accessibilityLabel(isReplaced
+                    ? "\(check.name): older run, \(check.status.displayName), replaced by a newer one"
+                    : "\(check.name)\(check.isRequired == true ? ", required" : ""): \(check.summary ?? check.status.displayName)")
             }
         }
         .cardBackground(Theme.surface)
-        ForEach(snapshot.checks.filter { $0.status.isFailing && $0.key.source != .gitlabPipeline }) { check in
+        ForEach(snapshot.checks.filter { $0.status.isFailing && $0.key.source != .gitlabPipeline && current.contains($0.id) }) { check in
             CheckDetail(model: model, check: check)
                 .padding(Theme.cardPadding)
                 .cardBackground(Theme.surface)
