@@ -81,15 +81,31 @@ public struct ChangeRequestKey: Codable, Sendable, Hashable, CustomStringConvert
     public let remoteID: String
     public let number: Int
 
+    /// Stable primary key, e.g. `v1/github/github.com/u:123/r:456/cr:789`. Built once (D85): boards, indexes and
+    /// lookups read it thousands of times per update, and building it encodes every component again.
+    public let id: String
+
     public init(repo: RepoKey, remoteID: String, number: Int) {
         self.repo = repo
         self.remoteID = remoteID
         self.number = number
+        self.id = Self.makeID(repo: repo, remoteID: remoteID)
     }
 
-    /// Stable primary key, e.g. `v1/github/github.com/u:123/r:456/cr:789`.
-    public var id: String {
+    private static func makeID(repo: RepoKey, remoteID: String) -> String {
         "\(repo.id)/cr:\(StableID.encode(remoteID))"
+    }
+
+    // Coded as before: `id` is derived, never stored.
+    private enum CodingKeys: String, CodingKey { case repo, remoteID, number }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            repo: try container.decode(RepoKey.self, forKey: .repo),
+            remoteID: try container.decode(String.self, forKey: .remoteID),
+            number: try container.decode(Int.self, forKey: .number)
+        )
     }
 
     /// `cr_` + 10 hex.

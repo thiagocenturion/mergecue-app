@@ -7,15 +7,22 @@ import SwiftUI
 /// When a few cards arrive they are built at once. When many arrive, the first batch in board order (the top of the
 /// board) is built now and the others stand as placeholders of their expected height until they scroll into view.
 /// A card stays built once it has been; cards already on screen never flicker.
+///
+/// D85: a placeholder that scrolls into view builds itself and the next `batch` placeholders in board order, in one
+/// update and without animation, so a scroll through 100 cards rebuilds the board about ten times instead of once per
+/// card, and a built card takes its place without sliding the cards around it. The gate lives on the model, per
+/// screen, so a board that folds away (the panel in a narrow window) and comes back keeps its built cards.
 @MainActor
 @Observable
 final class BoardMountGate {
-    /// New cards built at once: about a screenful of the board.
+    /// New cards built at once: about a screenful of the board, and how far ahead of the viewport cards are built.
     static let batch = 12
 
     /// Bumped when placeholders scrolled into view were built, so the board updates.
     private(set) var revision = 0
     @ObservationIgnored private var built: Set<String> = []
+    /// The board's cards in order, as last passed to `built(_:)` (for building ahead).
+    @ObservationIgnored private var order: [String] = []
     /// Cards waiting to scroll into view.
     @ObservationIgnored private var deferred: Set<String> = []
     /// Measured heights, so a placeholder stands where its card will.
@@ -29,6 +36,7 @@ final class BoardMountGate {
     func built(_ ordered: [String]) -> Set<String> {
         _ = revision
         guard isEnabled else { return Set(ordered) }
+        order = ordered
         let current = Set(ordered)
         built.formIntersection(current)
         deferred.formIntersection(current)
@@ -42,17 +50,28 @@ final class BoardMountGate {
         return built
     }
 
-    /// Builds a placeholder's card: it scrolled into view, or the keyboard selected it.
+    /// Builds a placeholder's card (it scrolled into view, or the keyboard selected it) and the next `batch`
+    /// placeholders after it in board order.
     func build(_ id: String) {
         guard deferred.remove(id) != nil else { return }
         built.insert(id)
-        // Several placeholders come into view in the same frame: one update for all of them.
+        if let start = order.firstIndex(of: id) {
+            let ahead = order[order.index(after: start)...].lazy.filter { self.deferred.contains($0) }.prefix(Self.batch)
+            for next in Array(ahead) {
+                deferred.remove(next)
+                built.insert(next)
+            }
+        }
+        // Several placeholders come into view in the same frame: one update for all of them. No animation: a card
+        // takes its placeholder's place as it is (an animated swap moved every card around it, D85).
         guard !updateScheduled else { return }
         updateScheduled = true
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.updateScheduled = false
-            withAnimation(.easeOut(duration: 0.2)) { self.revision += 1 }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { self.revision += 1 }
         }
     }
 

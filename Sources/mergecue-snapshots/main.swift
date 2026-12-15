@@ -9,6 +9,7 @@
 //   swift run -c release mergecue-snapshots --bench  Time list derivations and scrolling (variant large, Bench.swift)
 //   swift run -c release mergecue-snapshots --bench-card  Time building one Inbox card (CardBench.swift)
 //   swift run -c release mergecue-snapshots --bench-detail  Time switching the selected PR/MR or inbox item (DetailBench.swift)
+//   swift run -c release mergecue-snapshots --probe  Reviews board with 100+ review PRs: open, scroll, select, mark (PerfProbe.swift)
 //
 // Preview scenes are labeled "Preview data". The engine-demo-* scenes run the real engine and adapters over the
 // bundled demo fixtures (MergeCueRuntime.makeDemo in a temporary MERGECUE_HOME, no IPC server) and are labeled
@@ -53,6 +54,12 @@ if arguments.contains("--bench-card") {
 if arguments.contains("--bench-detail") {
     _ = NSApplication.shared
     runDetailBench()
+    exit(0)
+}
+
+if arguments.contains("--probe") {
+    _ = NSApplication.shared
+    runPerfProbe()
     exit(0)
 }
 

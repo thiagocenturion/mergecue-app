@@ -319,6 +319,8 @@ public final class AppModel {
     public var reviewMarks: [String: ReviewMark] = [:] {
         didSet { saveReviewMarks() }
     }
+    /// Each board's card building (D79), per screen so it survives the board folding away (D85).
+    @ObservationIgnored var boardMountGates: [BoardKey: BoardMountGate] = [:]
     /// Archived and kept merged or closed pull requests and the board's window (persisted; D81).
     public var finishedPullRequests = FinishedPullRequests() {
         didSet { saveFinishedPullRequests() }
@@ -531,9 +533,12 @@ public final class AppModel {
         applyAnimated(await backend.loadState())
     }
 
-    /// Cards slide in and out and counters roll when sync or a command changes the state (D41).
+    /// Cards slide in and out and counters roll when sync or a command changes the state (D41). Only changes that
+    /// move something animate (an item, task or pull request appearing, leaving or changing state): a sync that only
+    /// refreshed content applies at once, since animating it re-laid out whole boards on every sync (D85).
     func applyAnimated(_ newState: AppState) {
-        if environment.animatesChanges, isLoaded, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        let moves = isLoaded && LayoutSignature(newState) != LayoutSignature(state)
+        if moves, environment.animatesChanges, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             withAnimation(Motion.smooth) { apply(newState) }
         } else {
             apply(newState)
@@ -544,10 +549,15 @@ public final class AppModel {
     /// stay applied (D62).
     public func apply(_ loaded: AppState) {
         let newState = withPendingAttentionEdits(loaded)
-        now = environment.now()
-        if newState != state { state = newState }
-        indexes = Indexes(newState)
-        sections = PopoverDerivation.derive(from: newState, now: now)
+        // A reload that changed nothing keeps every derived value, and so every view reading it, as it is (D85):
+        // not even the clock moves (every card's age reads it); `tick()` does that on its own rhythm.
+        if newState != state || !isLoaded {
+            now = environment.now()
+            state = newState
+            indexes = Indexes(newState)
+            let derived = PopoverDerivation.derive(from: newState, now: now)
+            if derived != sections { sections = derived }
+        }
         isLoaded = true
         baselineApprovalsIfNeeded()
         pruneReviewMarks()
@@ -722,7 +732,12 @@ public final class AppModel {
 
     /// Tasks created from a change request (newest first).
     public func tasks(for changeRequest: ChangeRequestKey) -> [TaskRecord] {
-        state.tasks.filter { $0.task.origin.changeRequest == changeRequest }.sorted { $0.task.createdAt > $1.task.createdAt }
+        (indexes.tasksByChangeRequest[changeRequest.id] ?? []).filter { $0.task.origin.changeRequest == changeRequest }
+    }
+
+    /// Attention items of a change request.
+    func attention(for changeRequest: ChangeRequestKey) -> [AttentionItem] {
+        (indexes.attentionByChangeRequest[changeRequest.id] ?? []).filter { $0.changeRequest == changeRequest }
     }
 
     public func mapping(for repo: RepoKey) -> RepoMapping? {
@@ -822,11 +837,32 @@ struct Indexes: Sendable {
     var tasks: [TaskID: TaskRecord] = [:]
     var snapshots: [String: ChangeRequestSnapshot] = [:]
     var accounts: [AccountKey: AccountState] = [:]
+    /// Tasks per change request id, newest first (board cards ask per card, D85).
+    var tasksByChangeRequest: [String: [TaskRecord]] = [:]
+    /// Attention items per change request id.
+    var attentionByChangeRequest: [String: [AttentionItem]] = [:]
 
     nonisolated init(_ state: AppState) {
         attention = Dictionary(state.attention.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         tasks = Dictionary(state.tasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        tasksByChangeRequest = Dictionary(grouping: state.tasks, by: { $0.task.origin.changeRequest.id })
+            .mapValues { $0.sorted { $0.task.createdAt > $1.task.createdAt } }
+        attentionByChangeRequest = Dictionary(grouping: state.attention, by: { $0.changeRequest.id })
         snapshots = Dictionary(state.changeRequests.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         accounts = Dictionary(state.accounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+}
+
+/// What decides whether a reload animates (D85): which pull requests, attention items and tasks exist and their state.
+/// Content refreshed by sync (comments, checks, fetch times) leaves it unchanged.
+struct LayoutSignature: Equatable {
+    var changeRequests: [String]
+    var attention: [String]
+    var tasks: [String]
+
+    nonisolated init(_ state: AppState) {
+        changeRequests = state.changeRequests.map { "\($0.id)|\($0.summary.state.rawValue)|\($0.summary.isDraft)" }
+        attention = state.attention.map { "\($0.id)|\($0.disposition.hashValue)" }
+        tasks = state.tasks.map { "\($0.id.rawValue)|\($0.task.state.rawValue)" }
     }
 }
