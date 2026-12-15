@@ -76,7 +76,7 @@ public nonisolated enum PromptTemplate {
     }
 
     /// The owner's text with the variables filled in one pass, so a value can never bring in another variable.
-    /// Unknown `{{names}}` stay as written. The context appears only where the text says `{{context}}` (D89).
+    /// Unknown `{{names}}` stay as written. The context appears only where the text says `{{context}}` (D90).
     public static func fill(_ body: String, context: String, values: Values) -> String {
         let safe: (String, Int) -> String = { value, limit in
             let clean = UIFormat.untrustedDisplay(value).replacingOccurrences(of: "\n", with: " ")

@@ -104,7 +104,7 @@ struct HandoffStepView: View {
         return model.promptLibrary.selected(for: scenario) == nil ? 96 : 190
     }
 
-    /// The picked prompt leaves out `{{context}}` (D89): With MCP a task then has no command to claim it, and any
+    /// The picked prompt leaves out `{{context}}` (D90): With MCP a task then has no command to claim it, and any
     /// prompt that names no pull request leaves the agent guessing.
     private var contextNote: String? {
         guard let prompt = model.promptLibrary.selected(for: scenario), !PromptTemplate.placesContext(prompt.body) else { return nil }
