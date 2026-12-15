@@ -25,6 +25,12 @@ struct PromptTemplateEditor: View {
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surfaceSunken))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
             .zIndex(1)
+            if let warning = PromptTemplateEditor.contextWarning(for: text, scenario: scenario) {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .scaledFont(.system(size: 11.5))
+                    .foregroundStyle(Theme.waitingText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             variableChips
         }
         .task {
@@ -32,6 +38,19 @@ struct PromptTemplateEditor: View {
             try? await Task.sleep(for: .milliseconds(50))
             controller.type(typing)
         }
+    }
+
+    /// What leaving out `{{context}}` means for this prompt (D89), or nil when it has it.
+    static func contextWarning(for text: String, scenario: PromptScenario) -> String? {
+        guard !PromptTemplate.placesContext(text) else { return nil }
+        if scenario == .address {
+            return "Without {{context}} the agent gets only your text. With MCP a task needs it: it carries the task's "
+                + "handoff code, without which the agent can't claim the task."
+        }
+        if !PromptTemplate.locatesChangeRequest(text) {
+            return "Without {{context}} the agent gets only your text, and nothing in it says which pull request it is."
+        }
+        return nil
     }
 
     // MARK: Suggestions
@@ -75,7 +94,7 @@ struct PromptTemplateEditor: View {
     /// Every variable MergeCue fills for this scenario, as chips that write it at the caret.
     private var variableChips: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Type { to add a variable, or click one. MergeCue fills them in. Without {{context}}, the context goes first.")
+            Text("Type { to add a variable, or click one. MergeCue fills them in.")
                 .scaledFont(.system(size: 11.5))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -26,7 +26,9 @@ public nonisolated enum PromptTemplate {
     /// Every variable a prompt may use, in the order the editor lists them.
     public static let variables: [PromptVariable] = [
         PromptVariable(name: "context", title: "Context",
-                       detail: "Which pull request, task or thread it is, as MergeCue writes it. Without this variable, the context goes first.",
+                       detail: "MergeCue's own description of the pull request, task or thread: Without MCP its details and comments, "
+                           + "With MCP the command the agent uses to find it (for a task, its handoff code). Leave it out and the "
+                           + "prompt is only your text.",
                        example: nil, scenarios: Set(PromptScenario.allCases)),
         PromptVariable(name: "title", title: "Title", detail: "The pull request's title.",
                        example: "Fix refund rounding", scenarios: Set(PromptScenario.allCases)),
@@ -74,7 +76,7 @@ public nonisolated enum PromptTemplate {
     }
 
     /// The owner's text with the variables filled in one pass, so a value can never bring in another variable.
-    /// Unknown `{{names}}` stay as written. Without `{{context}}`, the context comes first.
+    /// Unknown `{{names}}` stay as written. The context appears only where the text says `{{context}}` (D89).
     public static func fill(_ body: String, context: String, values: Values) -> String {
         let safe: (String, Int) -> String = { value, limit in
             let clean = UIFormat.untrustedDisplay(value).replacingOccurrences(of: "\n", with: " ")
@@ -93,17 +95,24 @@ public nonisolated enum PromptTemplate {
         let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
         var output = ""
         var cursor = trimmed.startIndex
-        var placedContext = false
         for token in tokens(in: trimmed) {
             guard let range = Range(token.range, in: trimmed), let value = filled[token.name] else { continue }
             output += trimmed[cursor..<range.lowerBound]
             output += value
             cursor = range.upperBound
-            if token.name == "context" { placedContext = true }
         }
         output += trimmed[cursor...]
-        if placedContext || context.isEmpty { return output }
-        return context + "\n\n" + output
+        return output
+    }
+
+    /// Whether `body` writes `{{context}}`.
+    public static func placesContext(_ body: String) -> Bool {
+        tokens(in: body).contains { $0.name == "context" }
+    }
+
+    /// Whether `body` says which pull request it is about: the context, or a link or number of its own.
+    public static func locatesChangeRequest(_ body: String) -> Bool {
+        tokens(in: body).contains { ["context", "url", "number", "comment_url", "comment_urls"].contains($0.name) }
     }
 
     /// A `{{name}}` written in a prompt, with its UTF-16 range (for `NSString` / `NSTextView`).

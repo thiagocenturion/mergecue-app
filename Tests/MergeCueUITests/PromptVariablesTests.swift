@@ -26,6 +26,15 @@ struct PromptVariablesTests {
         #expect(PromptTemplate.fill("[{{comment_url}}][{{comment_urls}}]", context: "", values: .empty) == "[][]")
     }
 
+    @Test func theEditorWarnsWhenTheContextIsLeftOut() {
+        #expect(PromptTemplateEditor.contextWarning(for: "{{context}}\n\nFix it.", scenario: .address) == nil)
+        // Tasks With MCP need it for the handoff code.
+        #expect(PromptTemplateEditor.contextWarning(for: "Fix {{comment_url}}.", scenario: .address)?.contains("handoff code") == true)
+        // Elsewhere only when nothing says which pull request it is.
+        #expect(PromptTemplateEditor.contextWarning(for: "Review {{url}}.", scenario: .review) == nil)
+        #expect(PromptTemplateEditor.contextWarning(for: "Review it.", scenario: .review) != nil)
+    }
+
     // MARK: Completion
 
     @Test func typingABraceStartsAQuery() {
