@@ -404,3 +404,64 @@ struct FinishedPullRequestItems: View {
         }
     }
 }
+
+/// The state chip of a merged or closed pull request (D82). Merged is violet, as in the detail and on the providers,
+/// so it stands apart from the green checks and approvals around it; closed stays neutral.
+struct FinishedStateChip: View {
+    let state: ChangeRequestState
+
+    var body: some View {
+        if state == .merged {
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.triangle.merge")
+                    .imageScale(.small)
+                    .accessibilityHidden(true)
+                Text("Merged")
+                    .lineLimit(1)
+            }
+            .scaledFont(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Theme.violetText)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2.5)
+            .background(Capsule().fill(Theme.violet.opacity(0.18)))
+        } else {
+            Chip(text: "Closed", symbol: "xmark", tone: .neutral)
+        }
+    }
+}
+
+/// A merged pull request's card or row (D82): a faint violet wash behind the content and a thin violet edge, enough
+/// to spot merged ones among many open ones without competing with what needs attention.
+struct MergedHighlight: ViewModifier {
+    let isMerged: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if isMerged {
+                    SmoothRect()
+                        .fill(LinearGradient(colors: [Theme.violet.opacity(0.10), Theme.violet.opacity(0.02)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
+/// The edge drawn over a merged card or row (applied after its glass, so the glass doesn't cover it); the selection
+/// look wins.
+struct MergedEdge: ViewModifier {
+    let isMerged: Bool
+    let isSelected: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if isMerged && !isSelected {
+                SmoothRect().strokeBorder(Theme.violet.opacity(0.5), lineWidth: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}

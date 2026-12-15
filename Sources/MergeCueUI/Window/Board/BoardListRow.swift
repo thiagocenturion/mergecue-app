@@ -123,7 +123,9 @@ struct BoardListRowContent: View, Equatable {
                     .transition(.opacity.animation(Motion.hover))
             }
         }
+        .modifier(MergedHighlight(isMerged: snapshot.summary.state == .merged))
         .selectableGlass(isSelected: isSelected, isHovering: isHovering)
+        .modifier(MergedEdge(isMerged: snapshot.summary.state == .merged, isSelected: isSelected))
         .keyboardSelectionRing(showsFocusRing, cornerRadius: Theme.radius)
         .contentShape(SmoothRect())
         .onHover { hovering in
@@ -149,10 +151,7 @@ struct BoardListRowContent: View, Equatable {
             HStack(spacing: 6) {
                 if let reviewChip { Chip(text: reviewChip.text, symbol: reviewChip.symbol, tone: reviewChip.tone) }
                 if summary.isDraft { Chip(text: "Draft", symbol: "pencil.line") }
-                if summary.state != .open {
-                    Chip(text: summary.state == .merged ? "Merged" : "Closed", symbol: summary.state == .merged ? "arrow.triangle.merge" : "xmark",
-                         tone: summary.state == .merged ? .success : .neutral)
-                }
+                if summary.state != .open { FinishedStateChip(state: summary.state) }
                 if let syncError {
                     Chip(text: "Not refreshed", symbol: "exclamationmark.triangle", tone: .attention)
                         .help(Text(verbatim: "Couldn't refresh: \(syncError.reasonText). \(SecretRedactor.redact(syncError.message))"))
