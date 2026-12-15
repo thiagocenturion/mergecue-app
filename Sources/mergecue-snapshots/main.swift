@@ -57,6 +57,12 @@ if arguments.contains("--bench-detail") {
     exit(0)
 }
 
+if arguments.contains("--bench-board-card") {
+    _ = NSApplication.shared
+    runBoardCardBench()
+    exit(0)
+}
+
 if arguments.contains("--probe") {
     _ = NSApplication.shared
     runPerfProbe()
@@ -629,7 +635,7 @@ func writePNG(of view: NSView, to url: URL) -> Bool {
 
 /// Hosts a single view (sized to fit unless `size` is given) and writes its PNG.
 func renderView(_ view: AnyView, size: NSSize?, appearance: NSAppearance.Name, to url: URL) -> Bool {
-    let hosting = NSHostingView(rootView: view.environment(\.controlActiveState, .key).environment(\.glassEffectsEnabled, false).environment(\.staggersBoardMounting, false))
+    let hosting = NSHostingView(rootView: view.environment(\.controlActiveState, .key).environment(\.glassEffectsEnabled, false))
     let window = SnapshotWindow(contentRect: NSRect(origin: NSPoint(x: -30_000, y: -30_000), size: size ?? NSSize(width: 404, height: 600)),
                                 styleMask: [.borderless], backing: .buffered, defer: false)
     window.appearance = NSAppearance(named: appearance)
@@ -648,7 +654,7 @@ func renderView(_ view: AnyView, size: NSSize?, appearance: NSAppearance.Name, t
 
 /// Renders `view` into a bitmap through a borderless offscreen window.
 func bitmap(of view: AnyView, size: NSSize, appearance: NSAppearance.Name) -> NSBitmapImageRep? {
-    let hosting = NSHostingView(rootView: view.environment(\.controlActiveState, .key).environment(\.glassEffectsEnabled, false).environment(\.staggersBoardMounting, false))
+    let hosting = NSHostingView(rootView: view.environment(\.controlActiveState, .key).environment(\.glassEffectsEnabled, false))
     let window = SnapshotWindow(contentRect: NSRect(origin: NSPoint(x: -30_000, y: -30_000), size: size),
                                 styleMask: [.borderless], backing: .buffered, defer: false)
     window.appearance = NSAppearance(named: appearance)

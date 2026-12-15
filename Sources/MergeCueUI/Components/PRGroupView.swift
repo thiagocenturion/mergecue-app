@@ -235,8 +235,14 @@ struct ApprovalChip: View {
         .foregroundStyle(Theme.mintText)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(Capsule().fill(Theme.mint.opacity(isNew ? 0.22 : 0.12)))
-        .shadow(color: Theme.mint.opacity(isNew ? 0.5 : 0), radius: 6)
+        .background {
+            // The glow only for a new approval: an invisible shadow still costs a shadow pass (D86).
+            if isNew {
+                Capsule().fill(Theme.mint.opacity(0.22)).shadow(color: Theme.mint.opacity(0.5), radius: 6)
+            } else {
+                Capsule().fill(Theme.mint.opacity(0.12))
+            }
+        }
         .fixedSize()
         .onAppear { appeared = true }
         .help(isNew ? "New approval" : "Approvals")

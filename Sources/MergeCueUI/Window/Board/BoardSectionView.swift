@@ -14,14 +14,17 @@ struct BoardSectionView: View {
     let key: BoardKey
     let section: BoardSection
     let content: BoardContent
-    /// The board's cards built so far (`BoardMountGate`, D79); the others are placeholders until they scroll into
-    /// view.
-    var mounted: Set<String>? = nil
-    var mountGate: BoardMountGate? = nil
+    /// The width the board gives this block, used until the block has measured itself (first frame).
+    var availableWidth: CGFloat = 0
     let session: BoardDragSession
     @Binding var renamingGroupID: String?
     var boardFocused: FocusState<Bool>.Binding
-    @State private var size: CGSize = .zero
+    /// The block's width, for its column count. Only the width is observed: lazy columns change the block's height
+    /// as they measure cards while scrolling, and re-running this body on each of those changes laid out the block
+    /// again mid-scroll (D86).
+    @State private var width: CGFloat = 0
+    /// The block's size for drop edges, kept without invalidating the body.
+    @State private var geometry = BlockGeometry()
 
 
     var body: some View {
@@ -43,28 +46,27 @@ struct BoardSectionView: View {
                 if section.tiles.isEmpty {
                     BoardSectionEmpty(section: section)
                 } else if isList {
-                    VStack(alignment: .leading, spacing: 8) {
+                    // Lazy (D86): only the rows on screen are built and laid out.
+                    LazyVStack(alignment: .leading, spacing: 8) {
                         ForEach(section.tiles) { tile in
-                            tileOrPlaceholder(tile, isList: true)
+                            tileView(tile, isList: true)
                                 .transition(Motion.boardTransition)
                         }
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 } else {
-                    BoardMasonryLayout {
-                        ForEach(section.tiles) { tile in
-                            tileOrPlaceholder(tile, isList: false)
-                                .transition(Motion.boardTransition)
-                        }
-                    }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    columns
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
         }
         .padding(section.group == nil ? 0 : 16)
         .background { tray(isTarget: isTarget) }
         .onDrop(of: BoardDrop.types, delegate: BoardSectionDropDelegate(model: model, key: key, session: session, section: section))
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            geometry.size = size
+            if size.width != width { width = size.width }
+        }
         .overlay {
             // While a block is dragged, this block takes the drop as a whole (its cards don't).
             if let dragged = session.blockID, dragged != section.id {
@@ -72,7 +74,7 @@ struct BoardSectionView: View {
                     .contentShape(Rectangle())
                     .onDrop(of: BoardDrop.types, delegate: BoardBlockDropDelegate(
                         model: model, key: key, session: session, block: section.id,
-                        edge: { BoardEdge.at($0, in: size, allowsColumns: true) }))
+                        edge: { [geometry] in BoardEdge.at($0, in: geometry.size, allowsColumns: true) }))
             }
         }
         .overlay {
@@ -100,22 +102,23 @@ struct BoardSectionView: View {
         }
     }
 
-    /// The card, or (not built yet, D79) a placeholder of its height that builds it when it scrolls into view. The
-    /// placeholder still takes dropped cards, and carries the card's id for the keyboard's scrolling.
-    @ViewBuilder
-    private func tileOrPlaceholder(_ tile: BoardTile, isList: Bool) -> some View {
-        if let mountGate, let mounted, !mounted.contains(tile.id) {
-            Color.clear
-                .frame(height: isList ? 150 : mountGate.estimatedHeight(tile))
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
-                .onScrollVisibilityChange(threshold: 0.01) { visible in if visible { mountGate.build(tile.id) } }
-                .onDrop(of: BoardDrop.types, delegate: BoardTileDropDelegate(model: model, key: key, session: session, target: tile, section: section))
-                .id(tile.id)
-                .accessibilityHidden(true)
-        } else {
-            tileView(tile, isList: isList)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { mountGate?.remember(tile.id, height: $0) }
+    /// The block's cards in columns, each a lazy stack (D86): only the cards on screen are built, measured and laid
+    /// out, and a card that scrolls away is let go. Cards are placed by `AppModel.boardColumns`.
+    private var columns: some View {
+        let width = (width > 0 ? width : availableWidth) - (section.group == nil ? 0 : 32)
+        let count = BoardMasonryLayout.columns(for: width, minColumnWidth: 310, spacing: 14)
+        let columns = model.boardColumns(section, in: key, count: count)
+        return HStack(alignment: .top, spacing: 14) {
+            ForEach(columns.indices, id: \.self) { index in
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    ForEach(columns[index]) { tile in
+                        tileView(tile, isList: false)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { model.rememberBoardCardHeight(tile.id, $0) }
+                            .transition(Motion.boardTransition)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .top)
+            }
         }
     }
 
@@ -169,7 +172,8 @@ struct BoardTileView: View {
     var boardFocused: FocusState<Bool>.Binding
 
     var body: some View {
-        let selected = model.selectedChangeRequestID
+        // Only this card's selection flags are observed (D86), not the selected id every card would redraw for.
+        let selected = tile.members.first { model.selectionFlag($0).isSelected }
         let isDragged = session.tileID == tile.id
         Group {
             if let stack = tile.stack {
@@ -233,4 +237,9 @@ extension BoardSection {
         case .auto(let auto): auto.title
         }
     }
+}
+
+/// A block's last measured size, read by drop delegates (not observed, D86).
+final class BlockGeometry {
+    var size: CGSize = .zero
 }

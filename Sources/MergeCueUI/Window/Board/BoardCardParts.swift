@@ -48,6 +48,7 @@ struct CommitTrail: View {
     /// Commits shown before "N more".
     var limit = 3
     @Binding var isExpanded: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let newestFirst = Array(commits.reversed())
@@ -80,26 +81,17 @@ struct CommitTrail: View {
 
     private func row(_ commit: CommitInfo, isFirst: Bool, isLast: Bool) -> some View {
         HStack(alignment: .center, spacing: 8) {
-            // The commit graph: a line through every dot, the newest one filled.
-            ZStack {
-                Rectangle()
-                    .fill(Theme.divider)
-                    .frame(width: 1.5)
-                    .padding(.top, isFirst ? 11 : 0)
-                    .padding(.bottom, isLast ? 11 : 0)
-                Circle()
-                    .strokeBorder(Theme.accent, lineWidth: 1.5)
-                    .background(Circle().fill(isFirst ? Theme.accent : Theme.windowBackground))
-                    .frame(width: 8, height: 8)
-            }
-            .frame(width: 11)
-            .accessibilityHidden(true)
-            Text(String(commit.sha.prefix(7)))
-                .scaledFont(Theme.monoSmall)
-                .foregroundStyle(Theme.textTertiary)
-            Text(UIFormat.untrustedDisplay(commit.title))
-                .scaledFont(.system(size: 12))
-                .foregroundStyle(Theme.textPrimary)
+            // The commit graph: a line through every dot, the newest one filled. One canvas instead of three shapes
+            // per row (D86).
+            CommitGraphMark(isFirst: isFirst, isLast: isLast)
+                .frame(width: 11)
+                .accessibilityHidden(true)
+            // Hash and title as one text (one layout instead of two, D86).
+            let scale = Theme.textScale(for: dynamicTypeSize)
+            (Text(verbatim: String(commit.sha.prefix(7))).font(Theme.monoSmall.font(scale: scale)).foregroundStyle(Theme.textTertiary)
+                + Text(verbatim: "  ")
+                + Text(verbatim: UIFormat.untrustedDisplay(commit.title)).font(ThemeFont.system(size: 12).font(scale: scale))
+                    .foregroundStyle(Theme.textPrimary))
                 .lineLimit(1)
             Spacer(minLength: 4)
             if let date = commit.authoredAt {
@@ -114,6 +106,28 @@ struct CommitTrail: View {
     }
 }
 
+/// A commit's mark in the graph: the line through it (stopping at the ends) and its dot, the newest one filled.
+struct CommitGraphMark: View {
+    var isFirst: Bool
+    var isLast: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Canvas { context, size in
+            let x = size.width / 2, y = size.height / 2
+            let top = isFirst ? y : 0, bottom = isLast ? y : size.height
+            if bottom > top {
+                context.fill(Path(CGRect(x: x - 0.75, y: top, width: 1.5, height: bottom - top)), with: .color(Theme.divider))
+            }
+            let dot = CGRect(x: x - 4, y: y - 4, width: 8, height: 8)
+            context.fill(Path(ellipseIn: dot), with: .color(isFirst ? Theme.accent : Theme.windowBackground))
+            context.stroke(Path(ellipseIn: dot.insetBy(dx: 0.75, dy: 0.75)), with: .color(Theme.accent), lineWidth: 1.5)
+        }
+        // The canvas draws resolved colours: redraw when the appearance changes.
+        .id(colorScheme)
+    }
+}
+
 /// "+142 −12 · 3 files" with a proportion bar, like a diffstat.
 struct DiffStatBar: View {
     var files: [ChangedFile]
@@ -122,19 +136,21 @@ struct DiffStatBar: View {
         let additions = files.compactMap(\.additions).reduce(0, +)
         let deletions = files.compactMap(\.deletions).reduce(0, +)
         let total = max(1, additions + deletions)
+        let addedBlocks = Int((Double(additions) / Double(total) * 5).rounded())
         HStack(spacing: 8) {
-            HStack(spacing: 1.5) {
-                ForEach(0..<5, id: \.self) { index in
-                    let addedBlocks = Int((Double(additions) / Double(total) * 5).rounded())
-                    RoundedRectangle(cornerRadius: 1.5)
-                        .fill(additions + deletions == 0 ? Theme.divider : index < addedBlocks ? Theme.mint : Theme.critical)
-                        .frame(width: 7, height: 7)
+            // Five blocks in one canvas, and the numbers as one text (D86): two views instead of eight.
+            Canvas { context, _ in
+                for index in 0..<5 {
+                    let color = additions + deletions == 0 ? Theme.divider : index < addedBlocks ? Theme.mint : Theme.critical
+                    let block = CGRect(x: Double(index) * 8.5, y: 0, width: 7, height: 7)
+                    context.fill(Path(roundedRect: block, cornerRadius: 1.5), with: .color(color))
                 }
             }
+            .frame(width: 41, height: 7)
             .accessibilityHidden(true)
             Text(verbatim: "+\(additions)").foregroundStyle(Theme.diffAddedText)
-            Text(verbatim: "−\(deletions)").foregroundStyle(Theme.diffRemovedText)
-            Text(verbatim: "\(files.count) file\(files.count == 1 ? "" : "s")").foregroundStyle(Theme.textTertiary)
+                + Text(verbatim: "  −\(deletions)").foregroundStyle(Theme.diffRemovedText)
+                + Text(verbatim: "  \(files.count) file\(files.count == 1 ? "" : "s")").foregroundStyle(Theme.textTertiary)
         }
         .scaledFont(.system(size: 11.5, weight: .medium).monospacedDigit())
         .accessibilityElement(children: .ignore)
