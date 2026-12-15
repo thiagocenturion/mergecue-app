@@ -178,7 +178,7 @@ struct ChangeRequestRow: View {
                     Chip(text: "Not refreshed", symbol: "exclamationmark.triangle", tone: .attention)
                         .help("Couldn't refresh: \(syncError.reasonText). \(SecretRedactor.redact(syncError.message))")
                 }
-                if summary.state != .open { Chip(text: summary.state == .merged ? "Merged" : "Closed", tone: summary.state == .merged ? .success : .neutral) }
+                if summary.state != .open { FinishedStateChip(state: summary.state) }
                 Spacer(minLength: 4)
                 ChecksBadge(state: snapshot.aggregateCheckState)
                 if let approval = model.approvalSummary(summary.key) {
