@@ -193,6 +193,43 @@ struct FinishedPullRequestTests {
         #expect(model.finishedPullRequests.archived.isEmpty && model.finishedPullRequests.syncPaused.isEmpty)
     }
 
+    @Test func commandZUndoesAndRedoesAnArchive() async throws {
+        let (model, recent, old) = try await makeBoard()
+        model.undoManager.groupsByEvent = false
+        let open = try #require(model.state.changeRequests.first { $0.key.number == 903 })
+        model.setPullRequestKept(old.key, true)
+        model.archivePullRequests([recent.id, old.id, open.id])
+        #expect(model.undoManager.canUndo)
+        #expect(model.undoManager.undoActionName == "Archive")
+
+        // ⌘Z (D93): back where they were, the kept one kept, the open one synced again.
+        model.undoManager.undo()
+        #expect(section(model, holding: recent.id) == "closed")
+        #expect(section(model, holding: open.id) == "open")
+        #expect(model.finishedPullRequests.kept == [old.id])
+        #expect(model.finishedPullRequests.syncPaused.isEmpty)
+        #expect(model.undoManager.canRedo)
+
+        // ⌘⇧Z archives them again, and ⌘Z takes that back too.
+        model.undoManager.redo()
+        #expect(model.isPullRequestArchived(recent) && model.isPullRequestArchived(open))
+        #expect(model.finishedPullRequests.syncPaused == [open.id])
+        model.undoManager.undo()
+        #expect(!model.isPullRequestArchived(open))
+
+        // The banner's Undo of an archive ⌘Z already took back does nothing more.
+        let first = try #require(model.banners.last)
+        model.performBannerAction(first)
+        #expect(!model.isPullRequestArchived(recent))
+
+        // The banner's Undo withdraws that archive's ⌘Z.
+        model.archivePullRequests([recent.id])
+        let banner = try #require(model.banners.last)
+        model.performBannerAction(banner)
+        #expect(!model.isPullRequestArchived(recent))
+        #expect(model.undoManager.undoActionName != "Archive" || !model.undoManager.canUndo)
+    }
+
     @Test func archivedOpenChoicesSurviveAndAreDroppedWhenGone() {
         var choices = FinishedPullRequests()
         choices.archive(["a", "b"], open: ["a"], now: testNow)

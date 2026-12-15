@@ -1,5 +1,6 @@
 import Foundation
 import MergeCueCore
+import SwiftUI
 
 /// How long the owner's merged and closed pull requests stay in "Recently merged and closed" on the board (D81).
 public nonisolated enum FinishedWindow: String, Codable, Sendable, Hashable, CaseIterable, Identifiable {
@@ -121,6 +122,22 @@ public nonisolated struct FinishedPullRequests: Codable, Sendable, Hashable {
     }
 }
 
+/// One archive that can be taken back (D92, D93): from its banner, or with ⌘Z (and done again with ⌘⇧Z).
+final class ArchiveUndo {
+    let ids: [String]
+    /// Kept on the board before the archive.
+    let kept: Set<String>
+    /// Open when archived (they stop syncing again on redo).
+    let open: Set<String>
+    var isArchived = true
+
+    init(ids: [String], kept: Set<String>, open: Set<String>) {
+        self.ids = ids
+        self.kept = kept
+        self.open = open
+    }
+}
+
 extension UIPreferenceKeys {
     /// JSON `FinishedPullRequests`: archived and kept pull requests and the board's window (D81).
     public static let finishedPullRequests = "MergeCueFinishedPullRequests"
@@ -154,17 +171,66 @@ extension AppModel {
         guard !ids.isEmpty else { return }
         let wanted = Set(ids)
         let open = Set(state.changeRequests.lazy.filter { wanted.contains($0.id) && $0.summary.state == .open }.map(\.id))
-        let wasKept = finishedPullRequests.kept.intersection(ids)
+        let record = ArchiveUndo(ids: ids, kept: finishedPullRequests.kept.intersection(ids), open: open)
         finishedPullRequests.archive(ids, open: open, now: environment.now())
+        updateSyncPausedPullRequests()
+        let id = UUID()
+        rememberArchiveUndo(record, id: id)
+        registerArchiveUndo(record)
         showBanner(.success, ids.count == 1 ? "Archived. Turn on Archived to see it again." : "Archived \(ids.count) pull requests",
-                   action: .unarchive(ids: ids, kept: wasKept))
+                   action: .undoArchive(id))
+    }
+
+    /// ⌘Z and ⌘⇧Z (D93): archives or unarchives `record` and registers the opposite, so the Edit menu offers
+    /// "Undo Archive" and then "Redo Archive".
+    func setArchived(_ record: ArchiveUndo, _ archived: Bool) {
+        withAnimation(Motion.smooth) {
+            if archived {
+                finishedPullRequests.archive(record.ids, open: record.open, now: environment.now())
+            } else {
+                finishedPullRequests.unarchive(record.ids, kept: record.kept)
+            }
+        }
+        record.isArchived = archived
+        updateSyncPausedPullRequests()
+        registerArchiveUndo(record)
+    }
+
+    /// The banner's Undo (D92): takes the archive back unless ⌘Z already did, and withdraws its ⌘Z.
+    func undoArchiveFromBanner(_ id: UUID) {
+        guard let record = archiveUndos[id] else { return }
+        undoManager.removeAllActions(withTarget: record)
+        forgetArchiveUndo(id)
+        guard record.isArchived else { return }
+        finishedPullRequests.unarchive(record.ids, kept: record.kept)
+        record.isArchived = false
         updateSyncPausedPullRequests()
     }
 
-    /// The archive banner's Undo (D92).
-    func undoArchive(_ ids: [String], kept: Set<String>) {
-        finishedPullRequests.unarchive(ids, kept: kept)
-        updateSyncPausedPullRequests()
+    private func registerArchiveUndo(_ record: ArchiveUndo) {
+        // Inside an undo or redo the manager groups by itself; otherwise group explicitly, so it works with or
+        // without event grouping.
+        let grouped = !undoManager.isUndoing && !undoManager.isRedoing
+        if grouped { undoManager.beginUndoGrouping() }
+        undoManager.registerUndo(withTarget: record) { [weak self] record in
+            MainActor.assumeIsolated { self?.setArchived(record, !record.isArchived) }
+        }
+        undoManager.setActionName("Archive")
+        if grouped { undoManager.endUndoGrouping() }
+    }
+
+    private func rememberArchiveUndo(_ record: ArchiveUndo, id: UUID) {
+        archiveUndos[id] = record
+        archiveUndoOrder.append(id)
+        while archiveUndoOrder.count > 30, let oldest = archiveUndoOrder.first {
+            if let dropped = archiveUndos[oldest] { undoManager.removeAllActions(withTarget: dropped) }
+            forgetArchiveUndo(oldest)
+        }
+    }
+
+    private func forgetArchiveUndo(_ id: UUID) {
+        archiveUndos[id] = nil
+        archiveUndoOrder.removeAll { $0 == id }
     }
 
     public func restorePullRequest(_ key: ChangeRequestKey) {
