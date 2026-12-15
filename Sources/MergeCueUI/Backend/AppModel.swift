@@ -96,12 +96,12 @@ public nonisolated struct Banner: Sendable, Hashable, Identifiable {
 
 /// What a banner's button does (`AppModel.performBannerAction`).
 public nonisolated enum BannerAction: Sendable, Hashable {
-    /// Unarchives the pull requests just archived; `kept` were kept on the board before (D92).
-    case unarchive(ids: [String], kept: Set<String>)
+    /// Takes back the archive `AppModel.archiveUndos[id]` (D92).
+    case undoArchive(UUID)
 
     public var title: String {
         switch self {
-        case .unarchive: "Undo"
+        case .undoArchive: "Undo"
         }
     }
 }
@@ -353,6 +353,12 @@ public final class AppModel {
     }
     /// Pull requests waiting for the owner to confirm archiving them, because one is still open (D89).
     public var pendingArchive: [String]?
+    /// Undo and redo of the main window (it hands this out, `MainWindowController`): archiving registers here, so
+    /// ⌘Z and ⌘⇧Z take it back and redo it (D93).
+    @ObservationIgnored public let undoManager = UndoManager()
+    /// Recent archives that can still be undone, by id (a banner's Undo names one); the newest 30 (D93).
+    @ObservationIgnored var archiveUndos: [UUID: ArchiveUndo] = [:]
+    @ObservationIgnored var archiveUndoOrder: [UUID] = []
     /// True once existing approvals were recorded as seen (stored with them, so a fresh install starts quiet).
     var approvalsBaselined: Bool {
         get { environment.preferences.load(UIPreferenceKeys.seenApprovals) != nil }
@@ -772,7 +778,7 @@ public final class AppModel {
     public func performBannerAction(_ banner: Banner) {
         dismissBanner(banner.id)
         switch banner.action {
-        case .unarchive(let ids, let kept)?: undoArchive(ids, kept: kept)
+        case .undoArchive(let id)?: undoArchiveFromBanner(id)
         case nil: break
         }
     }

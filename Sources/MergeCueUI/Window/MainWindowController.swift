@@ -75,6 +75,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Never smaller than the minimum (a restored frame from an older build could be).
+    /// The model's undo manager (D93): ⌘Z and ⌘⇧Z in this window undo and redo archiving, and text fields share it.
+    func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
+        model.undoManager
+    }
+
     func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
         // Clamp to the fixed minimum, not `sender.minSize`: Auto Layout can lower that one.
         let minimum = sender.frameRect(forContentRect: NSRect(origin: .zero, size: MainWindowMetrics.minimumSize)).size
