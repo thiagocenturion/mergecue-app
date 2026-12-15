@@ -16,6 +16,8 @@ struct BoardSectionView: View {
     let content: BoardContent
     /// The width the board gives this block, used until the block has measured itself (first frame).
     var availableWidth: CGFloat = 0
+    /// The block ends at the board's trailing edge: its header makes room for a panel over the board (D87).
+    var reachesTrailingEdge = false
     let session: BoardDragSession
     @Binding var renamingGroupID: String?
     var boardFocused: FocusState<Bool>.Binding
@@ -35,6 +37,7 @@ struct BoardSectionView: View {
             if section.hasHeader {
                 BoardSectionHeader(model: model, key: key, section: section, presentation: .grid, rows: content.rows, isCollapsed: isCollapsed,
                                    renamingGroupID: $renamingGroupID)
+                    .modifier(BoardPanelInsetPadding(isActive: reachesTrailingEdge, alreadyInset: section.group == nil ? 0 : 16))
                     .onDrag {
                         session.end()
                         session.blockID = section.id

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The board across the screen, and the opened pull request as a panel sliding in from the right (D74), with the
-/// "Review with AI" panel beyond it (D72). The board reflows to fewer columns while the panel is open; when the
-/// window has no room for a column of cards beside the panels, the board folds away until they close.
+/// "Review with AI" panel beyond it (D72). The panels slide over the board, which keeps its width and columns
+/// (D87), so opening and closing a pull request costs the panel alone.
 struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
     let model: AppModel
     /// Saves the dragged panel width per screen.
@@ -35,32 +35,26 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
         minDetailWidth...max(minDetailWidth, width - inspector - minBoardWidth)
     }
 
-    /// Whether the board fits beside the panels.
-    static func showsBoard(width: CGFloat, inspector: CGFloat, detail: Bool) -> Bool {
-        !detail || width - inspector - minDetailWidth >= minBoardWidth
-    }
-
     var body: some View {
         GeometryReader { proxy in
             let total = proxy.size.width
             let inspectorWidth = showsInspector ? TwoColumnScreen<EmptyView, EmptyView, EmptyView>.inspectorWidth(for: total) : 0
-            let showsBoard = Self.showsBoard(width: total, inspector: inspectorWidth, detail: showsDetail)
             let range = Self.detailRange(width: total, inspector: inspectorWidth)
             let width = min(max(dragWidth ?? model.splitWidth(key) ?? Self.defaultDetailWidth, range.lowerBound), range.upperBound)
-            HStack(spacing: 0) {
-                if showsBoard {
-                    // The board takes its new width at once while a panel slides (D85): animating it re-laid out
-                    // every card on every frame of the slide.
-                    board
-                        .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .animation(nil, value: showsDetail)
-                        .animation(nil, value: showsInspector)
-                        .transition(.move(edge: .leading).combined(with: .opacity))
-                }
-                if showsDetail {
-                    HStack(spacing: 0) {
-                        if showsBoard {
+            // The panels slide in over the board (D87): the board keeps its width, so opening or closing a pull
+            // request builds the panel and nothing else. (The board used to reflow into fewer columns, rebuilding
+            // every card on screen each time.)
+            let covered = (showsDetail ? width + 12 : 0) + inspectorWidth
+            ZStack(alignment: .trailing) {
+                board
+                    .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Headers make room for the panels so their filters and menus stay reachable (cheap: only they
+                    // lay out again); cards keep their places under the panels.
+                    .environment(\.boardPanelInset, covered)
+                HStack(spacing: 0) {
+                    if showsDetail {
+                        HStack(spacing: 0) {
                             SplitDivider(
                                 width: Binding(get: { width }, set: { dragWidth = $0 }), range: range, controlsLeadingPane: false,
                                 onReset: { model.setSplitWidth(key, nil) },
@@ -69,26 +63,62 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
                                     dragWidth = nil
                                 }
                             )
+                            detail
+                                .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                                .frame(width: width)
                         }
-                        detail
-                            .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                            .frame(maxWidth: showsBoard ? width : .infinity, maxHeight: .infinity)
-                    }
-                    .frame(width: showsBoard ? width + 12 : nil)
-                    .frame(maxWidth: showsBoard ? nil : .infinity)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
-                if showsInspector {
-                    inspector
-                        .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                        .frame(width: inspectorWidth)
                         .frame(maxHeight: .infinity)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .background { PanelBackdrop() }
+                        .transition(.move(edge: .trailing))
+                    }
+                    if showsInspector {
+                        inspector
+                            .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                            .frame(width: inspectorWidth)
+                            .frame(maxHeight: .infinity)
+                            .background { PanelBackdrop() }
+                            .transition(.move(edge: .trailing))
+                    }
                 }
             }
             .animation(Motion.smooth, value: showsDetail)
             .animation(Motion.smooth, value: showsInspector)
-            .animation(Motion.smooth, value: showsBoard)
         }
+    }
+}
+
+/// What a panel sliding over the board stands on (D87): the window's glass, or its background where glass is off,
+/// with a soft shadow on the board beside it.
+private struct PanelBackdrop: View {
+    @Environment(\.glassEffectsEnabled) private var glassEnabled
+
+    var body: some View {
+        Group {
+            if glassEnabled {
+                Rectangle().fill(.regularMaterial)
+            } else {
+                Rectangle().fill(Theme.windowBackground)
+            }
+        }
+        .shadow(color: .black.opacity(0.18), radius: 18, x: -4)
+        .ignoresSafeArea()
+    }
+}
+
+extension EnvironmentValues {
+    /// How much of the board's trailing edge the panels cover (D87).
+    @Entry var boardPanelInset: CGFloat = 0
+}
+
+/// Trailing room for the panels over the board (D87), for a header whose trailing controls would sit under them.
+/// It reads the inset itself, so a panel opening re-runs this modifier only.
+struct BoardPanelInsetPadding: ViewModifier {
+    var isActive = true
+    /// Trailing room the view already has inside the board (a group's tray padding), taken off the inset.
+    var alreadyInset: CGFloat = 0
+    @Environment(\.boardPanelInset) private var inset
+
+    func body(content: Content) -> some View {
+        content.padding(.trailing, isActive && inset > 0 ? max(0, inset - alreadyInset) : 0)
     }
 }
