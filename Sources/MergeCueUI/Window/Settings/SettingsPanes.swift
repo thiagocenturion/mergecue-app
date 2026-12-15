@@ -549,6 +549,16 @@ struct GeneralSettings: View {
                         .scaledFont(.caption)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    Toggle("Ask before archiving an open pull request", isOn: Binding(
+                        get: { model.finishedPullRequests.asksBeforeArchivingOpen },
+                        set: { model.finishedPullRequests.asksBeforeArchivingOpen = $0 }
+                    ))
+                    .toggleStyle(.switch)
+                    .padding(.top, 4)
+                    Text("MergeCue stops checking an archived open pull request for updates until you unarchive it.")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Card("Text size", systemImage: "textformat.size") {

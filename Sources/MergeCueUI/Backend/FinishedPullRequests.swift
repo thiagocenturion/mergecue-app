@@ -43,13 +43,16 @@ public nonisolated struct FinishedPullRequests: Codable, Sendable, Hashable {
     public var kept: Set<String> = []
     /// Archived pull requests that were open when the owner archived them (D89). Sync does not read them.
     public var archivedOpen: Set<String> = []
+    /// Ask before archiving an open pull request (D89); off after "Don't ask again" (D91), on again in Settings.
+    public var asksBeforeArchivingOpen = true
 
     public init(window: FinishedWindow = .week, archived: [String: Date] = [:], kept: Set<String> = [],
-                archivedOpen: Set<String> = []) {
+                archivedOpen: Set<String> = [], asksBeforeArchivingOpen: Bool = true) {
         self.window = window
         self.archived = archived
         self.kept = kept
         self.archivedOpen = archivedOpen
+        self.asksBeforeArchivingOpen = asksBeforeArchivingOpen
     }
 
     /// Whether a pull request goes to "Archived": the owner archived it (open, merged or closed), or it finished
@@ -97,7 +100,7 @@ public nonisolated struct FinishedPullRequests: Codable, Sendable, Hashable {
     /// The open pull requests Sync must not read (D89).
     public var syncPaused: Set<String> { archivedOpen }
 
-    private enum CodingKeys: String, CodingKey { case window, archived, kept, archivedOpen }
+    private enum CodingKeys: String, CodingKey { case window, archived, kept, archivedOpen, asksBeforeArchivingOpen }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -105,6 +108,7 @@ public nonisolated struct FinishedPullRequests: Codable, Sendable, Hashable {
         archived = (try? container.decodeIfPresent([String: Date].self, forKey: .archived)) ?? [:]
         kept = (try? container.decodeIfPresent(Set<String>.self, forKey: .kept)) ?? []
         archivedOpen = (try? container.decodeIfPresent(Set<String>.self, forKey: .archivedOpen)) ?? []
+        asksBeforeArchivingOpen = (try? container.decodeIfPresent(Bool.self, forKey: .asksBeforeArchivingOpen)) ?? true
     }
 }
 
@@ -125,10 +129,16 @@ extension AppModel {
         return finishedPullRequests.isHidden(snapshot, inGroup: inGroup, now: now)
     }
 
-    /// Archives at once, or first asks when one of them is still open (D89): it would stop syncing.
+    /// Archives at once, or first asks when one of them is still open (D89): it would stop syncing. "Don't ask
+    /// again" turns the question off (D91).
     public func requestArchive(_ ids: [String]) {
         let open = ids.filter { id in state.changeRequests.contains { $0.id == id && $0.summary.state == .open } }
-        if open.isEmpty { archivePullRequests(ids) } else { pendingArchive = ids }
+        if open.isEmpty || !finishedPullRequests.asksBeforeArchivingOpen { archivePullRequests(ids) } else { pendingArchive = ids }
+    }
+
+    /// The card's archive button (D83, D91): archives, or unarchives one that is archived.
+    public func toggleArchived(_ snapshot: ChangeRequestSnapshot) {
+        if isPullRequestArchived(snapshot) { restorePullRequest(snapshot.key) } else { requestArchive([snapshot.id]) }
     }
 
     public func archivePullRequests(_ ids: [String]) {
