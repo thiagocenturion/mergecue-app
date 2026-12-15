@@ -46,6 +46,13 @@ public enum MergeCuePreview {
         ApprovalSheet(model: model, preview: preview)
     }
 
+    /// The prompt editor sheet (D88) on its own (snapshots). `typing` is typed at the end of the prompt once it
+    /// appears, as the owner would, so the variable suggestions open.
+    public static func promptEditorSheet(model: AppModel, scenario: PromptScenario, name: String, body: String, typing: String? = nil) -> some View {
+        PromptEditorSheet(model: model, prompt: SavedPrompt(scenario: scenario, name: name, body: body, updatedAt: model.now),
+                          isNew: false, simulatedTyping: typing)
+    }
+
     /// Today at 13:45 local time: the frozen "now" of snapshots (so "Rate limited until 14:05" reads naturally).
     public nonisolated static func referenceDate(calendar: Calendar = .current) -> Date {
         let base = calendar.date(from: DateComponents(year: 2026, month: 9, day: 28)) ?? Date(timeIntervalSince1970: 1_790_000_000)

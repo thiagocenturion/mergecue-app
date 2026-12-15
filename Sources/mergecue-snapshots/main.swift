@@ -466,6 +466,35 @@ func d60Scenes() -> [Scene] {
     ]
 }
 
+/// D88: the prompt editor suggesting variables after `{`, and a custom prompt with comment links in the handoff panel.
+func d88Scenes() -> [Scene] {
+    let body = "{{context}}\n\nAddress the comment at {{comment_url}} on {{branch}}.\nAll threads:\n{{comment_urls}}\n\nKeep {{unknown}} as written.\n\nAlso see "
+    let custom: (AppModel) -> Void = { model in
+        model.savePrompt(SavedPrompt(scenario: .address, name: "Fix with links", body: "Fix it.\n\nComments:\n{{comment_urls}}", updatedAt: now))
+    }
+    let sheetSize = NSSize(width: 560, height: 640)
+    return [
+        Scene(name: "sheet-prompt-editor-variables", size: sheetSize, kind: .view { model in
+            AnyView(MergeCuePreview.promptEditorSheet(model: model, scenario: .address, name: "Fix with links", body: body)
+                .background(Color(nsColor: .windowBackgroundColor)))
+        }),
+        Scene(name: "sheet-prompt-editor-suggestions", size: sheetSize, kind: .view { model in
+            AnyView(MergeCuePreview.promptEditorSheet(model: model, scenario: .address, name: "Fix with links", body: body, typing: "{com")
+                .background(Color(nsColor: .windowBackgroundColor)))
+        }),
+        Scene(name: "window-task-handoff-mcp-custom-prompt", size: windowSize, configure: { model in
+            custom(model)
+            showTask(.waitingForAgent)(model)
+            model.agentPromptMode = .mcp
+        }, kind: window),
+        Scene(name: "window-task-handoff-prompt-custom", size: windowSize, configure: { model in
+            custom(model)
+            showTask(.waitingForAgent)(model)
+            model.agentPromptMode = .standalone
+        }, kind: window),
+    ]
+}
+
 let scenes: [Scene] = [
     // The four mockup screens.
     Scene(name: "1-main-inbox", size: windowSize, configure: { model in
@@ -890,7 +919,7 @@ if !arguments.contains("--no-engine-demo"), filter.map({ $0.hasPrefix("engine") 
 
 // Scenes made before the board (D74) document the list: they keep it. The board has its own scenes.
 let boardScenes = Set(d74Scenes().map(\.name))
-for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
+for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() + d88Scenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
     for (suffix, appearance) in [("dark", NSAppearance.Name.darkAqua), ("light", NSAppearance.Name.aqua)] {
         let model: AppModel
         if let prepare = scene.prepare {
