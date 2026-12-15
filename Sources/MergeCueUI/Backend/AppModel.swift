@@ -319,6 +319,10 @@ public final class AppModel {
     public var reviewMarks: [String: ReviewMark] = [:] {
         didSet { saveReviewMarks() }
     }
+    /// Archived and kept merged or closed pull requests and the board's window (persisted; D81).
+    public var finishedPullRequests = FinishedPullRequests() {
+        didSet { saveFinishedPullRequests() }
+    }
     /// True once existing approvals were recorded as seen (stored with them, so a fresh install starts quiet).
     var approvalsBaselined: Bool {
         get { environment.preferences.load(UIPreferenceKeys.seenApprovals) != nil }
@@ -473,6 +477,7 @@ public final class AppModel {
             self.promptLibrary = decoded
         }
         self.reviewMarks = Self.loadReviewMarks(environment.preferences)
+        self.finishedPullRequests = Self.loadFinishedPullRequests(environment.preferences)
         if let stored = environment.preferences.load(UIPreferenceKeys.seenApprovals)?.data(using: .utf8),
            let decoded = try? JSONDecoder().decode([String: Set<String>].self, from: stored) {
             self.seenApprovals = decoded
@@ -546,6 +551,7 @@ public final class AppModel {
         isLoaded = true
         baselineApprovalsIfNeeded()
         pruneReviewMarks()
+        pruneFinishedPullRequests()
         if let selection = popoverSelection, !popoverRows.contains(where: { $0.id == selection }) {
             popoverSelection = nil
         }

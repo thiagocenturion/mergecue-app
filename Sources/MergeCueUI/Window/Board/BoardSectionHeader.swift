@@ -114,6 +114,10 @@ struct BoardSectionHeader: View {
                 }
                 Divider()
             }
+            if key == .pullRequests, section.autoID == AppModel.recentFinishedSectionID {
+                FinishedSectionMenuItems(model: model, ids: section.ids)
+                Divider()
+            }
             let layout = model.boardLayout(key)
             shiftButton("Move Up", .up, enabled: layout.canShift(section.id, .up, shown: rows))
             shiftButton("Move Down", .down, enabled: layout.canShift(section.id, .down, shown: rows))
@@ -134,7 +138,9 @@ struct BoardSectionHeader: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help(section.group == nil ? "Move this section" : "Group options. Deleting a group keeps its pull requests.")
+        .help(section.group != nil ? "Group options. Deleting a group keeps its pull requests."
+              : section.autoID == AppModel.recentFinishedSectionID && key == .pullRequests ? "Archive or move this section"
+              : "Move this section")
         .accessibilityLabel("\(section.title) options")
     }
 
@@ -153,6 +159,30 @@ extension BoardGroupColor {
         case .mint: Theme.mint
         case .amber: Theme.waiting
         case .rose: Theme.needs
+        }
+    }
+}
+
+/// "Recently merged and closed" (D81): archive every card in it, and how long cards stay before they are archived.
+struct FinishedSectionMenuItems: View {
+    let model: AppModel
+    let ids: [String]
+
+    var body: some View {
+        Button {
+            withAnimation(Motion.smooth) { model.archivePullRequests(ids) }
+        } label: {
+            Label("Archive All", systemImage: "archivebox")
+        }
+        .disabled(ids.isEmpty)
+        Menu("Archive After") {
+            ForEach(FinishedWindow.allCases) { window in
+                Button {
+                    withAnimation(Motion.smooth) { model.setFinishedWindow(window) }
+                } label: {
+                    if window == model.finishedPullRequests.window { Label(window.title, systemImage: "checkmark") } else { Text(window.title) }
+                }
+            }
         }
     }
 }

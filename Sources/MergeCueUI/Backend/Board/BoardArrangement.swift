@@ -54,6 +54,12 @@ public nonisolated struct BoardSection: Sendable, Hashable, Identifiable {
         return nil
     }
 
+    /// The screen section's own id (`BoardAutoSection.id`); nil for a group.
+    public var autoID: String? {
+        if case .auto(let section) = kind { return section.id }
+        return nil
+    }
+
     /// Every change request id in the section, card by card.
     public var ids: [String] { tiles.flatMap(\.members) }
 }

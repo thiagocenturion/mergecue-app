@@ -88,7 +88,8 @@ struct SyncCycle {
             }
             departed = storedSnapshots.filter { !listedKeys.contains($0.key) }.sorted { $0.key.id < $1.key.id }
             // Departed CRs are hydrated once to detect merged/closed — unless that is already known (stored as
-            // merged/closed) or the CR is gone (its last hydration said not found).
+            // merged/closed) or the CR is gone (its last hydration said not found). A stored merged or closed CR is
+            // never read again: it is kept as is or forgotten (D81).
             departedToHydrate = departed.filter { snapshot in
                 guard snapshot.summary.state == .open else { return false }
                 // No longer watched: forgotten without another request.
@@ -164,10 +165,11 @@ struct SyncCycle {
         }
 
         for previous in departed {
-            let existing = try await database.attentionItems(changeRequest: previous.key)
-            for item in existing { existingByKey[item.dedupeKey] = item }
             var lifecycle: [ChangeEvent] = []
+            var latest = previous
+            var hydrated = false
             if case .success(var snapshot)? = results[previous.key] {
+                snapshot.summary.involvement.formUnion(previous.summary.involvement)
                 snapshot.viewerReview = ViewerReview.nextMemory(previous: previous, current: snapshot, userID: me, now: now)
                 let derived = EventDeriver.derive(
                     previous: previous, current: snapshot, currentUserID: me, isBaseline: isBaseline, now: now
@@ -175,11 +177,23 @@ struct SyncCycle {
                 events += derived
                 lifecycle = derived.filter { $0.type == .merged || $0.type == .closedWithoutMerge }
                 snapshotMap[snapshot.key] = snapshot
+                latest = snapshot
+                hydrated = true
             }
-            // Left the user's lists (merged, closed, reviewed, unassigned, deleted): resolve and forget it.
-            upserts += AttentionDeriver.resolveAll(existing: existing, events: lifecycle)
-            removed.append(previous.key)
             cursor[Self.listVersionPrefix + previous.key.id] = nil
+            let keep = Self.keepsFinished(latest, userID: me, isWatched: isWatched(latest.key), now: now,
+                                          retention: configuration.finishedRetention)
+            if keep && !hydrated { continue }  // Already stored as merged/closed: nothing to read, nothing to change.
+            let existing = try await database.attentionItems(changeRequest: previous.key)
+            for item in existing { existingByKey[item.dedupeKey] = item }
+            // Left the user's lists (merged, closed, reviewed, unassigned, deleted): resolve its items. The user's own
+            // merged or closed CRs stay stored for the board (D81); everything else is forgotten.
+            upserts += AttentionDeriver.resolveAll(existing: existing, events: lifecycle)
+            if keep {
+                snapshots.append(latest)
+            } else {
+                removed.append(previous.key)
+            }
         }
 
         // 4. Persist atomically before anything is announced.
@@ -336,6 +350,17 @@ struct SyncCycle {
 
     // MARK: Pure helpers
 
+    /// Whether a change request that left the lists stays stored (D81): the user's own, merged or closed, in a
+    /// watched repository, updated within `retention`. Such a CR is never hydrated again (`ChangeRequestSchedule`
+    /// treats it as finished), so keeping it costs no provider requests.
+    static func keepsFinished(
+        _ snapshot: ChangeRequestSnapshot, userID: String, isWatched: Bool, now: Date, retention: TimeInterval
+    ) -> Bool {
+        guard snapshot.summary.state != .open, isWatched, AttentionDeriver.isAuthoredByUser(snapshot, userID: userID)
+        else { return false }
+        return now.timeIntervalSince(snapshot.summary.updatedAt) <= retention
+    }
+
     /// Union of both listings (involvement merged). A `notModified` page keeps the stored CRs of that scope.
     static func mergeLists(
         _ pages: [(ChangeRequestScope, ChangeRequestPage)], stored: [ChangeRequestSnapshot]
@@ -355,7 +380,8 @@ struct SyncCycle {
         }
         for (scope, page) in pages {
             if page.notModified {
-                for snapshot in stored where snapshot.summary.involvement.contains(scope.involvement) {
+                // Only open ones: a kept merged or closed CR (D81) is not on any listing.
+                for snapshot in stored where snapshot.summary.state == .open && snapshot.summary.involvement.contains(scope.involvement) {
                     add(snapshot.summary, scope: scope)
                 }
             } else {

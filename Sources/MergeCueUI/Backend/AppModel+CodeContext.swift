@@ -52,7 +52,8 @@ extension AppModel {
         if let stored = try? await backend.perform(.cachedDiff(snapshot.key)), let payload = stored.diff,
            let stamp = stored.cached, stamp.isCurrent {
             keepDiff(LoadedDiff(headSHA: head, files: await Self.parseDiff(payload.unifiedDiff)), for: id)
-            guard now.timeIntervalSince(stamp.fetchedAt) > Self.diffRevalidateAge else { return }
+            // A merged or closed pull request no longer changes: its stored diff is never read again (D81).
+            guard snapshot.summary.state == .open, now.timeIntervalSince(stamp.fetchedAt) > Self.diffRevalidateAge else { return }
         }
         // The provider read runs to completion even when the panel goes away (switching PRs cancels the view's
         // task), so what it fetched is stored for the next visit.

@@ -901,7 +901,10 @@ Polling model (DECISIONS D35, D36, modelled on GitButler); every tunable lives i
 - **Per-CR failures**: `not found` / `forbidden` are terminal for that CR (not retried until its list version changes,
   a manual refresh, or a return ≥ 15 min later); server/decoding/invalid-request/conflict/unsupported back off
   30 s → 5 min → 30 min. They never fail the account and are published in `AccountSyncStatus.changeRequestErrors`.
-  Departed CRs already known merged/closed/gone are removed without another hydration.
+  Departed CRs already known merged/closed/gone are not hydrated again. The user's own merged/closed CRs of watched
+  repositories stay stored for `finishedRetention` (90 days after their last update, D81) and are never read from the
+  provider again (finished trackers have no due date and are skipped by a manual refresh; a not-modified listing
+  reuses only open stored CRs); every other departed CR is removed.
 - **Account failures**: `authExpired` stops until `accountsDidChange()`; rate limits wait for the provider's reset
   (`ProviderError.retryDate`: `Retry-After`, GitHub `x-ratelimit-reset`, GitLab `RateLimit-Reset`), else 5 → 15 →
   60 min (`rateLimitFallback`); the status always carries `rateLimited(until:)` and a message naming the provider
@@ -935,6 +938,7 @@ Polling model (DECISIONS D35, D36, modelled on GitButler); every tunable lives i
   `reapprovalNeeded`; `head_changed` after the user commented / requested changes → `updatedSinceReview`; a review
   request item resolves once the user gives a verdict. Merges of reviewed CRs notify only with the opt-in
   `reviewedMerged` category (`NotificationCategory.isOnByDefault`, stored in `NotificationPreferences.enabled`).
+  The user's own CR merged or closed without merge notifies with the on-by-default `ownFinished` category (D81).
 - `AttentionDeriver.apply(events:snapshot:existing:account:now:) -> [AttentionItem]` — one item per dedupe key
   (CR+thread, CR+check name, CR+reason); new activity on an existing thread updates the item (unread again) instead
   of creating another; resolved thread / recovered CI / merged / closed → `resolved`. Question vs suggestion vs

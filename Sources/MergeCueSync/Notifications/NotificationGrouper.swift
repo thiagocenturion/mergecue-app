@@ -26,8 +26,9 @@ public struct NotificationPolicy: Sendable, Hashable {
 ///
 /// A change request is notified when at least one *newly inserted*, non-baseline event not authored by the user
 /// fed an attention item that ends up actionable (not resolved, not dismissed, not in an active snooze), or when
-/// such an event has an informational type (default: approval) on the user's own change request, or it is the merge
-/// of a change request the user reviewed (`reviewedMerged`, opt-in; D53). Everything else
+/// such an event has an informational type (default: approval) on the user's own change request, or the user's own
+/// change request was merged or closed (`ownFinished`, D81), or it is the merge of a change request the user
+/// reviewed (`reviewedMerged`, opt-in; D53). Everything else
 /// (own replies, green re-runs, CI recoveries, baseline) stays silent. Items and informational events whose
 /// `NotificationCategory` the owner switched off (`preferences`) never notify — the items themselves are unchanged.
 public enum NotificationGrouper {
@@ -67,6 +68,7 @@ public enum NotificationGrouper {
             let reviewed = !isMine && snapshot?.viewerReview?.verdict != nil
             let informational = candidates.filter {
                 guard $0.changeRequest == key, !itemEventIDs.contains($0.id) else { return false }
+                if isMine, $0.type == .merged || $0.type == .closedWithoutMerge { return preferences.isEnabled(.ownFinished) }
                 if isMine { return informationalTypes.contains($0.type) && preferences.allows(informationalEvent: $0.type) }
                 return reviewed && $0.type == .merged && preferences.isEnabled(.reviewedMerged)
             }
@@ -100,7 +102,8 @@ public enum NotificationGrouper {
         // Only approvals: lead with the good news (D47).
         let onlyApprovals = items.isEmpty && !informational.isEmpty && informational.allSatisfy { $0.type == .approval }
         let onlyMerged = items.isEmpty && !informational.isEmpty && informational.allSatisfy { $0.type == .merged }
-        let lead = onlyApprovals ? "Approved · " : onlyMerged ? "Merged · " : ""
+        let onlyClosed = items.isEmpty && !informational.isEmpty && informational.allSatisfy { $0.type == .closedWithoutMerge }
+        let lead = onlyApprovals ? "Approved · " : onlyMerged ? "Merged · " : onlyClosed ? "Closed · " : ""
         let title = lead + "\(sample.repoFullPath) \(kind.formattedNumber(key.number))"
         let crTitle = snapshot?.summary.title ?? sample.title
         let subtitle = "\(kind.displayName) · \(crTitle)"
