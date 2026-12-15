@@ -261,23 +261,26 @@ struct BoardTests {
     @Test func movingACardIntoAGroupAndBackOnTheAppBoard() async throws {
         let model = await makeModel()
         let board = model.changeRequestBoard
-        let tile = try #require(board.sections.last?.tiles.last)
+        let open = try #require(board.section(id: BoardBlock.auto("open")))
+        let tile = try #require(open.tiles.last)
         let group = model.addBoardGroup(.pullRequests, named: "Payments", with: tile)
         #expect(model.changeRequestBoard.sections.first?.group?.id == group)
         #expect(model.changeRequestBoard.sections.first?.tiles.map(\.id) == [tile.id])
-        model.moveBoardTile(tile, to: .loose, before: board.sections.last?.tiles.first, in: .pullRequests)
+        model.moveBoardTile(tile, to: .loose, before: open.tiles.first, in: .pullRequests)
         #expect(model.changeRequestBoard.sections.first?.tiles.isEmpty == true)
-        #expect(model.changeRequestBoard.sections.last?.tiles.first?.id == tile.id)
+        #expect(model.changeRequestBoard.section(id: BoardBlock.auto("open"))?.tiles.first?.id == tile.id)
     }
 
     @Test func theAppBoardFollowsTheOwnersRows() async throws {
         let model = await makeModel()
         let group = model.addBoardGroup(.pullRequests, named: "Refunds")
-        #expect(model.changeRequestBoard.rows == [[BoardBlock.group(group)], [BoardBlock.auto("open")]])
+        // The preview's merged !312 is in "Recently merged and closed" (D81).
+        let closed = BoardBlock.auto("closed")
+        #expect(model.changeRequestBoard.rows == [[BoardBlock.group(group)], [BoardBlock.auto("open")], [closed]])
         model.moveBoardBlock(BoardBlock.auto("open"), to: BoardBlock.group(group), edge: .leading, in: .pullRequests)
         let board = model.changeRequestBoard
-        #expect(board.rows == [[BoardBlock.auto("open"), BoardBlock.group(group)]])
-        #expect(board.sections.map(\.id) == [BoardBlock.auto("open"), BoardBlock.group(group)])
+        #expect(board.rows == [[BoardBlock.auto("open"), BoardBlock.group(group)], [closed]])
+        #expect(board.sections.map(\.id) == [BoardBlock.auto("open"), BoardBlock.group(group), closed])
         // The keyboard follows the rows too.
         #expect(model.boardKeyboardOrder(.pullRequests).first == board.sections.first?.ids.first)
         model.setBoardBlockList(BoardBlock.group(group), true, in: .pullRequests)
@@ -303,7 +306,7 @@ struct BoardTests {
 struct BoardPerformanceTests {
     @Test func largeBoardsPlaceEveryChangeRequestOnceAndQuickly() async throws {
         let model = await makeModel(.large)
-        model.changeRequestFilter.includeClosed = true
+        model.changeRequestFilter.includeArchived = true
         let clock = ContinuousClock()
         var boards: [BoardContent] = []
         let elapsed = clock.measure {

@@ -369,5 +369,38 @@ struct BoardTileMenuItems: View {
             Divider()
             ReviewMarkItems(model: model, key: snapshot.key)
         }
+        if key == .pullRequests, snapshot.summary.state != .open {
+            Divider()
+            FinishedPullRequestItems(model: model, snapshot: snapshot)
+        }
+    }
+}
+
+/// A merged or closed pull request's card menu (D81): archive it or keep it on the board, or bring an archived one
+/// back. Local choices only; nothing is sent to the provider.
+struct FinishedPullRequestItems: View {
+    let model: AppModel
+    let snapshot: ChangeRequestSnapshot
+
+    var body: some View {
+        if model.isFinishedHidden(snapshot) {
+            Button {
+                withAnimation(Motion.smooth) { model.restorePullRequest(snapshot.key) }
+            } label: {
+                Label("Restore to Board", systemImage: "tray.and.arrow.up")
+            }
+        } else {
+            let isKept = model.finishedPullRequests.kept.contains(snapshot.id)
+            Button {
+                withAnimation(Motion.smooth) { model.setPullRequestKept(snapshot.key, !isKept) }
+            } label: {
+                Label(isKept ? "Stop Keeping" : "Keep on Board", systemImage: isKept ? "pin.slash" : "pin")
+            }
+            Button {
+                withAnimation(Motion.smooth) { model.archivePullRequests([snapshot.id]) }
+            } label: {
+                Label("Archive", systemImage: "archivebox")
+            }
+        }
     }
 }

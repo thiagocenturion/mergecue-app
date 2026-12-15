@@ -81,9 +81,11 @@ extension AppModel {
 
     // MARK: Pull requests
 
-    /// Change request ids in list order (account sections, current filters).
+    /// Change request ids in list order (account sections, current filters), without archived ones unless shown.
     public var changeRequestKeyboardOrder: [String] {
-        ChangeRequestQueryUI.run(state: state, filter: changeRequestFilter).flatMap { $0.items.map(\.id) }
+        ChangeRequestQueryUI.run(state: state, filter: changeRequestFilter).flatMap { section in
+            section.items.filter { changeRequestFilter.includeArchived || !isFinishedHidden($0) }.map(\.id)
+        }
     }
 
     public func moveChangeRequestSelection(by delta: Int) {

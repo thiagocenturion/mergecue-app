@@ -155,18 +155,37 @@ extension AppModel {
         )
     }
 
-    /// Pull requests (D74): the owner's groups, then the open ones (latest activity first), then merged and closed
-    /// ones while they are included.
+    /// Pull requests (D74, D81): the owner's groups, then the open ones (latest activity first), then "Recently merged
+    /// and closed" (the owner's own, inside the window or kept), then "Archived" while it is shown.
     public var changeRequestBoard: BoardContent {
         let accounts = ChangeRequestQueryUI.run(state: state, filter: changeRequestFilter)
-        let items = accounts.flatMap(\.items).sorted { ($0.summary.updatedAt, $0.id) > ($1.summary.updatedAt, $1.id) }
-        let open = items.filter { $0.summary.state == .open }.map(\.id)
-        let finished = items.filter { $0.summary.state != .open }.map(\.id)
+        let all = accounts.flatMap(\.items).sorted { ($0.summary.updatedAt, $0.id) > ($1.summary.updatedAt, $1.id) }
         let layout = boardLayout(.pullRequests)
-        // The open section needs no title on its own; next to groups or closed ones it says what it holds.
-        let openTitle = !finished.isEmpty ? "Open" : layout.groups.isEmpty ? "" : "Not in a group"
+        let finishedChoices = finishedPullRequests
+        let hidden = Set(all.filter {
+            finishedChoices.isHidden($0, inGroup: layout.groupID(of: $0.id) != nil, now: now)
+        }.map(\.id))
+        let showArchived = changeRequestFilter.includeArchived
+        let items = showArchived ? all : all.filter { !hidden.contains($0.id) }
+        let open = items.filter { $0.summary.state == .open }.map(\.id)
+        let recent = items.filter { $0.summary.state != .open && !hidden.contains($0.id) }.map(\.id)
+        let archived = items.filter { hidden.contains($0.id) }.map(\.id)
+        // The open section needs no title on its own; next to groups or finished ones it says what it holds.
+        let openTitle = !recent.isEmpty || showArchived ? "Open" : layout.groups.isEmpty ? "" : "Not in a group"
         var sections = [BoardAutoSection(id: "open", title: openTitle, ids: open)]
-        if !finished.isEmpty { sections.append(BoardAutoSection(id: "closed", title: "Merged and closed", ids: finished)) }
+        if !recent.isEmpty {
+            sections.append(BoardAutoSection(
+                id: Self.recentFinishedSectionID, title: "Recently merged and closed",
+                hint: "Archived after \(finishedChoices.window.title) unless you keep them.", ids: recent
+            ))
+        }
+        if showArchived {
+            sections.append(BoardAutoSection(
+                id: Self.archivedSectionID, title: "Archived",
+                hint: "Archived by you or finished more than \(finishedChoices.window.title) ago. Kept for 90 days.",
+                ids: archived, showsWhenEmpty: true, emptyText: "Nothing archived."
+            ))
+        }
         var errors: [String: ChangeRequestSyncError] = [:]
         for account in accounts {
             for snapshot in account.items { if let failure = account.failure(for: snapshot.key) { errors[snapshot.id] = failure } }

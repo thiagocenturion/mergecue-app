@@ -72,6 +72,9 @@ public struct SyncConfiguration: Sendable, Hashable {
     /// The involved listing (`ChangeRequestScope.involved`, CRs of others the user reviewed or commented on) only
     /// asks for CRs updated within this window (30 days); nil = no involved listing at all.
     public var involvedWindow: TimeInterval?
+    /// The user's own merged and closed change requests stay stored this long after their last update (90 days),
+    /// for the Pull requests board's finished sections (D81). They are never read from the provider again.
+    public var finishedRetention: TimeInterval
 
     public init(
         listInterval: TimeInterval = 15 * 60,
@@ -93,7 +96,8 @@ public struct SyncConfiguration: Sendable, Hashable {
         quietHours: QuietHours? = nil,
         disabledAccounts: Set<AccountKey> = [],
         informationalNotificationTypes: Set<ChangeEventType> = [.approval],
-        involvedWindow: TimeInterval? = 30 * 86_400
+        involvedWindow: TimeInterval? = 30 * 86_400,
+        finishedRetention: TimeInterval = 90 * 86_400
     ) {
         self.listInterval = listInterval
         self.terminalRetryOnReturnAfter = terminalRetryOnReturnAfter
@@ -115,6 +119,7 @@ public struct SyncConfiguration: Sendable, Hashable {
         self.disabledAccounts = disabledAccounts
         self.informationalNotificationTypes = informationalNotificationTypes
         self.involvedWindow = involvedWindow
+        self.finishedRetention = finishedRetention
     }
 
     /// GitHub 1500/h (of 5000), GitLab 1000/h, Bitbucket Cloud 500/h (of 1000).

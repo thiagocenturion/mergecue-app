@@ -265,17 +265,19 @@ public nonisolated struct ChangeRequestFilter: Sendable, Hashable {
     public var provider: ProviderKind?
     public var account: AccountKey?
     public var searchText: String = ""
-    public var includeClosed: Bool = false
+    /// Pull requests: also show the "Archived" section (archived, and merged or closed before the window; D81).
+    /// Merged and closed pull requests inside the window always show.
+    public var includeArchived: Bool = false
     /// Only these authors (D67, the Reviews screen); empty shows every author.
     public var authors: Set<AuthorKey> = []
 
     public init(scope: InboxScope = .all, provider: ProviderKind? = nil, account: AccountKey? = nil, searchText: String = "",
-                includeClosed: Bool = false, authors: Set<AuthorKey> = []) {
+                includeArchived: Bool = false, authors: Set<AuthorKey> = []) {
         self.scope = scope
         self.provider = provider
         self.account = account
         self.searchText = searchText
-        self.includeClosed = includeClosed
+        self.includeArchived = includeArchived
         self.authors = authors
     }
 }
@@ -308,10 +310,8 @@ public nonisolated enum ChangeRequestQueryUI {
             let all = state.changeRequests.filter {
                 $0.key.account == account.id && filter.scope.includes($0.summary.involvement)
             }
-            let items = all.filter { snapshot in
-                guard filter.includeClosed || snapshot.summary.state == .open else { return false }
-                return matchesSearch(snapshot, text: filter.searchText)
-            }
+            // Every state: the board splits open, recently finished and archived ones (D81).
+            let items = all.filter { matchesSearch($0, text: filter.searchText) }
             .sorted { $0.summary.updatedAt > $1.summary.updatedAt }
             let failures = account.status.changeRequestErrors.filter { error in
                 let needle = filter.searchText.trimmingCharacters(in: .whitespaces).lowercased()

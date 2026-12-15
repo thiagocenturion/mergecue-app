@@ -117,7 +117,7 @@ extension ReviewFilterBar where Actions == EmptyView {
     }
 }
 
-/// Pull requests: provider and account filters, and merged and closed ones on request.
+/// Pull requests: provider and account filters, and archived ones on request (D81).
 struct ChangeRequestFilterBar<Actions: View>: View {
     @Bindable var model: AppModel
     var wide = false
@@ -142,12 +142,12 @@ struct ChangeRequestFilterBar<Actions: View>: View {
                 }
             }
             if !wide { Spacer(minLength: 0) }
-            Toggle("Closed", isOn: $model.changeRequestFilter.includeClosed)
+            Toggle("Archived", isOn: $model.changeRequestFilter.includeArchived)
                 .toggleStyle(.checkbox)
                 .scaledFont(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize()
-                .help("Include merged and closed PRs/MRs")
+                .help("Show archived PRs/MRs and ones merged or closed before \(model.finishedPullRequests.window.title) ago")
         } extra: {
             EmptyView()
         } actions: {

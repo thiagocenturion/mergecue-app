@@ -128,7 +128,7 @@ public nonisolated enum RepositoryDirectory {
     /// Repositories with open PRs/MRs of one account (from the synced snapshots), sorted by path.
     public static func openRepositories(_ changeRequests: [ChangeRequestSnapshot], account: AccountKey) -> [Repository] {
         var seen = Set<RepoKey>()
-        return changeRequests.map(\.summary.repository)
+        return changeRequests.filter { $0.summary.state == .open }.map(\.summary.repository)
             .filter { $0.key.account == account && seen.insert($0.key).inserted }
             .sorted { $0.fullPath.lowercased() < $1.fullPath.lowercased() }
     }

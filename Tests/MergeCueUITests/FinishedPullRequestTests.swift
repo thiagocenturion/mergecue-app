@@ -1,0 +1,114 @@
+import Foundation
+import MergeCueCore
+import Testing
+@testable import MergeCueUI
+
+/// Merged and closed pull requests on the Pull requests board (D81): "Recently merged and closed" for a window,
+/// then "Archived"; archive, keep and restore are local choices.
+@MainActor
+struct FinishedPullRequestTests {
+    private let day: TimeInterval = 86_400
+
+    private func pr(_ number: Int, _ state: ChangeRequestState, daysAgo: Double, account: AccountKey) -> ChangeRequestSnapshot {
+        let repoKey = RepoKey(account: account, remoteRepoID: "acme/finished")
+        let repository = Repository(key: repoKey, namespacePath: "acme", name: "finished", fullPath: "acme/finished",
+                                    webURL: URL(string: "https://example.test/acme/finished")!, cloneURLs: [], isPrivate: true)
+        let updated = testNow.addingTimeInterval(-daysAgo * day)
+        let summary = ChangeRequestSummary(
+            key: ChangeRequestKey(repo: repoKey, remoteID: "finished#\(number)", number: number), repository: repository,
+            title: "Finished \(number)", author: Person(remoteID: account.remoteUserID, username: "me"), state: state,
+            sourceBranch: "feature/\(number)", targetBranch: "main", createdAt: updated.addingTimeInterval(-day), updatedAt: updated,
+            webURL: URL(string: "https://example.test/acme/finished/\(number)")!, involvement: [.authored]
+        )
+        return ChangeRequestSnapshot(summary: summary, fetchedAt: updated)
+    }
+
+    /// The standard preview plus: #901 merged 2 days ago, #902 closed 10 days ago, #903 open.
+    private func makeBoard() async throws -> (AppModel, recent: ChangeRequestSnapshot, old: ChangeRequestSnapshot) {
+        let model = await makeModel()
+        let account = try #require(model.state.accounts.first { $0.kind == .github }).id
+        let recent = pr(901, .merged, daysAgo: 2, account: account)
+        let old = pr(902, .closed, daysAgo: 10, account: account)
+        var state = model.state
+        state.changeRequests += [recent, old, pr(903, .open, daysAgo: 1, account: account)]
+        model.apply(state)
+        return (model, recent, old)
+    }
+
+    /// The board block holding `id`: "closed" (recent), "archived", "open", or a group's id.
+    private func section(_ model: AppModel, holding id: String) -> String? {
+        guard let section = model.changeRequestBoard.sections.first(where: { $0.ids.contains(id) }) else { return nil }
+        switch section.kind {
+        case .auto(let auto): return auto.id
+        case .group(let group): return group.id
+        }
+    }
+
+    @Test func recentShowsThenOlderOnesAreArchivedAndShownOnRequest() async throws {
+        let (model, recent, old) = try await makeBoard()
+        #expect(section(model, holding: recent.id) == "closed")
+        #expect(section(model, holding: old.id) == nil, "finished more than 7 days ago: hidden")
+        #expect(!model.changeRequestBoard.sections.contains { $0.autoID == "archived" })
+
+        model.changeRequestFilter.includeArchived = true
+        #expect(section(model, holding: old.id) == "archived")
+        #expect(section(model, holding: recent.id) == "closed")
+        let board = model.changeRequestBoard
+        #expect(Set(board.orderedIDs) == Set(board.snapshots.keys))
+    }
+
+    @Test func archiveKeepAndRestore() async throws {
+        let (model, recent, old) = try await makeBoard()
+        model.archivePullRequests([recent.id])
+        #expect(section(model, holding: recent.id) == nil)
+        #expect(model.isFinishedHidden(recent))
+
+        // Restoring one that finished before the window keeps it on the board.
+        model.restorePullRequest(old.key)
+        #expect(model.finishedPullRequests.kept.contains(old.id))
+        #expect(section(model, holding: old.id) == "closed")
+        model.setPullRequestKept(old.key, false)
+        #expect(section(model, holding: old.id) == nil)
+
+        // A longer window brings it back by itself.
+        model.setFinishedWindow(.month)
+        #expect(section(model, holding: old.id) == "closed")
+    }
+
+    @Test func aGroupKeepsItsFinishedPullRequests() async throws {
+        let (model, _, old) = try await makeBoard()
+        let tile = BoardTile(id: old.id, members: [old.id], stack: nil)
+        let group = model.addBoardGroup(.pullRequests, named: "Release", with: tile)
+        #expect(!model.isFinishedHidden(old))
+        #expect(section(model, holding: old.id) == group)
+        // Archiving still wins.
+        model.archivePullRequests([old.id])
+        #expect(model.isFinishedHidden(old))
+    }
+
+    @Test func choicesAreForgottenWhenReopenedAndSurviveARelaunch() async throws {
+        let (model, recent, old) = try await makeBoard()
+        model.archivePullRequests([recent.id])
+        model.setPullRequestKept(old.key, true)
+        model.setFinishedWindow(.threeDays)
+
+        var state = model.state
+        let index = try #require(state.changeRequests.firstIndex { $0.id == recent.id })
+        state.changeRequests[index].summary.state = .open
+        model.apply(state)
+        #expect(model.finishedPullRequests.archived[recent.id] == nil)
+        #expect(model.finishedPullRequests.kept == [old.id])
+
+        let data = try JSONEncoder().encode(model.finishedPullRequests)
+        let decoded = try JSONDecoder().decode(FinishedPullRequests.self, from: data)
+        #expect(decoded == model.finishedPullRequests)
+        #expect(try JSONDecoder().decode(FinishedPullRequests.self, from: Data("{}".utf8)) == FinishedPullRequests())
+    }
+
+    @Test func navigatingToAnArchivedPullRequestShowsTheArchive() async throws {
+        let (model, _, old) = try await makeBoard()
+        model.showChangeRequest(old.key)
+        #expect(model.changeRequestFilter.includeArchived)
+        #expect(model.selectedChangeRequestID == old.id)
+    }
+}

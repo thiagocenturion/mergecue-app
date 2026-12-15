@@ -16,6 +16,8 @@ public enum NotificationCategory: String, Codable, Sendable, CaseIterable {
     case reviewRequests = "review_requests"
     /// Approvals and "ready to merge" on your own PRs/MRs.
     case approvals
+    /// Your own PR/MR was merged or closed without merge (D81).
+    case ownFinished = "own_finished"
     /// An agent submitted a result that is ready for your review.
     case agentResults = "agent_results"
     /// Your approval was reset by new commits, or new commits arrived after you commented or requested changes (D53).
@@ -62,6 +64,7 @@ public enum NotificationCategory: String, Codable, Sendable, CaseIterable {
         case .reviewerQuestions: "Reviewer questions"
         case .reviewRequests: "Review requests"
         case .approvals: "Approvals and ready to merge on my PRs/MRs"
+        case .ownFinished: "My PRs/MRs get merged or closed"
         case .agentResults: "Agent results ready for review"
         case .reviewUpdates: "Re-approval needed and new commits on PRs/MRs I review"
         case .reviewedMerged: "PRs/MRs I reviewed get merged"

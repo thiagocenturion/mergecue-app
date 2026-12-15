@@ -203,37 +203,78 @@ struct SyncCoordinatorTests {
         #expect(stored.threads[0].isOutdated)
     }
 
-    @Test func mergedClosedAndDeletedChangeRequestsAreDetectedAndRemoved() async throws {
+    @Test func ownMergedAndClosedStayStoredAndAreNeverReadAgain() async throws {
         let h = try await SyncHarness()
         let remote = h.remote()
         let merged = F.crKey(number: 42), closed = F.crKey(number: 43), deleted = F.crKey(number: 44)
+        let othersMerged = F.crKey(number: 45)
         remote.put(F.snapshot(merged, threads: [F.thread(F.threadKey(merged), comments: [F.comment("c1")])]))
         remote.put(F.snapshot(closed, checks: [F.check(closed, id: "1", status: .failure)]))
         remote.put(F.snapshot(deleted, author: F.alice, involvement: [.reviewRequested]))
+        remote.put(F.snapshot(othersMerged, author: F.alice, involvement: [.reviewRequested]))
         let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
-        #expect(try await h.activeItems().count == 3)
+        #expect(try await h.activeItems().count == 4)
 
         remote.update(merged) { $0 = $0.touched(60); $0.summary.state = .merged }
         remote.update(closed) { $0 = $0.touched(60); $0.summary.state = .closed }
+        remote.update(othersMerged) { $0 = $0.touched(60); $0.summary.state = .merged }
         remote.delete(deleted)
         // Fresh CRs refresh their details every 30 s: the detail cycle sees merged / closed / gone.
         await h.advance(90)
         #expect(remote.hydrateCalls(merged) == 2)
         #expect(remote.hydrateCalls(deleted) == 2)
-        // The next list (15 min) no longer contains them: known merged/closed/gone CRs are removed without another
-        // hydration.
+        // The next list (15 min) no longer contains them. The user's own merged and closed CRs stay stored (D81);
+        // others' and gone ones are removed. None is hydrated again.
         await h.advance(900)
-        await coordinator.stop()
-
         #expect(try await h.events(merged).last?.type == .merged)
         #expect(try await h.events(closed).last?.type == .closedWithoutMerge)
         #expect(try await h.activeItems().isEmpty)
         #expect(try await h.items().allSatisfy { $0.disposition == .resolved })
-        #expect(try await h.database.snapshots(account: F.github).isEmpty)
-        #expect(remote.hydrateCalls(merged) == 2, "departed CRs are hydrated exactly once")
+        let kept = try await h.database.snapshots(account: F.github)
+        #expect(Set(kept.map(\.key)) == [merged, closed])
+        #expect(kept.allSatisfy { $0.summary.state != .open })
+
+        // Merged and closed CRs are never read again: not by list cycles, detail cycles or a manual refresh.
+        await h.advance(900)
+        await coordinator.refresh(account: F.github)
+        await h.advance(30)
+        #expect(remote.hydrateCalls(merged) == 2, "a finished CR is hydrated exactly once")
+        #expect(remote.hydrateCalls(closed) == 2)
         #expect(remote.hydrateCalls(deleted) == 2, "a CR that answered not found is not asked again")
-        #expect(h.notifier.delivered.isEmpty)
+
+        // The user's own merge and close notify (ownFinished, on by default); others' merge stays quiet.
+        let titles = h.notifier.delivered.map(\.title)
+        #expect(titles.count == 2)
+        #expect(titles.contains { $0.hasPrefix("Merged · ") && $0.hasSuffix("#42") })
+        #expect(titles.contains { $0.hasPrefix("Closed · ") && $0.hasSuffix("#43") })
+
+        // Past the retention (90 days after their last update) they are forgotten, still without a request.
+        await h.advance(91 * 86_400)
+        await coordinator.stop()
+        #expect(try await h.database.snapshots(account: F.github).isEmpty)
+        #expect(remote.hydrateCalls(merged) == 2)
+    }
+
+    @Test func ownMergeAlertFollowsItsSwitch() {
+        let account = F.account(F.github)
+        var snapshot = F.snapshot(F.crKey(), state: .merged)
+        snapshot.summary.updatedAt = F.start.addingTimeInterval(60)
+        let event = ChangeEvent(
+            type: .merged, changeRequest: snapshot.key, repoFullPath: snapshot.summary.repository.fullPath,
+            title: snapshot.summary.title, objectID: "state", objectVersion: "merged",
+            occurredAt: snapshot.summary.updatedAt, detectedAt: snapshot.summary.updatedAt, summary: "Merged"
+        )
+        let on = NotificationGrouper.group(
+            newEvents: [event], attentionUpserts: [], existing: [:], snapshots: [snapshot.key: snapshot], account: account, now: F.start
+        )
+        #expect(on.count == 1)
+        #expect(on.first?.title.hasPrefix("Merged · ") == true)
+        let off = NotificationGrouper.group(
+            newEvents: [event], attentionUpserts: [], existing: [:], snapshots: [snapshot.key: snapshot], account: account,
+            preferences: NotificationPreferences(disabled: [.ownFinished]), now: F.start
+        )
+        #expect(off.isEmpty)
     }
 
     @Test func baselineCreatesItemsWithoutNotifications() async throws {
