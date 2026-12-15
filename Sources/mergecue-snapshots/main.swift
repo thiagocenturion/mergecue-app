@@ -276,6 +276,30 @@ func d74Scenes() -> [Scene] {
             groups(model)
             model.selectedChangeRequestID = number(model, .gitlab, 39)
         }, kind: window),
+        // A re-run (D84): #57's check failed, then a newer run passed. The card shows passing checks; the Checks tab
+        // lists the older run dimmed, without its failure log.
+        Scene(name: "window-board-prs-rerun", size: NSSize(width: 1_560, height: 980), configure: { model in
+            model.screen = .changeRequests
+            model.detailTabsEnabled = true
+            groups(model)
+            guard let id = number(model, .github, 57) else { return }
+            var state = model.state
+            if let index = state.changeRequests.firstIndex(where: { $0.id == id }),
+               var passed = state.changeRequests[index].checks.first {
+                passed.startedAt = passed.startedAt ?? model.now.addingTimeInterval(-600)
+                var failed = passed
+                failed.key = CheckKey(changeRequest: passed.key.changeRequest, source: passed.key.source, remoteID: passed.key.remoteID + "-old")
+                failed.status = .failure
+                failed.summary = "Process completed with exit code 1."
+                failed.startedAt = passed.startedAt?.addingTimeInterval(-1_800)
+                failed.completedAt = failed.startedAt?.addingTimeInterval(300)
+                state.changeRequests[index].checks = [failed, passed]
+                state.changeRequests[index].aggregateCheckState = AggregateCheckState.aggregate([failed, passed])
+                model.apply(state)
+            }
+            model.selectedChangeRequestID = id
+            model.changeRequestTab = .checks
+        }, kind: window),
         Scene(name: "window-board-reviews-columns", size: NSSize(width: 1_560, height: 980), configure: { model in
             model.screen = .reviews
             model.collapsedReviewLanes = []

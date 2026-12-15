@@ -218,4 +218,33 @@ struct BitbucketConditionalRequestTests {
         #expect(stub.requests.first?.header("If-None-Match") == nil)
         #expect(stub.requests.last?.header("If-None-Match") == etag)
     }
+
+    /// D84: each Pipelines run has its own status key; a newer build of the same pipeline replaces the older one's
+    /// status, so a failed run followed by a passing one no longer reads as failing. Other statuses are untouched.
+    @Test func aNewerPipelineBuildSupersedesTheFailedOne() throws {
+        let head = "aaaa1111bbbb2222"
+        let json = """
+        [
+          {"key": "p102", "name": "Pipeline #102 for feature/refund-guard", "state": "FAILED",
+           "url": "https://bitbucket.org/acme/payments/pipelines/results/102", "created_on": "2026-12-15T10:00:00Z",
+           "updated_on": "2026-12-15T10:05:00Z", "links": {"commit": {"href": "https://api.bitbucket.org/2.0/repositories/acme/payments/commit/\(head)"}}},
+          {"key": "p103", "name": "Pipeline #103 for feature/refund-guard", "state": "SUCCESSFUL",
+           "url": "https://bitbucket.org/acme/payments/pipelines/results/103", "created_on": "2026-12-15T10:10:00Z",
+           "updated_on": "2026-12-15T10:15:00Z", "links": {"commit": {"href": "https://api.bitbucket.org/2.0/repositories/acme/payments/commit/\(head)"}}},
+          {"key": "sonar", "name": "SonarCloud Quality Gate", "state": "FAILED", "url": "https://sonarcloud.io/x",
+           "created_on": "2026-12-15T10:00:00Z", "updated_on": "2026-12-15T10:01:00Z"}
+        ]
+        """
+        let statuses = try JSONDecoder.mergeCueProvider.decode([BBCommitStatus].self, from: Data(json.utf8))
+        let mapper = BitbucketChecksMapper(instance: .bitbucketCloud, changeRequest: Fx.prKey(42), headSHA: head)
+        let checks = mapper.checks(fromStatuses: Array(statuses.prefix(2)), fetchedPipelineBuildNumbers: [])
+        #expect(checks.map(\.name) == ["Pipeline #103 for feature/refund-guard"])
+        #expect(AggregateCheckState.aggregate(checks) == .passing)
+        // A failing status of another check still fails the head.
+        let all = mapper.checks(fromStatuses: statuses, fetchedPipelineBuildNumbers: [])
+        #expect(all.map(\.name).contains("SonarCloud Quality Gate"))
+        #expect(AggregateCheckState.aggregate(all) == .failing)
+        #expect(BitbucketChecksMapper.pipelineRunFamily("Pipeline #103 for x") == "Pipeline for x")
+        #expect(BitbucketChecksMapper.pipelineRunFamily("SonarCloud") == nil)
+    }
 }
