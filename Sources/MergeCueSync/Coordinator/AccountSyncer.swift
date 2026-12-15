@@ -298,7 +298,8 @@ actor AccountSyncer {
                 environment.requestLedger.isNearLimit(account.id, now: now) ? max(1, settings.configuration.budgetSlowdown) : 1
             ),
             listInterval: SyncSchedule.listInterval(for: account, configuration: settings.configuration),
-            isManualRefresh: manual
+            isManualRefresh: manual,
+            archivedIDs: settings.tracking.archivedChangeRequests
         )
     }
 

@@ -19,26 +19,33 @@ public struct TrackingPreferences: Codable, Sendable, Hashable {
     public var autoSyncSchedule: AutoSyncSchedule
     /// "Sync anyway": the schedule does not pause automatic sync until this date (set during a scheduled pause).
     public var autoSyncScheduleOverrideUntil: Date?
+    /// Open change requests (by id) the user archived on the Pull requests board (D89). Sync never reads them from
+    /// the provider while they are archived: no detail refresh, manual refresh or departure read. One that leaves the
+    /// lists meanwhile is forgotten.
+    public var archivedChangeRequests: Set<String>
 
     public init(
         includeReviewRequests: Bool = false,
         includeInvolved: Bool = false,
         autoSyncPausedUntil: Date? = nil,
         autoSyncSchedule: AutoSyncSchedule = .off,
-        autoSyncScheduleOverrideUntil: Date? = nil
+        autoSyncScheduleOverrideUntil: Date? = nil,
+        archivedChangeRequests: Set<String> = []
     ) {
         self.includeReviewRequests = includeReviewRequests
         self.includeInvolved = includeInvolved
         self.autoSyncPausedUntil = autoSyncPausedUntil
         self.autoSyncSchedule = autoSyncSchedule
         self.autoSyncScheduleOverrideUntil = autoSyncScheduleOverrideUntil
+        self.archivedChangeRequests = archivedChangeRequests
     }
 
     private enum CodingKeys: String, CodingKey {
         case includeReviewRequests, includeInvolved, autoSyncPausedUntil, autoSyncSchedule, autoSyncScheduleOverrideUntil
+        case archivedChangeRequests
     }
 
-    /// Tolerates preferences saved before the auto-sync fields existed.
+    /// Tolerates preferences saved before the auto-sync and archive fields existed.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         includeReviewRequests = try c.decodeIfPresent(Bool.self, forKey: .includeReviewRequests) ?? false
@@ -46,6 +53,15 @@ public struct TrackingPreferences: Codable, Sendable, Hashable {
         autoSyncPausedUntil = try c.decodeIfPresent(Date.self, forKey: .autoSyncPausedUntil)
         autoSyncSchedule = try c.decodeIfPresent(AutoSyncSchedule.self, forKey: .autoSyncSchedule) ?? .off
         autoSyncScheduleOverrideUntil = try c.decodeIfPresent(Date.self, forKey: .autoSyncScheduleOverrideUntil)
+        archivedChangeRequests = try c.decodeIfPresent(Set<String>.self, forKey: .archivedChangeRequests) ?? []
+    }
+
+    /// Whether `other` lists and schedules the same as these preferences: at most the archived change requests
+    /// differ, so nothing needs listing again.
+    public func listsTheSame(as other: TrackingPreferences) -> Bool {
+        var copy = other
+        copy.archivedChangeRequests = archivedChangeRequests
+        return copy == self
     }
 
     /// Whether automatic sync is paused at `now`.

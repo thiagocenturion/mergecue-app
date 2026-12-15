@@ -318,7 +318,7 @@ struct BoardCardActions: View {
             }
             .help("Copy branch name")
             .accessibilityLabel("Copy branch name")
-            if key == .pullRequests, snapshot.summary.state != .open {
+            if key == .pullRequests {
                 archiveButton
             }
             Menu {
@@ -336,17 +336,18 @@ struct BoardCardActions: View {
         .buttonStyle(IconButtonStyle(size: 26, filled: false))
     }
 
-    /// One click to archive a merged or closed pull request, or to bring an archived one back (D83).
+    /// One click to archive a merged or closed pull request, or to bring an archived one back (D83). An open one
+    /// asks first, since it stops syncing (D89).
     @ViewBuilder
     private var archiveButton: some View {
-        if model.isFinishedHidden(snapshot) {
+        if model.isPullRequestArchived(snapshot) {
             Button { withAnimation(Motion.smooth) { model.restorePullRequest(snapshot.key) } } label: {
                 Image(systemName: "tray.and.arrow.up")
             }
             .help("Restore to board")
             .accessibilityLabel("Restore to board")
         } else {
-            Button { withAnimation(Motion.smooth) { model.archivePullRequests([snapshot.id]) } } label: {
+            Button { withAnimation(Motion.smooth) { model.requestArchive([snapshot.id]) } } label: {
                 Image(systemName: "archivebox")
             }
             .help("Archive")
@@ -406,25 +407,29 @@ struct BoardTileMenuItems: View {
             Divider()
             ReviewMarkItems(model: model, key: snapshot.key)
         }
-        if key == .pullRequests, snapshot.summary.state != .open {
+        if key == .pullRequests {
             Divider()
             FinishedPullRequestItems(model: model, snapshot: snapshot)
         }
     }
 }
 
-/// A merged or closed pull request's card menu (D81): archive it or keep it on the board, or bring an archived one
-/// back. Local choices only; nothing is sent to the provider.
+/// A pull request's archive items in its card menu (D81, D89): archive it (an open one asks first) or keep a merged
+/// or closed one on the board, or bring an archived one back. Local choices only; nothing is sent to the provider.
 struct FinishedPullRequestItems: View {
     let model: AppModel
     let snapshot: ChangeRequestSnapshot
 
     var body: some View {
-        if model.isFinishedHidden(snapshot) {
+        if model.isPullRequestArchived(snapshot) {
             Button {
                 withAnimation(Motion.smooth) { model.restorePullRequest(snapshot.key) }
             } label: {
                 Label("Restore to Board", systemImage: "tray.and.arrow.up")
+            }
+        } else if snapshot.summary.state == .open {
+            Button { model.requestArchive([snapshot.id]) } label: {
+                Label("Archive…", systemImage: "archivebox")
             }
         } else {
             let isKept = model.finishedPullRequests.kept.contains(snapshot.id)

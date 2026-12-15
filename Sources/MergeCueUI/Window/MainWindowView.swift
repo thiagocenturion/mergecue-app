@@ -181,6 +181,7 @@ extension ScreenContent {
         } inspector: {
             ReviewAIPanel(model: model)
         }
+        .modifier(ArchiveConfirmation(model: model))
     }
 }
 

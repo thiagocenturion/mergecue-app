@@ -29,62 +29,82 @@ public nonisolated enum FinishedWindow: String, Codable, Sendable, Hashable, Cas
     }
 }
 
-/// The owner's choices about merged and closed pull requests (D81), stored on this Mac only and sent nowhere:
+/// The owner's choices about pull requests on the board (D81, D89), stored on this Mac only and sent to no provider:
 /// what they archived, what they keep on the board past the window, and the window itself.
 ///
 /// Archiving is a local view choice. Merged and closed pull requests are never read from the provider again
-/// (Sync keeps them as they were when they finished), archived or not, so none of this costs API requests.
+/// (Sync keeps them as they were when they finished), archived or not. Open ones the owner archived are not read
+/// either while archived (`TrackingPreferences.archivedChangeRequests`), so none of this costs API requests.
 public nonisolated struct FinishedPullRequests: Codable, Sendable, Hashable {
     public var window: FinishedWindow = .week
     /// Archived pull requests by change request id, with when they were archived.
     public var archived: [String: Date] = [:]
     /// Pull requests kept in "Recently merged and closed" past the window.
     public var kept: Set<String> = []
+    /// Archived pull requests that were open when the owner archived them (D89). Sync does not read them.
+    public var archivedOpen: Set<String> = []
 
-    public init(window: FinishedWindow = .week, archived: [String: Date] = [:], kept: Set<String> = []) {
+    public init(window: FinishedWindow = .week, archived: [String: Date] = [:], kept: Set<String> = [],
+                archivedOpen: Set<String> = []) {
         self.window = window
         self.archived = archived
         self.kept = kept
+        self.archivedOpen = archivedOpen
     }
 
-    /// Whether a merged or closed pull request goes to "Archived" instead of "Recently merged and closed": the owner
-    /// archived it, or it finished longer ago than the window and is neither kept nor in one of the owner's groups.
-    /// Open pull requests are never hidden.
+    /// Whether a pull request goes to "Archived": the owner archived it (open, merged or closed), or it finished
+    /// longer ago than the window and is neither kept nor in one of the owner's groups. A merged or closed one the
+    /// owner archived that is open again (reopened) shows again.
     public func isHidden(_ snapshot: ChangeRequestSnapshot, inGroup: Bool, now: Date) -> Bool {
-        guard snapshot.summary.state != .open else { return false }
-        if archived[snapshot.id] != nil { return true }
+        let isOpen = snapshot.summary.state == .open
+        if archived[snapshot.id] != nil { return !isOpen || archivedOpen.contains(snapshot.id) }
+        guard !isOpen else { return false }
         if kept.contains(snapshot.id) || inGroup { return false }
         return now.timeIntervalSince(snapshot.summary.updatedAt) > window.interval
     }
 
-    public mutating func archive(_ ids: [String], now: Date) {
+    /// Archives `ids`; `open` are those still open (they stop syncing, D89).
+    public mutating func archive(_ ids: [String], open: Set<String> = [], now: Date) {
         for id in ids {
             archived[id] = now
             kept.remove(id)
+            if open.contains(id) { archivedOpen.insert(id) }
         }
     }
 
-    /// Back to "Recently merged and closed"; one that finished before the window is kept there.
+    /// Back to the board; a merged or closed one that finished before the window is kept there.
     public mutating func restore(_ snapshot: ChangeRequestSnapshot, now: Date) {
         archived[snapshot.id] = nil
-        if now.timeIntervalSince(snapshot.summary.updatedAt) > window.interval { kept.insert(snapshot.id) }
+        archivedOpen.remove(snapshot.id)
+        if snapshot.summary.state != .open, now.timeIntervalSince(snapshot.summary.updatedAt) > window.interval {
+            kept.insert(snapshot.id)
+        }
     }
 
-    /// Forgets choices about pull requests that are open again (reopened) or no longer stored.
-    public func pruned(finishedIDs: Set<String>) -> FinishedPullRequests {
+    /// Forgets choices about pull requests no longer stored, and about merged or closed ones that are open again
+    /// (reopened). `states` holds every stored pull request's state by id.
+    public func pruned(states: [String: ChangeRequestState]) -> FinishedPullRequests {
         var copy = self
-        copy.archived = archived.filter { finishedIDs.contains($0.key) }
-        copy.kept = kept.filter(finishedIDs.contains)
+        copy.archived = archived.filter { id, _ in
+            guard let state = states[id] else { return false }
+            return state != .open || archivedOpen.contains(id)
+        }
+        copy.archivedOpen = archivedOpen.filter { copy.archived[$0] != nil }
+        copy.kept = kept.filter { states[$0].map { $0 != .open } ?? false }
         return copy
     }
 
-    private enum CodingKeys: String, CodingKey { case window, archived, kept }
+    /// The open pull requests Sync must not read (D89).
+    public var syncPaused: Set<String> { archivedOpen }
+
+    private enum CodingKeys: String, CodingKey { case window, archived, kept, archivedOpen }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         window = (try? container.decodeIfPresent(FinishedWindow.self, forKey: .window)) ?? .week
         archived = (try? container.decodeIfPresent([String: Date].self, forKey: .archived)) ?? [:]
         kept = (try? container.decodeIfPresent(Set<String>.self, forKey: .kept)) ?? []
+        archivedOpen = (try? container.decodeIfPresent(Set<String>.self, forKey: .archivedOpen)) ?? []
     }
 }
 
@@ -100,20 +120,40 @@ extension AppModel {
     static let archivedSectionID = "archived"
 
     /// Whether `snapshot` is in the board's "Archived" section rather than shown.
-    public func isFinishedHidden(_ snapshot: ChangeRequestSnapshot) -> Bool {
+    public func isPullRequestArchived(_ snapshot: ChangeRequestSnapshot) -> Bool {
         let inGroup = boardLayout(.pullRequests).groupID(of: snapshot.id) != nil
         return finishedPullRequests.isHidden(snapshot, inGroup: inGroup, now: now)
     }
 
+    /// Archives at once, or first asks when one of them is still open (D89): it would stop syncing.
+    public func requestArchive(_ ids: [String]) {
+        let open = ids.filter { id in state.changeRequests.contains { $0.id == id && $0.summary.state == .open } }
+        if open.isEmpty { archivePullRequests(ids) } else { pendingArchive = ids }
+    }
+
     public func archivePullRequests(_ ids: [String]) {
         guard !ids.isEmpty else { return }
-        finishedPullRequests.archive(ids, now: environment.now())
+        let wanted = Set(ids)
+        let open = Set(state.changeRequests.lazy.filter { wanted.contains($0.id) && $0.summary.state == .open }.map(\.id))
+        finishedPullRequests.archive(ids, open: open, now: environment.now())
         showBanner(.success, ids.count == 1 ? "Archived. Turn on Archived to see it again." : "Archived \(ids.count) pull requests")
+        updateSyncPausedPullRequests()
     }
 
     public func restorePullRequest(_ key: ChangeRequestKey) {
         guard let snapshot = snapshot(key) else { return }
         finishedPullRequests.restore(snapshot, now: environment.now())
+        updateSyncPausedPullRequests()
+    }
+
+    /// Tells Sync which open pull requests are archived, so it stops reading them (or reads them again once
+    /// restored). Stored with the tracking preferences, so it holds from the next launch's first cycle.
+    func updateSyncPausedPullRequests() {
+        let paused = finishedPullRequests.syncPaused
+        guard paused != state.trackingPreferences.archivedChangeRequests else { return }
+        var updated = state.trackingPreferences
+        updated.archivedChangeRequests = paused
+        Task { await send(.setTrackingPreferences(updated)) }
     }
 
     public func setPullRequestKept(_ key: ChangeRequestKey, _ isKept: Bool) {
@@ -124,13 +164,16 @@ extension AppModel {
         finishedPullRequests.window = window
     }
 
-    /// Drops choices about pull requests that are open again or gone (after a load).
+    /// Drops choices about pull requests that are reopened or gone (after a load), and keeps Sync's list of
+    /// archived open pull requests in step.
     func pruneFinishedPullRequests() {
-        guard !state.changeRequests.isEmpty, !finishedPullRequests.archived.isEmpty || !finishedPullRequests.kept.isEmpty
-        else { return }
-        let finished = Set(state.changeRequests.filter { $0.summary.state != .open }.map(\.id))
-        let pruned = finishedPullRequests.pruned(finishedIDs: finished)
-        if pruned != finishedPullRequests { finishedPullRequests = pruned }
+        guard !state.changeRequests.isEmpty else { return }
+        if !finishedPullRequests.archived.isEmpty || !finishedPullRequests.kept.isEmpty {
+            let states = Dictionary(state.changeRequests.map { ($0.id, $0.summary.state) }, uniquingKeysWith: { first, _ in first })
+            let pruned = finishedPullRequests.pruned(states: states)
+            if pruned != finishedPullRequests { finishedPullRequests = pruned }
+        }
+        updateSyncPausedPullRequests()
     }
 
     static func loadFinishedPullRequests(_ preferences: PreferenceStore) -> FinishedPullRequests {

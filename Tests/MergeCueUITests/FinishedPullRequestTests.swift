@@ -61,7 +61,7 @@ struct FinishedPullRequestTests {
         let (model, recent, old) = try await makeBoard()
         model.archivePullRequests([recent.id])
         #expect(section(model, holding: recent.id) == nil)
-        #expect(model.isFinishedHidden(recent))
+        #expect(model.isPullRequestArchived(recent))
 
         // Restoring one that finished before the window keeps it on the board.
         model.restorePullRequest(old.key)
@@ -79,11 +79,11 @@ struct FinishedPullRequestTests {
         let (model, _, old) = try await makeBoard()
         let tile = BoardTile(id: old.id, members: [old.id], stack: nil)
         let group = model.addBoardGroup(.pullRequests, named: "Release", with: tile)
-        #expect(!model.isFinishedHidden(old))
+        #expect(!model.isPullRequestArchived(old))
         #expect(section(model, holding: old.id) == group)
         // Archiving still wins.
         model.archivePullRequests([old.id])
-        #expect(model.isFinishedHidden(old))
+        #expect(model.isPullRequestArchived(old))
     }
 
     @Test func choicesAreForgottenWhenReopenedAndSurviveARelaunch() async throws {
@@ -103,6 +103,58 @@ struct FinishedPullRequestTests {
         let decoded = try JSONDecoder().decode(FinishedPullRequests.self, from: data)
         #expect(decoded == model.finishedPullRequests)
         #expect(try JSONDecoder().decode(FinishedPullRequests.self, from: Data("{}".utf8)) == FinishedPullRequests())
+    }
+
+    @Test func anOpenPullRequestAsksFirstThenStopsSyncing() async throws {
+        let (model, recent, _) = try await makeBoard()
+        // One the preview backend itself holds (so it survives the backend sending its state back), not in a stack
+        // (a stack keeps its members together while Archived is shown).
+        let open = try #require(previewState().changeRequests.first { snapshot in
+            snapshot.summary.state == .open && model.changeRequestBoard.sections.contains { section in
+                section.autoID == "open" && section.tiles.contains { $0.stack == nil && $0.id == snapshot.id }
+            }
+        })
+        #expect(section(model, holding: open.id) == "open")
+
+        // Merged and closed ones archive at once; an open one waits for the confirmation (D89).
+        model.requestArchive([recent.id])
+        #expect(model.pendingArchive == nil)
+        model.requestArchive([open.id])
+        #expect(model.pendingArchive == [open.id])
+        #expect(section(model, holding: open.id) == "open")
+
+        model.pendingArchive = nil
+        model.archivePullRequests([open.id])
+        #expect(model.isPullRequestArchived(open))
+        #expect(section(model, holding: open.id) == nil)
+        #expect(model.finishedPullRequests.syncPaused == [open.id])
+        try await waitUntil { model.state.trackingPreferences.archivedChangeRequests == [open.id] }
+
+        // It stays archived across loads while open, and shows in Archived on request.
+        model.apply(model.state)
+        #expect(model.isPullRequestArchived(open))
+        model.changeRequestFilter.includeArchived = true
+        #expect(section(model, holding: open.id) == "archived")
+
+        model.restorePullRequest(open.key)
+        #expect(section(model, holding: open.id) == "open")
+        #expect(!model.finishedPullRequests.kept.contains(open.id))
+        try await waitUntil { model.state.trackingPreferences.archivedChangeRequests.isEmpty }
+    }
+
+    @Test func archivedOpenChoicesSurviveAndAreDroppedWhenGone() {
+        var choices = FinishedPullRequests()
+        choices.archive(["a", "b"], open: ["a"], now: testNow)
+        let kept = choices.pruned(states: ["a": .open, "b": .merged])
+        #expect(kept == choices)
+        // "b" reopened shows again; "a" gone is forgotten.
+        let pruned = choices.pruned(states: ["b": .open])
+        #expect(pruned.archived.isEmpty && pruned.archivedOpen.isEmpty)
+    }
+
+    private func waitUntil(_ condition: @MainActor () -> Bool) async throws {
+        for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(condition())
     }
 
     @Test func navigatingToAnArchivedPullRequestShowsTheArchive() async throws {

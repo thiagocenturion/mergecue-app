@@ -67,6 +67,9 @@ struct SyncCycle {
         var cursor: [String: String]
         let watchedSet = Set(watched)
         func isWatched(_ key: ChangeRequestKey) -> Bool { watchedSet.isEmpty || watchedSet.contains(key.repo) }
+        // Open CRs the user archived are never read from the provider while archived (D89).
+        let archived = hints.archivedIDs
+        func isArchived(_ key: ChangeRequestKey) -> Bool { archived.contains(key.id) }
         switch mode {
         case .full:
             let pages = try await fetchLists(now: now, configuration: configuration, stored: storedSnapshots)
@@ -79,6 +82,7 @@ struct SyncCycle {
                 let storedVersion = storedCursor[Self.listVersionPrefix + summary.key.id]
                 // Keep the previous list version when hydration is skipped or fails, so a change is still detected.
                 if let storedVersion { cursor[Self.listVersionPrefix + summary.key.id] = storedVersion }
+                if isArchived(summary.key), stored[summary.key] != nil { continue }
                 if schedule.shouldHydrate(
                     listed: summary, listVersion: version, storedListVersion: storedVersion,
                     hasSnapshot: stored[summary.key] != nil, hints: hints, configuration: configuration
@@ -94,6 +98,8 @@ struct SyncCycle {
                 guard snapshot.summary.state == .open else { return false }
                 // No longer watched: forgotten without another request.
                 guard isWatched(snapshot.key) else { return false }
+                // Archived: forgotten without another request (D89).
+                guard !isArchived(snapshot.key) else { return false }
                 if case .notFound? = schedule.tracker(snapshot.key)?.lastError { return false }
                 return true
             }.map(\.summary)

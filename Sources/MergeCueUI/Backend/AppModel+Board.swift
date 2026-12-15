@@ -167,7 +167,7 @@ extension AppModel {
         }.map(\.id))
         let showArchived = changeRequestFilter.includeArchived
         let items = showArchived ? all : all.filter { !hidden.contains($0.id) }
-        let open = items.filter { $0.summary.state == .open }.map(\.id)
+        let open = items.filter { $0.summary.state == .open && !hidden.contains($0.id) }.map(\.id)
         let recent = items.filter { $0.summary.state != .open && !hidden.contains($0.id) }.map(\.id)
         let archived = items.filter { hidden.contains($0.id) }.map(\.id)
         // The open section needs no title on its own; next to groups or finished ones it says what it holds.
@@ -182,7 +182,7 @@ extension AppModel {
         if showArchived {
             sections.append(BoardAutoSection(
                 id: Self.archivedSectionID, title: "Archived",
-                hint: "Archived by you or finished more than \(finishedChoices.window.title) ago. Kept for 90 days.",
+                hint: "Archived by you or finished more than \(finishedChoices.window.title) ago. MergeCue does not check them for updates.",
                 ids: archived, showsWhenEmpty: true, emptyText: "Nothing archived."
             ))
         }

@@ -103,7 +103,7 @@ struct PopoverPullRequestList: View {
 
     var body: some View {
         let mine = model.state.changeRequests
-            .filter { $0.summary.state == .open && $0.summary.involvement.contains(.authored) }
+            .filter { $0.summary.state == .open && $0.summary.involvement.contains(.authored) && !model.isPullRequestArchived($0) }
             .sorted { $0.summary.updatedAt > $1.summary.updatedAt }
         VStack(alignment: .leading, spacing: 18) {
             if mine.isEmpty {

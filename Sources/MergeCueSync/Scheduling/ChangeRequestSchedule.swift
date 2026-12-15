@@ -15,6 +15,8 @@ struct ScheduleHints: Sendable {
     /// The cycle is a manual refresh: CRs whose state the listing cannot show (pending checks, active agent
     /// task) are hydrated too, even when their automatic slot is not due (or there is none, "Manually only").
     var isManualRefresh = false
+    /// Open CRs the user archived (ids, D89): never due, never hydrated while archived.
+    var archivedIDs: Set<String> = []
 
     func isHot(_ key: ChangeRequestKey) -> Bool { allHot || hotKeys.contains(key) }
 }
@@ -130,7 +132,7 @@ struct ChangeRequestSchedule: Sendable {
     /// When the tracker is next due (`distantPast` = now: never attempted or reset), or nil (terminal failure,
     /// finished, or an account that checks "Manually only").
     func dueDate(_ tracker: Tracker, hints: ScheduleHints, configuration: SyncConfiguration) -> Date? {
-        guard !tracker.isTerminal, !tracker.isFinished else { return nil }
+        guard !tracker.isTerminal, !tracker.isFinished, !hints.archivedIDs.contains(tracker.summary.key.id) else { return nil }
         guard let last = tracker.lastAttemptAt else { return .distantPast }
         guard let listInterval = hints.listInterval else { return nil }
         if tracker.failures > 0 {
