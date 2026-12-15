@@ -90,12 +90,14 @@ struct PromptEditorItem: Identifiable {
     var id: String { prompt.id }
 }
 
-/// Writes or edits one of the owner's prompts (D77): its name, its scenario and its text, with the placeholders
-/// MergeCue fills in. Saving selects it for its scenario.
+/// Writes or edits one of the owner's prompts (D77): its name, its scenario and its text, with the variables
+/// MergeCue fills in, suggested as the owner types `{` (D88). Saving selects it for its scenario.
 struct PromptEditorSheet: View {
     @Bindable var model: AppModel
     @State var prompt: SavedPrompt
     var isNew: Bool
+    /// Snapshots only: text typed at the end of the prompt once it appears.
+    var simulatedTyping: String?
     @Environment(\.dismiss) private var dismiss
     @FocusState private var nameFocused: Bool
 
@@ -124,15 +126,7 @@ struct PromptEditorSheet: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Prompt").scaledFont(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.textSecondary)
-                TextEditor(text: $prompt.body)
-                    .font(.system(size: 13, design: .monospaced))
-                    .scrollContentBackground(.hidden)
-                    .padding(10)
-                    .frame(minHeight: 220)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surfaceSunken))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
-                    .accessibilityLabel("Prompt text")
-                placeholders
+                PromptTemplateEditor(text: $prompt.body, scenario: prompt.scenario, simulatedTyping: simulatedTyping)
             }
             HStack(spacing: 10) {
                 if !isNew {
@@ -159,24 +153,5 @@ struct PromptEditorSheet: View {
         .padding(24)
         .frame(width: 560)
         .onAppear { if isNew { nameFocused = true } }
-    }
-
-    /// What MergeCue fills in, so the owner can place it.
-    private var placeholders: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("MergeCue fills these in. Without {{context}}, it goes first.")
-                .foregroundStyle(Theme.textSecondary)
-            ForEach(PromptTemplate.placeholders, id: \.token) { placeholder in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(placeholder.token)
-                        .font(.system(size: 11.5, design: .monospaced))
-                        .foregroundStyle(Theme.accentText)
-                        .textSelection(.enabled)
-                    Text(placeholder.meaning)
-                        .foregroundStyle(Theme.textTertiary)
-                }
-            }
-        }
-        .scaledFont(.system(size: 11.5))
     }
 }

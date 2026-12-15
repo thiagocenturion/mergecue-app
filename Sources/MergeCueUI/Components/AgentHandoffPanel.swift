@@ -98,6 +98,12 @@ struct HandoffStepView: View {
         draft.resolved(generated: generatedPrompt, key: draftKey)
     }
 
+    /// With MCP the command is a few lines; the owner's own prompt follows it (D77), so leave room to see it.
+    private var fieldHeight: CGFloat {
+        guard mode == .mcp else { return 240 }
+        return model.promptLibrary.selected(for: scenario) == nil ? 96 : 190
+    }
+
     private var editablePrompt: Binding<String> {
         Binding(get: { promptText }, set: { draft.edit($0, generated: generatedPrompt, key: draftKey) })
     }
@@ -275,16 +281,24 @@ struct HandoffStepView: View {
             }
             .padding(.top, 18)
             .accessibilityLabel("Coding agent")
-            HStack(alignment: .center, spacing: 8) {
+            // The section title sits above its controls, so a narrow panel never squeezes it.
+            VStack(alignment: .leading, spacing: 8) {
                 Text(mode == .mcp ? "Command" : "Prompt")
-                    .scaledFont(.system(size: 13))
+                    .scaledFont(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
-                PromptPicker(model: model, scenario: scenario)
-                Spacer(minLength: 8)
-                if mode == .standalone { detailsToggle }
+                    .fixedSize()
+                    .accessibilityAddTraits(.isHeader)
+                HStack(alignment: .center, spacing: 8) {
+                    PromptPicker(model: model, scenario: scenario)
+                    Spacer(minLength: 8)
+                    if mode == .standalone { detailsToggle }
+                }
             }
             .padding(.top, 18)
-            EditablePromptField(text: editablePrompt, height: mode == .mcp ? 96 : 240, onCopy: copy)
+            EditablePromptField(text: editablePrompt, height: fieldHeight, onCopy: copy)
+                // A new field for each target, mode, details choice and picked prompt: TextEditor can keep showing
+                // stale text when only its binding's value changes, which hid a newly picked prompt (D88).
+                .id(draftKey)
                 .padding(.top, 8)
             PromptFooter(model: model, isEdited: draft.isEdited(key: draftKey)) { draft.reset() }
                 .padding(.top, 8)

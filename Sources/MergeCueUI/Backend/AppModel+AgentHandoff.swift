@@ -94,7 +94,9 @@ extension AppModel {
     /// The prompt "Address with AI" / "Write tests with AI" copies or opens in `mode`, ending with the owner's
     /// custom instructions (D70, D76).
     func threadPrompt(_ snapshot: ChangeRequestSnapshot, thread: ReviewThread, goal: ThreadAIGoal, mode: AgentPromptMode) -> String {
-        let prompt = composed(Self.scenario(for: goal), values: promptValues(snapshot)) { instruction in
+        let link = Self.handedOffComment(in: thread, cutoff: nil).flatMap { $0.webURL ?? thread.webURL } ?? thread.webURL
+        let values = promptValues(snapshot, commentURLs: link.map { [$0.absoluteString] } ?? [])
+        let prompt = composed(Self.scenario(for: goal), values: values) { instruction in
             switch mode {
             case .mcp: AgentPrompts.threadWithMCP(snapshot, thread: thread, goal: goal, instruction: instruction)
             case .standalone: AgentPrompts.thread(snapshot, thread: thread, goal: goal, includesDetails: agentPromptIncludesDetails,
@@ -122,7 +124,9 @@ extension AppModel {
     /// details, per `agentPromptIncludesDetails`, D69), ending with the owner's custom instructions (D70).
     func taskPrompt(_ record: TaskRecord, mode: AgentPromptMode) -> String {
         let snapshot = snapshot(record.task.origin.changeRequest)
-        let prompt = composed(.address, values: promptValues(snapshot, fallbackTitle: record.task.origin.title, url: record.task.origin.webURL)) { instruction in
+        let values = promptValues(snapshot, fallbackTitle: record.task.origin.title, url: record.task.origin.webURL,
+                                  commentURLs: commentURLs(of: record.task, snapshot: snapshot))
+        let prompt = composed(.address, values: values) { instruction in
             switch mode {
             // MergeCue's MCP command is the context: the agent's protocol (task, handoff code, checkout) stays.
             case .mcp: HandoffText.command(for: record.id, handoffCode: record.task.handoffCode)
@@ -141,17 +145,42 @@ extension AppModel {
     func composed(_ scenario: PromptScenario, values: PromptTemplate.Values?, build: (String?) -> String) -> String {
         guard let custom = promptLibrary.selected(for: scenario) else { return build(nil) }
         let context = build("").trimmingCharacters(in: .whitespacesAndNewlines)
-        let empty = PromptTemplate.Values(title: "", url: "", branch: "", number: "")
-        return PromptTemplate.fill(custom.body, context: context, values: values ?? empty)
+        return PromptTemplate.fill(custom.body, context: context, values: values ?? .empty)
     }
 
-    func promptValues(_ snapshot: ChangeRequestSnapshot?, fallbackTitle: String = "", url: URL? = nil) -> PromptTemplate.Values? {
+    func promptValues(_ snapshot: ChangeRequestSnapshot?, fallbackTitle: String = "", url: URL? = nil,
+                      commentURLs: [String] = []) -> PromptTemplate.Values? {
         guard let snapshot else {
-            return url.map { PromptTemplate.Values(title: fallbackTitle, url: $0.absoluteString, branch: "", number: "") }
+            return url.map { PromptTemplate.Values(title: fallbackTitle, url: $0.absoluteString, branch: "", number: "", commentURLs: commentURLs) }
         }
         let summary = snapshot.summary
         return PromptTemplate.Values(title: summary.title, url: summary.webURL.absoluteString, branch: summary.sourceBranch,
-                                     number: summary.providerKind.formattedNumber(summary.key.number))
+                                     number: summary.providerKind.formattedNumber(summary.key.number), commentURLs: commentURLs)
+    }
+
+    /// Links to the comments a task hands off (D88), its main thread first, then each attached thread: in each,
+    /// the comment it was created or attached for. CI items have none; a thread no longer in the snapshot is skipped.
+    func commentURLs(of task: MCTask, snapshot: ChangeRequestSnapshot?) -> [String] {
+        guard let snapshot else { return [] }
+        let items = [(task.origin.thread, task.trigger.capturedAt)] + task.attachments.map { ($0.thread, $0.attachedAt) }
+        var links: [String] = []
+        for (key, cutoff) in items {
+            guard let key, let thread = snapshot.thread(key),
+                  let url = Self.handedOffComment(in: thread, cutoff: cutoff)?.webURL ?? thread.webURL else { continue }
+            if !links.contains(url.absoluteString) { links.append(url.absoluteString) }
+        }
+        return links
+    }
+
+    /// The comment a thread is handed off for (D88): a task is about the newest feedback in its thread, so the
+    /// latest comment from someone other than the owner, written by `cutoff` (when the task was created or the
+    /// thread attached; nil: now). Falls back to the latest comment, then to any.
+    static func handedOffComment(in thread: ReviewThread, cutoff: Date?) -> ReviewComment? {
+        let owner = thread.key.changeRequest.account.remoteUserID
+        let comments = thread.comments.filter { $0.kind != .system }.sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
+        let written = cutoff.map { cutoff in comments.filter { $0.createdAt <= cutoff } } ?? comments
+        let pool = written.isEmpty ? comments : written
+        return pool.last { $0.author.remoteID != owner } ?? pool.last
     }
 
     /// The scenario a handoff's prompt comes from.
