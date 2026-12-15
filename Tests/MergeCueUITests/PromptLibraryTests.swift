@@ -51,7 +51,7 @@ struct PromptLibraryTests {
         #expect(placed.contains("on feature/x."))
         #expect(placed.contains("CONTEXT\n\nBe brief."))
         #expect(!placed.contains("\u{1B}"))
-        // Without {{context}}, the prompt is only the owner's text (D89).
+        // Without {{context}}, the prompt is only the owner's text (D90).
         #expect(PromptTemplate.fill("Be brief.", context: "CONTEXT", values: values) == "Be brief.")
     }
 
@@ -65,7 +65,7 @@ struct PromptLibraryTests {
         let custom = model.reviewPrompt(theirs, focus: .full, mode: .standalone)
         #expect(!custom.contains(AgentPrompts.reviewInstruction(.full)))
         #expect(custom.hasSuffix("Only look for security issues in \(theirs.summary.providerKind.formattedNumber(theirs.summary.key.number))."))
-        // No {{context}}: none of MergeCue's text, in either mode (D89).
+        // No {{context}}: none of MergeCue's text, in either mode (D90).
         #expect(custom == "Only look for security issues in \(theirs.summary.providerKind.formattedNumber(theirs.summary.key.number)).")
         #expect(!model.reviewPrompt(theirs, focus: .full, mode: .mcp).contains("using MergeCue MCP"))
 
@@ -86,7 +86,7 @@ struct PromptLibraryTests {
         let model = await makeModel()
         let record = try #require(model.state.tasks.first { $0.task.state == .waitingForAgent })
         let builtIn = model.taskPrompt(record, mode: .mcp)
-        // Without {{context}} the command is gone too: the owner asked for only their text (D89).
+        // Without {{context}} the command is gone too: the owner asked for only their text (D90).
         model.savePrompt(SavedPrompt(scenario: .address, name: "Bare", body: "Keep the diff small.", updatedAt: testNow))
         #expect(model.taskPrompt(record, mode: .mcp) == "Keep the diff small.")
         model.savePrompt(SavedPrompt(scenario: .address, name: "Small diffs", body: "{{context}}\n\nKeep the diff small.", updatedAt: testNow))

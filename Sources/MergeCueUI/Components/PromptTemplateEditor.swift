@@ -40,7 +40,7 @@ struct PromptTemplateEditor: View {
         }
     }
 
-    /// What leaving out `{{context}}` means for this prompt (D89), or nil when it has it.
+    /// What leaving out `{{context}}` means for this prompt (D90), or nil when it has it.
     static func contextWarning(for text: String, scenario: PromptScenario) -> String? {
         guard !PromptTemplate.placesContext(text) else { return nil }
         if scenario == .address {
