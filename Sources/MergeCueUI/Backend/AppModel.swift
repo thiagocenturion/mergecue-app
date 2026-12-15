@@ -237,6 +237,10 @@ public final class AppModel {
     }
     public var selectedChangeRequestID: String? {
         didSet {
+            if oldValue != selectedChangeRequestID {
+                if let oldValue { selectionFlags[oldValue]?.isSelected = false }
+                if let selectedChangeRequestID { selectionFlags[selectedChangeRequestID]?.isSelected = true }
+            }
             if let selectedChangeRequestID { openDetailTab(selectedChangeRequestID, in: &prTabs) }
             // The open "Review with AI" panel follows the selection (D72), so several reviews go out in a row.
             if let selectedChangeRequestID, reviewHandoff != nil, reviewHandoff?.changeRequestID != selectedChangeRequestID {
@@ -319,8 +323,15 @@ public final class AppModel {
     public var reviewMarks: [String: ReviewMark] = [:] {
         didSet { saveReviewMarks() }
     }
-    /// Each board's card building (D79), per screen so it survives the board folding away (D85).
-    @ObservationIgnored var boardMountGates: [BoardKey: BoardMountGate] = [:]
+    /// Bumped whenever `state` is replaced, so a reload prepared off the main thread knows it is still current.
+    @ObservationIgnored private var stateRevision = 0
+    /// Per change request selection flags (D86): a board card observes only its own, so a new selection redraws the
+    /// card it left and the card it reached, not every card.
+    @ObservationIgnored var selectionFlags: [String: SelectionFlag] = [:]
+    /// Each board block's column placement (D86), kept while its cards and column count stay the same.
+    @ObservationIgnored var boardColumnPlacements: [String: BoardColumnPlacement] = [:]
+    /// Board cards' measured heights, for placing them in columns (D86).
+    @ObservationIgnored var boardCardHeights: [String: Double] = [:]
     /// Archived and kept merged or closed pull requests and the board's window (persisted; D81).
     public var finishedPullRequests = FinishedPullRequests() {
         didSet { saveFinishedPullRequests() }
@@ -529,8 +540,43 @@ public final class AppModel {
         tickTask = nil
     }
 
+    /// Loads the state and applies it. Comparing it with the current one, its lookup indexes, the popover's sections
+    /// and whether anything moved are worked out off the main thread (D86); the main thread only assigns them. If the
+    /// state changed in the meantime (a command applied its own), it is applied here as usual.
     public func reload() async {
-        applyAnimated(await backend.loadState())
+        let incoming = withPendingAttentionEdits(await backend.loadState())
+        let previous = state
+        let revision = stateRevision
+        let wasLoaded = isLoaded
+        let now = environment.now()
+        let prepared = await Task.detached(priority: .userInitiated) {
+            PreparedState(incoming, previous: previous, isFirst: !wasLoaded, now: now)
+        }.value
+        guard revision == stateRevision else {
+            applyAnimated(incoming)
+            return
+        }
+        if prepared.moves, wasLoaded, environment.animatesChanges, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            withAnimation(Motion.smooth) { commit(prepared) }
+        } else {
+            commit(prepared)
+        }
+    }
+
+    /// Assigns a prepared state (`reload`).
+    private func commit(_ prepared: PreparedState) {
+        if prepared.changed {
+            now = prepared.now
+            setState(prepared.state, indexes: prepared.indexes)
+            if prepared.sections != sections { sections = prepared.sections }
+        }
+        finishApply()
+    }
+
+    private func setState(_ newState: AppState, indexes newIndexes: Indexes) {
+        state = newState
+        indexes = newIndexes
+        stateRevision &+= 1
     }
 
     /// Cards slide in and out and counters roll when sync or a command changes the state (D41). Only changes that
@@ -553,11 +599,16 @@ public final class AppModel {
         // not even the clock moves (every card's age reads it); `tick()` does that on its own rhythm.
         if newState != state || !isLoaded {
             now = environment.now()
-            state = newState
-            indexes = Indexes(newState)
+            setState(newState, indexes: Indexes(newState))
             let derived = PopoverDerivation.derive(from: newState, now: now)
             if derived != sections { sections = derived }
         }
+        finishApply()
+    }
+
+    /// What follows every apply: the model is loaded, and marks and choices about pull requests that are gone or
+    /// moved on are dropped.
+    private func finishApply() {
         isLoaded = true
         baselineApprovalsIfNeeded()
         pruneReviewMarks()
@@ -832,7 +883,7 @@ public final class AppModel {
 }
 
 /// Lookup tables rebuilt with every state change.
-struct Indexes: Sendable {
+nonisolated struct Indexes: Sendable {
     var attention: [String: AttentionItem] = [:]
     var tasks: [TaskID: TaskRecord] = [:]
     var snapshots: [String: ChangeRequestSnapshot] = [:]
@@ -855,7 +906,7 @@ struct Indexes: Sendable {
 
 /// What decides whether a reload animates (D85): which pull requests, attention items and tasks exist and their state.
 /// Content refreshed by sync (comments, checks, fetch times) leaves it unchanged.
-struct LayoutSignature: Equatable {
+nonisolated struct LayoutSignature: Equatable {
     var changeRequests: [String]
     var attention: [String]
     var tasks: [String]
@@ -864,5 +915,36 @@ struct LayoutSignature: Equatable {
         changeRequests = state.changeRequests.map { "\($0.id)|\($0.summary.state.rawValue)|\($0.summary.isDraft)" }
         attention = state.attention.map { "\($0.id)|\($0.disposition.hashValue)" }
         tasks = state.tasks.map { "\($0.id.rawValue)|\($0.task.state.rawValue)" }
+    }
+}
+
+/// Whether one change request is the selected one (`AppModel.selectionFlag`, D86).
+@MainActor
+@Observable
+final class SelectionFlag {
+    var isSelected: Bool
+
+    init(isSelected: Bool) {
+        self.isSelected = isSelected
+    }
+}
+
+/// A loaded state with what the main thread needs to apply it, worked out off the main thread (D86): whether it
+/// differs from the current one, its lookup indexes, the popover's sections, and whether anything moved.
+nonisolated struct PreparedState: Sendable {
+    var state: AppState
+    var changed: Bool
+    var moves: Bool
+    var indexes: Indexes
+    var sections: PopoverSections
+    var now: Date
+
+    nonisolated init(_ state: AppState, previous: AppState, isFirst: Bool, now: Date) {
+        self.state = state
+        self.now = now
+        changed = isFirst || state != previous
+        moves = changed && LayoutSignature(state) != LayoutSignature(previous)
+        indexes = changed ? Indexes(state) : Indexes(AppState())
+        sections = changed ? PopoverDerivation.derive(from: state, now: now) : PopoverSections()
     }
 }

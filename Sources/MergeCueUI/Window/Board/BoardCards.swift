@@ -363,17 +363,11 @@ struct StackNodeRow: View {
                 }
                 BoardTaskLine(model: model, key: snapshot.key, compact: true)
                 BranchLine(source: summary.sourceBranch, target: nil)
-                // Commits and signals share a row while they fit, else the signals go under the commits.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) {
-                        commitsToggle
-                        Spacer(minLength: 4)
-                        ChangeRequestSignals(model: model, snapshot: snapshot)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        commitsToggle
-                        ChangeRequestSignals(model: model, snapshot: snapshot)
-                    }
+                // Commits and signals share a row while they fit, else the signals go under the commits. One layout
+                // measuring each once (D86); `ViewThatFits` built and measured both arrangements.
+                RowOrStack(spacing: 10, stackedSpacing: 6) {
+                    commitsToggle
+                    ChangeRequestSignals(model: model, snapshot: snapshot)
                 }
                 if showsCommits {
                     CommitTrail(commits: snapshot.commits, now: model.now, limit: snapshot.commits.count, isExpanded: .constant(true))
@@ -441,5 +435,48 @@ struct StackNodeRow: View {
         .frame(maxHeight: .infinity)
         .padding(.leading, 2)
         .accessibilityHidden(true)
+    }
+}
+
+/// Two views side by side (the second at the trailing edge) while both fit at their ideal widths, else stacked with
+/// the second under the first (D86). Each child is measured once per pass, unlike `ViewThatFits`, which builds every
+/// alternative.
+struct RowOrStack: Layout {
+    var spacing: CGFloat
+    var stackedSpacing: CGFloat
+
+    private func fits(_ sizes: [CGSize], width: CGFloat?) -> Bool {
+        guard let width, width.isFinite else { return true }
+        return sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, sizes.count - 1)) <= width
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        if fits(sizes, width: proposal.width) {
+            let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+                ?? sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, sizes.count - 1))
+            return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+        }
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? sizes.map(\.width).max() ?? 0
+        let height = sizes.reduce(0) { $0 + $1.height } + stackedSpacing * CGFloat(max(0, sizes.count - 1))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        if fits(sizes, width: bounds.width) {
+            for (index, subview) in subviews.enumerated() {
+                // The last sits at the trailing edge (as after a spacer), alone or not; the others lead.
+                let x = index == subviews.count - 1 ? bounds.maxX - sizes[index].width : bounds.minX
+                subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(sizes[index]))
+            }
+        } else {
+            var y = bounds.minY
+            for (index, subview) in subviews.enumerated() {
+                subview.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading,
+                              proposal: ProposedViewSize(width: min(sizes[index].width, bounds.width), height: sizes[index].height))
+                y += sizes[index].height + stackedSpacing
+            }
+        }
     }
 }

@@ -198,12 +198,38 @@ extension AppModel {
         )
     }
 
-    /// The board's card building for `key` (D79, D85), made on first use.
-    func boardMountGate(_ key: BoardKey) -> BoardMountGate {
-        if let gate = boardMountGates[key] { return gate }
-        let gate = BoardMountGate()
-        boardMountGates[key] = gate
-        return gate
+    /// A block's cards in `count` columns (D86): the kept placement while the block's cards and column count are the
+    /// same, else a new one from the cards' remembered heights. Called from the block's body; it only changes
+    /// unobserved bookkeeping.
+    func boardColumns(_ section: BoardSection, in key: BoardKey, count: Int) -> [[BoardTile]] {
+        let ids = section.tiles.map(\.id)
+        let byID = Dictionary(section.tiles.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let cacheKey = "\(key.rawValue)|\(section.id)"
+        let columns: [[String]]
+        if let kept = boardColumnPlacements[cacheKey], kept.count == count, kept.ids == ids {
+            columns = kept.columns
+        } else {
+            columns = BoardColumns.assign(ids, columns: count, spacing: 14) { id in
+                self.boardCardHeights[id] ?? byID[id].map(BoardColumns.estimatedHeight) ?? 260
+            }
+            boardColumnPlacements[cacheKey] = BoardColumnPlacement(ids: ids, count: count, columns: columns)
+        }
+        return columns.map { $0.compactMap { byID[$0] } }
+    }
+
+    /// The selection flag of change request `id` (D86), made on first use. Read it instead of
+    /// `selectedChangeRequestID` where one view stands for one change request.
+    func selectionFlag(_ id: String) -> SelectionFlag {
+        if let flag = selectionFlags[id] { return flag }
+        let flag = SelectionFlag(isSelected: selectedChangeRequestID == id)
+        selectionFlags[id] = flag
+        return flag
+    }
+
+    /// Remembers a board card's height for the next placement of its block (D86).
+    func rememberBoardCardHeight(_ id: String, _ height: Double) {
+        guard height > 0, boardCardHeights[id] != height else { return }
+        boardCardHeights[id] = height
     }
 
     // MARK: Collapsing

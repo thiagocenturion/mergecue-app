@@ -24,4 +24,26 @@ public enum BenchViews {
     public static func inboxCardIDs(model: AppModel) -> [AttentionItem.ID] {
         model.inboxQueryResult.groups.flatMap(\.items).map(\.id)
     }
+
+    /// Board cards of the Reviews board (D85, D86), one column, as the board builds them (stacks as stack cards).
+    public static func reviewCards(model: AppModel, tileIDs: [String], width: CGFloat = 330) -> some View {
+        let board = model.reviewBoard
+        let tiles = tileIDs.compactMap { board.tile($0) }
+        return VStack(alignment: .leading, spacing: 14) {
+            ForEach(tiles) { tile in
+                BoardTileView(model: model, key: .reviews, tile: tile, section: board.section(ofTile: tile.id) ?? board.sections[0],
+                              content: board, session: BoardDragSession(), isList: false, groupColor: nil,
+                              renamingGroupID: .constant(nil), boardFocused: FocusState<Bool>().projectedValue)
+            }
+        }
+        .padding(16)
+        .frame(width: width, alignment: .topLeading)
+        .environment(\.avatarImages, model.avatarImages)
+        .environment(\.glassEffectsEnabled, ProcessInfo.processInfo.environment["MC_BENCH_GLASS"] != "off")
+    }
+
+    /// The Reviews board's card ids in board order.
+    public static func reviewTileIDs(model: AppModel) -> [String] {
+        model.reviewBoard.sections.flatMap(\.tiles).map(\.id)
+    }
 }

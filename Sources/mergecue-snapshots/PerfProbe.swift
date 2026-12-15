@@ -190,3 +190,46 @@ func heavyReviewState(_ state: AppState, stacks: Int, singles: Int) -> AppState 
     }
     return state
 }
+
+/// `mergecue-snapshots --bench-board-card` (D86): main-thread CPU to build and draw one Reviews board card from scratch,
+/// over the probe's heavy review set (stacks and singles with 40 commits and 60 files). `MC_BENCH_GLASS=off` measures
+/// without Liquid Glass; `MC_BENCH_LOOP=1` keeps building for a profiler.
+@MainActor
+func runBoardCardBench() {
+    let now = MergeCuePreview.referenceDate()
+    let model = MergeCuePreview.makeModel(variant: .large, now: now, userFullName: "Preview")
+    model.apply(heavyReviewState(model.state, stacks: 9, singles: 30))
+    let ids = BenchViews.reviewTileIDs(model: model)
+    let stacks = Set(model.reviewBoard.sections.flatMap(\.tiles).filter { $0.stack != nil }.map(\.id))
+    let perRound = 12
+    let loop = ProcessInfo.processInfo.environment["MC_BENCH_LOOP"] != nil
+    let rounds = loop ? 400 : 30
+    let window = SnapshotWindow(contentRect: NSRect(x: -30_000, y: -30_000, width: 400, height: 6_000),
+                                styleMask: [.borderless], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.orderFrontRegardless()
+    if loop { print("LOOP START"); fflush(stdout) }
+    var single: [Double] = [], stacked: [Double] = []
+    for round in 0..<rounds {
+        let start = (round * perRound) % max(ids.count - perRound, 1)
+        let slice = Array(ids[start..<min(start + perRound, ids.count)])
+        let hosting = NSHostingView(rootView: BenchViews.reviewCards(model: model, tileIDs: slice))
+        let ms = cpuMilliseconds {
+            window.contentView = hosting
+            hosting.layoutSubtreeIfNeeded()
+            window.displayIfNeeded()
+            CATransaction.flush()
+            RunLoop.main.run(until: Date())
+        }
+        // Weighted: a stack card counts as its rows.
+        let weight = slice.reduce(0.0) { $0 + (stacks.contains($1) ? 3 : 1) }
+        let stackShare = slice.filter(stacks.contains).count
+        if round > 0 { (stackShare > 0 ? { stacked.append(ms / weight) } : { single.append(ms / weight) })() }
+        settle(0.02)
+    }
+    if loop { print("LOOP END"); fflush(stdout) }
+    window.orderOut(nil)
+    func median(_ values: [Double]) -> Double { values.isEmpty ? 0 : values.sorted()[values.count / 2] }
+    print(String(format: "Reviews board card: %.2f ms per card (rounds without stacks), %.2f ms per stack row (rounds with stacks); %d cards",
+                 median(single), median(stacked), ids.count))
+}
