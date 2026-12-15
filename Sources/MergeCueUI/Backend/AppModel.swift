@@ -83,11 +83,26 @@ public nonisolated struct Banner: Sendable, Hashable, Identifiable {
     public var id: UUID
     public var tone: Tone
     public var message: String
+    /// A button on the banner, such as Undo (D92).
+    public var action: BannerAction?
 
-    public init(id: UUID = UUID(), tone: Tone, message: String) {
+    public init(id: UUID = UUID(), tone: Tone, message: String, action: BannerAction? = nil) {
         self.id = id
         self.tone = tone
         self.message = message
+        self.action = action
+    }
+}
+
+/// What a banner's button does (`AppModel.performBannerAction`).
+public nonisolated enum BannerAction: Sendable, Hashable {
+    /// Unarchives the pull requests just archived; `kept` were kept on the board before (D92).
+    case unarchive(ids: [String], kept: Set<String>)
+
+    public var title: String {
+        switch self {
+        case .unarchive: "Undo"
+        }
     }
 }
 
@@ -742,13 +757,24 @@ public final class AppModel {
 
     /// Shows a banner and announces it to VoiceOver. Critical banners stay until dismissed; others dismiss
     /// themselves after `Banner.autoDismissDelay(for:)`, with the timer paused while the banner is held.
-    public func showBanner(_ tone: Tone, _ message: String) {
-        let banner = Banner(tone: tone, message: message)
+    /// A banner with an action stays a little longer (8 s), so there is time to reach its button.
+    public func showBanner(_ tone: Tone, _ message: String, action: BannerAction? = nil) {
+        let banner = Banner(tone: tone, message: message, action: action)
         banners.append(banner)
         if banners.count > 3 { banners.removeFirst(banners.count - 3) }
         environment.announce(message, tone)
-        guard environment.autoDismissBanners, let delay = Banner.autoDismissDelay(for: tone) else { return }
+        guard environment.autoDismissBanners, var delay = Banner.autoDismissDelay(for: tone) else { return }
+        if action != nil { delay = max(delay, .seconds(8)) }
         Task { [weak self] in await self?.autoDismissBanner(banner.id, after: delay) }
+    }
+
+    /// Runs a banner's button and dismisses the banner.
+    public func performBannerAction(_ banner: Banner) {
+        dismissBanner(banner.id)
+        switch banner.action {
+        case .unarchive(let ids, let kept)?: undoArchive(ids, kept: kept)
+        case nil: break
+        }
     }
 
     public func dismissBanner(_ id: UUID) {

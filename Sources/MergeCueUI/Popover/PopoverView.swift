@@ -40,7 +40,10 @@ public struct PopoverView: View {
                 if !model.banners.isEmpty || model.handoffOffer != nil {
                     VStack(spacing: 8) {
                         ForEach(model.banners) { banner in
-                            BannerView(banner: banner, onHold: { model.setBannerHeld(banner.id, $0) }) { model.dismissBanner(banner.id) }
+                            BannerView(banner: banner, onHold: { model.setBannerHeld(banner.id, $0) },
+                                       onAction: { withAnimation(Motion.smooth) { model.performBannerAction(banner) } }) {
+                                model.dismissBanner(banner.id)
+                            }
                         }
                         if let offer = model.handoffOffer {
                             HandoffCallout(model: model, offer: offer)

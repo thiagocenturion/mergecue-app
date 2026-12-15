@@ -297,7 +297,10 @@ struct BannerStack: View {
         if !model.banners.isEmpty {
             VStack(spacing: 6) {
                 ForEach(model.banners) { banner in
-                    BannerView(banner: banner, onHold: { model.setBannerHeld(banner.id, $0) }) { model.dismissBanner(banner.id) }
+                    BannerView(banner: banner, onHold: { model.setBannerHeld(banner.id, $0) },
+                               onAction: { withAnimation(Motion.smooth) { model.performBannerAction(banner) } }) {
+                        model.dismissBanner(banner.id)
+                    }
                 }
             }
             .frame(maxWidth: 560)
