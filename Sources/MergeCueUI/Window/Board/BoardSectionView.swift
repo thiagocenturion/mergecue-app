@@ -44,19 +44,17 @@ struct BoardSectionView: View {
                     BoardSectionEmpty(section: section)
                 } else if isList {
                     VStack(alignment: .leading, spacing: 8) {
-                        ForEach(Array(section.tiles.enumerated()), id: \.element.id) { index, tile in
+                        ForEach(section.tiles) { tile in
                             tileOrPlaceholder(tile, isList: true)
                                 .transition(Motion.boardTransition)
-                                .appearStaggered(index)
                         }
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 } else {
                     BoardMasonryLayout {
-                        ForEach(Array(section.tiles.enumerated()), id: \.element.id) { index, tile in
+                        ForEach(section.tiles) { tile in
                             tileOrPlaceholder(tile, isList: false)
                                 .transition(Motion.boardTransition)
-                                .appearStaggered(index)
                         }
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))

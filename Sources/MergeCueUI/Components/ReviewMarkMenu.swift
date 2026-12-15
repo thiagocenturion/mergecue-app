@@ -60,7 +60,7 @@ struct ReviewMarkItems: View {
         ForEach(ReviewMarkKind.allCases) { kind in
             Toggle(isOn: Binding(
                 get: { current == kind },
-                set: { isOn in withAnimation(Motion.smooth) { model.setReviewMark(isOn ? kind : nil, for: key) } }
+                set: { isOn in model.setReviewMark(isOn ? kind : nil, for: key) }
             )) {
                 Label(kind.menuTitle, systemImage: kind.symbol)
             }
@@ -68,7 +68,7 @@ struct ReviewMarkItems: View {
         if current != nil {
             Divider()
             Button("Clear Mark") {
-                withAnimation(Motion.smooth) { model.setReviewMark(nil, for: key) }
+                model.setReviewMark(nil, for: key)
             }
         }
     }

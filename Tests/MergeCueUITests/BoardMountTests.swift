@@ -20,13 +20,17 @@ struct BoardMountTests {
         #expect(gate.isDeferred("c40"))
         // Another update doesn't build more: only scrolling into view (or the keyboard) does.
         #expect(gate.built(all) == Set(all.prefix(BoardMountGate.batch)))
-        gate.build("c30")
-        #expect(!gate.isDeferred("c30"))
-        #expect(gate.built(all).contains("c30"))
+        // A placeholder scrolled into view builds itself and the next batch below it (D85).
+        gate.build("c20")
+        #expect(!gate.isDeferred("c20"))
+        let afterScroll = gate.built(all)
+        #expect(afterScroll.isSuperset(of: Set(ids(20...(20 + BoardMountGate.batch)))))
+        #expect(gate.isDeferred("c\(21 + BoardMountGate.batch)"))
+        #expect(gate.isDeferred("c19"), "only cards after it in board order are built ahead")
         // Building is idempotent, and ids that aren't waiting are ignored.
-        gate.build("c30")
+        gate.build("c20")
         gate.build("unknown")
-        #expect(gate.built(all).count == BoardMountGate.batch + 1)
+        #expect(gate.built(all).count == 2 * BoardMountGate.batch + 1)
     }
 
     @Test func cardsAlreadyBuiltStayWhenManyArrive() {

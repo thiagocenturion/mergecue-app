@@ -10,13 +10,16 @@ struct AISplitButton<MenuContent: View>: View {
     var menuLabel: String
     var action: () -> Void
     @ViewBuilder var menu: MenuContent
+    @State private var appeared = false
 
     var body: some View {
         HStack(spacing: 0) {
             Button(action: action) {
                 HStack(spacing: 10) {
                     SparkleIcon(size: 16)
-                        .symbolEffect(.bounce, options: .repeat(.periodic(delay: 4)))
+                        // One bounce when the button appears. A periodic bounce kept the panel redrawing for good:
+                        // about 180 ms of main-thread time a second with nothing else changing (D85).
+                        .symbolEffect(.bounce, value: appeared)
                     Text(title)
                         .lineLimit(1)
                 }
@@ -52,6 +55,7 @@ struct AISplitButton<MenuContent: View>: View {
         .background(Capsule().fill(Theme.actionGradient))
         .glassShape(Capsule(), tint: Theme.blue, fallback: .clear)
         .contentShape(Capsule())
+        .onAppear { appeared = true }
     }
 }
 

@@ -32,8 +32,8 @@ extension AppModel {
 
     /// The newest CI-failed item of the change request that still needs you.
     private func ciFailedItem(_ key: ChangeRequestKey) -> AttentionItem? {
-        state.attention
-            .filter { $0.changeRequest == key && $0.reason == .ciFailed && $0.isActionable(now: now) }
+        attention(for: key)
+            .filter { $0.reason == .ciFailed && $0.isActionable(now: now) }
             .max { $0.updatedAt < $1.updatedAt }
     }
 }

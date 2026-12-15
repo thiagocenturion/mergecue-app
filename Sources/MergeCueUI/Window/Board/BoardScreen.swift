@@ -49,9 +49,13 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
             let width = min(max(dragWidth ?? model.splitWidth(key) ?? Self.defaultDetailWidth, range.lowerBound), range.upperBound)
             HStack(spacing: 0) {
                 if showsBoard {
+                    // The board takes its new width at once while a panel slides (D85): animating it re-laid out
+                    // every card on every frame of the slide.
                     board
                         .padding(.top, MainWindowMetrics.contentTopInset - 8)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .animation(nil, value: showsDetail)
+                        .animation(nil, value: showsInspector)
                         .transition(.move(edge: .leading).combined(with: .opacity))
                 }
                 if showsDetail {

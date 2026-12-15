@@ -12,8 +12,8 @@ struct PullRequestBoard: View {
     let key: BoardKey
     var presentation: BoardPresentation = .grid
     @State private var session = BoardDragSession()
-    /// Builds cards where they can be seen (D79).
-    @State private var mountGate = BoardMountGate()
+    /// Builds cards where they can be seen (D79), kept on the model so it survives the board folding away (D85).
+    private var mountGate: BoardMountGate { model.boardMountGate(key) }
     @Environment(\.staggersBoardMounting) private var staggersMounting
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var renamingGroupID: String?
@@ -46,7 +46,6 @@ struct PullRequestBoard: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
                     }
                     .shadowRoom()
-                    .staggerWindow()
                     .auroraFollowsScroll()
                     .keyboardList(isFocused: $boardFocused, hasSelection: model.selectedChangeRequestID != nil,
                                   onMove: { model.moveBoardSelection(key, by: $0) },
@@ -163,11 +162,10 @@ struct PullRequestBoard: View {
                     .padding(.bottom, 6)
                     .onDrop(of: BoardDrop.types, delegate: BoardSectionDropDelegate(model: model, key: key, session: session, section: section))
             }
-            ForEach(Array(section.tiles.enumerated()), id: \.element.id) { index, tile in
+            ForEach(section.tiles) { tile in
                 BoardTileView(model: model, key: key, tile: tile, section: section, content: content, session: session, isList: true,
                               groupColor: section.group?.color.color, renamingGroupID: $renamingGroupID, boardFocused: $boardFocused)
                     .transition(Motion.boardTransition)
-                    .appearStaggered(index)
             }
         }
     }

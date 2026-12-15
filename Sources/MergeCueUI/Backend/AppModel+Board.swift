@@ -198,6 +198,14 @@ extension AppModel {
         )
     }
 
+    /// The board's card building for `key` (D79, D85), made on first use.
+    func boardMountGate(_ key: BoardKey) -> BoardMountGate {
+        if let gate = boardMountGates[key] { return gate }
+        let gate = BoardMountGate()
+        boardMountGates[key] = gate
+        return gate
+    }
+
     // MARK: Collapsing
 
     public func isBoardSectionCollapsed(_ section: BoardSection, in key: BoardKey) -> Bool {
