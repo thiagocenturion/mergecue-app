@@ -26,6 +26,7 @@ struct PullRequestBoard: View {
             header
                 .padding(.horizontal, isList ? 16 : 22)
                 .padding(.bottom, isList ? 10 : 12)
+                .modifier(BoardPanelInsetPadding(isActive: !isList))
             ThemeDivider()
             if model.state.accounts.isEmpty {
                 NothingSelected(title: "No accounts", symbol: "person.crop.circle.badge.plus",
@@ -70,12 +71,12 @@ struct PullRequestBoard: View {
                         let shared = (width - 18 * CGFloat(sections.count - 1)) / CGFloat(sections.count)
                         HStack(alignment: .top, spacing: 18) {
                             ForEach(sections) { section in
-                                block(section, content: content, width: shared)
+                                block(section, content: content, width: shared, reachesTrailingEdge: section.id == sections.last?.id)
                                     .frame(maxWidth: .infinity, alignment: .top)
                             }
                         }
                     } else {
-                        ForEach(sections) { section in block(section, content: content, width: width) }
+                        ForEach(sections) { section in block(section, content: content, width: width, reachesTrailingEdge: true) }
                     }
                 }
                 newGroupZone
@@ -88,8 +89,9 @@ struct PullRequestBoard: View {
         .animation(Motion.smooth, value: content.rows)
     }
 
-    private func block(_ section: BoardSection, content: BoardContent, width: CGFloat) -> some View {
-        BoardSectionView(model: model, key: key, section: section, content: content, availableWidth: width, session: session,
+    private func block(_ section: BoardSection, content: BoardContent, width: CGFloat, reachesTrailingEdge: Bool) -> some View {
+        BoardSectionView(model: model, key: key, section: section, content: content, availableWidth: width,
+                         reachesTrailingEdge: reachesTrailingEdge, session: session,
                          renamingGroupID: $renamingGroupID, boardFocused: $boardFocused)
             .transition(.opacity)
     }

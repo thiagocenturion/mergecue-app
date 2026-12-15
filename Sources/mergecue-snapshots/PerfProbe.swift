@@ -78,12 +78,16 @@ func runPerfProbe() {
     let toReview = queue.toReview.map(\.id)
     // `MC_SELECT_LOOP=1`: switch the selection back and forth for a profiler (`sample`), then exit.
     if environment["MC_SELECT_LOOP"] != nil {
+        model.openChangeRequest(toReview[5])
+        update()
+        _ = run(0.5)
         print("LOOP START"); fflush(stdout)
+        var total = 0.0
         for index in 0..<40 {
-            model.openChangeRequest(toReview[index % 6])
-            update()
+            total += cpuMilliseconds { model.openChangeRequest(toReview[index % 6]); update() }
             _ = run(0.05)
         }
+        print(String(format: "select another pull request, first frame: %.1f ms on average", total / 40))
         print("LOOP END"); fflush(stdout)
         exit(0)
     }
