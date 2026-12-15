@@ -302,6 +302,9 @@ struct BoardCardActions: View {
             }
             .help("Copy branch name")
             .accessibilityLabel("Copy branch name")
+            if key == .pullRequests, snapshot.summary.state != .open {
+                archiveButton
+            }
             Menu {
                 BoardTileMenuItems(model: model, key: key, tile: tile, snapshot: snapshot, onRename: onRename)
             } label: {
@@ -315,6 +318,24 @@ struct BoardCardActions: View {
             .accessibilityLabel("More actions")
         }
         .buttonStyle(IconButtonStyle(size: 26, filled: false))
+    }
+
+    /// One click to archive a merged or closed pull request, or to bring an archived one back (D83).
+    @ViewBuilder
+    private var archiveButton: some View {
+        if model.isFinishedHidden(snapshot) {
+            Button { withAnimation(Motion.smooth) { model.restorePullRequest(snapshot.key) } } label: {
+                Image(systemName: "tray.and.arrow.up")
+            }
+            .help("Restore to board")
+            .accessibilityLabel("Restore to board")
+        } else {
+            Button { withAnimation(Motion.smooth) { model.archivePullRequests([snapshot.id]) } } label: {
+                Image(systemName: "archivebox")
+            }
+            .help("Archive")
+            .accessibilityLabel("Archive")
+        }
     }
 }
 

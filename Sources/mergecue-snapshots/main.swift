@@ -269,6 +269,13 @@ func d74Scenes() -> [Scene] {
                 model.moveBoardBlock(BoardBlock.auto("open"), to: ids[0], edge: .below, in: .pullRequests)
             }
         }, kind: window),
+        // A merged card selected (D82, D83): violet chip and wash, and its actions with the Archive button.
+        Scene(name: "window-board-prs-merged-selected", size: NSSize(width: 1_560, height: 980), configure: { model in
+            model.screen = .changeRequests
+            model.detailTabsEnabled = false
+            groups(model)
+            model.selectedChangeRequestID = number(model, .gitlab, 39)
+        }, kind: window),
         Scene(name: "window-board-reviews-columns", size: NSSize(width: 1_560, height: 980), configure: { model in
             model.screen = .reviews
             model.collapsedReviewLanes = []
