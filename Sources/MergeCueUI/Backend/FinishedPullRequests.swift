@@ -76,12 +76,25 @@ public nonisolated struct FinishedPullRequests: Codable, Sendable, Hashable {
         }
     }
 
-    /// Undoes `archive(ids)` (D92): back where they were, kept on the board again if they were (`kept`).
-    public mutating func unarchive(_ ids: [String], kept wasKept: Set<String>) {
-        for id in ids {
-            archived[id] = nil
-            archivedOpen.remove(id)
-            if wasKept.contains(id) { kept.insert(id) }
+    /// One pull request's archive state, as an undo puts it back (D92, D93).
+    public struct Entry: Sendable, Hashable {
+        public var archivedAt: Date?
+        public var isKept: Bool
+        public var isArchivedOpen: Bool
+    }
+
+    /// The archive state of `ids`, to put back later with `apply(_:)`.
+    public func entries(_ ids: [String]) -> [String: Entry] {
+        Dictionary(ids.map { ($0, Entry(archivedAt: archived[$0], isKept: kept.contains($0), isArchivedOpen: archivedOpen.contains($0))) },
+                   uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Puts back archive states taken with `entries(_:)`.
+    public mutating func apply(_ entries: [String: Entry]) {
+        for (id, entry) in entries {
+            archived[id] = entry.archivedAt
+            if entry.isKept { kept.insert(id) } else { kept.remove(id) }
+            if entry.isArchivedOpen { archivedOpen.insert(id) } else { archivedOpen.remove(id) }
         }
     }
 
@@ -122,19 +135,20 @@ public nonisolated struct FinishedPullRequests: Codable, Sendable, Hashable {
     }
 }
 
-/// One archive that can be taken back (D92, D93): from its banner, or with ⌘Z (and done again with ⌘⇧Z).
+/// One archive or unarchive that can be taken back (D92, D93, D94): from the archive banner, or with ⌘Z (and done
+/// again with ⌘⇧Z). It holds each pull request's archive state before and after, so undo and redo are exact.
 final class ArchiveUndo {
-    let ids: [String]
-    /// Kept on the board before the archive.
-    let kept: Set<String>
-    /// Open when archived (they stop syncing again on redo).
-    let open: Set<String>
-    var isArchived = true
+    /// "Archive" or "Unarchive", for the Edit menu ("Undo Archive", "Redo Unarchive").
+    let actionName: String
+    let before: [String: FinishedPullRequests.Entry]
+    let after: [String: FinishedPullRequests.Entry]
+    /// The "after" state is the current one (not undone).
+    var isDone = true
 
-    init(ids: [String], kept: Set<String>, open: Set<String>) {
-        self.ids = ids
-        self.kept = kept
-        self.open = open
+    init(actionName: String, before: [String: FinishedPullRequests.Entry], after: [String: FinishedPullRequests.Entry]) {
+        self.actionName = actionName
+        self.before = before
+        self.after = after
     }
 }
 
@@ -171,27 +185,31 @@ extension AppModel {
         guard !ids.isEmpty else { return }
         let wanted = Set(ids)
         let open = Set(state.changeRequests.lazy.filter { wanted.contains($0.id) && $0.summary.state == .open }.map(\.id))
-        let record = ArchiveUndo(ids: ids, kept: finishedPullRequests.kept.intersection(ids), open: open)
-        finishedPullRequests.archive(ids, open: open, now: environment.now())
-        updateSyncPausedPullRequests()
-        let id = UUID()
-        rememberArchiveUndo(record, id: id)
-        registerArchiveUndo(record)
+        let id = recordArchiveChange("Archive", ids: ids) {
+            $0.archive(ids, open: open, now: environment.now())
+        }
         showBanner(.success, ids.count == 1 ? "Archived. Turn on Archived to see it again." : "Archived \(ids.count) pull requests",
                    action: .undoArchive(id))
     }
 
-    /// ⌘Z and ⌘⇧Z (D93): archives or unarchives `record` and registers the opposite, so the Edit menu offers
-    /// "Undo Archive" and then "Redo Archive".
-    func setArchived(_ record: ArchiveUndo, _ archived: Bool) {
-        withAnimation(Motion.smooth) {
-            if archived {
-                finishedPullRequests.archive(record.ids, open: record.open, now: environment.now())
-            } else {
-                finishedPullRequests.unarchive(record.ids, kept: record.kept)
-            }
-        }
-        record.isArchived = archived
+    /// Makes an archive change, and records it for ⌘Z and the banner's Undo. Returns its id.
+    @discardableResult
+    private func recordArchiveChange(_ actionName: String, ids: [String], _ change: (inout FinishedPullRequests) -> Void) -> UUID {
+        let before = finishedPullRequests.entries(ids)
+        change(&finishedPullRequests)
+        let record = ArchiveUndo(actionName: actionName, before: before, after: finishedPullRequests.entries(ids))
+        updateSyncPausedPullRequests()
+        let id = UUID()
+        rememberArchiveUndo(record, id: id)
+        registerArchiveUndo(record)
+        return id
+    }
+
+    /// ⌘Z and ⌘⇧Z (D93, D94): puts `record`'s before or after state back and registers the opposite, so the Edit
+    /// menu offers "Undo Archive" and then "Redo Archive" (or Unarchive).
+    func setDone(_ record: ArchiveUndo, _ done: Bool) {
+        withAnimation(Motion.smooth) { finishedPullRequests.apply(done ? record.after : record.before) }
+        record.isDone = done
         updateSyncPausedPullRequests()
         registerArchiveUndo(record)
     }
@@ -201,9 +219,9 @@ extension AppModel {
         guard let record = archiveUndos[id] else { return }
         undoManager.removeAllActions(withTarget: record)
         forgetArchiveUndo(id)
-        guard record.isArchived else { return }
-        finishedPullRequests.unarchive(record.ids, kept: record.kept)
-        record.isArchived = false
+        guard record.isDone else { return }
+        finishedPullRequests.apply(record.before)
+        record.isDone = false
         updateSyncPausedPullRequests()
     }
 
@@ -213,9 +231,9 @@ extension AppModel {
         let grouped = !undoManager.isUndoing && !undoManager.isRedoing
         if grouped { undoManager.beginUndoGrouping() }
         undoManager.registerUndo(withTarget: record) { [weak self] record in
-            MainActor.assumeIsolated { self?.setArchived(record, !record.isArchived) }
+            MainActor.assumeIsolated { self?.setDone(record, !record.isDone) }
         }
-        undoManager.setActionName("Archive")
+        undoManager.setActionName(record.actionName)
         if grouped { undoManager.endUndoGrouping() }
     }
 
@@ -233,10 +251,10 @@ extension AppModel {
         archiveUndoOrder.removeAll { $0 == id }
     }
 
+    /// Unarchives `key` (the card button, the menu); ⌘Z archives it again (D94).
     public func restorePullRequest(_ key: ChangeRequestKey) {
         guard let snapshot = snapshot(key) else { return }
-        finishedPullRequests.restore(snapshot, now: environment.now())
-        updateSyncPausedPullRequests()
+        recordArchiveChange("Unarchive", ids: [snapshot.id]) { $0.restore(snapshot, now: environment.now()) }
     }
 
     /// Tells Sync which open pull requests are archived, so it stops reading them (or reads them again once

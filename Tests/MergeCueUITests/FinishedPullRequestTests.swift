@@ -230,6 +230,35 @@ struct FinishedPullRequestTests {
         #expect(model.undoManager.undoActionName != "Archive" || !model.undoManager.canUndo)
     }
 
+    @Test func commandZUndoesAndRedoesAnUnarchive() async throws {
+        let (model, _, old) = try await makeBoard()
+        model.undoManager.groupsByEvent = false
+        let open = try #require(model.state.changeRequests.first { $0.key.number == 903 })
+        model.archivePullRequests([open.id])
+        model.changeRequestFilter.includeArchived = true
+
+        // Unarchiving an open one (D94): ⌘Z archives it again (and it stops syncing again), ⌘⇧Z unarchives it.
+        model.toggleArchived(open)
+        #expect(!model.isPullRequestArchived(open))
+        #expect(model.undoManager.undoActionName == "Unarchive")
+        model.undoManager.undo()
+        #expect(model.isPullRequestArchived(open))
+        #expect(model.finishedPullRequests.syncPaused == [open.id])
+        #expect(model.undoManager.redoActionName == "Unarchive")
+        model.undoManager.redo()
+        #expect(!model.isPullRequestArchived(open))
+        #expect(model.finishedPullRequests.syncPaused.isEmpty)
+
+        // One hidden because it finished long ago comes back kept; ⌘Z hides it again exactly as it was (not kept,
+        // not archived by hand).
+        let before = model.finishedPullRequests.entries([old.id])
+        model.toggleArchived(old)
+        #expect(model.finishedPullRequests.kept.contains(old.id))
+        model.undoManager.undo()
+        #expect(model.isPullRequestArchived(old))
+        #expect(model.finishedPullRequests.entries([old.id]) == before)
+    }
+
     @Test func archivedOpenChoicesSurviveAndAreDroppedWhenGone() {
         var choices = FinishedPullRequests()
         choices.archive(["a", "b"], open: ["a"], now: testNow)
