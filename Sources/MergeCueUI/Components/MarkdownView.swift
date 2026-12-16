@@ -339,13 +339,43 @@ struct MarkdownTable: View {
 
     private func cellView(_ text: AttributedString, column: Int, isHeader: Bool) -> some View {
         let alignment = column < alignments.count ? alignments[column] : .leading
-        return Text(text)
-            .scaledFont(isHeader ? font.weight(.semibold) : font)
-            .foregroundStyle(Theme.textPrimary)
-            .multilineTextAlignment(alignment == .center ? .center : alignment == .trailing ? .trailing : .leading)
-            .frame(maxWidth: 320, alignment: alignment == .center ? .center : alignment == .trailing ? .trailing : .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+        // A cell wraps at 320 pt and its row grows to fit (D95). Inside the horizontal scroll view a plain
+        // `.frame(maxWidth:)` measured the text on one line, so wrapped lines drew over the next row.
+        return WrappingCell(maxWidth: 320, alignment: alignment) {
+            // An empty cell keeps a line's height, so its row and the header tint stay whole.
+            Text(text.characters.isEmpty ? AttributedString(" ") : text)
+                .scaledFont(isHeader ? font.weight(.semibold) : font)
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(alignment == .center ? .center : alignment == .trailing ? .trailing : .leading)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        // Fills its column (the header row's tint reaches every cell), keeping the column's alignment.
+        .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : alignment == .trailing ? .trailing : .leading)
+    }
+}
+
+/// Lays out its content at its natural width up to `maxWidth`, wrapping beyond it, and reports the wrapped height,
+/// whatever width it is offered (a table cell in a horizontal scroll view is offered none).
+struct WrappingCell: Layout {
+    var maxWidth: CGFloat
+    var alignment: MarkdownAlignment = .leading
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let width = min(content.sizeThatFits(.unspecified).width, maxWidth)
+        let size = content.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        return CGSize(width: width, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let content = subviews.first else { return }
+        let width = min(content.sizeThatFits(.unspecified).width, maxWidth, bounds.width)
+        let proposal = ProposedViewSize(width: width, height: bounds.height)
+        switch alignment {
+        case .leading: content.place(at: CGPoint(x: bounds.minX, y: bounds.minY), anchor: .topLeading, proposal: proposal)
+        case .center: content.place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top, proposal: proposal)
+        case .trailing: content.place(at: CGPoint(x: bounds.maxX, y: bounds.minY), anchor: .topTrailing, proposal: proposal)
+        }
     }
 }

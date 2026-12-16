@@ -148,7 +148,8 @@ extension BitbucketCloudProvider {
         let threads: [ReviewThread]
         if let comments = try await commentsTask {
             threads = BitbucketThreadBuilder(
-                mapper: mapper, changeRequest: fresh.key, pullRequestURL: fresh.webURL, headSHA: fresh.headSHA
+                mapper: mapper, changeRequest: fresh.key, pullRequestURL: fresh.webURL, headSHA: fresh.headSHA,
+                mentionNames: BitbucketMentions.names(pullRequest: pr)
             ).build(comments)
             // What this read saw, so the next hydration can tell whether it saw everything (D80).
             nativeRefs[IndicatorKey.fetchedCommentCount] = String(comments.count)
@@ -191,7 +192,8 @@ extension BitbucketCloudProvider {
         )
         return ChangeRequestSnapshot(
             summary: fresh,
-            description: pr.summary?.raw ?? pr.description,
+            description: pr.summary.map { BitbucketMentions.resolve($0, names: BitbucketMentions.names(pullRequest: pr)) }
+                ?? pr.description,
             source: source,
             baseSHA: pr.destination?.commit?.hash,
             reviewers: reviewers,

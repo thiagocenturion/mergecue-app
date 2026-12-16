@@ -22,8 +22,11 @@ struct BitbucketThreadBuilder: Sendable {
     let changeRequest: ChangeRequestKey
     let pullRequestURL: URL
     let headSHA: String?
+    /// Display names by account id, for `@{account_id}` mentions (D95).
+    var mentionNames: [String: String] = [:]
 
     func build(_ comments: [BBComment]) -> [ReviewThread] {
+        let names = mentionNames.merging(BitbucketMentions.names(comments: comments), uniquingKeysWith: { first, _ in first })
         let byID = Dictionary(comments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let visible = { (comment: BBComment) in comment.deleted != true && comment.pending != true }
 
@@ -72,7 +75,7 @@ struct BitbucketThreadBuilder: Sendable {
                 ReviewComment(
                     id: String(comment.id),
                     author: mapper.person(comment.user),
-                    body: comment.content?.raw ?? "",
+                    body: BitbucketMentions.resolve(comment.content, names: names),
                     createdAt: comment.createdOn,
                     updatedAt: comment.updatedOn,
                     webURL: commentURL(comment),
