@@ -582,7 +582,7 @@
 		</data>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/_CodeSignature/CodeSignature</key>
 		<data>
-		LVV+zaCnsOFuaVUSyx18gSPVCvE=
+		JeXcMSdNu2wRPfHMzrQjo010ZR8=
 		</data>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/Info.plist</key>
 		<data>
@@ -646,7 +646,7 @@
 		</data>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/_CodeSignature/CodeSignature</key>
 		<data>
-		6z/5fVeeqXr4pYGBspAlCvHkzbs=
+		hMrKh96niWsvaqlqaxH4b2amA2E=
 		</data>
 	</dict>
 	<key>files2</key>
@@ -655,7 +655,7 @@
 		<dict>
 			<key>cdhash</key>
 			<data>
-			c2Kin1Wi94I0L08l/WEJo7GKIw0=
+			Oes6rL7BhVicnXlCaQWySlDXcxU=
 			</data>
 			<key>requirement</key>
 			<string>anchor apple generic and identifier "com.thiagocenturion.MergeCue.mcp" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = TTSKDZ455K)</string>
@@ -1672,7 +1672,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			hLY/0RCmq+ZGRq6eE2hKyU70xhPCix9uw7Y3RdLNAwE=
+			gjA5aFkkp/CLGSeQVPZAV30ogAXIG13/mRsJoZcjqmM=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/Info.plist</key>
@@ -1784,7 +1784,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			lLwPM8G/lVeDjnwffuYo3Lwj65eOIFISpRpoks1cios=
+			WxELvFp/LMGhwpdne4oq1W+CTFPr7+DZvcssLVvKVUA=
 			</data>
 		</dict>
 	</dict>
