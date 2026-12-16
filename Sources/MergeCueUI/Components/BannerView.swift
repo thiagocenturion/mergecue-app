@@ -5,9 +5,12 @@ import SwiftUI
 struct BannerView: View {
     let banner: Banner
     var onHold: (Bool) -> Void = { _ in }
+    /// Runs the banner's button (`Banner.action`), such as Undo.
+    var onAction: () -> Void = {}
     var onDismiss: () -> Void
     @State private var isHovering = false
     @FocusState private var dismissFocused: Bool
+    @FocusState private var actionFocused: Bool
 
     var body: some View {
         let color = banner.tone == .neutral ? Theme.accent : Theme.color(banner.tone)
@@ -20,6 +23,13 @@ struct BannerView: View {
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let action = banner.action {
+                Button(action.title, action: onAction)
+                    .buttonStyle(.borderless)
+                    .scaledFont(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .focused($actionFocused)
+            }
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .scaledFont(.system(size: 10, weight: .bold))
@@ -30,17 +40,15 @@ struct BannerView: View {
             .focused($dismissFocused)
             .accessibilityLabel("Dismiss message")
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, Theme.cardPadding)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surface))
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(color.opacity(0.1)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(color.opacity(0.35), lineWidth: 1))
-        .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
+        .glassCard(tint: color)
         .onHover { hovering in
             isHovering = hovering
-            onHold(hovering || dismissFocused)
+            onHold(hovering || dismissFocused || actionFocused)
         }
-        .onChange(of: dismissFocused) { _, focused in onHold(focused || isHovering) }
+        .onChange(of: dismissFocused) { _, focused in onHold(focused || actionFocused || isHovering) }
+        .onChange(of: actionFocused) { _, focused in onHold(focused || dismissFocused || isHovering) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(toneLabel): \(banner.message)")
     }

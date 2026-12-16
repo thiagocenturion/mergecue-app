@@ -34,7 +34,7 @@ struct Migration: Sendable {
 /// The schema history shipped with this build.
 enum Schema {
     /// Every migration, in order. Append only.
-    static let migrations: [Migration] = [SchemaV1.migration]
+    static let migrations: [Migration] = [SchemaV1.migration, SchemaV2.migration]
 
     /// The newest schema version this build understands.
     static var latestVersion: Int { migrations.last?.version ?? 0 }

@@ -10,11 +10,11 @@
 		</data>
 		<key>Resources/Assets.car</key>
 		<data>
-		yaA8C/hqeJRgee1N8mSQOW4DFwY=
+		gQovb5ROhoiVcQl+6SozCPm9jdo=
 		</data>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/Info.plist</key>
 		<data>
-		j07dnAW9NVBMdr8fbaHRC3BeY6E=
+		+SvKsmUDYoGbzoTTqKRdpWvIA4c=
 		</data>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/Resources/Resources/bitbucket/README.txt</key>
 		<data>
@@ -570,11 +570,11 @@
 		</data>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/_CodeSignature/CodeDirectory</key>
 		<data>
-		vlYNQEfUGjSbUPO4pKyhZqzGaXI=
+		3aNukiqc2tWaHb7xr8SerFb3It8=
 		</data>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/_CodeSignature/CodeRequirements</key>
 		<data>
-		Pi+5dCgCjzmknIQoyFvc+BI090I=
+		L+KFpTqN3PEgWtswvnp1digWdfU=
 		</data>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/_CodeSignature/CodeResources</key>
 		<data>
@@ -582,11 +582,11 @@
 		</data>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/_CodeSignature/CodeSignature</key>
 		<data>
-		YBD/9/NMej646Mb5LIUEgfIbvpw=
+		JeXcMSdNu2wRPfHMzrQjo010ZR8=
 		</data>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/Info.plist</key>
 		<data>
-		MTi6tpWV+k1mmvjEfPO0S3n9Mxg=
+		QLjX1X4GPNL4Lo5tWDtoUgGZM54=
 		</data>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/Resources/AppMark.png</key>
 		<data>
@@ -634,11 +634,11 @@
 		</data>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/_CodeSignature/CodeDirectory</key>
 		<data>
-		4v2yESVkoSpCAhVC2SIU5lYNQuc=
+		m0vR6bhWLX/ecbH80+rDXm5LsLk=
 		</data>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/_CodeSignature/CodeRequirements</key>
 		<data>
-		im1b2vcHp4QwEb4NaZD2q6G9y8Y=
+		zztQh0Wg2fo/4SSpzPBVpmjqJ7U=
 		</data>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/_CodeSignature/CodeResources</key>
 		<data>
@@ -646,7 +646,7 @@
 		</data>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/_CodeSignature/CodeSignature</key>
 		<data>
-		dMB5u6G0t9Z0tjmCLpuB6jiM5rs=
+		hMrKh96niWsvaqlqaxH4b2amA2E=
 		</data>
 	</dict>
 	<key>files2</key>
@@ -655,7 +655,7 @@
 		<dict>
 			<key>cdhash</key>
 			<data>
-			L1NHH2adI2cSeW8Dp4PyqsKdKJo=
+			Oes6rL7BhVicnXlCaQWySlDXcxU=
 			</data>
 			<key>requirement</key>
 			<string>anchor apple generic and identifier "com.thiagocenturion.MergeCue.mcp" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = TTSKDZ455K)</string>
@@ -671,14 +671,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			xX5WZGHWhg2WobCkig6cL0+TAV67cIKibB1bfF9ecIE=
+			MZL33OLQuMV0Fjrmz4nyY6RqQf/usNlXVBzP51kJKw4=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/Info.plist</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			5AfS2MzFYQCRT37V/wG62rD4NMUm2tJDEqYm5x3+mYg=
+			3rTnW7544wl7L/wZ+M9eB+iz9mKHYtolQCZCr8y2lTg=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/Resources/Resources/bitbucket/README.txt</key>
@@ -1651,14 +1651,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			b/E4KLb9d3QZeZc1Asyrf51LWgtluNuY0cVjrVO55hA=
+			QseuuReovoa5p9l0PI2OdM9h9NhX7tgWOiO7UDNnPvI=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/_CodeSignature/CodeRequirements</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			rITUOYIQOZieXE3pM52ry0o+YQodMLLyhNfpYBHgccE=
+			3FpgXhfFUmxru2pUwqDaMcAlsMiCnYonNI/WR2bvVcY=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueFixtures.bundle/Contents/_CodeSignature/CodeResources</key>
@@ -1672,14 +1672,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			+xqUBFIRMIfFAUrNgOMvfSgOCtmbKexMK2uHRhmn6Ss=
+			gjA5aFkkp/CLGSeQVPZAV30ogAXIG13/mRsJoZcjqmM=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/Info.plist</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			OEjlq+74qXj/hXhSQC4NDVAe9/7fG/qDquls813KBjE=
+			eNTTws5mM8hjrOMsIfGq3OfBYkwTfes8AuonTe8VLcA=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/Resources/AppMark.png</key>
@@ -1763,14 +1763,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			Zu4Uu47RT9y0Q5EZgqlLrAZ6vMQqpaljP068IRvU5SY=
+			6yxEZRvwWfwgZDRA7nl+0/ulOuWaBXw2prRw8fHUwtg=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/_CodeSignature/CodeRequirements</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			rth7pkezn8yqcD4ihLCFCjp56zSfhJAQVbC3Zxppb5E=
+			GpNlzOA4FazfzN9g3/hJlMU1FPX47cwCWcFDxAqbnOg=
 			</data>
 		</dict>
 		<key>Resources/MergeCue_MergeCueUI.bundle/Contents/_CodeSignature/CodeResources</key>
@@ -1784,7 +1784,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			joCxxuLTTFPAmKMHsLRCc6Ms031+mzULPxLkogFjjV0=
+			WxELvFp/LMGhwpdne4oq1W+CTFPr7+DZvcssLVvKVUA=
 			</data>
 		</dict>
 	</dict>

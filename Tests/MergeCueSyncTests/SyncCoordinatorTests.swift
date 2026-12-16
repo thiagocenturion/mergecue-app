@@ -15,7 +15,7 @@ struct SyncCoordinatorTests {
         let h = try await SyncHarness()
         let remote = h.remote()
         remote.put(F.snapshot(cr))
-        let first = await h.makeCoordinator()
+        let first = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(first)
         #expect(try await h.database.hasCompletedInitialSync(account: F.github))
         #expect(h.notifier.delivered.isEmpty)
@@ -29,7 +29,7 @@ struct SyncCoordinatorTests {
         await first.stop()
 
         // Relaunch: a new coordinator over the same database.
-        let second = await h.makeCoordinator()
+        let second = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(second)
         await h.advance(90)
         await second.stop()
@@ -50,7 +50,7 @@ struct SyncCoordinatorTests {
         let h = try await SyncHarness()
         let remote = h.remote()
         remote.put(F.snapshot(cr, threads: [F.thread(t1, comments: [F.comment("c1")])]))
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
         let baseline = try #require(try await h.items().first)
         #expect(baseline.thread == t1)
@@ -90,7 +90,7 @@ struct SyncCoordinatorTests {
         let accounts = [F.github, F.gitlab, F.bitbucket]
         let h = try await SyncHarness(accounts: accounts)
         for account in accounts { h.remote(account).put(F.snapshot(F.crKey(account))) }
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
         for account in accounts {
             let key = F.crKey(account)
@@ -119,7 +119,7 @@ struct SyncCoordinatorTests {
         let h = try await SyncHarness()
         let remote = h.remote()
         remote.put(F.snapshot(cr, threads: [F.thread(t1, comments: [F.comment("c1")])], checks: [F.check(cr, id: "1", status: .success)]))
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
         let before = try #require(try await h.items().first)
 
@@ -144,7 +144,7 @@ struct SyncCoordinatorTests {
         let h = try await SyncHarness()
         let remote = h.remote()
         remote.put(F.snapshot(cr, checks: [F.check(cr, id: "1", status: .success)]))
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
 
         remote.update(cr) { [cr] in $0 = $0.touched(60); $0.checks = [F.check(cr, id: "2", status: .failure, at: 60, required: true)] }
@@ -157,7 +157,7 @@ struct SyncCoordinatorTests {
 
         // Re-run in progress (providers do not bump updated_at for CI): nothing yet, but pending checks re-hydrate.
         remote.update(cr) { [cr] in $0.checks = [F.check(cr, id: "3", status: .inProgress, at: 150)] }
-        await h.advance(700) // beyond fullRefreshInterval, so the unchanged listing is re-hydrated
+        await h.advance(700) // the unchanged listing is re-hydrated by the detail schedule (pending checks: fast tier)
         #expect(try await h.items().first?.disposition == .open)
         remote.update(cr) { [cr] in $0.checks = [F.check(cr, id: "3", status: .success, at: 800)] }
         await h.advance(90)
@@ -176,7 +176,7 @@ struct SyncCoordinatorTests {
         let h = try await SyncHarness()
         let remote = h.remote()
         remote.put(F.snapshot(cr, headSHA: "aaaa1111", threads: [F.thread(t1, comments: [F.comment("c1")])]))
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
         let before = try #require(try await h.items().first)
 
@@ -203,33 +203,117 @@ struct SyncCoordinatorTests {
         #expect(stored.threads[0].isOutdated)
     }
 
-    @Test func mergedClosedAndDeletedChangeRequestsAreDetectedAndRemoved() async throws {
+    @Test func ownMergedAndClosedStayStoredAndAreNeverReadAgain() async throws {
         let h = try await SyncHarness()
         let remote = h.remote()
         let merged = F.crKey(number: 42), closed = F.crKey(number: 43), deleted = F.crKey(number: 44)
+        let othersMerged = F.crKey(number: 45)
         remote.put(F.snapshot(merged, threads: [F.thread(F.threadKey(merged), comments: [F.comment("c1")])]))
         remote.put(F.snapshot(closed, checks: [F.check(closed, id: "1", status: .failure)]))
         remote.put(F.snapshot(deleted, author: F.alice, involvement: [.reviewRequested]))
-        let coordinator = await h.makeCoordinator()
+        remote.put(F.snapshot(othersMerged, author: F.alice, involvement: [.reviewRequested]))
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
-        #expect(try await h.activeItems().count == 3)
+        #expect(try await h.activeItems().count == 4)
 
         remote.update(merged) { $0 = $0.touched(60); $0.summary.state = .merged }
         remote.update(closed) { $0 = $0.touched(60); $0.summary.state = .closed }
+        remote.update(othersMerged) { $0 = $0.touched(60); $0.summary.state = .merged }
         remote.delete(deleted)
+        // Fresh CRs refresh their details every 30 s: the detail cycle sees merged / closed / gone.
         await h.advance(90)
         #expect(remote.hydrateCalls(merged) == 2)
         #expect(remote.hydrateCalls(deleted) == 2)
-        await h.advance(90)
-        await coordinator.stop()
-
+        // The next list (15 min) no longer contains them. The user's own merged and closed CRs stay stored (D81);
+        // others' and gone ones are removed. None is hydrated again.
+        await h.advance(900)
         #expect(try await h.events(merged).last?.type == .merged)
         #expect(try await h.events(closed).last?.type == .closedWithoutMerge)
         #expect(try await h.activeItems().isEmpty)
         #expect(try await h.items().allSatisfy { $0.disposition == .resolved })
+        let kept = try await h.database.snapshots(account: F.github)
+        #expect(Set(kept.map(\.key)) == [merged, closed])
+        #expect(kept.allSatisfy { $0.summary.state != .open })
+
+        // Merged and closed CRs are never read again: not by list cycles, detail cycles or a manual refresh.
+        await h.advance(900)
+        await coordinator.refresh(account: F.github)
+        await h.advance(30)
+        #expect(remote.hydrateCalls(merged) == 2, "a finished CR is hydrated exactly once")
+        #expect(remote.hydrateCalls(closed) == 2)
+        #expect(remote.hydrateCalls(deleted) == 2, "a CR that answered not found is not asked again")
+
+        // The user's own merge and close notify (ownFinished, on by default); others' merge stays quiet.
+        let titles = h.notifier.delivered.map(\.title)
+        #expect(titles.count == 2)
+        #expect(titles.contains { $0.hasPrefix("Merged · ") && $0.hasSuffix("#42") })
+        #expect(titles.contains { $0.hasPrefix("Closed · ") && $0.hasSuffix("#43") })
+
+        // Past the retention (90 days after their last update) they are forgotten, still without a request.
+        await h.advance(91 * 86_400)
+        await coordinator.stop()
         #expect(try await h.database.snapshots(account: F.github).isEmpty)
-        #expect(remote.hydrateCalls(merged) == 2, "departed CRs are hydrated exactly once")
-        #expect(h.notifier.delivered.isEmpty)
+        #expect(remote.hydrateCalls(merged) == 2)
+    }
+
+    @Test func archivedOpenPullRequestsAreNotReadUntilRestored() async throws {
+        let h = try await SyncHarness()
+        let remote = h.remote()
+        let archived = F.crKey(number: 50), other = F.crKey(number: 51)
+        remote.put(F.snapshot(archived))
+        remote.put(F.snapshot(other))
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
+        await h.start(coordinator)
+        #expect(remote.hydrateCalls(archived) == 1)
+
+        // Archived on the board (D89): no detail cycle, list change or manual refresh reads it.
+        var tracking = await coordinator.trackingPreferences()
+        tracking.archivedChangeRequests = [archived.id]
+        await coordinator.setTrackingPreferences(tracking)
+        remote.update(archived) { $0 = $0.touched(60) }
+        remote.update(other) { $0 = $0.touched(60) }
+        await h.advance(900)
+        await coordinator.refresh(account: F.github)
+        await h.advance(30)
+        #expect(remote.hydrateCalls(archived) == 1, "an archived open CR is never read")
+        #expect(remote.hydrateCalls(other) > 1)
+        #expect(try await h.database.snapshots(account: F.github).contains { $0.key == archived })
+
+        // Restored: the change made meanwhile is read at the next list.
+        tracking.archivedChangeRequests = []
+        await coordinator.setTrackingPreferences(tracking)
+        await h.advance(900)
+        #expect(remote.hydrateCalls(archived) == 2)
+
+        // Archived again, then it leaves the lists (merged): forgotten without a read.
+        tracking.archivedChangeRequests = [archived.id]
+        await coordinator.setTrackingPreferences(tracking)
+        remote.delete(archived)
+        await h.advance(900)
+        await coordinator.stop()
+        #expect(remote.hydrateCalls(archived) == 2)
+        #expect(try await !h.database.snapshots(account: F.github).contains { $0.key == archived })
+    }
+
+    @Test func ownMergeAlertFollowsItsSwitch() {
+        let account = F.account(F.github)
+        var snapshot = F.snapshot(F.crKey(), state: .merged)
+        snapshot.summary.updatedAt = F.start.addingTimeInterval(60)
+        let event = ChangeEvent(
+            type: .merged, changeRequest: snapshot.key, repoFullPath: snapshot.summary.repository.fullPath,
+            title: snapshot.summary.title, objectID: "state", objectVersion: "merged",
+            occurredAt: snapshot.summary.updatedAt, detectedAt: snapshot.summary.updatedAt, summary: "Merged"
+        )
+        let on = NotificationGrouper.group(
+            newEvents: [event], attentionUpserts: [], existing: [:], snapshots: [snapshot.key: snapshot], account: account, now: F.start
+        )
+        #expect(on.count == 1)
+        #expect(on.first?.title.hasPrefix("Merged · ") == true)
+        let off = NotificationGrouper.group(
+            newEvents: [event], attentionUpserts: [], existing: [:], snapshots: [snapshot.key: snapshot], account: account,
+            preferences: NotificationPreferences(disabled: [.ownFinished]), now: F.start
+        )
+        #expect(off.isEmpty)
     }
 
     @Test func baselineCreatesItemsWithoutNotifications() async throws {
@@ -246,7 +330,7 @@ struct SyncCoordinatorTests {
             checks: [F.check(cr, id: "1", status: .failure), F.check(cr, id: "2", name: "lint", status: .success)]
         ))
         remote.put(F.snapshot(reviewing, author: F.alice, involvement: [.reviewRequested]))
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
         await h.advance(90)
         await coordinator.stop()
@@ -267,7 +351,7 @@ struct SyncCoordinatorTests {
         let other = F.crKey(number: 7)
         remote.put(F.snapshot(cr))
         remote.put(F.snapshot(other))
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
         let thread = t1
         remote.update(cr) { [cr] in
@@ -294,7 +378,7 @@ struct SyncCoordinatorTests {
         let h = try await SyncHarness()
         let remote = h.remote()
         remote.put(F.snapshot(cr))
-        var configuration = SyncConfiguration.deterministic
+        var configuration = SyncHarness.fastRecentTier
         configuration.quietHours = QuietHours(startMinute: 23 * 60, endMinute: 7 * 60, timeZoneID: "UTC")
         let coordinator = await h.makeCoordinator(configuration: configuration)
         await h.start(coordinator)
@@ -325,7 +409,7 @@ struct SyncCoordinatorTests {
         let h = try await SyncHarness()
         let remote = h.remote()
         remote.put(F.snapshot(cr))
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
         await coordinator.setNotificationPreferences(NotificationPreferences(disabled: [.reviewComments, .reviewerQuestions]))
         #expect(await coordinator.notificationPreferences().disabled == [.reviewComments, .reviewerQuestions])
@@ -356,7 +440,7 @@ struct SyncCoordinatorTests {
     @Test func changeSignalsAreEmitted() async throws {
         let h = try await SyncHarness()
         h.remote().put(F.snapshot(cr, checks: [F.check(cr, id: "1", status: .failure)]))
-        let coordinator = await h.makeCoordinator()
+        let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
         await coordinator.stop()
         let signals = Set(h.changes.values)

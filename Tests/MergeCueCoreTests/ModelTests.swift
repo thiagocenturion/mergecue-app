@@ -35,6 +35,31 @@ struct ModelTests {
         #expect(AggregateCheckState.aggregate([check(.timedOut)]) == .failing)
     }
 
+    /// D84: a run that passed after a failed run of the same check supersedes it; different checks never do.
+    @Test func aNewerRunOfTheSameCheckSupersedesTheFailure() {
+        func run(_ status: CheckStatus, id: String, name: String = "build", workflow: String? = nil, at minutes: Double?) -> CheckRun {
+            CheckRun(
+                key: CheckKey(changeRequest: Fixture.changeRequestKey(), source: .githubActionsJob, remoteID: id), name: name, status: status,
+                startedAt: minutes.map { Fixture.date.addingTimeInterval($0 * 60) },
+                logLocator: workflow.map { ["workflow": $0] } ?? [:]
+            )
+        }
+        let failed = run(.failure, id: "1", at: 0)
+        let passed = run(.success, id: "2", at: 10)
+        #expect(AggregateCheckState.aggregate([failed, passed]) == .passing)
+        #expect(CheckRun.currentRuns([failed, passed]) == [passed])
+        // A newer run still going: pending, not failing.
+        #expect(AggregateCheckState.aggregate([failed, run(.inProgress, id: "3", at: 12)]) == .pending)
+        // A newer failure wins over an older success.
+        #expect(AggregateCheckState.aggregate([passed, run(.failure, id: "4", at: 20)]) == .failing)
+        // Another check, or the same job name in another workflow, is not a newer run of it.
+        #expect(AggregateCheckState.aggregate([failed, run(.success, id: "5", name: "lint", at: 10)]) == .failing)
+        let ciFailed = run(.failure, id: "6", workflow: "CI", at: 0)
+        #expect(AggregateCheckState.aggregate([ciFailed, run(.success, id: "7", workflow: "Release", at: 10)]) == .failing)
+        // No times: nothing says which is newer, both count.
+        #expect(AggregateCheckState.aggregate([run(.failure, id: "8", at: nil), run(.success, id: "9", at: nil)]) == .failing)
+    }
+
     @Test func mergeReadinessHasStableJSON() throws {
         #expect(try Fixture.json(MergeReadiness.readyToMerge) == #"{"type":"ready_to_merge"}"#)
         #expect(try Fixture.json(MergeReadiness.checksGreen) == #"{"type":"checks_green"}"#)

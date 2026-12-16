@@ -86,12 +86,18 @@ extension MergeCueEngine {
 
     private func setDisposition(_ id: String, _ disposition: AttentionDisposition) async throws(EngineError) {
         try await uiCall {
-            try await requireAttention(id)
+            let item = try await requireAttention(id)
             try await database.setAttentionDisposition(id: id, disposition)
             if disposition != .open {
                 try await database.setAttentionUnread(id: id, false)
             }
             emit(.attention)
+            if disposition != .open, let notifier = env.notifier {
+                // Acknowledged, snoozed or dismissed: its alert leaves Notification Center (D57).
+                let at = now
+                let actionable = try await database.attentionItems(changeRequest: item.changeRequest).filter { $0.isActionable(now: at) }
+                await notifier.withdraw(changeRequest: item.changeRequest, keepingActionable: Set(actionable.map(\.id)))
+            }
         }
     }
 
@@ -126,7 +132,8 @@ extension MergeCueEngine {
         try await uiCall { try await database.events(changeRequest: key) }
     }
 
-    /// On-demand CI log excerpt for a check (bounded, redacted — untrusted content).
+    /// On-demand CI log excerpt for a check (bounded, redacted — untrusted content). Written through to the detail
+    /// cache (D66; `cachedCheckLog(_:)` reads it back without the provider).
     public func loadCheckLog(_ check: CheckKey, maxBytes: Int = 16 * 1024) async throws(EngineError) -> LogExcerpt {
         try await uiCall {
             guard let snapshot = try await database.snapshot(check.changeRequest), let run = snapshot.check(check) else {
@@ -135,14 +142,17 @@ extension MergeCueEngine {
             let bound = min(max(maxBytes, 256), 256 * 1024)
             let excerpt = try await provider(for: check.changeRequest.account).failureLog(for: run, maxBytes: bound)
             let bounded = BoundedText.logExcerpt(SecretRedactor.redact(excerpt.text), maxBytes: bound)
-            return LogExcerpt(
+            let result = LogExcerpt(
                 text: bounded.text, truncated: excerpt.truncated || bounded.isTruncated,
                 fullLogURL: excerpt.fullLogURL, totalBytes: excerpt.totalBytes
             )
+            await cacheCheckLog(result, for: run)
+            return result
         }
     }
 
-    /// On-demand provider diff of a change request (bounded, redacted).
+    /// On-demand provider diff of a change request (bounded, redacted). Written through to the detail cache (D66;
+    /// `cachedDiff(_:)` reads it back without the provider).
     public func loadDiff(_ key: ChangeRequestKey, maxBytes: Int = 256 * 1024) async throws(EngineError) -> DiffPayload {
         try await uiCall {
             let bound = min(max(maxBytes, 1024), 1024 * 1024)
@@ -150,6 +160,7 @@ extension MergeCueEngine {
             let bounded = BoundedText.truncate(SecretRedactor.redact(payload.unifiedDiff), maxBytes: bound)
             payload.unifiedDiff = bounded.text
             payload.truncated = payload.truncated || bounded.isTruncated
+            await cacheDiff(payload, for: key, head: try? await database.snapshot(key)?.summary.headSHA)
             return payload
         }
     }

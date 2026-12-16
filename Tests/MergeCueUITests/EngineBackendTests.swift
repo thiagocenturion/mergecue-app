@@ -100,7 +100,7 @@ struct EngineBackendTests {
         state = await harness.state()
         #expect(state.attention.first { $0.id == item.id }?.isUnread == false)
 
-        // Fix with AI → a real task, only "ready to start" (no fake claim).
+        // Fix now → a real task, only "ready to start" (no fake claim).
         let created = try await backend.perform(.createTask(attentionID: item.id, type: .fixReview))
         let taskID = try #require(created.createdTaskID)
         state = await harness.state()
@@ -113,6 +113,9 @@ struct EngineBackendTests {
         #expect(copied.handoffCommand == TaskHandoff.command(for: taskID, handoffCode: record.task.handoffCode))
         #expect(record.task.handoffCode.map { copied.handoffCommand?.contains("(handoff code: \($0))") == true } == true)
         #expect(copied.message?.contains("Task ready to start") == true)
+        // The owner's edit or custom instructions replace the generated command (D70).
+        let edited = try await backend.perform(.copyHandoffCommand(taskID, agent: .claudeCode, prompt: "Edited command"))
+        #expect(edited.handoffCommand == "Edited command")
         state = await harness.state()
         #expect(state.tasks.first { $0.id == taskID }?.state == .waitingForAgent)
 
