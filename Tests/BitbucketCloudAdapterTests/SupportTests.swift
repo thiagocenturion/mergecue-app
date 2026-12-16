@@ -142,6 +142,29 @@ struct SupportTests {
         #expect(threads[1].key.kind == .conversation)
     }
 
+    @Test func mentionsShowThePersonsName() throws {
+        // As Bitbucket sends them: the commenter, a mention of someone the HTML names, and one of a participant.
+        let comments = try Fx.decodeComments("""
+        [
+          {"id": 1, "created_on": "2026-01-01T10:00:00.000000+00:00",
+           "user": {"display_name": "Óscar", "account_id": "557058:oscar", "uuid": "{11111111-1111-1111-1111-111111111111}"},
+           "content": {"raw": "Since when? :thinking:{: data-emoji-id='1f914' data-emoji-text='🤔' }"}},
+          {"id": 2, "created_on": "2026-01-01T10:01:00.000000+00:00", "parent": {"id": 1},
+           "content": {"raw": "@{557058:oscar} Done, cc @{6273a6f5b27b16006fba5cb9} and @{unknown-id}",
+                       "html": "<p><span class='ap-mention' data-atlassian-id='6273a6f5b27b16006fba5cb9'>@Jin Park</span> Done</p>"}}
+        ]
+        """)
+        let mapper = BitbucketMapper(instance: .bitbucketCloud, account: Fx.account)
+        let threads = BitbucketThreadBuilder(
+            mapper: mapper, changeRequest: Fx.prKey(42),
+            pullRequestURL: URL(string: "https://bitbucket.org/acme/payments-api/pull-requests/42")!, headSHA: nil
+        ).build(comments)
+        let reply = try #require(threads.first?.comments.last)
+        #expect(reply.body == "@Óscar Done, cc @Jin Park and @{unknown-id}", "an unknown id stays for the app to show as @user")
+        // Emoji stay as written in the stored text; the app draws them (ProviderMarkup.readable).
+        #expect(threads.first?.comments.first?.body.contains("data-emoji-text") == true)
+    }
+
     // MARK: Readiness and manifest
 
     @Test func readinessNeverClaimsReadyToMerge() {

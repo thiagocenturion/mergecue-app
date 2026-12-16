@@ -23,6 +23,8 @@ struct BBLink: Decodable, Sendable {
 
 struct BBText: Decodable, Sendable {
     var raw: String?
+    /// Bitbucket's own rendering; MergeCue reads only mention names from it (D95).
+    var html: String?
 }
 
 struct BBAccount: Decodable, Sendable {
