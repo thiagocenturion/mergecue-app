@@ -843,9 +843,13 @@ public final class AppModel {
         selectedAgentKind ?? preferredAgent?.kind ?? .claudeCode
     }
 
-    /// First name for the greeting: the Mac user's name, else the first account's display name.
+    /// The Mac user's full name, only with live data: demo and preview data greet their sample account instead, so
+    /// screenshots and recordings of synthetic data never show the owner's identity.
+    var ownerFullName: String? { mode.isLive ? environment.userFullName : nil }
+
+    /// First name for the greeting: the Mac user's name (live data only), else the first account's display name.
     public var userFirstName: String? {
-        Presentation.firstName(environment.userFullName)
+        Presentation.firstName(ownerFullName)
             ?? state.accounts.lazy.compactMap { Presentation.firstName($0.account.displayName) }.first
     }
 

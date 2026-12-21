@@ -29,7 +29,9 @@ struct PresentationTests {
         #expect(model.userFirstName == "Mona")
         let named = AppModel(backend: MergeCuePreview.makeBackend(variant: .standard, now: testNow),
                              initialState: previewState(), environment: .fixed(now: testNow, userFullName: "Thiago Centurion"))
-        #expect(named.userFirstName == "Thiago")
+        // Synthetic data greets its sample account, never the Mac user (recordings and screenshots of demo data).
+        #expect(named.userFirstName == "Mona")
+        #expect(named.ownerProfile.name != "Thiago Centurion")
     }
 
     // MARK: Cards

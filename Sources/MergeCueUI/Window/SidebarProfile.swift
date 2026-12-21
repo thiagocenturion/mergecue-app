@@ -73,7 +73,7 @@ extension AppModel {
         let accounts = state.accounts.map(\.account)
         let avatarAccount = accounts.first { $0.id.id == avatarAccountID && $0.avatarURL != nil } ?? accounts.first { $0.avatarURL != nil }
         let primary = avatarAccount ?? accounts.first
-        let name = environment.userFullName.flatMap { $0.isEmpty ? nil : $0 }
+        let name = ownerFullName.flatMap { $0.isEmpty ? nil : $0 }
             ?? primary?.displayName ?? primary?.username ?? "MergeCue"
         let handle = primary.map { "@\($0.username)" }
         let initials = name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
