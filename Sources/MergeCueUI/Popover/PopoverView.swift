@@ -181,6 +181,8 @@ public struct PopoverView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // Rows scrolling under the header or above the footer fade out instead of ending in a hard line (B7).
+            .scrollEdgeFade()
             .frame(height: min(contentHeight, maxScrollHeight))
             .onChange(of: model.popoverSelection) { _, id in
                 guard let id else { return }
