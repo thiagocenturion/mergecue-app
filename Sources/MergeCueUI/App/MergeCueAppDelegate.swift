@@ -275,8 +275,8 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
     }
 }
 
-/// The main menu: app menu, File (close tab, all tabs or the window), Edit (text editing in fields), View (⌘1–⌘6, ⌘R)
-/// and Window.
+/// The main menu: app menu (About, Check for Updates), File (close tab, all tabs or the window), Edit (text editing in
+/// fields), View (⌘1–⌘6, ⌘R), Window and Help (help, support, legal pages, acknowledgements).
 enum MainMenuBuilder {
     static func makeMenu(model: AppModel) -> NSMenu {
         let main = NSMenu()
@@ -284,6 +284,9 @@ enum MainMenuBuilder {
         let appItem = NSMenuItem()
         let appMenu = NSMenu(title: "MergeCue")
         appMenu.addItem(MenuItemFactory.item(title: "About MergeCue") { model.showSettings(.about) })
+        if AppMenuContent.showsCheckForUpdates(model.configuration) {
+            appMenu.addItem(MenuItemFactory.item(title: "Check for Updates…") { model.checkForUpdatesFromMenu() })
+        }
         appMenu.addItem(.separator())
         appMenu.addItem(MenuItemFactory.item(title: "Settings…", key: ",") { model.showSettings() })
         appMenu.addItem(.separator())
@@ -342,6 +345,12 @@ enum MainMenuBuilder {
         windowItem.submenu = window
         main.addItem(windowItem)
         NSApp.windowsMenu = window
+
+        let helpItem = NSMenuItem()
+        let help = AppMenuContent.helpMenu(model: model)
+        helpItem.submenu = help
+        main.addItem(helpItem)
+        NSApp.helpMenu = help
         return main
     }
 }

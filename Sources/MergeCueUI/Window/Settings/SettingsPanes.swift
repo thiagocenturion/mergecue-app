@@ -470,6 +470,15 @@ struct GeneralSettings: View {
                     Text(loginItemNote)
                         .scaledFont(.caption)
                         .foregroundStyle(loginItem == .requiresApproval ? Theme.waitingText : Theme.textSecondary)
+                    if model.updatesConfigured {
+                        Toggle("Check for updates automatically", isOn: $model.automaticUpdateChecks)
+                            .toggleStyle(.switch)
+                            .padding(.top, 8)
+                        Text("Once a week MergeCue asks its website for the newest version number. Nothing about you or your work is sent, and nothing is installed without you.")
+                            .scaledFont(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             Card("Tracking", systemImage: "person.crop.circle.badge.checkmark") {

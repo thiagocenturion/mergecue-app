@@ -49,9 +49,12 @@ public struct MainWindowView: View {
         .overlay(alignment: .top) { BannerStack(model: model) }
         // Trial days left / trial ended / couldn't verify (D104): small, dismissible, never in the way of reading.
         .overlay(alignment: .bottomTrailing) {
-            LicenseBanner(model: model)
-                .frame(maxWidth: 520)
-                .padding(16)
+            VStack(alignment: .trailing, spacing: 8) {
+                UpdateBanner(model: model)
+                LicenseBanner(model: model)
+            }
+            .frame(maxWidth: 520)
+            .padding(16)
         }
         .ignoresSafeArea()
         .frame(minWidth: MainWindowMetrics.minimumSize.width, minHeight: MainWindowMetrics.minimumSize.height)

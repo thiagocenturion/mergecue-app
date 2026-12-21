@@ -176,6 +176,11 @@ public struct AppEnvironment {
     /// The build's website, update feed, support e-mail and version (Info.plist). Unconfigured in tests and
     /// snapshots; `.system` reads the running app's.
     public var configuration: AppConfiguration = .unconfigured
+    /// Fetches the update feed (B11). nil in tests and snapshots unless injected; `withSystemServices()` uses an
+    /// ephemeral URLSession.
+    public var updateFetch: UpdateChecker.Fetch?
+    /// The running macOS, for the feed's minimum system version.
+    public var systemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
 
     public init(now: @escaping () -> Date, copyToPasteboard: @escaping (String) -> Void, openURL: @escaping (URL) -> Void,
                 autoDismissBanners: Bool, tickInterval: Duration?, userFullName: String? = nil) {
@@ -236,6 +241,7 @@ extension AppEnvironment {
         environment.notificationPermission = { await NotificationPermission.current() }
         environment.openNotificationSettings = { NotificationPermission.openSystemSettings() }
         environment.licenseService = LicenseService.live()
+        environment.updateFetch = UpdateChecker.liveFetch
         environment.skillDiscovery = SkillDiscovery(configuration: .live())
         environment.revealInFinder = { url in NSWorkspace.shared.activateFileViewerSelecting([url]) }
         environment.desktopAppURL = { scheme in
@@ -468,6 +474,15 @@ public final class AppModel {
     public var configuration: AppConfiguration
     /// The bundled third-party notices sheet (About, Help menu).
     public var showsAcknowledgements = false
+    /// Check for Updates (B11): idle, checking, or the last result (Settings › About).
+    public var updateStatus: UpdateStatus = .idle
+    /// A newer version found by an automatic check and not dismissed: the bottom-right banner.
+    public var updateBanner: UpdateOffer?
+    /// Settings › General › "Check for updates automatically" (on by default, weekly; updates.md).
+    public var automaticUpdateChecks = true {
+        didSet { environment.preferences.save(UIPreferenceKeys.automaticUpdateChecks, automaticUpdateChecks ? nil : "0") }
+    }
+    @ObservationIgnored var updateTimerTask: Task<Void, Never>?
     /// "Fix Registration" in a handoff (B3): Settings › Agents opens on this agent's fix (old entry out, this copy in).
     public var pendingRegistrationFix: AgentKind?
     /// The just-in-time notification question was answered or can't be asked; not asked again this launch.
@@ -580,6 +595,7 @@ public final class AppModel {
         DarkStyle.current = darkStyle
         environment.applyAppearance(appearance)
         self.handoffCollapsed = environment.preferences.load(UIPreferenceKeys.handoffCollapsed) == "1"
+        self.automaticUpdateChecks = environment.preferences.load(UIPreferenceKeys.automaticUpdateChecks) != "0"
         self.rememberedAgentPromptMode = environment.preferences.load(UIPreferenceKeys.agentPromptMode).flatMap(AgentPromptMode.init(rawValue:)) ?? .mcp
         self.agentPromptIncludesDetails = environment.preferences.load(UIPreferenceKeys.agentPromptDetails) != "0"
         self.agentCustomInstructions = environment.preferences.load(UIPreferenceKeys.agentCustomInstructions) ?? ""
@@ -629,6 +645,7 @@ public final class AppModel {
         }
         await reload()
         await startLicensing()
+        startUpdateChecks()
         await askForNotificationsIfNeeded()
     }
 
@@ -637,6 +654,8 @@ public final class AppModel {
         changeTask?.cancel()
         tickTask?.cancel()
         licenseTimerTask?.cancel()
+        updateTimerTask?.cancel()
+        updateTimerTask = nil
         changeTask = nil
         tickTask = nil
         licenseTimerTask = nil

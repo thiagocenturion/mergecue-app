@@ -91,3 +91,34 @@ func legalScenes() -> [Scene] {
         }),
     ]
 }
+
+/// B11: Check for Updates in About, the automatic check's banner and the Settings › General toggle.
+func updateScenes() -> [Scene] {
+    let offer = UpdateOffer(version: "1.0.1", build: 101,
+                            downloadURL: URL(string: "https://github.com/thiagocenturion/mergecue-app/releases/download/v1.0.1/MergeCue-1.0.1.dmg")!,
+                            releaseNotesURL: URL(string: "https://github.com/thiagocenturion/mergecue-app/releases/tag/v1.0.1"))
+    return [
+        Scene(name: "window-settings-about-update-available", size: windowSize, configure: { model in
+            model.configuration = .preview
+            model.updateStatus = .checked(.available(offer))
+            model.screen = .settings
+            model.settingsTab = .about
+        }, kind: window),
+        Scene(name: "window-settings-about-up-to-date", size: windowSize, configure: { model in
+            model.configuration = .preview
+            model.updateStatus = .checked(.upToDate(version: "1.0.0"))
+            model.screen = .settings
+            model.settingsTab = .about
+        }, kind: window),
+        Scene(name: "window-inbox-update-banner", size: windowSize, configure: { model in
+            model.configuration = .preview
+            model.updateBanner = offer
+            model.screen = .inbox
+        }, kind: window),
+        Scene(name: "window-settings-general-updates", size: windowSize, configure: { model in
+            model.configuration = .preview
+            model.screen = .settings
+            model.settingsTab = .general
+        }, kind: window),
+    ]
+}

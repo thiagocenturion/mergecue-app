@@ -24,6 +24,10 @@ struct AboutPane: View {
                 .scaledFont(.callout.monospacedDigit())
                 .foregroundStyle(Theme.textSecondary)
                 .textSelection(.enabled)
+            if model.updatesConfigured {
+                UpdateCheckRow(model: model)
+                    .padding(.top, 2)
+            }
             if model.mode != .live {
                 ModeBadge(mode: model.mode)
                 Text(model.mode.explanation)
@@ -123,5 +127,74 @@ struct AcknowledgementsSheet: View {
         .padding(24)
         .frame(width: 680)
         .background(Theme.panel)
+    }
+}
+
+/// About › Check for Updates: the button, the result line, and Download (the only primary) with Release Notes.
+struct UpdateCheckRow: View {
+    let model: AppModel
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if case .checked(let result) = model.updateStatus {
+                Text(UpdateCopy.result(result))
+                    .scaledFont(.caption)
+                    .foregroundStyle(result == .failed ? Theme.waitingText : Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+            HStack(spacing: 10) {
+                if case .checked(.available(let offer)) = model.updateStatus {
+                    Button("Download") { model.downloadUpdate(offer) }
+                        .buttonStyle(GradientButtonStyle(size: .small))
+                        .help("Opens the download page in your browser. MergeCue never installs anything by itself.")
+                    if offer.releaseNotesURL != nil {
+                        Button("Release Notes") { model.openReleaseNotes(offer) }
+                            .buttonStyle(SecondaryButtonStyle(size: .small))
+                    }
+                } else {
+                    Button("Check for Updates") { Task { await model.checkForUpdates() } }
+                        .buttonStyle(SecondaryButtonStyle(size: .small))
+                        .disabled(model.updateStatus == .checking)
+                    if model.updateStatus == .checking { ProgressView().controlSize(.small) }
+                }
+            }
+        }
+    }
+}
+
+/// The calm bottom-right banner an automatic check shows (no alert). Closing it remembers the build.
+struct UpdateBanner: View {
+    let model: AppModel
+
+    var body: some View {
+        if let offer = model.updateBanner {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down.circle")
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+                Text(UpdateCopy.banner(offer))
+                    .scaledFont(.callout)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Download") { model.downloadUpdate(offer) }
+                    .buttonStyle(SecondaryButtonStyle(size: .small))
+                    .fixedSize()
+                    .help("Opens the download page in your browser")
+                Button {
+                    model.dismissUpdateBanner()
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityLabel("Don't show this version again")
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassShape(SmoothRect(), interactive: false, fallback: Theme.surfaceRaised)
+            .accessibilityElement(children: .contain)
+        }
     }
 }

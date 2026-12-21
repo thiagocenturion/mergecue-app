@@ -213,6 +213,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         menu.addItem(makeAutoSyncItem())
 
         menu.addItem(.separator())
+        menu.addItem(MenuItemFactory.item(title: "About MergeCue") { [model] in model.showSettings(.about) })
+        if AppMenuContent.showsCheckForUpdates(model.configuration) {
+            menu.addItem(MenuItemFactory.item(title: "Check for Updates…") { [model] in model.checkForUpdatesFromMenu() })
+        }
         menu.addItem(MenuItemFactory.item(title: "Settings…", key: ",") { [actions] in actions.openSettings() })
         menu.addItem(.separator())
         menu.addItem(MenuItemFactory.item(title: "Quit MergeCue", key: "q") { [actions] in actions.quit() })

@@ -66,6 +66,12 @@ public nonisolated enum UIPreferenceKeys {
     public static let skillAccess = "MergeCueSkillAccess"
     /// JSON `{changeRequestID: [approverRemoteID]}` of approvals already seen (D47).
     public static let seenApprovals = "MergeCueSeenApprovals"
+    /// "0" when automatic update checks are off (B11); absent = on.
+    public static let automaticUpdateChecks = "MergeCueAutomaticUpdateChecks"
+    /// When the last update check ran (seconds since 1970), for the weekly throttle.
+    public static let lastUpdateCheckAt = "MergeCueLastUpdateCheckAt"
+    /// The build whose update banner the owner closed; a newer build shows again.
+    public static let dismissedUpdateBuild = "MergeCueDismissedUpdateBuild"
 }
 
 /// Settings › General › Appearance.
