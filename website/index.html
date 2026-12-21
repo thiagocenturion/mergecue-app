@@ -89,7 +89,7 @@
               <picture>
                 <source srcset="assets/inbox-dark.webp" media="(prefers-color-scheme: dark)">
                 <img src="assets/inbox-light.webp" width="1800" height="1138" fetchpriority="high"
-                     alt="The MergeCue window greeting Mona, the sample user. The inbox counts 7 items that need you, 3 in progress and 2 ready, shows approvals from Roman and Jin, a reviewer question on Harden webhook signature verification and a change request on Add idempotency keys to refund endpoint. On the right, the pull request conversation with comments from Mona, Roman and Jin and a Fix now button.">
+                     alt="The MergeCue window for Sofia at Harborline, a sample company. The inbox counts 6 items that need you, 1 in progress and 2 ready. Tomás requested changes on Apply promo codes before tax, harborline/checkout-api #1287, at discount.go:139, with a Fix now button; below it a GitLab CI failure on Batch multi-currency payouts with Investigate. On the right, the diff of discount.go and Tomás' comment that the promo code discount also applies to VAT, with a Fix now button.">
               </picture>
             </div>
           </figure>
@@ -98,6 +98,7 @@
                assets/clips/scene-N.mp4 (+ .webm and a .jpg poster) and they replace the window, popover and task card.
                Until the first clip exists, the still desk scene above is shown. -->
           <div class="desk-clips" data-clips="assets/clips/scene-1 assets/clips/scene-2 assets/clips/scene-3 assets/clips/scene-4 assets/clips/scene-5" hidden>
+            <p class="visually-hidden">Short screen recordings of MergeCue with sample data from Harborline, a fictional company: Tomás' change request on checkout-api #1287 handed to Claude Code until the patch is ready; a failing ledger pipeline investigated by Codex until it passes; a reply approved from an exact preview and posted; the menu bar popover, inbox and pull requests across GitHub, GitLab and Bitbucket; and four review replies approved together after Fix all feedback.</p>
             <div class="shot">
               <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
               <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
@@ -109,18 +110,18 @@
               <picture>
                 <source srcset="assets/popover-dark.webp" media="(prefers-color-scheme: dark)">
                 <img src="assets/popover-light.webp" width="613" height="1000" decoding="async"
-                     alt="The MergeCue menu bar popover, open under its menu bar icon: approvals from Roman and Jin, then Needs you with 7 items, including Roman requested changes with Fix now and a GitLab CI failure with Investigate.">
+                     alt="The MergeCue menu bar popover, open under its menu bar icon: Needs you with 6 items, including Tomás requested changes on harborline/checkout-api #1287 with Fix now, a CI failure on harborline/ledger !214 with Investigate and a re-approval with Approve, then 1 in progress.">
               </picture>
             </div>
           </figure>
 
           <div class="desk-task" data-depth="-0.08">
-            <p class="visually-hidden">Example with sample data: Roman's change request on acme/payments-api #42 moves from Needs you to AI working to Ready, as Codex CLI claims the task and prepares a patch that nothing pushes without approval.</p>
+            <p class="visually-hidden">Example with sample data: Tomás' change request on harborline/checkout-api #1287 moves from Needs you to AI working to Ready, as Claude Code claims the task and prepares a patch that nothing pushes without approval.</p>
             <div class="task-card" aria-hidden="true">
               <div class="task-row">
-                <div class="task-meta"><span class="dot-gh"></span>GitHub <span class="sep">&middot;</span> acme/payments-api #42</div>
-                <div class="task-title">Roman requested changes</div>
-                <div class="task-sub">RefundController.swift:88</div>
+                <div class="task-meta"><span class="dot-gh"></span>GitHub <span class="sep">&middot;</span> harborline/checkout-api #1287</div>
+                <div class="task-title">Tomás requested changes</div>
+                <div class="task-sub">discount.go:139</div>
                 <span class="task-status">
                   <span class="pill pill-needs s-needs"><i></i>Needs you</span>
                   <span class="pill pill-working s-working"><i class="pulse"></i>AI working</span>
@@ -128,9 +129,9 @@
                 </span>
               </div>
               <ol class="task-log">
-                <li><time>09:14</time><span>&ldquo;This still double-refunds when the client retries.&rdquo;</span></li>
+                <li><time>09:14</time><span>&ldquo;This discounts the tax too: Promo.Apply runs on the taxed amount.&rdquo;</span></li>
                 <li><time>09:15</time><span>You press <kbd>&#8984;&#8617;</kbd> Fix with AI</span></li>
-                <li><time>09:15</time><span>Codex CLI claims the task</span></li>
+                <li><time>09:15</time><span>Claude Code claims the task</span></li>
                 <li><time>09:21</time><span>Patch and tests ready. Nothing pushed.</span></li>
               </ol>
             </div>
@@ -158,14 +159,14 @@
         </div>
         <div class="card timeline-card">
           <div class="float-piece fp-ci" data-depth="-0.05" aria-hidden="true"><div class="fp-in">
-            <span class="fp-x"></span><div><b>Pipeline failed</b><span class="mono">test:integration &middot; exit code 1</span></div>
+            <span class="fp-x"></span><div><b>Pipeline failed</b><span class="mono">test:unit &middot; 1 of 34 tests failed</span></div>
           </div></div>
           <p class="timeline-label">A morning without it</p>
           <ol class="timeline">
             <li><time>09:02</time><p>Forty-one notification emails. A job re-ran, someone added a label, a bot bumped three dependencies. Two of them matter.</p></li>
-            <li><time>09:14</time><p>Roman requests changes on <span class="mono">payments-api #42</span> on GitHub. It lands somewhere in the pile.</p></li>
-            <li><time>09:40</time><p>The GitLab pipeline for the same service fails: <span class="mono">test:integration</span>, exit code 1. Another tab, another login.</p></li>
-            <li><time>10:31</time><p>You find Roman's comment and paste it into the terminal, then the file name, line 88, the branch and two hundred lines of CI log. Then you explain what you want.</p></li>
+            <li><time>09:14</time><p>Tomás requests changes on <span class="mono">checkout-api #1287</span> on GitHub: the promo code discount also comes off the VAT. It lands somewhere in the pile.</p></li>
+            <li><time>09:40</time><p>The GitLab pipeline for the ledger fails: <span class="mono">test:unit</span>, 1 of 34 tests. Another tab, another login.</p></li>
+            <li><time>10:31</time><p>You find Tomás' comment and paste it into the terminal, then the file name, line 139, the branch and two hundred lines of CI log. Then you explain what you want.</p></li>
             <li class="last"><time>10:33</time><p>The agent fixes it.</p></li>
           </ol>
         </div>
@@ -187,13 +188,13 @@
           </div>
           <figure class="step-shot art art-1">
             <div class="float-piece fp-note" data-depth="-0.05" aria-hidden="true"><div class="fp-in">
-              <img src="assets/icon-256.png" alt="" width="22" height="22"><div><span class="fp-app">MergeCue <em>now</em></span><b>Roman requested changes</b><span>GitHub &middot; acme/payments-api #42</span></div>
+              <img src="assets/icon-256.png" alt="" width="22" height="22"><div><span class="fp-app">MergeCue <em>now</em></span><b>Tomás requested changes</b><span>GitHub &middot; harborline/checkout-api #1287</span></div>
             </div></div>
             <div class="shot">
               <picture>
                 <source srcset="assets/inbox-list-dark.webp" media="(prefers-color-scheme: dark)">
                 <img src="assets/inbox-list-light.webp" width="760" height="896" loading="lazy" decoding="async"
-                     alt="The inbox list: 7 need you, 3 in progress, 2 ready; approvals from Roman and Jin; a reviewer question from Lucia with Draft reply; and the change request on Add idempotency keys to refund endpoint.">
+                     alt="The inbox list: 6 need you, 1 in progress, 2 ready; Tomás requested changes on harborline/checkout-api #1287 with Fix now; a CI failure on harborline/ledger !214, 1 of 34 tests, with Investigate.">
               </picture>
             </div>
           </figure>
@@ -210,18 +211,18 @@
           <figure class="step-shot art art-2">
             <div class="float-piece fp-term" data-depth="-0.06" aria-hidden="true"><div class="fp-in">
               <span class="fp-bar"><i></i><i></i><i></i><b>Claude Code</b></span>
-              <span class="ok">&#9679; claim_task <em>mc_q8w2e5</em></span>
+              <span class="ok">&#9679; claim_task <em>mc_pr0m07</em></span>
               <span class="ok">&#9679; get_thread &middot; get_diff</span>
-              <span class="ok">&#9679; report_tests <em>12 passed</em></span>
+              <span class="ok">&#9679; report_tests <em>63 passed</em></span>
             </div></div>
             <div class="shot">
               <picture>
                 <source srcset="assets/handoff-dark.webp" media="(prefers-color-scheme: dark)">
                 <img src="assets/handoff-light.webp" width="1400" height="885" loading="lazy" decoding="async"
-                     alt="The agent handoff screen for Dana's review comment on Bitbucket, acme/checkout-web #128. A checklist confirms the review thread, relevant diff and CI checks are ready. A command box reads: Work on MergeCue task mc_q8w2e5. Use MergeCue MCP for context and status updates. Work only in the designated checkout. Stop before publishing anything. Buttons offer Open in Claude Code or Copy command.">
+                     alt="The agent handoff screen for Tomás' review on GitHub, harborline/checkout-api #1287, discount.go:139. A checklist confirms the review thread, relevant diff, CI checks, local repository and project instructions are ready. A command box reads: Work on MergeCue task mc_pr0m07. Use MergeCue MCP for context and status updates. Work only in the designated checkout. Stop before publishing anything. Buttons offer Open in Claude Code or Copy command.">
               </picture>
             </div>
-            <figcaption>The handoff for Dana's comment on <span class="mono">checkout-web #128</span>. The agent only needs the task ID.</figcaption>
+            <figcaption>The handoff for Tomás' comment on <span class="mono">checkout-api #1287</span>. The agent only needs the task ID.</figcaption>
           </figure>
         </div>
 
@@ -241,10 +242,10 @@
               <picture>
                 <source srcset="assets/review-dark.webp" media="(prefers-color-scheme: dark)">
                 <img src="assets/review-light.webp" width="1400" height="885" loading="lazy" decoding="async"
-                     alt="The result review screen for Taylor's suggestion on acme/payments-api #61. It shows the patch Codex CLI prepared as a diff of RetryPolicy.swift, a summary of what changed with a risk note about load-test timing, 48 passing tests reported by the agent, a proposed reply, and an Apply reviewed patch button next to the note: nothing is pushed or posted without your approval.">
+                     alt="The result review screen for Tomás' requested change on harborline/checkout-api #1287. It shows the patch Claude Code prepared as a diff of discount.go, a summary of what changed with a risk note, 63 passing tests reported by the agent, a proposed reply, and an Apply reviewed patch button next to the note: nothing is pushed or posted without your approval.">
               </picture>
             </div>
-            <figcaption>Codex CLI's patch for Taylor's suggestion on <span class="mono">payments-api #61</span>: diff, 48 tests, a risk note and a reply.</figcaption>
+            <figcaption>Claude Code's patch for Tomás' change on <span class="mono">checkout-api #1287</span>: diff, 63 tests, a risk note and a reply.</figcaption>
           </figure>
         </div>
       </div>
@@ -259,9 +260,9 @@
             <h3>Three providers, never confused</h3>
             <p>Work on Bitbucket, a side project on GitHub, a client on GitLab: one list. Every item carries its provider and namespace, so the same number on two services stays two items.</p>
             <div class="refs" aria-hidden="true">
-              <span><b class="gh"></b>acme/payments-api <em>#42</em></span>
-              <span><b class="gl"></b>acme/payments-api <em>!42</em></span>
-              <span><b class="bb"></b>acme/payments-api <em>#42</em></span>
+              <span><b class="gh"></b>harborline/ledger <em>#214</em></span>
+              <span><b class="gl"></b>harborline/ledger <em>!214</em></span>
+              <span><b class="bb"></b>harborline/ledger <em>#214</em></span>
             </div>
           </article>
           <article class="card">
@@ -286,7 +287,7 @@
           <article class="card">
             <h3>Rules <span class="pro">Pro</span></h3>
             <p>Recurring chores become tasks on their own. Your agent can propose a rule; it only runs after you approve it.</p>
-            <p class="rule mono">When CI fails on payments-api &rarr; create a task</p>
+            <p class="rule mono">When CI fails on ledger &rarr; create a task</p>
           </article>
           <article class="card f-wide">
             <h3>Threads, boards and CI logs that read like the provider</h3>
@@ -310,7 +311,7 @@
         </div>
         <div class="art art-4 terminal-art">
           <div class="float-piece fp-task" data-depth="-0.07" aria-hidden="true"><div class="fp-in">
-            <span class="pill pill-ready"><i></i>Ready</span><div><b>Patch ready for review</b><span>payments-api #42 &middot; 12 tests passed</span></div>
+            <span class="pill pill-ready"><i></i>Ready</span><div><b>Patch ready for review</b><span>checkout-api #1287 &middot; 63 tests passed</span></div>
           </div></div>
         <div class="terminal" data-run>
           <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span><b>zsh</b></div>
@@ -330,7 +331,7 @@
             <p class="t-comment"># then, from any task in MergeCue</p>
             <div class="t-cmd">
               <span class="t-prompt t-agent" aria-hidden="true">&gt;</span>
-              <code>Work on MergeCue task mc_q8w2e5. Use MergeCue MCP for context and status updates. Work only in the designated checkout. Stop before publishing anything.</code>
+              <code>Work on MergeCue task mc_pr0m07. Use MergeCue MCP for context and status updates. Work only in the designated checkout. Stop before publishing anything.</code>
             </div>
             <ul class="t-calls" aria-label="MCP tool calls the agent makes">
               <li>claim_task</li><li>get_thread</li><li>get_diff</li><li>get_ci_failure</li><li>report_changes</li><li>report_tests</li><li>submit_result</li>

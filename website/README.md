@@ -42,19 +42,20 @@ Then re-export the screenshots and app icon if the in-app name changes, and revi
 
 ## Screenshots
 
-Rendered by `swift run mergecue-snapshots` (preview data, sample user "Mona"), resized and converted with Pillow +
-`cwebp -q 82`:
+From the "marketing" render set (fictional company Harborline, user Sofia Marques; files `marketing-<scene>-{light,dark}.png`),
+resized and converted with Pillow + `cwebp -q 82`:
 
 | Asset | Source render |
 | --- | --- |
-| `inbox-{light,dark}.webp` | `1-main-inbox-*.png`, full window, 1800 px wide |
+| `inbox-{light,dark}.webp` | `marketing-1b-inbox-comment`, full window, 1800 px wide |
 | `inbox-list-{light,dark}.webp` | the list column of the same render (x 520 to 1640, y 400 to the bottom), 760 px wide |
-| `popover-{light,dark}.webp` | `2-menubar-popover-*.png`, 613 px wide |
-| `handoff-{light,dark}.webp` | `3-agent-handoff-*.png`, 1400 px wide |
-| `review-{light,dark}.webp` | `4-result-review-*.png`, 1400 px wide |
-| `menubar-icon.png` | the icon, signal dot and count from `menubar-icon-dark.png`, background removed |
-| `og-image.jpg` | centred 1200x630 crop of `1-main-inbox-dark.png` |
+| `popover-{light,dark}.webp` | `marketing-1a-popover-comment`, 613 px wide |
+| `handoff-{light,dark}.webp` | `marketing-1c-handoff`, 1400 px wide |
+| `review-{light,dark}.webp` | `marketing-1e-ready`, 1400 px wide |
+| `menubar-icon.png` | icon, signal dot and count from `menubar-icon-dark.png` (snapshot set), background removed |
+| `og-image.jpg` | centred 1200x630 crop of `marketing-1b-inbox-comment-dark` |
 
+Page copy that describes the screenshots follows the same story (Tomás' comment on harborline/checkout-api #1287).
 Never ship a render that greets the real Mac user by name.
 
 ## Hero clips and swappable hero pieces
@@ -65,16 +66,17 @@ Never ship a render that greets the real Mac user by name.
   With no clips, the still desk scene is shown. The list lives in `data-clips` on `.desk-clips` in `index.html`.
 - Build a clip from real renders with `tools/make-clips.sh OUT_BASE FRAME...` (ffmpeg + Pillow). Frames are
   `window:render.png`, `float:popover.png` or `sheet:sheet.png@window.png`; each gets a slow zoom and the frames
-  crossfade (HOLD, FADE, ZOOM, CRF, VP9_CRF env vars). The current clips, with `R` = the renders folder:
+  crossfade (HOLD, FADE, ZOOM, CRF, VP9_CRF env vars). The current clips:
 
   ```sh
-  T=website/tools/make-clips.sh; C=website/assets/clips
-  $T $C/scene-1 window:$R/1-main-inbox-light.png window:$R/3-agent-handoff-light.png window:$R/window-task-working-light.png window:$R/4-result-review-light.png
-  $T $C/scene-2 window:$R/window-inbox-ci-light.png window:$R/window-tasks-light.png window:$R/window-task-working-light.png window:$R/window-review-tests-light.png
-  $T $C/scene-3 float:$R/popover-ready-light.png window:$R/4-result-review-light.png sheet:$R/sheet-approve-patch-light.png@$R/4-result-review-light.png window:$R/window-inbox-addressed-light.png
-  $T $C/scene-4 float:$R/2-menubar-popover-light.png float:$R/popover-inbox-reviews-light.png float:$R/popover-pull-requests-light.png float:$R/popover-ready-light.png
-  $T $C/scene-5 window:$R/window-fixall-inbox-light.png window:$R/window-fixall-pr-board-light.png sheet:$R/sheet-fixall-replies-light.png@$R/window-fixall-inbox-light.png window:$R/window-inbox-addressed-light.png
+  T=website/tools/make-clips.sh; C=website/assets/clips; M=path/to/marketing/marketing
+  $T $C/scene-1 float:$M-1a-popover-comment-light.png window:$M-1b-inbox-comment-light.png window:$M-1c-handoff-light.png window:$M-1d-working-light.png window:$M-1e-ready-light.png
+  $T $C/scene-2 window:$M-2a-inbox-ci-light.png window:$M-2b-handoff-light.png window:$M-2c-working-light.png window:$M-2d-ready-light.png
+  $T $C/scene-3 float:$M-3a-popover-ready-light.png window:$M-3b-result-light.png sheet:$M-3c-approve-reply-light.png@$M-3b-result-light.png window:$M-3d-posted-light.png float:$M-3e-popover-posted-light.png
+  HOLD=2.8 $T $C/scene-4 float:$M-4a-popover-light.png window:$M-4b-inbox-light.png window:$M-4c-pull-requests-light.png
+  $T $C/scene-5 window:$M-5a-inbox-fixall-light.png window:$M-5b-working-light.png window:$M-5c-ready-light.png sheet:$M-5d-replies-light.png@$M-5c-ready-light.png
   ```
+  (scene-1 was encoded with `CRF=28` to stay under 1.5 MB.)
 
 - Popover and window: `assets/popover-*.webp` and `assets/inbox-*.webp`. Replace the files to update the hero.
 - The floating pieces beside sections (`.float-piece`) are small live HTML cards; remove one by deleting its markup.
@@ -84,7 +86,7 @@ Never ship a render that greets the real Mac user by name.
 
 - Use the app's tokens and type (SF Pro, SF Mono). No serif, no gradient headline text, no eyebrow labels over
   every section, no identical icon-card grids. One gradient primary button per area, the rest secondary.
-- Copy is concrete: real shortcuts, the real MCP commands, named sample data (`payments-api #42`), what each
+- Copy is concrete: real shortcuts, the real MCP commands, named sample data (`checkout-api #1287`), what each
   feature saves the developer.
 - Motion is transform/opacity only and stays off under prefers-reduced-motion.
 
