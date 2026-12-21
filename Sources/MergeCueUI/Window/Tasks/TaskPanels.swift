@@ -134,12 +134,14 @@ struct ApprovalSheet: View {
                     .keyboardShortcut(.defaultAction)
                     .help(fallback.textToCopy == nil ? "Opens the page in your browser" : "Copies the text, then opens the page in your browser to paste it")
                 } else {
-                    Button("Approve \(preview.action.displayName)") {
+                    Button(ApprovalCopy.approveTitle(preview)) {
                         Task { await model.send(.approvePreview(preview)) }
                     }
                     .buttonStyle(GradientButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(!preview.canApprove)
+                    .help(ApprovalCopy.approveHelp(preview))
+                    .accessibilityLabel("Approve: \(ApprovalCopy.approveTitle(preview))")
                 }
             }
         }
@@ -158,5 +160,39 @@ struct ApprovalSheet: View {
         case .commitAndPush: "arrow.up.circle"
         case .merge: "arrow.triangle.merge"
         }
+    }
+}
+
+/// The approving button reads as the action it approves ("Post Comment", "Post 4 Comments"), not
+/// "Approve Post comment". The sheet, the fingerprint line and the help tag make clear that clicking it is the
+/// approval. Pure, so tests read it.
+enum ApprovalCopy {
+    static func approveTitle(_ preview: ActionPreview) -> String {
+        approveTitle(preview.action, count: preview.findingIDs.count)
+    }
+
+    /// `count`: how many review comments a `postReviewComment` posts (0 or 1 reads as one).
+    static func approveTitle(_ action: RemoteActionKind, count: Int = 1) -> String {
+        switch action {
+        case .applyPatch: "Apply Patch"
+        case .postReply: "Post Reply"
+        case .postReviewComment: count > 1 ? "Post \(count) Comments" : "Post Comment"
+        case .resolveThread: "Resolve Thread"
+        case .requestChanges: "Request Changes"
+        case .commitAndPush: "Commit and Push"
+        case .merge: "Merge"
+        }
+    }
+
+    static func approveHelp(_ preview: ActionPreview) -> String {
+        switch preview.action {
+        case .applyPatch: "Approves and applies exactly this patch to your local checkout"
+        default: "Approves and does exactly this, after MergeCue re-checks the remote state"
+        }
+    }
+
+    /// The reply batch sheet (D99): "Post 1 Reply", "Post 4 Replies".
+    static func postReplies(_ count: Int) -> String {
+        count == 1 ? "Post 1 Reply" : "Post \(count) Replies"
     }
 }

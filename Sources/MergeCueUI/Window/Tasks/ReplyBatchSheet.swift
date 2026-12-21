@@ -72,7 +72,7 @@ struct ReplyBatchSheet: View {
                 Button("Cancel", role: .cancel) { close() }
                     .buttonStyle(SecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                Button(batch.includedCount == 1 ? "Post 1 reply" : "Post \(batch.includedCount) replies") {
+                Button(ApprovalCopy.postReplies(batch.includedCount)) {
                     Task { await model.postReplyBatch() }
                 }
                 .buttonStyle(GradientButtonStyle())

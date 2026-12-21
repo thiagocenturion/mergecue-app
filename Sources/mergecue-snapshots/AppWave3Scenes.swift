@@ -40,3 +40,30 @@ func sendBackScenes() -> [Scene] {
         }, kind: window, prepare: { state in sentBackID = MergeCuePreview.sendBack(&state, note: note) }),
     ]
 }
+
+/// Approval buttons read as the action ("Post 4 Comments", "Resolve Thread").
+func approvalCopyScenes() -> [Scene] {
+    [
+        Scene(name: "sheet-approve-comments", kind: .view { model in
+            let ready = model.state.tasks.first { $0.task.state == .readyForReview }
+            let preview = ActionPreview(
+                id: "pv_snapshot_findings", taskID: ready?.id ?? TaskID.generate(), action: .postReviewComment,
+                title: "Post 4 comments on acme/payments-api #61", target: "4 lines on github:github.com/acme/payments-api#61",
+                body: "Sources/Payments/RetryPolicy.swift:22 (blocking)\nThe cap is applied after the jitter, so a retry can still wait longer than maxDelay.\n\n"
+                    + "Sources/Payments/RetryPolicy.swift:31 (suggestion)\nInject the clock too, so the test doesn't sleep.",
+                fingerprint: "9c2e4b7a1d3f5e60a8c1e3b5d7f9a1c3",
+                warnings: ["Preview data: approving records your decision, but nothing is written or posted."],
+                createdAt: now, isSimulated: true, findingIDs: ["f1", "f2", "f3", "f4"])
+            return AnyView(MergeCuePreview.approvalSheet(model: model, preview: preview))
+        }),
+        Scene(name: "sheet-approve-resolve", kind: .view { model in
+            var preview = samplePreview(model, .postReply)
+            preview.action = .resolveThread
+            preview.title = "Resolve thread on acme/payments-api #61"
+            preview.body = "Marks the thread on Sources/Payments/RetryPolicy.swift:22 as resolved."
+            preview.canApprove = true
+            preview.blockedReason = nil
+            return AnyView(MergeCuePreview.approvalSheet(model: model, preview: preview))
+        }),
+    ]
+}
