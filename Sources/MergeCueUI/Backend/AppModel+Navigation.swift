@@ -1,3 +1,4 @@
+import AgentHandoff
 import Foundation
 import MergeCueCore
 
@@ -124,6 +125,12 @@ extension AppModel {
         screen = .settings
         settingsTab = tab
         openMainWindow()
+    }
+
+    /// "Fix Registration" (B3): Settings › Agents, starting the agent's fix there (each change still needs consent).
+    public func fixAgentRegistration(_ kind: AgentKind) {
+        pendingRegistrationFix = kind
+        showSettings(.agents)
     }
 
     /// "View all" of a popover section.

@@ -161,7 +161,7 @@ struct HandoffStepView: View {
             header(showsMessage: false)
             modeTabs
             VStack(spacing: 10) {
-                openButton(fullWidth: true)
+                primaryButtons(fullWidth: true)
                 copyButton.buttonStyle(SecondaryButtonStyle(size: .tall, fullWidth: true))
             }
             agentNote
@@ -270,10 +270,29 @@ struct HandoffStepView: View {
         return "Open in \(agentKind.shortName)"
     }
 
+    /// With MCP, an agent set up with another copy of MergeCue can't reach this one (B3): fixing that is the primary
+    /// and Open steps down. Without MCP the registration doesn't matter.
+    private var registrationNeedsFix: Bool {
+        mode == .mcp && (detected?.mcpRegistration.needsFix ?? false)
+    }
+
+    @ViewBuilder
+    private func primaryButtons(fullWidth: Bool) -> some View {
+        if registrationNeedsFix {
+            Button { model.fixAgentRegistration(agentKind) } label: {
+                Label("Fix Registration…", systemImage: "wrench.and.screwdriver")
+                    .lineLimit(1)
+            }
+            .buttonStyle(GradientButtonStyle(size: .tall, fullWidth: fullWidth))
+            .help("\(agentKind.displayName) points to another copy of MergeCue. Fix it in Settings › Agents.")
+        }
+        openButton(fullWidth: fullWidth)
+    }
+
     private func openButton(fullWidth: Bool) -> some View {
-        OpenSplitButton(isEnabled: canOpen, fullWidth: fullWidth, help: openHelp, action: open) {
+        OpenSplitButton(isEnabled: canOpen, fullWidth: fullWidth, prominent: !registrationNeedsFix, help: openHelp, action: open) {
             HStack(spacing: 9) {
-                AgentMark(kind: agentKind, size: 16, monochrome: canOpen ? .white : nil)
+                AgentMark(kind: agentKind, size: 16, monochrome: canOpen && !registrationNeedsFix ? .white : nil)
                 Text(openTitle)
                 Image(systemName: openTarget == .desktopApp ? "macwindow" : "arrow.right")
                     .scaledFont(.system(size: 13, weight: .semibold))
@@ -346,11 +365,11 @@ struct HandoffStepView: View {
             // Side by side when they fit; stacked in a narrow column (the Review with AI side panel, D72).
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
-                    openButton(fullWidth: false)
+                    primaryButtons(fullWidth: false)
                     copyButton.fixedSize().buttonStyle(SecondaryButtonStyle(size: .tall))
                 }
                 VStack(spacing: 10) {
-                    openButton(fullWidth: true)
+                    primaryButtons(fullWidth: true)
                     copyButton.buttonStyle(SecondaryButtonStyle(size: .tall, fullWidth: true))
                 }
             }
@@ -482,7 +501,7 @@ struct HandoffStepView: View {
         if let detected {
             if !detected.mcpRegistration.isVerified {
                 note(symbol: "exclamationmark.triangle.fill", color: Theme.waitingText,
-                     text: "\(detected.name): \(detected.mcpRegistration.displayText). Set it up in Settings › Agents, or use Without MCP.")
+                     text: HandoffRegistrationCopy.note(detected.mcpRegistration, agent: detected.name))
             }
         } else {
             note(symbol: "exclamationmark.triangle.fill", color: Theme.waitingText,
@@ -587,5 +606,23 @@ struct TerminalPreview: View {
         Text("# " + text)
             .foregroundStyle(Color(hex: 0x98A2B6))
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The handoff's registration note in plain language (B3): no paths, one next step. Pure, so tests read it.
+enum HandoffRegistrationCopy {
+    static func note(_ state: MCPConnectionState, agent: String) -> String {
+        switch state {
+        case .registeredElsewhere:
+            "\(agent) points to another copy of MergeCue, so this task wouldn't reach it. Fix the registration, or use Without MCP."
+        case .notRegistered:
+            "\(agent) isn't set up for MergeCue MCP yet. Set it up in Settings › Agents, or use Without MCP."
+        case .registered:
+            "\(agent) is set up but not verified yet. Verify it in Settings › Agents, or use Without MCP."
+        case .unreadable:
+            "MergeCue couldn't check how \(agent) is set up. Check it in Settings › Agents, or use Without MCP."
+        case .needsAttention(let message):
+            "\(message) Or use Without MCP."
+        }
     }
 }

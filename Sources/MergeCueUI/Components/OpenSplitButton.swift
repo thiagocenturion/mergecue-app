@@ -6,12 +6,15 @@ import SwiftUI
 struct OpenSplitButton<Label: View, MenuContent: View>: View {
     var isEnabled: Bool
     var fullWidth: Bool
+    /// False when another action is the bar's primary (B3: "Fix Registration"): a plain glass capsule, no gradient.
+    var prominent: Bool = true
     var help: String
     var action: () -> Void
     @ViewBuilder var label: Label
     @ViewBuilder var menu: MenuContent
 
-    private var foreground: Color { isEnabled ? .white : Theme.textSecondary }
+    private var foreground: Color { isEnabled ? (prominent ? .white : Theme.textPrimary) : Theme.textSecondary }
+    private var filled: Bool { isEnabled && prominent }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -48,8 +51,8 @@ struct OpenSplitButton<Label: View, MenuContent: View>: View {
             .accessibilityLabel("Where to open the agent")
         }
         .fixedSize(horizontal: !fullWidth, vertical: true)
-        .background(Capsule().fill(isEnabled ? AnyShapeStyle(Theme.actionGradient) : AnyShapeStyle(Color.clear)))
-        .glassShape(Capsule(), tint: isEnabled ? Theme.blue : nil, fallback: isEnabled ? .clear : Theme.surfaceRaised)
+        .background(Capsule().fill(filled ? AnyShapeStyle(Theme.actionGradient) : AnyShapeStyle(Color.clear)))
+        .glassShape(Capsule(), tint: filled ? Theme.blue : nil, fallback: filled ? .clear : Theme.surfaceRaised)
         .contentShape(Capsule())
     }
 }

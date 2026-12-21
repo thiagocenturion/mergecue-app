@@ -63,15 +63,56 @@ public nonisolated enum MCPConnectionState: Sendable, Hashable {
     case notRegistered
     /// Registered with this Mac's helper; `verifiedAt` is set once a `tools/list` + read-only round trip succeeded.
     case registered(verifiedAt: Date?)
-    /// Registered with a different command, the CLI could not be queried, or verification failed.
+    /// A `mergecue` entry exists but launches another copy of the helper (an old install, a development build).
+    /// `command` is the abbreviated path, shown only behind a "Details" disclosure (B3).
+    case registeredElsewhere(command: String)
+    /// The agent's CLI could not be queried; `detail` is the redacted CLI message, shown only behind "Details".
+    case unreadable(detail: String)
+    /// Anything else that needs the owner (the helper is missing next to the app).
     case needsAttention(String)
 
+    /// Short plain-language status for chips and notes. Never a path or a CLI message (B3).
     public var displayText: String {
         switch self {
-        case .notRegistered: "MergeCue MCP not registered"
-        case .registered(let verifiedAt): verifiedAt == nil ? "Registered, not verified yet" : "Connected"
+        case .notRegistered: "Not set up yet"
+        case .registered(let verifiedAt): verifiedAt == nil ? "Set up, not verified yet" : "Connected"
+        case .registeredElsewhere: "Points to another copy of MergeCue"
+        case .unreadable: "Couldn't check the setup"
         case .needsAttention(let message): message
         }
+    }
+
+    /// One sentence on what is wrong and what fixes it, for the setup card and the handoff note.
+    public func explanation(agent: String) -> String {
+        switch self {
+        case .notRegistered:
+            "\(agent) doesn't know about MergeCue yet. Set it up once so it can fetch tasks and report progress."
+        case .registered(let verifiedAt):
+            verifiedAt == nil ? "\(agent) is set up. Verify the connection to make sure it reaches this MergeCue."
+                : "\(agent) reaches this MergeCue."
+        case .registeredElsewhere:
+            "\(agent) is set up with another copy of MergeCue, so tasks you hand it from here won't reach this app. "
+                + "Fix the registration to point it at this copy."
+        case .unreadable:
+            "MergeCue couldn't ask \(agent) how it is set up. Detect agents again, or check that \(agent) runs in Terminal."
+        case .needsAttention(let message):
+            message
+        }
+    }
+
+    /// The technical detail behind the plain status (a path or a CLI message), for a "Details" disclosure.
+    public var technicalDetail: String? {
+        switch self {
+        case .registeredElsewhere(let command): "Registered command: \(command)"
+        case .unreadable(let detail): detail.isEmpty ? nil : detail
+        case .notRegistered, .registered, .needsAttention: nil
+        }
+    }
+
+    /// "Fix Registration" is the next step: the existing entry has to be replaced before a handoff can work.
+    public var needsFix: Bool {
+        if case .registeredElsewhere = self { return true }
+        return false
     }
 
     /// Only a verified registration counts as connected.

@@ -204,20 +204,25 @@ public actor EngineBackend: AppBackend {
     /// Registered with this Mac's helper → `.registered` (verified only when a verification of that same helper
     /// succeeded); registered with another command → needs attention.
     func connectionState(_ kind: AgentKind, helper: URL?) -> MCPConnectionState {
-        switch registrations[kind] {
+        Self.connectionState(registrations[kind], helper: helper, verification: verifications[kind])
+    }
+
+    /// Pure mapping, so tests read it. Plain-language states; paths and CLI messages only as detail (B3).
+    nonisolated static func connectionState(_ status: AgentRegistrationStatus?, helper: URL?,
+                                            verification: VerificationRecord?) -> MCPConnectionState {
+        switch status {
         case .none, .notRegistered?:
             return .notRegistered
         case .unknown(let message)?:
-            return .needsAttention("Couldn't read the registration: \(SecretRedactor.redact(message))")
+            return .unreadable(detail: SecretRedactor.redact(message))
         case .registered(let server)?:
             guard let helper else {
-                return .needsAttention("The MergeCue MCP helper wasn't found next to the app")
+                return .needsAttention("MergeCue's helper is missing from the app. Reinstall MergeCue.")
             }
             guard server.matches(helper: helper) else {
-                return .needsAttention("Registered with a different command (\(UIFormat.abbreviatedPath(server.command)))")
+                return .registeredElsewhere(command: UIFormat.abbreviatedPath(server.command))
             }
-            let record = verifications[kind]
-            let verified = record.flatMap { $0.helperPath == MergeCuePaths.fileSystemPath(helper) ? $0.verifiedAt : nil }
+            let verified = verification.flatMap { $0.helperPath == MergeCuePaths.fileSystemPath(helper) ? $0.verifiedAt : nil }
             return .registered(verifiedAt: verified)
         }
     }

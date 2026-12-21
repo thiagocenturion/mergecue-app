@@ -292,10 +292,11 @@ struct EngineBackendTests {
         let other = try await DemoBackendHarness.start(registration: .registered(RegisteredMCPServer(command: "/somewhere/else/mergecue-mcp")))
         defer { Task { await other.stop() } }
         let state = await other.state()
-        if case .needsAttention = state.agents.first?.mcpRegistration {} else {
-            Issue.record("a registration with another command must need attention, got \(String(describing: state.agents.first?.mcpRegistration))")
+        if case .registeredElsewhere = state.agents.first?.mcpRegistration {} else {
+            Issue.record("a registration with another command must point to another copy (B3), got \(String(describing: state.agents.first?.mcpRegistration))")
         }
         #expect(state.agents.first?.mcpRegistration.isVerified == false)
+        #expect(state.agents.first?.mcpRegistration.needsFix == true)
     }
 }
 

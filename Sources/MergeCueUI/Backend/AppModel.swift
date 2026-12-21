@@ -453,6 +453,8 @@ public final class AppModel {
     public var showsOnboarding = false
     /// The Inbox's "what next" card after the setup assistant connected an account (B1); dismissible, this launch only.
     public var showsFirstRunCoach = false
+    /// "Fix Registration" in a handoff (B3): Settings › Agents opens on this agent's fix (old entry out, this copy in).
+    public var pendingRegistrationFix: AgentKind?
     /// The just-in-time notification question was answered or can't be asked; not asked again this launch.
     var notificationAskSettled = false
     /// A notification question is being asked (several reloads may try at once).
