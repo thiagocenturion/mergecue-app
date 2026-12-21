@@ -67,3 +67,27 @@ func approvalCopyScenes() -> [Scene] {
         }),
     ]
 }
+
+/// Legal notices in the app (docs/legal/app-notices.md): About with links, the Acknowledgements sheet, Data and Welcome.
+func legalScenes() -> [Scene] {
+    [
+        Scene(name: "window-settings-about-legal", size: windowSize, configure: { model in
+            model.configuration = .preview
+            model.screen = .settings
+            model.settingsTab = .about
+        }, kind: window),
+        Scene(name: "sheet-acknowledgements", size: NSSize(width: 680, height: 640), kind: .view { model in
+            model.configuration = .preview
+            return AnyView(MergeCuePreview.acknowledgementsSheet(model: model).background(Color(nsColor: .windowBackgroundColor)))
+        }),
+        Scene(name: "window-settings-data-privacy", size: windowSize, configure: { model in
+            model.configuration = .preview
+            model.screen = .settings
+            model.settingsTab = .data
+        }, kind: window),
+        Scene(name: "onboarding-welcome-legal", size: NSSize(width: 900, height: 700), kind: .view { model in
+            model.configuration = .preview
+            return AnyView(MergeCuePreview.onboarding(model: model, step: 0))
+        }),
+    ]
+}

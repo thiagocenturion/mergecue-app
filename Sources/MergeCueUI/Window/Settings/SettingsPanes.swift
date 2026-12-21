@@ -663,10 +663,15 @@ struct DataSettings: View {
                     }
                     Text(model.mode == .demo
                          ? "Demo data is kept in its own folder, separate from your accounts. Demo tokens are fixtures held in memory."
-                         : "Tokens live only in your Keychain, never in the database or logs. Nothing is sent anywhere except the providers you connect. No telemetry.")
+                         : "Tokens live only in your Keychain, never in the database or logs. Your pull requests, code and tokens go only to the providers you connect. No telemetry.")
                         .scaledFont(.caption)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let legal = model.configuration.legal {
+                        Button("Privacy Policy") { model.openAppLink(legal.privacy) }
+                            .buttonStyle(.link)
+                            .scaledFont(.caption)
+                    }
                 }
             }
             if info != nil {
@@ -782,57 +787,5 @@ struct HousekeepingCard: View {
         guard let report else { return policy + " Not run yet." }
         let size = ByteCountFormatter.string(fromByteCount: Int64(report.databaseBytes), countStyle: .file)
         return policy + " Last run \(UIFormat.dateTime(report.at)): \(report.removedRows) rows removed, database \(size)."
-    }
-}
-
-// MARK: - About
-
-struct AboutPane: View {
-    let model: AppModel
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(nsImage: AboutPane.icon)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 112, height: 112)
-                .accessibilityLabel("MergeCue app icon")
-            Text("MergeCue")
-                .scaledFont(.largeTitle.weight(.semibold))
-            Text("PRs move forward. You stay in flow.")
-                .scaledFont(.title3)
-                .foregroundStyle(Theme.textSecondary)
-            Text(version)
-                .scaledFont(.callout.monospacedDigit())
-                .foregroundStyle(Theme.textSecondary)
-            if model.mode != .live {
-                ModeBadge(mode: model.mode)
-                Text(model.mode.explanation)
-                    .scaledFont(.caption)
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            Text("GitHub, GitLab and Bitbucket Cloud in one place. See what needs you, and hand review comments and CI failures to the agent you already use.")
-                .scaledFont(.callout)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.textSecondary)
-                .frame(maxWidth: 440)
-                .padding(.top, 6)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
-    }
-
-    /// The running app's icon (`NSApp.applicationIconImage`); falls back to the approved icon shipped with the UI module.
-    static var icon: NSImage {
-        if Bundle.main.bundleURL.pathExtension == "app", let icon = NSApp?.applicationIconImage { return icon }
-        return AppIconImage.image ?? NSApp?.applicationIconImage ?? NSImage()
-    }
-
-    private var version: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String
-        let build = info?["CFBundleVersion"] as? String
-        guard let short else { return "Development build" }
-        return "Version \(short)\(build.map { " (\($0))" } ?? "")"
     }
 }

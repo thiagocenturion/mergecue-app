@@ -173,6 +173,9 @@ public struct AppEnvironment {
     public var skillDiscovery: SkillDiscovery?
     /// Shows a file in Finder (a skill's "Reveal in Finder"). Inert unless `withSystemServices()`.
     public var revealInFinder: (URL) -> Void = { _ in }
+    /// The build's website, update feed, support e-mail and version (Info.plist). Unconfigured in tests and
+    /// snapshots; `.system` reads the running app's.
+    public var configuration: AppConfiguration = .unconfigured
 
     public init(now: @escaping () -> Date, copyToPasteboard: @escaping (String) -> Void, openURL: @escaping (URL) -> Void,
                 autoDismissBanners: Bool, tickInterval: Duration?, userFullName: String? = nil) {
@@ -197,6 +200,7 @@ public struct AppEnvironment {
             tickInterval: .seconds(30),
             userFullName: NSFullUserName()
         )
+        .configured(.main)
         .animating()
     }
 
@@ -208,6 +212,13 @@ public struct AppEnvironment {
 }
 
 extension AppEnvironment {
+    /// The same environment with `configuration`.
+    func configured(_ configuration: AppConfiguration) -> AppEnvironment {
+        var copy = self
+        copy.configuration = configuration
+        return copy
+    }
+
     /// The same environment with animated state changes.
     func animating() -> AppEnvironment {
         var copy = self
@@ -453,6 +464,10 @@ public final class AppModel {
     public var showsOnboarding = false
     /// The Inbox's "what next" card after the setup assistant connected an account (B1); dismissible, this launch only.
     public var showsFirstRunCoach = false
+    /// Website, update feed, support e-mail and version from the build (Info.plist); settable for snapshots.
+    public var configuration: AppConfiguration
+    /// The bundled third-party notices sheet (About, Help menu).
+    public var showsAcknowledgements = false
     /// "Fix Registration" in a handoff (B3): Settings › Agents opens on this agent's fix (old entry out, this copy in).
     public var pendingRegistrationFix: AgentKind?
     /// The just-in-time notification question was answered or can't be asked; not asked again this launch.
@@ -550,6 +565,7 @@ public final class AppModel {
         self.backend = backend
         self.mode = backend.mode
         self.environment = environment
+        self.configuration = environment.configuration
         let now = environment.now()
         let state = initialState ?? .empty
         self.now = now

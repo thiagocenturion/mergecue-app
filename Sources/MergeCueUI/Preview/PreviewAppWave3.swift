@@ -25,3 +25,22 @@ extension MergeCuePreview {
         return state.tasks[index].id
     }
 }
+
+extension AppConfiguration {
+    /// A configured release build, for snapshots only (preview data: nothing is fetched or opened).
+    public static let preview = AppConfiguration(
+        websiteURL: URL(string: "https://mergecue.app"),
+        updateFeedURL: URL(string: "https://mergecue.app/version.json"),
+        supportEmail: "support@mergecue.app",
+        copyright: "© 2026 MergeCue. All rights reserved.",
+        version: "1.0.0",
+        build: "100"
+    )
+}
+
+extension MergeCuePreview {
+    @MainActor
+    public static func acknowledgementsSheet(model: AppModel) -> some View {
+        AcknowledgementsSheet(model: model)
+    }
+}

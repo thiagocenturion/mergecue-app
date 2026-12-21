@@ -45,11 +45,17 @@ struct LicenseSettings: View {
                                 .help("Checks your purchase again")
                             Spacer()
                         }
+                        if let legal = model.configuration.legal {
+                            LegalText(model: model, markdown: LegalCopy.checkoutConsent(legal))
+                        }
                     } else if model.licensingEnabled {
-                        HStack {
+                        HStack(spacing: 10) {
                             Button("Check Again") { Task { await model.refreshLicense() } }
                                 .buttonStyle(SecondaryButtonStyle(size: .small))
                                 .disabled(model.isCheckingLicense)
+                            Button("Manage Subscription…") { model.openAppLink(LegalCopy.paddleBuyerPortal) }
+                                .buttonStyle(SecondaryButtonStyle(size: .small))
+                                .help("Cancel, update your payment method or ask for a refund on Paddle's site.")
                             Spacer()
                         }
                     }
@@ -64,10 +70,15 @@ struct LicenseSettings: View {
     private var licenseCodeCard: some View {
         Card("License code", systemImage: "key.horizontal") {
             VStack(alignment: .leading, spacing: 10) {
-                Text("An anonymous code, not linked to your accounts or e-mail. Paste it on another Mac to move Pro there.")
+                Text(LegalCopy.licenseCode)
                     .scaledFont(.caption)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let legal = model.configuration.legal {
+                    Button("Privacy Policy") { model.openAppLink(legal.privacy) }
+                        .buttonStyle(.link)
+                        .scaledFont(.caption)
+                }
                 HStack(spacing: 10) {
                     Text(model.licenseCode ?? "Not available")
                         .scaledFont(.callout.monospaced())
@@ -136,5 +147,45 @@ struct LicenseBanner: View {
             .glassShape(SmoothRect(), interactive: false, fallback: Theme.surfaceRaised)
             .accessibilityElement(children: .contain)
         }
+    }
+}
+
+/// Legal copy in the app (docs/legal/app-notices.md, final wording). Pure, so tests read it.
+enum LegalCopy {
+    /// Paddle's buyer portal: find the order, cancel, update the card, ask for a refund. Fixed, not configurable.
+    static let paddleBuyerPortal = URL(string: "https://paddle.net")!
+
+    static let licenseCode = "An anonymous code, not linked to your accounts or e-mail. Paste it on another Mac to move Pro there. "
+        + "It is the only thing MergeCue sends to check your license."
+
+    /// Under Buy Pro: the merchant of record and the terms the buyer agrees to, as Markdown links.
+    static func checkoutConsent(_ legal: LegalLinks) -> String {
+        "Sold by Paddle.com, our reseller and merchant of record. By buying, you agree to the [Terms of Service](\(legal.terms.absoluteString)) "
+            + "and the [License Agreement](\(legal.eula.absoluteString)). Full refund within 30 days, see the "
+            + "[Refund Policy](\(legal.refund.absoluteString))."
+    }
+
+    /// The Welcome step's footer: not a checkbox, not a gate.
+    static func welcomeAgreement(_ legal: LegalLinks) -> String {
+        "By using MergeCue you agree to the [Terms of Service](\(legal.terms.absoluteString)) and the "
+            + "[License Agreement](\(legal.eula.absoluteString)). [Privacy Policy](\(legal.privacy.absoluteString))"
+    }
+}
+
+/// A caption with Markdown links that open through `openAppLink` (our own https pages only).
+struct LegalText: View {
+    let model: AppModel
+    var markdown: String
+
+    var body: some View {
+        Text((try? AttributedString(markdown: markdown)) ?? AttributedString(markdown))
+            .scaledFont(.caption)
+            .foregroundStyle(Theme.textSecondary)
+            .tint(Theme.accent)
+            .fixedSize(horizontal: false, vertical: true)
+            .environment(\.openURL, OpenURLAction { url in
+                model.openAppLink(url)
+                return .handled
+            })
     }
 }

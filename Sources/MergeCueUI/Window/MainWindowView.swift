@@ -61,6 +61,10 @@ public struct MainWindowView: View {
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
                 .environment(\.avatarImages, model.avatarImages)
         }
+        .sheet(isPresented: $model.showsAcknowledgements) {
+            AcknowledgementsSheet(model: model)
+                .dynamicTypeSize(model.textSize.dynamicTypeSize)
+        }
         .sheet(item: $model.replyBatch) { batch in
             ReplyBatchSheet(model: model, batch: batch)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)

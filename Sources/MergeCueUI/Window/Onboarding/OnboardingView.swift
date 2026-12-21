@@ -247,6 +247,13 @@ struct WelcomeStep: View {
                     .scaledFont(.caption)
                     .foregroundStyle(Theme.attentionText)
             }
+            // Not a checkbox and not a gate (docs/legal/app-notices.md §5); hidden when the site isn't configured.
+            if let legal = model.configuration.legal {
+                LegalText(model: model, markdown: LegalCopy.welcomeAgreement(legal))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 520)
+                    .padding(.top, 10)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 8)
