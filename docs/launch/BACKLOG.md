@@ -87,15 +87,15 @@ Rules for whoever picks an item:
 - [x] Website: approval button labels match the app (Post Reply, Post Comment / Post N Comments, Apply Patch, Post N Replies) — c5d5d8d
 - [x] Test flake: AutoSync pause test and other yield/counted-sleep polling loops now wait by time with a bounded deadline (`Tests/MergeCueSyncTests/Support/Waiting.swift`); 10x under load green — f34cb3b
 - [x] BP-M7 (c): sync-status-only changes re-read just the statuses in `EngineBackend` (loadState 1.93 ms → 0.13 ms on demo data; full path grows with history, this one doesn't) (D115) — 6855e5e
+- [x] M feature 5: morning digest (on at 9:00, Settings › Notifications), keyboard settings lists triage keys and a taken global shortcut (D116) — a2e9d45
+- [x] N7, N8, N12, N14 UX nice-to-haves (D117); N3 already met; N4, N5, N6, N9, N10, N11, N13 deferred (D117 says why) — 4040df1
 
 ## In progress
-- lead (2026-12-21 23:30): App wave 5: AutoSync test flake, status-only reload, morning digest, N3..N14 top picks — Sources/ (App lane busy)
 
 ## Next: app (one at a time, in order)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
-- [ ] M feature 5: morning digest notification + global hotkey polish
+- [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 - [ ] M feature 2: browser sign-in (OAuth device flow) for GitHub and GitLab, behind config (needs owner OAuth apps to ship)
-- [ ] N3..N14 UX nice-to-haves (see ux-audit.md §8)
 
 ## Next: other lanes
 - [ ] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard
