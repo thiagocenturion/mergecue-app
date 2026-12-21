@@ -70,6 +70,7 @@ Rules for whoever picks an item:
 - [x] Legal notices in the app: bundled acknowledgements, legal links, Paddle consent, Manage Subscription (D109) — 7a045de
 - [x] B11 About / Help / Check for Updates (version.json feed, weekly automatic check, banner) (D110) — 88bade5
 - [x] Release config P1: version 1.0.0 (100), Info.plist values from `$(MC_…)` build settings, `XCCONFIG` in build-app.sh (D111) — 1bad20e
+- [x] Licensing P2 (look for the purchase for 30 min after Buy Pro) and P3 (Manage Subscription via management_url, Paddle fallback) (D112) — 54308cb
 - [x] Go-to-market launch kit: plan (Show HN Sun 12-27, PH Tue 1-12), HN/PH/Reddit/X/Bluesky/LinkedIn drafts, MCP directories, newsletters, press kit, SEO, asset list + capture-loops.mjs (docs/launch/gtm/) — db099c2
 
 
@@ -77,11 +78,8 @@ Rules for whoever picks an item:
 
 ## In progress
 - lead (2026-12-21 22:00): Website follow-ups: SEO meta, /press, channel short paths, launch captures, dead CSS — website/ (except demo/, sections/)
-- lead (2026-12-22 00:30): App wave 3: B3, Send back with notes, approval copy, legal in-app notices, B11, version 1.0.0 config — Sources/ (App lane busy)
 
 ## Next: app (one at a time, in order)
-- [ ] Licensing P2 (payments.md §8): after Buy Pro, re-check on app activation, popover open and every 20 s for 30 min until Pro; optional `mergecue://license/refresh` URL scheme (no parameters read)
-- [ ] Licensing P3: read `subscriber.management_url` (https only) and show "Manage Subscription…" (secondary) in Settings › License for paid Pro; fallback https://paddle.net
 - [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
 - [ ] B8 shadowRoom/shadowRail on the 12 scroll views; 2× crop review on macOS 26
 - [ ] AM7 Provider x setup test matrix (access-modes.md test matrix)
@@ -94,6 +92,8 @@ Rules for whoever picks an item:
 - [ ] N3..N14 UX nice-to-haves (see ux-audit.md §8)
 
 ## Next: other lanes
+- [ ] Website: approval button labels changed in the app: "Post Comment", "Post 4 Comments", "Post Reply", "Resolve Thread", "Apply Patch", "Post 4 Replies" (was "Approve Post comment"; website/sections/features-c.js, website/demo/views-task.js). "Send Back with Notes…" exists in task review now (D108)
+- [ ] Release: payments.md P1 is done in the app (1bad20e): keys and URLs via `XCCONFIG=config/<name>.local.xcconfig scripts/build-app.sh`; add `MC_WEBSITE_URL`, `MC_UPDATE_FEED_URL`, `MC_SUPPORT_EMAIL`, `MC_COPYRIGHT_HOLDER` to the release xcconfig once the domain, support address and seller name are final
 - [ ] Website: pricing copy for a paid or a free launch (release/payments.md §7), `/thanks/` page showing `?app_user_id=` as the license code (§6), optional `/buy/` page; Download buttons keep `download/MergeCue.dmg` (redirected by release/site/_redirects)
 - [ ] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare Pages keeps no per-request logs on the free plan (verify)
 - [ ] Release (after owner keys): sandbox end-to-end purchase test, release/payments.md §5; record in release/sandbox-test.md
