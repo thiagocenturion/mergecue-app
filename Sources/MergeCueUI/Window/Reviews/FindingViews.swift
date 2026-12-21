@@ -77,6 +77,7 @@ struct FindingsPanel: View {
             Button("Run Again") { Task { await model.send(.rejectResult(task.id, note: nil)) } }
                 .buttonStyle(SecondaryButtonStyle(size: .small))
                 .help("Discard these findings and hand the review to the agent again")
+            SendBackButton(model: model, record: record, size: .small)
             Spacer(minLength: 0)
         }
         .padding(.top, 4)

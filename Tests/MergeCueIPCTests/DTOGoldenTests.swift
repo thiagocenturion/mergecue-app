@@ -128,6 +128,13 @@ struct DTOGoldenTests {
 
     // MARK: get_task
 
+    /// D108: the owner's notes when they sent a result back.
+    @Test func ownerFeedbackBytes() throws {
+        let feedback = OwnerFeedbackDTO(note: "Add a test.", createdAt: Date(timeIntervalSince1970: 0), previousSummary: "Added a cap.")
+        #expect(try text(feedback) == #"{"created_at":"1970-01-01T00:00:00Z","note":"Add a test.","previous_summary":"Added a cap."}"#)
+        #expect(try decode(OwnerFeedbackDTO.self, try json(feedback)) == feedback)
+    }
+
     @Test func taskContextGolden() throws {
         let task = CoreSamples.task()
         let artifact = Artifact(id: "art_0000000001", taskID: task.id, kind: .diff, createdAt: Fixtures.date, title: "Worktree diff", content: "diff", reportedBy: .system)
@@ -194,7 +201,7 @@ struct DTOGoldenTests {
             "untrusted_fields": [
                 "source.title", "checkout.source_branch", "checkout.target_branch", "checkout.blocked_reason",
                 "trigger.anchor.path", "trigger.untrusted_content", "artifacts[].title",
-                "attached_items[].anchor.path", "attached_items[].untrusted_content",
+                "attached_items[].anchor.path", "attached_items[].untrusted_content", "owner_feedback.previous_summary",
             ],
         ]
         #expect(try json(dto) == expected)

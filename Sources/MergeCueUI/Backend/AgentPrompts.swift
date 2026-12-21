@@ -261,6 +261,20 @@ public nonisolated enum AgentPrompts {
         return prompt + "\n\n" + section
     }
 
+    // MARK: Sent back with notes (D108)
+
+    static let ownerFeedbackHeading = "I sent your previous result back with these notes. Address them in this attempt:"
+
+    /// The owner's notes on the previous attempt, quoted and bounded, after the prompt. With MCP, get_task carries
+    /// them too (owner_feedback). Unchanged when there are none.
+    public static func appendingOwnerFeedback(_ feedback: OwnerFeedback?, mode: AgentPromptMode, to prompt: String) -> String {
+        guard let feedback else { return prompt }
+        var lines = [ownerFeedbackHeading]
+        lines += quoted(feedback.note, limit: OwnerFeedback.maxCharacters)
+        if mode == .mcp { lines.append("(get_task shows the same notes as owner_feedback.)") }
+        return prompt + "\n\n" + lines.joined(separator: "\n")
+    }
+
     // MARK: Pieces
 
     static func header(kind: ProviderKind, title: String, repoFullPath: String, number: Int, url: URL, branch: String) -> [String] {

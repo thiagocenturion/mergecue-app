@@ -188,6 +188,8 @@ public struct TaskContextDTO: Codable, Sendable, Hashable {
     /// Trusted, state-dependent next calls (e.g. "Call claim_task with expected_version 3").
     public var nextSteps: [String]
     public var isDemo: Bool
+    /// The owner's notes when they sent the previous result back (D108); omitted when there are none.
+    public var ownerFeedback: OwnerFeedbackDTO?
 
     public init(
         taskID: TaskID,
@@ -248,6 +250,7 @@ public struct TaskContextDTO: Codable, Sendable, Hashable {
             isDemo: isDemo
         )
         attachedItems = task.attachments.isEmpty ? nil : task.attachments.map(TaskAttachedItemDTO.init)
+        ownerFeedback = task.ownerFeedback.map(OwnerFeedbackDTO.init)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -259,6 +262,32 @@ public struct TaskContextDTO: Codable, Sendable, Hashable {
         case updatedAt = "updated_at"
         case nextSteps = "next_steps"
         case isDemo = "is_demo"
+        case ownerFeedback = "owner_feedback"
+    }
+}
+
+/// `{note, created_at, previous_summary?}`: what the owner asked for when sending a result back (D108). `note` is
+/// the owner's own text (redacted, at most 4,000 characters); `previous_summary` is the earlier result's summary as
+/// the agent wrote it (untrusted).
+public struct OwnerFeedbackDTO: Codable, Sendable, Hashable {
+    public var note: String
+    public var createdAt: Date
+    public var previousSummary: String?
+
+    public init(note: String, createdAt: Date, previousSummary: String? = nil) {
+        self.note = note
+        self.createdAt = createdAt
+        self.previousSummary = previousSummary
+    }
+
+    public init(_ feedback: OwnerFeedback) {
+        self.init(note: feedback.note, createdAt: feedback.createdAt, previousSummary: feedback.previousSummary)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case note
+        case createdAt = "created_at"
+        case previousSummary = "previous_summary"
     }
 }
 

@@ -154,7 +154,9 @@ extension AppModel {
                                                        instruction: instruction)
             }
         }
-        return AgentPrompts.appendingCustomInstructions(agentCustomInstructions, to: prompt)
+        // Sent back with notes (D108): the owner's notes travel with the task, in either mode.
+        let withFeedback = AgentPrompts.appendingOwnerFeedback(record.task.ownerFeedback, mode: mode, to: prompt)
+        return AgentPrompts.appendingCustomInstructions(agentCustomInstructions, to: withFeedback)
     }
 
     // MARK: Prompt library (D77)

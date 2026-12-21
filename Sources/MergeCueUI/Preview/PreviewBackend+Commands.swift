@@ -62,13 +62,17 @@ extension PreviewBackend {
             resolveAttention(forTask: id)
             return AppCommandResult(message: "Task \(id) marked done")
         case .rejectResult(let id, let note):
-            try transition(id, .rejectResult, .rejected, "Discarded the result and asked for a retry" + (note.map { ": \($0)" } ?? "")) { task in
+            let feedback = OwnerFeedback.make(note: note, createdAt: now, previousSummary: nil)
+            try transition(id, .rejectResult, .rejected, feedback == nil ? "Discarded the result and asked for a retry"
+                           : "Sent back to the agent with your notes: \(feedback?.note ?? "")") { task in
+                task.ownerFeedback = OwnerFeedback.make(note: note, createdAt: now, previousSummary: task.resultSummary)
                 task.resultSummary = nil
                 task.proposedReply = nil
                 task.threadReplies = []
                 task.knownRisks = []
             }
-            return AppCommandResult(message: "Result discarded. Task \(id) is waiting for an agent")
+            return AppCommandResult(message: feedback == nil ? "Result discarded. Task \(id) is waiting for an agent"
+                                    : "Sent back with your notes. Task \(id) is waiting for an agent")
 
         case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .setFindingDiscarded, .requestFindingsPreview:
             return try executeFindings(command)

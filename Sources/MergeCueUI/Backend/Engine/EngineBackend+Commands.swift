@@ -78,8 +78,9 @@ extension EngineBackend {
             _ = try await engine.startTaskManually(id)
             return AppCommandResult(message: "Task \(id) is in progress")
         case .rejectResult(let id, let note):
-            _ = try await engine.rejectResult(id, note: note)
-            return AppCommandResult(message: "Result discarded. Task \(id) is ready to start again.")
+            let task = try await engine.rejectResult(id, note: note)
+            return AppCommandResult(message: task.ownerFeedback == nil ? "Result discarded. Task \(id) is ready to start again."
+                                    : "Sent back with your notes. Task \(id) is waiting for your agent.")
 
         // MARK: Review gate
         case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .setFindingDiscarded, .requestFindingsPreview:

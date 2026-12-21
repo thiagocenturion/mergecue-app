@@ -23,3 +23,20 @@ func appWave3Scenes() -> [Scene] {
         }, kind: window, prepare: elsewhere),
     ]
 }
+
+/// D108: Send Back with Notes (task review footer, the sheet, and the handoff showing the notes).
+func sendBackScenes() -> [Scene] {
+    let note = "Keep the old retry function for one release and mark it deprecated. Add a test for the empty cart."
+    var sentBackID: TaskID?
+    return [
+        Scene(name: "window-task-review-send-back", size: windowSize, configure: showTask(.readyForReview), kind: window),
+        Scene(name: "sheet-send-back", size: NSSize(width: 560, height: 420), kind: .view { model in
+            AnyView(MergeCuePreview.sendBackSheet(model: model, note: note).background(Color(nsColor: .windowBackgroundColor)))
+        }),
+        Scene(name: "window-task-sent-back", size: windowSize, configure: { model in
+            model.screen = .tasks
+            model.selectedTaskID = sentBackID
+            model.agentPromptMode = .standalone
+        }, kind: window, prepare: { state in sentBackID = MergeCuePreview.sendBack(&state, note: note) }),
+    ]
+}

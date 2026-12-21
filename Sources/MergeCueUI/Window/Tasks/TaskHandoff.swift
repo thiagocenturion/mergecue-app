@@ -304,6 +304,13 @@ struct TaskStatePanel: View {
     private var content: some View {
         switch task.state {
         case .waitingForAgent:
+            // Sent back with notes (D108): the owner sees what the agent will be told.
+            if let feedback = task.ownerFeedback {
+                StatusCallout(tone: .progress, symbol: "arrow.uturn.backward", title: "Sent back with your notes",
+                              message: feedback.note) { EmptyView() }
+                    .textSelection(.enabled)
+                    .padding(.bottom, 18)
+            }
             HandoffStepView(model: model, record: record, wide: wide, number: "1", title: "Open in your coding agent",
                             message: "MergeCue has prepared the context for your agent to work on this task.")
             // Without MCP the agent can't report back: the owner pastes its answer (D102).

@@ -641,9 +641,11 @@ struct ReviewGateBar: View {
                             .scaledFont(.system(size: 19, weight: .medium))
                         Text(applied ? "Patch applied" : "Apply reviewed patch")
                     }
+                    .lineLimit(1)
                     .padding(.horizontal, 12)
                 }
                 .buttonStyle(GradientButtonStyle(size: .large))
+                .fixedSize()
                 .disabled(applied)
                 .keyboardShortcut(.return, modifiers: .command)
                 .help("Preview the exact patch and approve applying it to your local checkout (⌘↩)")
@@ -655,15 +657,26 @@ struct ReviewGateBar: View {
                     Image(systemName: "trash")
                     Text("Discard")
                 }
+                .lineLimit(1)
                 .padding(.horizontal, 12)
             }
             .buttonStyle(SecondaryButtonStyle(size: .large))
+            .fixedSize()
             .help("Reject this result and put the task back in the queue for an agent")
-            Rectangle().fill(Theme.divider).frame(width: 1, height: 34)
-            Text("Nothing is pushed or posted without your approval.")
-                .scaledFont(.system(size: 14))
-                .foregroundStyle(Theme.textSecondary)
-                .lineLimit(2)
+            SendBackButton(model: model, record: record)
+            // The reassurance gives way first when the bar is narrow; the buttons keep one line each.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    Rectangle().fill(Theme.divider).frame(width: 1, height: 34)
+                    Text("Nothing is pushed or posted without your approval.")
+                        .scaledFont(.system(size: 14))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(2)
+                        .frame(minWidth: 180, alignment: .leading)
+                }
+                Color.clear.frame(width: 0, height: 0)
+            }
+            .help("Nothing is pushed or posted without your approval.")
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 6) {
                 Menu {

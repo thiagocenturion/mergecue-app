@@ -226,6 +226,35 @@ public struct TaskErrorInfo: Codable, Sendable, Hashable {
     }
 }
 
+/// The owner's notes when they send a result back ("Send Back with Notes", D108). The owner wrote it, but it reaches
+/// the agent like any other text MergeCue relays: redacted, bounded, NUL-free, and never able to change MergeCue's
+/// rules (work only in the checkout, never publish).
+public struct OwnerFeedback: Codable, Sendable, Hashable {
+    /// At most `maxCharacters`, secrets redacted.
+    public var note: String
+    public var createdAt: Date
+    /// The summary of the result that was sent back, so the agent knows which attempt the note is about.
+    public var previousSummary: String?
+
+    public static let maxCharacters = 4_000
+
+    public init(note: String, createdAt: Date, previousSummary: String? = nil) {
+        self.note = note
+        self.createdAt = createdAt
+        self.previousSummary = previousSummary
+    }
+
+    /// Cleans the owner's text: trims, drops NUL, redacts secrets and bounds it. Nil when nothing is left.
+    public static func make(note: String?, createdAt: Date, previousSummary: String?) -> OwnerFeedback? {
+        let cleaned = (note ?? "").replacingOccurrences(of: "\u{0}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return nil }
+        let redacted = SecretRedactor.redact(cleaned)
+        let bounded = redacted.count > maxCharacters ? String(redacted.prefix(maxCharacters - 1)) + "…" : redacted
+        let summary = previousSummary.map { SecretRedactor.redact(String($0.prefix(600))) }
+        return OwnerFeedback(note: bounded, createdAt: createdAt, previousSummary: summary)
+    }
+}
+
 /// An agent task. Holds no model or provider credentials.
 public struct MCTask: Codable, Sendable, Hashable, Identifiable {
     public var id: TaskID
@@ -260,6 +289,9 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
     public var coversAllFeedback: Bool
     /// The agent's per-thread outcomes and replies (`submit_result.thread_replies`, D99); empty for older tasks.
     public var threadReplies: [ThreadReplyProposal]
+    /// Set when the owner sends a result back with notes (D108); the agent reads it in `get_task` and in the prompt.
+    /// Missing in older tasks (decodes as nil).
+    public var ownerFeedback: OwnerFeedback?
 
     public init(
         id: TaskID,
@@ -284,7 +316,8 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         attachments: [TaskAttachment] = [],
         coversAllFeedback: Bool = false,
         threadReplies: [ThreadReplyProposal] = [],
-        findings: [ReviewFinding] = []
+        findings: [ReviewFinding] = [],
+        ownerFeedback: OwnerFeedback? = nil
     ) {
         self.id = id
         self.type = type
@@ -309,6 +342,7 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         self.coversAllFeedback = coversAllFeedback
         self.threadReplies = threadReplies
         self.findings = findings
+        self.ownerFeedback = ownerFeedback
     }
 
     public var isTerminal: Bool { state.isTerminal }
@@ -318,6 +352,7 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         case artifactIDs, approvals, lastError, resultSummary, proposedReply, knownRisks, handoffCode, attachments
         case coversAllFeedback, threadReplies
         case findings
+        case ownerFeedback
     }
 
     public init(from decoder: any Decoder) throws {
@@ -345,5 +380,6 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         coversAllFeedback = try c.decodeIfPresent(Bool.self, forKey: .coversAllFeedback) ?? false
         threadReplies = try c.decodeIfPresent([ThreadReplyProposal].self, forKey: .threadReplies) ?? []
         findings = try c.decodeIfPresent([ReviewFinding].self, forKey: .findings) ?? []
+        ownerFeedback = try c.decodeIfPresent(OwnerFeedback.self, forKey: .ownerFeedback)
     }
 }

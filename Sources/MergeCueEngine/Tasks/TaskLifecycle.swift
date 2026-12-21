@@ -87,14 +87,19 @@ extension MergeCueEngine {
         }
     }
 
-    /// "Discard and retry": rejects the submitted result (`ready_for_review` → `waiting_for_agent`). Nothing is
-    /// written anywhere; artifacts are kept for the history.
+    /// "Discard and retry" / "Send Back with Notes" (D108): rejects the submitted result (`ready_for_review` →
+    /// `waiting_for_agent`). Nothing is written anywhere; artifacts are kept for the history. A note becomes the
+    /// task's `ownerFeedback` (redacted, bounded), which `get_task` and the regenerated prompt hand to the agent; a
+    /// send-back without a note clears an older one.
     @discardableResult
     public func rejectResult(_ id: TaskID, note: String? = nil) async throws(EngineError) -> MCTask {
-        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let message = "Result discarded by you; nothing was written. Task ready to start again."
-            + ((trimmed?.isEmpty ?? true) ? "" : " Note: \(trimmed ?? "")")
+        let at = now
+        let preview = OwnerFeedback.make(note: note, createdAt: at, previousSummary: nil)
+        let message = preview == nil
+            ? "Result discarded by you; nothing was written. Task ready to start again."
+            : "Sent back to the agent with your notes; nothing was written. Note: \(preview?.note ?? "")"
         return try await userTransition(id, .rejectResult, message: message) {
+            $0.ownerFeedback = OwnerFeedback.make(note: note, createdAt: at, previousSummary: $0.resultSummary)
             $0.lease = nil
             $0.resultSummary = nil
             $0.proposedReply = nil
