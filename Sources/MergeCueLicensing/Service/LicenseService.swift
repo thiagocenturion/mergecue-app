@@ -78,6 +78,13 @@ public actor LicenseService {
         return ensureRecord().appUserID
     }
 
+    /// Where a paying subscriber manages the subscription: RevenueCat's `management_url` from the last check, when it
+    /// sent one (payments.md P3). nil otherwise; the app then falls back to Paddle's buyer portal.
+    public func managementURL() -> URL? {
+        guard isEnabled else { return nil }
+        return ensureRecord().lastVerified?.entitlement?.managementURL
+    }
+
     /// Checkout URL carrying the app user ID; nil when licensing is off.
     public func purchaseURL() -> URL? {
         guard let configuration else { return nil }

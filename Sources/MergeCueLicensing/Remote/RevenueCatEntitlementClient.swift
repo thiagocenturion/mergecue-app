@@ -72,6 +72,7 @@ public struct RevenueCatEntitlementClient: EntitlementChecking {
     private struct Body: Decodable {
         struct Subscriber: Decodable {
             let entitlements: [String: RawEntitlement]?
+            let management_url: String?
         }
         struct RawEntitlement: Decodable {
             let expires_date: String?
@@ -96,8 +97,16 @@ public struct RevenueCatEntitlementClient: EntitlementChecking {
             expiresAt: try date(raw.expires_date, field: "expires_date"),
             gracePeriodExpiresAt: try date(raw.grace_period_expires_date, field: "grace_period_expires_date"),
             productIdentifier: raw.product_identifier,
-            purchasedAt: try date(raw.purchase_date, field: "purchase_date")
+            purchasedAt: try date(raw.purchase_date, field: "purchase_date"),
+            managementURL: httpsURL(body.subscriber.management_url)
         )
+    }
+
+    /// `management_url` only when it is an https URL with a host (anything else is ignored, never an error).
+    static func httpsURL(_ string: String?) -> URL? {
+        guard let string, let url = URL(string: string), url.scheme?.lowercased() == "https", let host = url.host,
+              !host.isEmpty, url.user == nil, url.password == nil else { return nil }
+        return url
     }
 
     private static func date(_ string: String?, field: String) throws(EntitlementCheckError) -> Date? {

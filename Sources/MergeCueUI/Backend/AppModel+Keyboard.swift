@@ -24,6 +24,8 @@ extension AppModel {
     public func popoverWillShow(fromKeyboard: Bool) {
         popoverPresentationCount += 1
         popoverSelection = nil
+        // Back from the checkout (P2): the popover is often the first thing opened.
+        if isWatchingPurchase { Task { await checkPurchaseIfWaiting() } }
         userDidReturn()
         if fromKeyboard { movePopoverSelection(by: 1) }
     }

@@ -10,11 +10,15 @@ public struct Entitlement: Sendable, Codable, Hashable {
     public var gracePeriodExpiresAt: Date?
     public var productIdentifier: String?
     public var purchasedAt: Date?
+    /// The subscriber's self-service page (`subscriber.management_url`, a Paddle customer portal), https only. Not
+    /// secret; nil when RevenueCat sends none.
+    public var managementURL: URL?
 
     public init(
         identifier: String, expiresAt: Date? = nil, gracePeriodExpiresAt: Date? = nil,
-        productIdentifier: String? = nil, purchasedAt: Date? = nil
+        productIdentifier: String? = nil, purchasedAt: Date? = nil, managementURL: URL? = nil
     ) {
+        self.managementURL = managementURL
         self.identifier = identifier
         self.expiresAt = expiresAt
         self.gracePeriodExpiresAt = gracePeriodExpiresAt

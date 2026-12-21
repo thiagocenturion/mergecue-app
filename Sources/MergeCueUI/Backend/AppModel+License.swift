@@ -65,11 +65,61 @@ extension AppModel {
         await applyLicense(await service.refreshIfDue(), service: service)
     }
 
-    /// Opens the checkout in the browser with this Mac's license code.
+    /// Opens the checkout in the browser with this Mac's license code, then watches for the purchase (P2).
     public func buyPro() async {
         // The checkout comes from the build's own configuration (https only), not from provider data: no link prompt.
         guard let url = await environment.licenseService?.purchaseURL(), url.scheme?.lowercased() == "https" else { return }
         environment.openURL(url)
+        startPurchaseWatch()
+    }
+
+    /// Settings › License › Manage Subscription… (P3): RevenueCat's management page when it sent one, else Paddle's
+    /// buyer portal (find the order, cancel, update the card, refund).
+    public func manageSubscription() async {
+        let url = await environment.licenseService?.managementURL() ?? LegalCopy.paddleBuyerPortal
+        openAppLink(url)
+    }
+
+    // MARK: After Buy Pro (payments.md P2)
+
+    /// For 30 minutes after the checkout opened, ask every 20 s until Pro arrives (the buyer comes back to a Mac that
+    /// already knows). Stops on Pro, after 30 minutes, or when the app stops.
+    func startPurchaseWatch() {
+        checkoutOpenedAt = environment.now()
+        purchaseWatchTask?.cancel()
+        purchaseWatchTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let interval = self?.purchaseWatchInterval else { return }
+                try? await Task.sleep(for: interval)
+                guard let self else { return }
+                guard !Task.isCancelled, self.isWatchingPurchase else { return }
+                await self.checkPurchase()
+            }
+        }
+    }
+
+    /// Whether a purchase may be on its way: the checkout opened under 30 minutes ago and Pro isn't active yet.
+    public var isWatchingPurchase: Bool {
+        PurchaseWatch.isActive(openedAt: checkoutOpenedAt, now: environment.now(), isPaidPro: licenseState.isPaidPro)
+    }
+
+    /// The app became active or the popover opened: ask now if a purchase may be on its way.
+    public func checkPurchaseIfWaiting() async {
+        guard isWatchingPurchase else { return }
+        await checkPurchase()
+    }
+
+    private func checkPurchase() async {
+        await refreshLicense()
+        guard checkoutOpenedAt != nil else { return }
+        if licenseState.isPaidPro {
+            checkoutOpenedAt = nil
+            purchaseWatchTask?.cancel()
+            purchaseWatchTask = nil
+            showBanner(.success, PurchaseWatch.thankYou)
+        } else if !PurchaseWatch.isActive(openedAt: checkoutOpenedAt, now: environment.now(), isPaidPro: false) {
+            checkoutOpenedAt = nil
+        }
     }
 
     /// Copies the license code (to move Pro to another Mac).
@@ -109,8 +159,29 @@ extension AppModel {
     }
 }
 
+/// The 30-minute window after Buy Pro (payments.md P2). Pure, so tests read it.
+public nonisolated enum PurchaseWatch {
+    public static let window: TimeInterval = 30 * 60
+    public static let thankYou = "Pro is active. Thank you!"
+
+    public static func isActive(openedAt: Date?, now: Date, isPaidPro: Bool) -> Bool {
+        guard let openedAt, !isPaidPro else { return false }
+        let elapsed = now.timeIntervalSince(openedAt)
+        return elapsed >= 0 && elapsed < window
+    }
+}
+
 /// License copy (pure, tested). No em dashes.
 public nonisolated enum LicenseCopy {
+    /// A subscription (Pro with an end date, or Pro in offline grace) can be managed; a lifetime purchase can't.
+    public static func offersManageSubscription(_ state: LicenseState) -> Bool {
+        switch state {
+        case .pro(let expiresAt): expiresAt != nil
+        case .proOfflineGrace: true
+        default: false
+        }
+    }
+
     /// What Pro adds under `integration`, in one line. Every integration keeps something to buy: unlimited accounts
     /// and providers and rules always, Fix all with AI, the live task loop with MCP.
     public static func proAdds(_ integration: AgentIntegration) -> String {

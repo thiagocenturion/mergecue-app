@@ -411,6 +411,11 @@ public final class AppModel {
     /// The trial banner was closed for this launch.
     public var licenseBannerDismissed = false
     @ObservationIgnored var licenseTimerTask: Task<Void, Never>?
+    /// When Buy Pro opened the checkout (payments.md P2): for 30 minutes MergeCue looks for the purchase often.
+    @ObservationIgnored var checkoutOpenedAt: Date?
+    @ObservationIgnored var purchaseWatchTask: Task<Void, Never>?
+    /// How often the purchase watch asks (20 s; tests shorten it).
+    @ObservationIgnored var purchaseWatchInterval: Duration = .seconds(20)
     /// The engine has been told the license's limits at least once.
     @ObservationIgnored var licenseLimitsSent = false
     /// Recent archives that can still be undone, by id (a banner's Undo names one); the newest 30 (D93).
@@ -654,6 +659,8 @@ public final class AppModel {
         changeTask?.cancel()
         tickTask?.cancel()
         licenseTimerTask?.cancel()
+        purchaseWatchTask?.cancel()
+        purchaseWatchTask = nil
         updateTimerTask?.cancel()
         updateTimerTask = nil
         changeTask = nil

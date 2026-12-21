@@ -31,6 +31,7 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
     private var statusController: StatusItemController?
     private var windowController: MainWindowController?
     private var wakeObserver: NSObjectProtocol?
+    private var activeObserver: NSObjectProtocol?
     private var pendingNotification: (changeRequestID: String?, attentionIDs: [String])?
     private var isTerminating = false
     private var backendStopped = false
@@ -110,6 +111,12 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         model.closePopoverHandler = { [weak statusController] in statusController?.closePopover() }
         NSApp.mainMenu = MainMenuBuilder.makeMenu(model: model)
 
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak model] _ in
+            // Back from the checkout in the browser (payments.md P2).
+            Task { @MainActor in await model?.checkPurchaseIfWaiting() }
+        }
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak model] _ in
@@ -161,6 +168,7 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
     public func applicationWillTerminate(_ notification: Notification) {
         model?.stop()
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        if let activeObserver { NotificationCenter.default.removeObserver(activeObserver) }
     }
 
     /// Opens the main window (e.g. from a notification or URL handler).

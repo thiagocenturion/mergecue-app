@@ -53,9 +53,11 @@ struct LicenseSettings: View {
                             Button("Check Again") { Task { await model.refreshLicense() } }
                                 .buttonStyle(SecondaryButtonStyle(size: .small))
                                 .disabled(model.isCheckingLicense)
-                            Button("Manage Subscription…") { model.openAppLink(LegalCopy.paddleBuyerPortal) }
-                                .buttonStyle(SecondaryButtonStyle(size: .small))
-                                .help("Cancel, update your payment method or ask for a refund on Paddle's site.")
+                            if LicenseCopy.offersManageSubscription(model.licenseState) {
+                                Button("Manage Subscription…") { Task { await model.manageSubscription() } }
+                                    .buttonStyle(SecondaryButtonStyle(size: .small))
+                                    .help("Cancel, update your payment method or ask for a refund on Paddle's site.")
+                            }
                             Spacer()
                         }
                     }
