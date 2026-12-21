@@ -1,21 +1,46 @@
 # MergeCue launch backlog
 
-The single list the launch work runs from. The 5-hourly routine ("MergeCue launch work") and every session working
-on the launch pick the **first unchecked item they can finish in one sitting**, build it with tests, check it off
-here (with the commit hash), and commit + push to `main`.
+**Target: public launch by Sunday 2026-12-27.** The single list the launch work runs from: the lead session, its
+department agents and the "MergeCue launch work" routine all pick from here, lock what they take, and check it off
+with the commit hash.
 
 Sources: `docs/launch/security-audit.md` (S), `bug-perf-audit.md` (BP), `ux-audit.md` (B = launch blocker,
-D/N = nice to have), `market-and-business.md` (M). Each item names its source so the details are one lookup away.
+D/N = nice to have), `market-and-business.md` (M), `access-modes.md` (AM). Each item names its source.
 
 Rules for whoever picks an item:
 - Read `CLAUDE.md` and the item's source section first. Verify the finding in code before fixing it.
+- **Lock first.** Put the item under "In progress" with your name (lead, a department agent, or routine) and the
+  date-time before starting. Don't take a locked item; a lock older than 8 hours with no commit is free again.
+- **One writer per area.** Lanes below say which files each lane owns. Sources/ has ONE writer at a time (the app
+  build and test suite are shared); website/ sections each have one owner. If `git status` shows uncommitted
+  changes you didn't make in an area, that area is busy: pick something else.
 - One item (or a few small related ones) per commit. Tests first-class: Swift Testing, deterministic, no network,
   never the real `~/Library/Application Support/MergeCue` or Keychain.
-- `scripts/test.sh` must pass before committing. Commit and push straight to `main` (owner's choice, no PRs).
-  Stage only your own files: other sessions may share this checkout.
+- `scripts/test.sh` must pass before committing app code. Commit and push straight to `main` (owner's choice, no
+  PRs). Stage only your own files: other sessions share this checkout.
 - Owner-visible behaviour changes get a `DECISIONS.md` entry (next free D number).
 - Never use an em dash in user-facing copy. No new third-party dependencies. No analytics (owner decision 2026-12-21).
 - Items under "Owner only" are never done by an agent: list them in the run summary instead.
+
+## Critical path to launch (in order)
+1. Owner: domain (mergecue.app), host for the static site, Paddle seller account (verification needs the live
+   site with pricing, terms, privacy and refund pages), support email. **Fallback if Paddle isn't approved by
+   Thu 12-24: launch v1.0 free (licensing is off unless keys are configured) and turn Pro on in an update.**
+2. Legal pages live on the site (privacy, terms, refund, EULA, acknowledgements) — Legal lane.
+3. Paddle hosted checkout links on the pricing page + license activation verified end to end with test keys —
+   Release lane (code behind config) + owner keys.
+4. Release build: version 1.0.0, notarized DMG, download URL, update-check JSON — Release lane.
+5. Website complete (all sections) and published — Website lane + owner publish.
+6. Launch kit ready (Show HN, Product Hunt, Reddit r/macapps, X, directories) — GTM lane; owner posts.
+7. Final QA pass on macOS 15 and 26, fresh-install walkthrough, App-level audit — QA lane.
+
+## Lanes (who owns which files)
+- **App (Sources/, Tests/, DECISIONS.md)**: one writer at a time. Queue = "Next: app" below.
+- **Website (website/)**: hero = website/demo/; sections = website/sections/<name>.* + their index.html markers.
+- **Legal (website/legal/, docs/legal/)**.
+- **Release & payments (docs/launch/release/, scripts/release*, website/version.json)**.
+- **Go-to-market (docs/launch/gtm/)**.
+- **QA & design (docs/launch/qa/, docs/evidence/)**: reports and screenshots; fixes go through the App lane.
 
 ## Done
 - [x] CI hang on 3-core runners (blocking pipe reads, SDK client spin) — b8ea0f4
@@ -34,37 +59,42 @@ Rules for whoever picks an item:
 - [x] Lane C: one needs-you count, no focus ring, 0-failures fix, keyboard triage, Fix all feedback (D99, D100) — fcd7100
 - [x] Naming check: keep MergeCue — 1cf9b5b
 - [x] Website redesign, Harborline marketing data, renders and hero clips — 7cad2d4
+- [x] AM1-AM6 access modes, token-aware writes, SSO, bot warnings (D103); licensing wired in (D104) — fcd7100
+- [x] B1 setup assistant in three steps (D105) — 7297ae3
+
 
 ## In progress
+- lead (2026-12-21 21:40): website sections wave (hero, features 1-10, day, agents, behind) — website/
+- lead (2026-12-21 21:40): skills in custom prompts (app agent) — Sources/ (App lane busy)
+- lead (2026-12-21 21:40): Legal pages and docs — website/legal/, docs/legal/
+- lead (2026-12-21 21:40): Release & payments plan, Paddle checkout links, update-check JSON — docs/launch/release/
+- lead (2026-12-21 21:40): Go-to-market launch kit — docs/launch/gtm/
 
-## Next (in order)
-- [ ] README/TESTING/DECISIONS: refresh the stale "Blocked by access or platform" lists (notarization is done; GitHub and GitLab accounts are live on the owner's Mac)
-- [ ] AM1 One engine-owned `AgentIntegration` setting (MCP / Prompts only / No AI); IPC refuses MCP calls unless MCP (access-modes.md change 1)
-- [ ] AM2 Owner can paste the agent's answer into a task (user submitResult + engine submitOwnerResult) so setups without MCP still get previews, approval and posting (change 2)
-- [ ] AM3 No AI mode hides AI actions, Tasks, AI mark, task rules, agent notifications; Prompts-only mode shows only the Without MCP tab (changes 3-4)
-- [ ] AM4 Settings shows per account what the token can do; writes switch disabled when it can't write; permission 403s fall back to the browser (change 6)
-- [ ] AM5 Provider fixes: Bitbucket scope header, bot-token warning (GitLab group / Bitbucket workspace), GitHub fine-grained read-only token link (change 7)
-- [ ] AM6 GitHub SAML SSO "Authorize for <org>"; keep loading a PR when GraphQL refuses only the checks fields (change 8)
-- [ ] AM7 Provider x setup test matrix (access-modes.md test matrix)
+## Next: app (one at a time, in order)
+- [ ] B11 About / Help / Check for Updates menu items (update check: compare a version JSON on the website, no new dependency)
+- [ ] Release: version 1.0.0, build number, "Check for Updates" URL and checkout URLs read from Info.plist config
 - [ ] B3 Plain-language agent registration status + "Fix registration" primary
-- [x] B1 (D105) (include the 3-way agent choice from AM1) Onboarding: Welcome (Connect GitHub / Explore demo) → Accounts → live Inbox; repos, agent, notifications just in time
-- [ ] (needs the licensing core committed first) Wire licensing into the app: Settings › License pane (state, Upgrade button to the Paddle checkout, Restore), gates on connecting a 2nd account, MCP task loop, rules, Fix all; trial banner. Off unless configured.
 - [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
 - [ ] B8 shadowRoom/shadowRail on the 12 scroll views; 2× crop review on macOS 26
-- [ ] B11 About / Help / Check for Updates menu items (update check: compare a version JSON on the website, no new dependency)
-- [ ] B10 Regenerate docs/evidence/snapshots (website already uses fresh renders; demo data greets the sample account since f684088)
-- [ ] M feature 5: morning digest notification + global hotkey polish
-- [ ] M feature 2: browser sign-in (OAuth device flow) for GitHub and GitLab — code can land behind config; needs owner-registered OAuth apps to ship
+- [ ] AM7 Provider x setup test matrix (access-modes.md test matrix)
 - [ ] BP-M7 Reload cost grows with task history (prune terminal tasks, cheaper heartbeat)
+- [ ] M feature 5: morning digest notification + global hotkey polish
+- [ ] README/TESTING/DECISIONS: refresh the stale "Blocked by access or platform" lists
+- [ ] B10 Regenerate docs/evidence/snapshots
 - [ ] BP Split files over 600 lines (AppModel, InboxList, SettingsPanes, ChangeRequestPanel, TaskReview, PopoverView, mergecue-snapshots)
+- [ ] M feature 2: browser sign-in (OAuth device flow) for GitHub and GitLab, behind config (needs owner OAuth apps to ship)
 - [ ] N3..N14 UX nice-to-haves (see ux-audit.md §8)
-- [ ] Website: fill placeholders once the owner gives domain/contact; screenshots from regenerated snapshots
+
+## Next: other lanes
+- [ ] Website: fill placeholders (domain, contact, DMG link) once the owner gives them
+- [ ] QA: fresh-install walkthrough on macOS 15 and 26 (demo, live GitHub, Prompts only, No AI), report in docs/launch/qa/
+- [ ] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run)
 
 ## Owner only (agents list these, never do them)
 - Buy/confirm the domain (mergecue.com is registered by an unknown party since 2026-06-30; mergecue.app / .dev were free on 2026-12-21) and the `mergecue` GitHub handle.
 - Paddle seller account (confirm Brazil onboarding), RevenueCat project + public key, put keys in the app config.
 - Approve final pricing (proposed: Free 1 account; Pro $6/mo or $48/yr; 14-day trial; $99 Founder lifetime for 30 days).
-- Publish the website (host choice), privacy policy legal review, terms and refund policy.
+- Publish the website (host choice) and set up the support email; legal review of privacy, terms, refund and EULA drafts.
 - Register GitHub/GitLab OAuth apps for browser sign-in.
 - Connect live GitLab and Bitbucket accounts for the live acceptance gate; authorize live test writes.
 - Decide on an auto-updater (Sparkle would be a new dependency, which CLAUDE.md forbids today).
