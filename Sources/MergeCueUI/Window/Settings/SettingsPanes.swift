@@ -26,6 +26,7 @@ struct NotificationsSettings: View {
                     }
                 }
             }
+            MorningDigestCard(model: model)
             Card("Quiet hours", systemImage: "moon") {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle("Silence notifications during quiet hours", isOn: Binding(
@@ -313,6 +314,12 @@ struct GeneralSettings: View {
                         .accessibilityLabel("Global shortcut")
                         .accessibilityValue(model.globalHotKey.spokenName)
                     }
+                    if let taken = model.globalHotKeyUnavailable {
+                        Label("\(taken.displayName) is used by another app, so it does nothing. Choose another shortcut.", systemImage: "exclamationmark.triangle.fill")
+                            .scaledFont(.caption)
+                            .foregroundStyle(Theme.color(.attention))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
                         shortcut(model.globalHotKey == .off ? "Off" : model.globalHotKey.displayName, "Show or hide the popover (works in any app, no Accessibility permission needed)")
                         shortcut("⌘1 … ⌘6", "Inbox, Reviews, PRs & MRs, Tasks, Rules, Settings")
@@ -322,6 +329,9 @@ struct GeneralSettings: View {
                         shortcut("↑ ↓", "Move through the popover, the inbox, pull requests and rules")
                         shortcut("↩ or Space", "Open the selected item")
                         shortcut("⌘↩", model.aiEnabled ? "Primary action of the selected item (Fix now, view task, edit rule)" : "Primary action of the selected item (open, approve, edit rule)")
+                        shortcut("J K", "Next or previous item in the popover and the inbox")
+                        shortcut(model.aiEnabled ? "E S U F O" : "E S U O", model.aiEnabled ? "Done, snooze, read or unread, fix with your agent, open on the provider" : "Done, snooze, read or unread, open on the provider")
+                        shortcut("?", "All triage keys")
                         shortcut("Esc", "Close the popover or a sheet")
                     }
                 }

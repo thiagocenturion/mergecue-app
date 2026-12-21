@@ -41,6 +41,10 @@ public struct PreferenceStore: Sendable {
 public nonisolated enum UIPreferenceKeys {
     public static let textSize = "MergeCueTextSize"
     public static let globalHotKey = "MergeCueGlobalHotKey"
+    /// JSON `MorningDigestSettings` (D116); stored only when changed from the default.
+    public static let morningDigest = "MergeCueMorningDigest"
+    /// `yyyy-MM-dd` of the last morning digest (sent, or skipped because nothing needed you).
+    public static let morningDigestLastDay = "MergeCueMorningDigestLastDay"
     public static let appearance = "MergeCueAppearance"
     public static let darkStyle = "MergeCueDarkStyle"
     public static let handoffCollapsed = "MergeCueHandoffCollapsed"

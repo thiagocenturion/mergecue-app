@@ -315,6 +315,13 @@ public final class AppModel {
     public var globalHotKey: HotKeyPreset = .defaultPreset {
         didSet { environment.preferences.save(UIPreferenceKeys.globalHotKey, globalHotKey.rawValue) }
     }
+    /// The shortcut macOS refused because another app owns it (Settings › General › Keyboard shows it); nil when
+    /// the chosen one is registered or off.
+    public var globalHotKeyUnavailable: HotKeyPreset?
+    /// Settings › Notifications › Morning digest (D116, persisted).
+    public var morningDigest: MorningDigestSettings = .standard {
+        didSet { saveMorningDigest() }
+    }
     /// Incremented whenever the popover is shown, so it resets keyboard focus each time.
     public internal(set) var popoverPresentationCount = 0
     /// The app's notification permission as macOS reports it (Settings › Notifications).
@@ -350,6 +357,7 @@ public final class AppModel {
         self.isLoaded = initialState != nil
         self.textSize = environment.preferences.load(UIPreferenceKeys.textSize).flatMap(TextSizePreference.init(rawValue:)) ?? .standard
         self.globalHotKey = environment.preferences.load(UIPreferenceKeys.globalHotKey).flatMap(HotKeyPreset.init(rawValue:)) ?? .defaultPreset
+        self.morningDigest = Self.loadMorningDigest(environment.preferences)
         self.appearance = environment.preferences.load(UIPreferenceKeys.appearance).flatMap(AppearancePreference.init(rawValue:)) ?? .system
         self.darkStyle = environment.preferences.load(UIPreferenceKeys.darkStyle).flatMap(DarkStyle.init(rawValue:)) ?? .graphite
         DarkStyle.current = darkStyle
@@ -509,6 +517,7 @@ public final class AppModel {
         // expiry or another time-based change actually moved something.
         let derived = PopoverDerivation.derive(from: state, now: now)
         if derived != sections { sections = derived }
+        checkMorningDigest()
     }
 
 }

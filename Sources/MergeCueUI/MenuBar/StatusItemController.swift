@@ -77,7 +77,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in self?.observeHotKey() }
         }
-        if hotKey?.registered != preset, hotKey?.register(preset) == false {
+        if model.globalHotKeyUnavailable != preset { model.globalHotKeyUnavailable = nil }
+        guard let hotKey, hotKey.registered != preset else { return }
+        if hotKey.register(preset) {
+            model.globalHotKeyUnavailable = nil
+        } else {
+            model.globalHotKeyUnavailable = preset
             model.showBanner(.attention, "\(preset.displayName) is used by another app. Choose another shortcut in Settings › General.")
         }
     }

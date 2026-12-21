@@ -45,6 +45,11 @@ public struct AppEnvironment {
     /// Fetches the update feed (B11). nil in tests and snapshots unless injected; `withSystemServices()` uses an
     /// ephemeral URLSession.
     public var updateFetch: UpdateChecker.Fetch?
+    /// Days, weekends and the digest time are evaluated in this calendar (tests pin one).
+    public var calendar: Calendar = .current
+    /// Delivers the morning digest (D116). nil in tests and snapshots unless injected; `withSystemServices()`
+    /// posts a macOS notification.
+    public var deliverMorningDigest: ((MorningDigestNotification) async -> Void)?
     /// The running macOS, for the feed's minimum system version.
     public var systemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
 
@@ -110,6 +115,7 @@ extension AppEnvironment {
         environment.updateFetch = UpdateChecker.liveFetch
         environment.skillDiscovery = SkillDiscovery(configuration: .live())
         environment.revealInFinder = { url in NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        environment.deliverMorningDigest = { await MorningDigestNotification.deliver($0) }
         environment.desktopAppURL = { scheme in
             URL(string: scheme + "://").flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
         }
