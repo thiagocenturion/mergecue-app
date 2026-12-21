@@ -30,8 +30,11 @@
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="demo/demo.css">
   <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");</script>
   <script src="site.js" defer></script>
+  <script src="demo/views.js" defer></script>
+  <script src="demo/timeline.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -94,16 +97,10 @@
             </div>
           </figure>
 
-          <!-- HERO CLIPS: screen recordings of the app, played in order and crossfaded by site.js. Drop files named
-               assets/clips/scene-N.mp4 (+ .webm and a .jpg poster) and they replace the window, popover and task card.
-               Until the first clip exists, the still desk scene above is shown. -->
-          <div class="desk-clips" data-clips="assets/clips/scene-1 assets/clips/scene-2 assets/clips/scene-3 assets/clips/scene-4 assets/clips/scene-5" hidden>
-            <p class="visually-hidden">Short screen recordings of MergeCue with sample data from Harborline, a fictional company: Tomás' change request on checkout-api #1287 handed to Claude Code until the patch is ready; a failing ledger pipeline investigated by Codex until it passes; a reply approved from an exact preview and posted; the menu bar popover, inbox and pull requests across GitHub, GitLab and Bitbucket; and four review replies approved together after Fix all feedback.</p>
-            <div class="shot">
-              <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-              <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-            </div>
-          </div>
+          <!-- HERO DEMO: a live HTML replica of the app, driven by demo/timeline.js like a screen recording (desktop only).
+               Until it starts, and on phones, without JS or under reduced motion handling, the still scene here shows. -->
+          <div class="demo-host" aria-hidden="true" hidden></div>
+          <p class="visually-hidden">An animated demo of MergeCue with sample data from Harborline, a fictional company: Sofia opens the menu bar popover, picks Tomás' new change request on harborline/checkout-api #1287, hands it to Claude Code with Fix now, watches it work, reviews the patch with 63 passing tests, applies it and approves the reply. Then a failing GitLab pipeline is investigated by Codex, four review replies are approved together after Fix all feedback, and new items from GitHub, GitLab and Bitbucket arrive in one list.</p>
 
           <figure class="desk-popover">
             <div class="shot">

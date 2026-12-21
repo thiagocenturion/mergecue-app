@@ -1,7 +1,6 @@
 // Small progressive enhancements. The page reads and works fully without this file.
 //  1. Copy buttons for the MCP setup commands (hidden until the Clipboard API is available).
-//  2. Hero clips: if assets/clips/scene-N.mp4 files exist, they play in order and crossfade, in place of the still
-//     desk scene. Paused while the hero is off-screen or the tab is hidden; poster only under reduced motion.
+//  2. (The hero demo lives in demo/timeline.js.)
 //  3. The hero task replay, once, when its card is visible.
 //  4. The terminal's tool calls light up in order once.
 //  5. Floating product pieces settle onto their corners when their section scrolls into view.
@@ -38,77 +37,6 @@
           button.textContent = "Press \u2318C";
         });
       });
-    });
-  }
-
-  // 2. Hero clips
-  setupClips();
-
-  function setupClips() {
-    var slot = document.querySelector(".desk-clips");
-    if (!slot || !window.fetch || location.protocol === "file:") return;
-    // On phones a whole window is too small to read: keep the still popover and task card, and save the data.
-    if (window.matchMedia("(max-width: 600px)").matches) return;
-    var desk = slot.closest(".desk");
-    var videos = slot.querySelectorAll("video");
-    var bases = (slot.getAttribute("data-clips") || "").split(/\s+/).filter(Boolean);
-    if (videos.length < 2 || !bases.length) return;
-
-    Promise.all(bases.map(function (base) {
-      return fetch(base + ".mp4", { method: "HEAD" }).then(function (r) { return r.ok ? base : null; }, function () { return null; });
-    })).then(function (list) {
-      var clips = list.filter(Boolean);
-      if (!clips.length) return;
-
-      var index = 0;
-      var current = videos[0];
-      var next = videos[1];
-      var onScreen = true;
-
-      function load(video, base) {
-        video.innerHTML = '<source src="' + base + '.webm" type="video/webm"><source src="' + base + '.mp4" type="video/mp4">';
-        video.poster = base + ".jpg";
-        video.preload = reduce ? "none" : "auto";
-        video.load();
-      }
-      function play() {
-        if (reduce || !onScreen || document.hidden) return;
-        var p = current.play();
-        if (p && p.catch) p.catch(function () {});
-      }
-      function pause() { current.pause(); }
-
-      load(current, clips[0]);
-      current.loop = clips.length === 1;
-      current.classList.add("is-on");
-      slot.hidden = false;
-      desk.classList.add("has-clips");
-      if (reduce) return;
-
-      function advance() {
-        index = (index + 1) % clips.length;
-        load(next, clips[index]);
-        var p = next.play();
-        if (p && p.catch) p.catch(function () {});
-        next.classList.add("is-on");
-        current.classList.remove("is-on");
-        var previous = current;
-        current = next;
-        next = previous;
-        setTimeout(function () { previous.pause(); }, 650);
-      }
-      Array.prototype.forEach.call(videos, function (video) {
-        video.addEventListener("ended", function () { if (video === current && clips.length > 1) advance(); });
-      });
-
-      if (hasIO) {
-        new IntersectionObserver(function (entries) {
-          onScreen = entries[0].isIntersecting;
-          if (onScreen) play(); else pause();
-        }).observe(desk);
-      }
-      document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); else play(); });
-      play();
     });
   }
 

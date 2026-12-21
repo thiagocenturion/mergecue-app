@@ -58,25 +58,19 @@ resized and converted with Pillow + `cwebp -q 82`:
 Page copy that describes the screenshots follows the same story (Tomás' comment on harborline/checkout-api #1287).
 Never ship a render that greets the real Mac user by name.
 
-## Hero clips and swappable hero pieces
+## Hero demo (live HTML)
 
-- Clips live at `assets/clips/scene-1..5.{mp4,webm,jpg}`. `site.js` checks which exist (HEAD requests to the same
-  site), plays them in order with a crossfade, pauses when the hero is off-screen or the tab is hidden, shows only the
-  first poster under reduced motion, and skips them on phones (the still popover and task card read better there).
-  With no clips, the still desk scene is shown. The list lives in `data-clips` on `.desk-clips` in `index.html`.
-- Build a clip from real renders with `tools/make-clips.sh OUT_BASE FRAME...` (ffmpeg + Pillow). Frames are
-  `window:render.png`, `float:popover.png` or `sheet:sheet.png@window.png`; each gets a slow zoom and the frames
-  crossfade (HOLD, FADE, ZOOM, CRF, VP9_CRF env vars). The current clips:
-
-  ```sh
-  T=website/tools/make-clips.sh; C=website/assets/clips; M=path/to/marketing/marketing
-  $T $C/scene-1 float:$M-1a-popover-comment-light.png window:$M-1b-inbox-comment-light.png window:$M-1c-handoff-light.png window:$M-1d-working-light.png window:$M-1e-ready-light.png
-  $T $C/scene-2 window:$M-2a-inbox-ci-light.png window:$M-2b-handoff-light.png window:$M-2c-working-light.png window:$M-2d-ready-light.png
-  $T $C/scene-3 float:$M-3a-popover-ready-light.png window:$M-3b-result-light.png sheet:$M-3c-approve-reply-light.png@$M-3b-result-light.png window:$M-3d-posted-light.png float:$M-3e-popover-posted-light.png
-  HOLD=2.8 $T $C/scene-4 float:$M-4a-popover-light.png window:$M-4b-inbox-light.png window:$M-4c-pull-requests-light.png
-  $T $C/scene-5 window:$M-5a-inbox-fixall-light.png window:$M-5b-working-light.png window:$M-5c-ready-light.png sheet:$M-5d-replies-light.png@$M-5c-ready-light.png
-  ```
-  (scene-1 was encoded with `CRF=28` to stay under 1.5 MB.)
+- The hero plays a scripted "screen recording" of the app built from live HTML replicas, not video: `demo/views.js`
+  (popover, window, inbox, PR detail, handoff, AI working, ready, result review, reply and Fix all sheets, toast;
+  Harborline sample data), `demo/timeline.js` (cursor, clicks, typing, camera, four use cases, about 76 s per loop)
+  and `demo/demo.css` (the app's tokens at its own point sizes on a 1600x900 screen, scaled to the desk).
+- Desktop only (901 px and wider). Phones keep the still desk scene. Paused off-screen and in hidden tabs; a still
+  frame under reduced motion. The `.demo-host` is `aria-hidden`, with a text description next to it.
+- Debug: `index.html?t=12.5` seeks the timeline to 12.5 s and holds that frame (no transitions);
+  `index.html?view=inbox|handoff|working|result|popover` shows one replica at 1:1, for side-by-side comparison with
+  the app renders.
+- `demo/img/` holds avatars and provider and agent marks cropped from the marketing renders.
+- `tools/make-clips.sh` still builds MP4 clips from renders if video is ever wanted again; the site no longer uses them.
 
 - Popover and window: `assets/popover-*.webp` and `assets/inbox-*.webp`. Replace the files to update the hero.
 - The floating pieces beside sections (`.float-piece`) are small live HTML cards; remove one by deleting its markup.
