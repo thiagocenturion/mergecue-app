@@ -426,7 +426,7 @@
     var appr = MC.h('<div class="fc-card fc-appr fc-in"><h5>' + (kept.length === 1 ? "Post comment on " : "Post " + kept.length + " comments on ") + c.short + "</h5>" +
       '<p class="tgt">' + (kept.length === 1 ? esc(kept[0].file + ":" + kept[0].line) + " on " + c.short : kept.length + " lines on " + c.short) + "</p>" +
       '<p class="by">Produced by ' + c.agentName + "</p><pre>" + esc(bodyText) + '</pre><p class="fp">Fingerprint 7c1e94b2d0a3\u2026</p>' +
-      '<div class="btns"><span class="fc-btn">Decline</span><span class="fc-btn">Cancel</span><span class="fc-btn pri ok">Approve Post comment</span></div></div>');
+      '<div class="btns"><span class="fc-btn">Decline</span><span class="fc-btn">Cancel</span><span class="fc-btn pri ok">' + (kept.length === 1 ? "Post Comment" : "Post " + kept.length + " Comments") + '</span></div></div>');
     var dim = MC.h('<div class="fc-dim"></div>');
     root.appendChild(dim);
     root.appendChild(appr);
@@ -598,7 +598,7 @@
     var summary = function () { return count() + " of " + postable + " replies checked" + (needs ? " \u00b7 " + needs + " need" + (needs === 1 ? "s" : "") + " your answer" : ""); };
     var sheet = MC.h('<div class="fc-card fc-sheet fc-in"><div class="hd"><span class="hdi">' + ic("bubbles") + '</span><div><h5>Approve replies on ' + c.short + "</h5>" +
       "<p>Only checked replies are posted, one at a time. MergeCue re-reads the head and each thread right before posting and stops if anything moved.</p></div></div>" +
-      '<div class="sc"><div class="scin"></div></div><div class="ft"><span class="sum">' + summary() + '</span><span class="fc-btn lg">Cancel</span><span class="fc-btn lg pri post">Post ' + count() + " replies</span></div></div>");
+      '<div class="sc"><div class="scin"></div></div><div class="ft"><span class="sum">' + summary() + '</span><span class="fc-btn lg">Cancel</span><span class="fc-btn lg pri post">' + (count() === 1 ? "Post 1 Reply" : "Post " + count() + " Replies") + "</span></div></div>");
     var scin = $(sheet, ".scin"), sc = $(sheet, ".sc");
     var rbs = c.threads.map(function (t, i) {
       var o = OUT[t.out];

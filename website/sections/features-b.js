@@ -10,6 +10,8 @@
    ?features-b=approve:3:2. Several stages: ?features-b=patch:2,approve:1. */
 (function () {
   "use strict";
+  // The approving button reads as the action it approves (app: ApprovalCopy.approveTitle, commit c0d13ad).
+  const APPROVE_TITLE = { "Apply patch": "Apply Patch", "Post reply": "Post Reply", "Resolve thread": "Resolve Thread", "Post comment": "Post Comment" };
 
   /* ---------- Glyphs: SF Symbol look-alikes (copied from demo/icons.js) and provider marks ---------- */
   const S = (body, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.75}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -187,7 +189,7 @@
       ${o.diff ? diffCard(o.diff) : `<div class="fb-sh-body">${esc(o.body)}</div>`}
       ${warn ? `<div class="fb-wr">${warn}</div>` : ""}
       ${o.blocked ? `<div class="fb-blk">${ico("hand")}<span>${esc(o.blocked)}</span></div>` : ""}
-      <div class="fb-sh-ft"><span class="fp">Fingerprint ${o.fp}…</span><span class="fb-btn sec" data-k="decline">Decline</span><span class="fb-btn sec" data-k="cancel">Cancel</span><span class="fb-btn grad${o.blocked ? " dis" : ""}" data-k="approve">Approve ${o.action}</span></div>
+      <div class="fb-sh-ft"><span class="fp">Fingerprint ${o.fp}…</span><span class="fb-btn sec" data-k="decline">Decline</span><span class="fb-btn sec" data-k="cancel">Cancel</span><span class="fb-btn grad${o.blocked ? " dis" : ""}" data-k="approve">${APPROVE_TITLE[o.action] || o.action}</span></div>
     </div>`;
   }
   const banner = (tone, text, wrap) =>

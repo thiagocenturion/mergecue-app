@@ -211,7 +211,7 @@
     return '<div class="d-sheet d-approve"><div class="h"><i>' + I.replyFill + "</i><div><b>" + s.title + "</b><span>" + s.target + "</span></div></div>" +
       '<div class="q">' + s.body + "</div>" +
       '<div class="inf"><span>' + I.info + "MergeCue re-checks the thread and head right before posting.</span><span>" + I.info + "Preview data: approving records your decision, but nothing is written or posted.</span></div>" +
-      '<div class="ft"><span class="fp">Fingerprint b19d04e7a6c2&hellip;</span><span class="d-btn sec">Decline</span><span class="d-btn sec">Cancel</span><span class="d-btn pri" data-hit="postreply">Approve Post reply</span></div></div>';
+      '<div class="ft"><span class="fp">Fingerprint b19d04e7a6c2&hellip;</span><span class="d-btn sec">Decline</span><span class="d-btn sec">Cancel</span><span class="d-btn pri" data-hit="postreply">Post Reply</span></div></div>';
   }
   function batchSheet() {
     return '<div class="d-sheet d-batch"><div class="h"><i>' + I.bubbles + "</i><div><b>Approve replies on harborline/web-dashboard#912</b><span>Only checked replies are posted, one at a time. MergeCue re-reads the head and each thread right before posting and stops if anything moved.</span></div></div>" +
@@ -219,7 +219,7 @@
         return '<div class="d-rep" data-rep="' + i + '"><div class="t"><span class="d-chk on" data-chk="' + i + '">' + I.check + "</span><b>" + r[0] + "</b><span>&middot; " + r[1] + '</span><span class="d-addr">' + I.checkThin + "Addressed</span></div>" +
           '<div class="c">' + r[2] + '</div><div class="a">' + r[3] + "</div></div>";
       }).join("") + "</div></div>" +
-      '<div class="ft"><span class="muted"><span class="d-chkn">4</span> of 4 replies checked</span><span class="d-btn sec">Cancel</span><span class="d-btn pri" data-hit="postall">Post 4 replies</span></div></div>';
+      '<div class="ft"><span class="muted"><span class="d-chkn">4</span> of 4 replies checked</span><span class="d-btn sec">Cancel</span><span class="d-btn pri" data-hit="postall">Post 4 Replies</span></div></div>';
   }
   function banner(text) {
     return '<div class="d-banner">' + I.checkCircleFill + "<span>" + text + "</span>" + I.x + "</div>";
