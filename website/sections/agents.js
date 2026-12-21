@@ -349,7 +349,9 @@
       est: [6000, 10500, 14500, 8000],
       hold: 3200,
       build(a) {
-        a.stage.appendChild(h('<div class="ax-host"></div>'));
+        // Render the first frame right away so the stage has its real height before it scrolls into view
+        // (an empty host grew by 600 px on first sight and shifted the page: CLS).
+        a.stage.appendChild(h(`<div class="ax-host">${mcpScene("claude")}</div>`));
       },
       reset(a) {
         agent = a.live && a.run % 2 === 0 ? "codex" : "claude";
@@ -730,7 +732,7 @@ FAIL  harborline/ledger/settlement  0.31s</pre>
     player(root, {
       est: [11000, 9500, 10500],
       hold: 2400,
-      build(a) { a.stage.appendChild(h('<div class="ax-host"></div>')); },
+      build(a) { a.stage.appendChild(h(`<div class="ax-host">${promptScene()}</div>`)); }, // real height before first sight (CLS)
       reset(a) {
         a.$(".ax-host").innerHTML = promptScene();
         Object.assign(q, {

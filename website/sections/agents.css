@@ -5,6 +5,9 @@
 
 .ag {
   padding: 0;
+  /* The day stage's 760 px ring (::before) reached past the viewport below ~1100 px wide. Clip sideways only, so
+     vertical shadows and the sticky stages keep working. */
+  overflow-x: clip;
   /* Component tokens follow the page (light by default, navy in dark mode)... */
   --c-t1: var(--text); --c-t2: var(--text-2); --c-t3: var(--text-3);
   --c-surf: var(--surface); --c-sunk: var(--surface-sunken); --c-raised: var(--surface-raised);

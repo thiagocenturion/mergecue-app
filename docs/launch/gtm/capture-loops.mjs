@@ -56,7 +56,7 @@ const SHOTS = [
   { name: "feat-review-ai", kind: "loop", frame: "#feat-review-ai", cycles: 3, use: "X clip" },
   { name: "feat-fix-all", kind: "loop", frame: "#feat-fix-all", cycles: 3, use: "PH gallery 5, X thread 4/" },
   { name: "feat-red-ci", kind: "loop", frame: "#feat-red-ci", cycles: 2, use: "X clip, r/codex" },
-  { name: "day", kind: "scroll", frame: "#features", from: 0, to: "end", seconds: 26, hold: 4, use: "X clip, LinkedIn (cards, zoom out, finale)" },
+  { name: "day", kind: "scroll", frame: "#features", from: 0, to: "end", seconds: 32, hold: 3, use: "X clip, LinkedIn (cards, zoom out, finale)" },
   { name: "agents-mcp", kind: "loop", frame: '.ag-player[data-ag="mcp"]', cycles: 1, use: "r/mcp, X clip, Claude form" },
   { name: "agents-day", kind: "loop", frame: '.ag-day[data-ag="day"]', cycles: 1, use: "X clip (daily MCP moments)" },
   { name: "agents-no-mcp", kind: "loop", frame: '.ag-player[data-ag="prompt"]', cycles: 1, use: "X clip (no MCP)" },
@@ -222,9 +222,19 @@ async function record(shot) {
     await startCast();
     await sleep(300);
     if (shot.kind === "loop") {
+      // Bring the stage on screen once so lazily built scenes get their real size, scroll away (the loop pauses),
+      // then frame it again: the loop restarts from its first scene, which is where the clip begins.
+      await tab.evaluate(centreExpr(shot.frame));
+      await sleep(1500);
+      await tab.evaluate(`scrollTo({ top: 0, behavior: "instant" })`);
+      await sleep(700);
+      const since = Date.now();
       box = await tab.evaluate(centreExpr(shot.frame));
+      // Square crop: centred on the animated stage of a feature row, else on the frame.
+      box = (await tab.evaluate(`(() => { const st = document.querySelector(${JSON.stringify(shot.frame + " .feat-stage")}); if (!st) return null;
+        const r = st.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`)) || box;
       const count = `(() => { const root = document.querySelector(${JSON.stringify(shot.frame)});
-        return window.__mcStarts.filter((s) => root.contains(s.el)).map((s) => s.t / 1000); })()`;
+        return window.__mcStarts.filter((s) => s.t >= ${since} && root.contains(s.el)).map((s) => s.t / 1000); })()`;
       const deadline = Date.now() + (cap ? cap * 1000 + 4000 : MAX_SECONDS * 1000);
       let starts = [];
       for (;;) {
@@ -248,7 +258,7 @@ async function record(shot) {
       await sleep(800);
       a = Date.now() / 1000;
       await tab.evaluate(`(() => { const y0 = ${range.from}, d = ${range.to - range.from}, T = ${seconds * 1000}, t0 = performance.now();
-        const step = (t) => { const k = Math.min(1, (t - t0) / T); const e = k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+        const step = (t) => { const k = Math.min(1, (t - t0) / T); const e = k - Math.sin(2 * Math.PI * k) / (2 * Math.PI);
           scrollTo({ top: y0 + d * e, behavior: "instant" }); if (k < 1) requestAnimationFrame(step); };
         requestAnimationFrame(step); })()`);
       b = a + 0.8 + seconds + (shot.hold ?? 2);
