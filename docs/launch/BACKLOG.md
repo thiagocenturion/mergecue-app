@@ -77,6 +77,7 @@ Rules for whoever picks an item:
 - [x] Website sections wave: Attio-style hero, features 1-10, day, agents, Signal Gravity, legal links — 6f199b6
 
 ## In progress
+- lead (2026-12-21 22:25): App wave 4: CI green, B7, B8, BP-M7, file splits, README/TESTING refresh, B10, AM7 — Sources/ (App lane busy)
 - lead (2026-12-21 22:00): Website follow-ups: SEO meta, /press, channel short paths, launch captures, dead CSS — website/ (except demo/, sections/)
 
 ## Next: app (one at a time, in order)
