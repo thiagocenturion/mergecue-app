@@ -95,8 +95,8 @@ Rules for whoever picks an item:
 
 ## Next: other lanes
 - [ ] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard
-- [ ] Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
-- [ ] Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
+- [x] (lead) Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
+- [x] (lead) Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
 - [ ] Website (Jan 12): Product Hunt badge on the site; "Compare" footer link once the seo.md comparison pages exist
 - [ ] Release: payments.md P1 is done in the app (1bad20e): keys and URLs via `XCCONFIG=config/<name>.local.xcconfig scripts/build-app.sh`; add `MC_WEBSITE_URL`, `MC_UPDATE_FEED_URL`, `MC_SUPPORT_EMAIL`, `MC_COPYRIGHT_HOLDER` to the release xcconfig once the domain, support address and seller name are final
 - [ ] Website: pricing copy for a paid or a free launch (release/payments.md §7), `/thanks/` page showing `?app_user_id=` as the license code (§6), optional `/buy/` page; Download buttons keep `download/MergeCue.dmg` (redirected by release/site/_redirects)

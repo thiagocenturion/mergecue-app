@@ -61,8 +61,8 @@ PY
     [[ -f "$out/index.html" ]] || fail "no index.html"
     [[ -f "$out/version.json" ]] && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$out/version.json" \
         && echo "  ok: version.json parses"
-    if grep -rIl --include='*.html' -E 'https?://example\.com|hello@example\.com' "$out" >/dev/null; then
-        echo "  warning: placeholders (example.com) still in:"; grep -rIl --include='*.html' -E 'example\.com' "$out" | sed 's/^/    /'
+    if grep -rIl --include='*.html' --include='*.xml' --include='*.txt' -E 'https?://example\.com|hello@example\.com' "$out" >/dev/null; then
+        echo "  warning: placeholders (example.com) still in:"; grep -rIl --include='*.html' --include='*.xml' --include='*.txt' -E 'example\.com' "$out" | sed 's/^/    /'
     fi
     if grep -rIl --include='*.html' --include='*.js' '—' "$out" >/dev/null; then
         echo "  warning: em dashes in user-facing files:"; grep -rIl --include='*.html' --include='*.js' '—' "$out" | sed 's/^/    /'
