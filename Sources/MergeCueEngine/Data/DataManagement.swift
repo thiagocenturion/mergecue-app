@@ -37,6 +37,7 @@ extension MergeCueEngine {
     public func pruneHistory(olderThan date: Date) async throws(EngineError) -> Int {
         try await uiCall {
             let removed = try await database.pruneHistory(olderThan: date)
+            dropFinishedDetails(nil)
             emit(.audit)
             return removed
         }
@@ -196,7 +197,7 @@ extension MergeCueEngine {
             lastRefreshAt: lastRefresh ?? nil,
             isDemo: env.isDemo,
             lastMaintenance: await lastMaintenance(),
-            worktreeCleanupCandidates: (try? await worktreeCleanupCandidates()) ?? [],
+            worktreeCleanupCandidates: worktreeCleanupCandidates(from: tasks.map(\.task)),
             agentReadAccess: await agentReadAccess(),
             agentIntegration: await agentIntegration()
         )

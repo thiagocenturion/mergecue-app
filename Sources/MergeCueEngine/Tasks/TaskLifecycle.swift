@@ -15,15 +15,44 @@ extension MergeCueEngine {
         try await uiCall { try await loadDetail(id) }
     }
 
-    /// Every task with its history (for the Tasks view and the popover sections).
+    /// Every task with its history (for the Tasks view and the popover sections). This runs on every UI reload
+    /// (BP-M7): the history of the tasks that need it is read in three queries, not three per task, and finished
+    /// tasks reuse their details from the last reload until they change.
     public func taskDetails(states: Set<TaskState>? = nil) async throws(EngineError) -> [TaskDetail] {
         try await uiCall {
-            var details: [TaskDetail] = []
-            for task in try await database.tasks(states: states) {
-                details.append(try await loadDetail(task.id, task: task))
+            let generation = finishedDetailGeneration
+            let tasks = try await database.tasks(states: states)
+            var cached: [TaskID: TaskDetail] = [:]
+            for task in tasks where task.isTerminal {
+                if let detail = finishedDetailCache[task.id], detail.task.version == task.version { cached[task.id] = detail }
+            }
+            let history = try await database.history(tasks: tasks.filter { cached[$0.id] == nil }.map(\.id))
+            let details = tasks.map { task in
+                if let detail = cached[task.id] {
+                    return TaskDetail(task: task, activities: detail.activities, artifacts: detail.artifacts, approvals: detail.approvals)
+                }
+                let rows = history[task.id] ?? TaskHistoryRows()
+                return TaskDetail(task: task, activities: rows.activities, artifacts: rows.artifacts, approvals: rows.approvals)
+            }
+            // Keep what was read unless a task changed while it was being read.
+            if generation == finishedDetailGeneration {
+                for detail in details where detail.task.isTerminal && cached[detail.task.id] == nil {
+                    finishedDetailCache[detail.task.id] = detail
+                }
+            }
+            if states == nil, finishedDetailCache.count > cached.count {
+                // Tasks deleted with their account leave no entry behind.
+                let present = Set(tasks.map(\.id))
+                finishedDetailCache = finishedDetailCache.filter { present.contains($0.key) }
             }
             return details
         }
+    }
+
+    /// Forgets the cached details of finished task `id`, or of every task when nil.
+    func dropFinishedDetails(_ id: TaskID?) {
+        finishedDetailGeneration &+= 1
+        if let id { finishedDetailCache[id] = nil } else { finishedDetailCache.removeAll() }
     }
 
     func loadDetail(_ id: TaskID, task: MCTask? = nil) async throws -> TaskDetail {

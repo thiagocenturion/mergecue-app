@@ -90,6 +90,7 @@ extension MergeCueEngine {
         )
         do {
             try await database.appendActivity(activity)
+            dropFinishedDetails(taskID)
         } catch {
             log.error("activity write failed for \(taskID): \(error)")
         }

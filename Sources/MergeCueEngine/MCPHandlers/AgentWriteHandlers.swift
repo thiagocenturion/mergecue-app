@@ -65,11 +65,11 @@ extension MergeCueEngine {
 
     func heartbeat(_ params: HeartbeatParams) async throws -> LeaseRenewalResult {
         let (task, lease) = try await loadForAgentWrite(params.taskID, leaseID: params.leaseID, expectedVersion: nil)
+        // Still a legal transition (working only), but no history row: the lease's `heartbeatAt` is the record,
+        // and a row per heartbeat grew every long task's history and every reload with it (BP-M7).
+        _ = try TaskStateMachine.next(from: task.state, on: .heartbeat, by: .agent)
         let renewedLease = renewed(lease)
-        let updated = try await transition(
-            task, on: .heartbeat, by: .agent, actorName: lease.agentName,
-            message: "Heartbeat from \(lease.agentName); lease renewed until \(Self.wireDate(renewedLease.expiresAt))."
-        ) { $0.lease = renewedLease }
+        let updated = try await persistUpdate(task) { $0.lease = renewedLease }
         return LeaseRenewalResult(version: updated.version, leaseExpiresAt: renewedLease.expiresAt)
     }
 

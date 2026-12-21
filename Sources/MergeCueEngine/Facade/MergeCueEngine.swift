@@ -44,6 +44,12 @@ public actor MergeCueEngine: IPCRequestHandling {
     var featureLimits: EngineFeatureLimits = .unrestricted
     /// A hot-change-request update for Sync is scheduled (coalesces bursts of task changes).
     private var activeChangeRequestsUpdatePending = false
+    /// Finished tasks' details from the last reload, keyed by task (BP-M7): a finished task's history rarely
+    /// changes, so a reload reads only the open tasks' history. Dropped when the task changes (`emit(.tasks)`,
+    /// `recordActivity`) and whenever history is pruned or reset.
+    var finishedDetailCache: [TaskID: TaskDetail] = [:]
+    /// Bumped on every drop, so a reload that read history before a concurrent change doesn't cache it.
+    var finishedDetailGeneration = 0
 
     public init(environment: EngineEnvironment) {
         self.env = environment
@@ -124,6 +130,7 @@ public actor MergeCueEngine: IPCRequestHandling {
     }
 
     func emit(_ change: EngineChange) {
+        if case .tasks(let id) = change { dropFinishedDetails(id) }
         for continuation in subscribers.values {
             continuation.yield(change)
         }

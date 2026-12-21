@@ -118,18 +118,23 @@ extension MergeCueEngine {
     /// oldest first.
     public func worktreeCleanupCandidates() async throws(EngineError) -> [WorktreeCleanupCandidate] {
         try await uiCall {
-            let cutoff = now.addingTimeInterval(-max(0, env.worktreeCleanupAge))
-            let finished = try await database.tasks(states: Set(TaskState.allCases.filter(\.isTerminal)))
-            return finished.compactMap { task -> WorktreeCleanupCandidate? in
-                guard task.isTerminal, task.updatedAt <= cutoff, let path = task.checkout?.worktreePath,
-                      task.checkout?.mappedCheckoutPath != nil else { return nil }
-                return WorktreeCleanupCandidate(
-                    taskID: task.id, title: task.origin.title, repoFullPath: task.origin.changeRequestRef.repoFullPath,
-                    state: task.state, finishedAt: task.updatedAt, worktreePath: path
-                )
-            }
-            .sorted { ($0.finishedAt, $0.taskID.rawValue) < ($1.finishedAt, $1.taskID.rawValue) }
+            worktreeCleanupCandidates(from: try await database.tasks(states: Set(TaskState.allCases.filter(\.isTerminal))))
         }
+    }
+
+    /// The cleanup candidates among `tasks` (the snapshot passes the tasks it already read instead of reading the
+    /// finished ones again, BP-M7).
+    func worktreeCleanupCandidates(from tasks: [MCTask]) -> [WorktreeCleanupCandidate] {
+        let cutoff = now.addingTimeInterval(-max(0, env.worktreeCleanupAge))
+        return tasks.compactMap { task -> WorktreeCleanupCandidate? in
+            guard task.isTerminal, task.updatedAt <= cutoff, let path = task.checkout?.worktreePath,
+                  task.checkout?.mappedCheckoutPath != nil else { return nil }
+            return WorktreeCleanupCandidate(
+                taskID: task.id, title: task.origin.title, repoFullPath: task.origin.changeRequestRef.repoFullPath,
+                state: task.state, finishedAt: task.updatedAt, worktreePath: path
+            )
+        }
+        .sorted { ($0.finishedAt, $0.taskID.rawValue) < ($1.finishedAt, $1.taskID.rawValue) }
     }
 
     /// Removes the worktrees of `ids` after the owner confirmed it. Each id must still be a cleanup candidate
