@@ -23,16 +23,21 @@ Rules for whoever picks an item:
 
 - [x] Licensing core (`MergeCueLicensing`, D96) — 7881159
 - [x] CI: runs on main finish instead of being cancelled — fac5d2b
-- [x] Access-mode audit (`docs/launch/access-modes.md`)
+- [x] Access-mode audit (`docs/launch/access-modes.md`) — 6a59d10
+- [x] B2 em dashes in app copy + source-scanning test — 5efd3fa
+- [x] Security fixes S-H1, S-M1..M3, S-L1, L2, L4, L6 (D98) — 5efd3fa
+- [x] Bug/perf fixes BP-H1 (D97), M1, M2, M3, M4 (sheen), M5, M8..M10 — 5efd3fa
+- [x] CI: process-timing tests in their own pass — 9eba3d6
 
-## In progress (2026-12-21 orchestration session)
-- [ ] B2 Em dashes in user-facing strings + source-scanning regression test
-- [ ] S-H1 Patch preview can hide applied files; S-M1 bidi/zero-width in diffs; S-M2 quadratic regexes; S-M3 read-only review agents; S-Low items
-- [ ] BP-H1 Departed PR lost on transient read error; BP-M1 SQLite off the cooperative pool; BP-M2 checkout scan on GCD; BP-M3 helper stdin polling; BP-M4..M6 idle energy; BP-M8..M10
+## In progress (2026-12-21 orchestration session, build wave 1)
+- [ ] Lane A: D1 review findings as draft inline comments; AM2 owner pastes the agent's answer
+- [ ] Lane B: AM1 + AM3 agent integration setting (MCP / prompts only / no AI); AM4 token capabilities; licensing wired into the app
+- [ ] Lane C: B5, B6, B9, N2 keyboard triage, "Fix all feedback"
+- [ ] Website redesign on the app's design system (owner feedback: keep the first design's beauty, less AI-looking)
+- [ ] Naming verdict (`docs/launch/naming.md`)
 
 ## Next (in order)
 - [ ] README/TESTING/DECISIONS: refresh the stale "Blocked by access or platform" lists (notarization is done; GitHub and GitLab accounts are live on the owner's Mac)
-- [ ] B5 One "needs you" count everywhere
 - [ ] AM1 One engine-owned `AgentIntegration` setting (MCP / Prompts only / No AI); IPC refuses MCP calls unless MCP (access-modes.md change 1)
 - [ ] AM2 Owner can paste the agent's answer into a task (user submitResult + engine submitOwnerResult) so setups without MCP still get previews, approval and posting (change 2)
 - [ ] AM3 No AI mode hides AI actions, Tasks, AI mark, task rules, agent notifications; Prompts-only mode shows only the Without MCP tab (changes 3-4)
@@ -40,8 +45,6 @@ Rules for whoever picks an item:
 - [ ] AM5 Provider fixes: Bitbucket scope header, bot-token warning (GitLab group / Bitbucket workspace), GitHub fine-grained read-only token link (change 7)
 - [ ] AM6 GitHub SAML SSO "Authorize for <org>"; keep loading a PR when GraphQL refuses only the checks fields (change 8)
 - [ ] AM7 Provider x setup test matrix (access-modes.md test matrix)
-- [ ] B6 No giant focus ring on lists
-- [ ] B9 Test log "0 failures" painted red; label local test output correctly
 - [ ] B3 Plain-language agent registration status + "Fix registration" primary
 - [ ] B1 (include the 3-way agent choice from AM1) Onboarding: Welcome (Connect GitHub / Explore demo) → Accounts → live Inbox; repos, agent, notifications just in time
 - [ ] (needs the licensing core committed first) Wire licensing into the app: Settings › License pane (state, Upgrade button to the Paddle checkout, Restore), gates on connecting a 2nd account, MCP task loop, rules, Fix all; trial banner. Off unless configured.
