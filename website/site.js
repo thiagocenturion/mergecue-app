@@ -1,7 +1,7 @@
 // Small progressive enhancements. The page reads and works fully without this file.
 //  1. Copy buttons for the MCP setup commands (hidden until the Clipboard API is available).
 //  2. Hero parallax: the window, popover and task card drift at different depths (transform only, rAF, passive).
-//  3. One-time reveals as sections scroll into view, and the hero task replay when its card is visible.
+//  3. The hero task replay, once, when its card is visible.
 //  4. The terminal's tool calls light up in order once.
 // Under prefers-reduced-motion, 2 to 4 are skipped and everything shows its final state.
 (function () {
@@ -53,17 +53,7 @@
     observer.observe(element);
   }
 
-  // 3a. Reveals, staggered within a shared parent.
-  var revealables = document.querySelectorAll("[data-reveal]");
-  revealables.forEach(function (element) {
-    var siblings = element.parentElement ? element.parentElement.querySelectorAll(":scope > [data-reveal]") : [];
-    var index = Array.prototype.indexOf.call(siblings, element);
-    if (index > 0) element.style.setProperty("--reveal-delay", Math.min(index, 5) * 0.07 + "s");
-    once(element, 0.12, function (target) { target.classList.add("is-in"); });
-  });
-  document.documentElement.classList.add("reveal-ready");
-
-  // 3b. Hero task replay.
+  // 3. Hero task replay.
   var taskCard = document.querySelector(".task-card");
   if (taskCard) once(taskCard, 0.5, function (target) { target.classList.add("is-playing"); });
 
@@ -75,7 +65,7 @@
   }
 
   // 2. Parallax on the hero stage (wide screens only).
-  var stage = document.querySelector(".stage");
+  var stage = document.querySelector(".desk");
   var layers = stage ? Array.prototype.slice.call(stage.querySelectorAll("[data-depth]")) : [];
   var wide = window.matchMedia("(min-width: 901px)");
   if (!stage || !layers.length) return;

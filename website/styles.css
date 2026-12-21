@@ -201,40 +201,50 @@ section { padding: 112px 0; position: relative; }
 section[id] { scroll-margin-top: 16px; }
 .section-alt { background: var(--bg-alt); border-block: 1px solid var(--border); }
 
-/* ---------- Header: a thin strip like the macOS menu bar ---------- */
+/* ---------- Header: a floating, inset bar ---------- */
 
 .site-header {
-  position: relative;
-  z-index: 5;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.88rem;
+  position: sticky;
+  top: 12px;
+  z-index: 50;
+  margin-top: 12px;
+  pointer-events: none;
 }
-.site-header .wrap { display: flex; align-items: center; gap: 24px; min-height: 46px; }
+.nav-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 56px;
+  padding: 0 10px 0 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -18px rgba(15, 23, 42, 0.35);
+  font-size: 0.93rem;
+}
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   color: var(--text);
   text-decoration: none;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 1.02rem;
+  letter-spacing: -0.015em;
 }
-.brand img { width: 22px; height: 22px; }
-.site-header nav { display: contents; }
-.nav-links { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; }
-.nav-links a { color: var(--text-2); text-decoration: none; transition: color 0.15s ease; }
+.brand img { width: 26px; height: 26px; }
+.site-header nav { margin: 0 auto; }
+.nav-links { display: flex; gap: 26px; margin: 0; padding: 0; list-style: none; }
+.nav-links a { color: var(--text-2); text-decoration: none; font-weight: 500; transition: color 0.15s ease; }
 .nav-links a:hover { color: var(--text); }
-.header-download {
-  margin-left: auto;
-  color: var(--accent-text);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
+.btn-small { min-height: 38px; padding: 0 18px; font-size: 0.9rem; }
+@media (max-width: 820px) {
+  .site-header nav { display: none; }
+  .nav-bar .btn { margin-left: auto; }
 }
-.header-download:hover { text-decoration: underline; }
-.header-download span { display: inline-block; transition: transform 0.2s var(--spring); }
-.header-download:hover span { transform: translateY(2px); }
-@media (max-width: 780px) { .nav-links { display: none; } }
 
 /* ---------- Buttons: capsules, one gradient primary ---------- */
 
@@ -303,26 +313,84 @@ section[id] { scroll-margin-top: 16px; }
 
 /* ---------- Hero ---------- */
 
-.hero { padding: 96px 0 72px; overflow: hidden; }
-.hero-copy { max-width: 780px; position: relative; }
-.hero h1 { font-size: clamp(2.6rem, 1.3rem + 5vw, 4.75rem); max-width: 17ch; }
+.hero { padding: 76px 0 40px; margin-top: -68px; padding-top: 152px; overflow: hidden; }
+.hero-copy { text-align: center; position: relative; }
+.hero h1 { font-size: clamp(2.7rem, 1.2rem + 5.4vw, 5rem); max-width: 15ch; margin: 0 auto; }
 .lede {
-  max-width: 620px;
-  margin: 26px 0 0;
+  max-width: 640px;
+  margin: 26px auto 0;
   font-size: clamp(1.08rem, 1rem + 0.4vw, 1.24rem);
   color: var(--text-2);
 }
+.hero .cta-row { justify-content: center; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
 .cta-note { margin: 14px 0 0; color: var(--text-3); font-size: 0.9rem; }
 
-/* The layered stage */
-.stage { position: relative; margin-top: 72px; padding: 0 0 72px; }
-.stage figure { margin: 0; }
-.stage-window { width: 86%; will-change: transform; }
-.stage-popover { position: absolute; right: 0; top: 64px; width: 25%; will-change: transform; }
-.stage-popover .shot { border-radius: 22px; }
-.stage-task { position: absolute; left: -12px; bottom: 0; width: 380px; will-change: transform; }
-.stage-caption { margin: 4px 0 0; font-size: 0.85rem; color: var(--text-3); }
+/* The desk: a Mac desktop in the app's colours, with the menu bar, the popover and the window. */
+.desk {
+  --bar: 30px;
+  position: relative;
+  margin-top: 64px;
+  aspect-ratio: 1160 / 640;
+  border-radius: 28px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(60% 80% at 12% 110%, rgba(56, 200, 245, 0.55), transparent 60%),
+    radial-gradient(55% 75% at 92% 105%, rgba(139, 92, 246, 0.6), transparent 62%),
+    radial-gradient(70% 60% at 55% -10%, rgba(59, 130, 246, 0.55), transparent 65%),
+    linear-gradient(160deg, #101a3c 0%, #0b1020 55%, #160f33 100%);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12), 0 50px 120px -40px rgba(37, 52, 140, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.desk::after {
+  /* Fine grain so the colour field reads as a wallpaper, not a CSS gradient. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.desk-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--bar);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: rgba(10, 14, 30, 0.42);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.8rem;
+}
+.desk-menus { display: flex; gap: 18px; }
+.desk-menus b { font-weight: 700; }
+.desk-status { display: flex; align-items: center; gap: 14px; }
+.desk-item {
+  display: inline-grid;
+  place-items: center;
+  width: 30px; height: 22px;
+  border-radius: 6px;
+  color: #ffffff;
+}
+.desk-item.is-open { background: rgba(255, 255, 255, 0.2); }
+.desk-glyph { width: 16px; height: 16px; }
+.desk-dot { fill: #f0506e; }
+.desk-clock { font-variant-numeric: tabular-nums; }
+.desk figure { margin: 0; }
+.desk-window { position: absolute; left: 3.5%; top: calc(var(--bar) + 8%); width: 72%; z-index: 1; will-change: transform; }
+.desk-window .shot { border-radius: 14px; border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.3); }
+/* The popover hangs from the glyph: right edge aligned under the open menu bar item. */
+/* The popover hangs from the glyph and stays put; only the window and the task card drift. */
+.desk-popover { position: absolute; right: 1.6%; top: calc(var(--bar) + 6px); width: 25%; z-index: 2; }
+.desk-popover .shot { border-radius: 20px; border-color: rgba(255, 255, 255, 0.18); box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.3); }
+.desk-task { position: absolute; left: 2.5%; bottom: 5%; width: 33%; min-width: 330px; z-index: 2; will-change: transform; }
+.stage-caption { margin: 14px 0 0; font-size: 0.85rem; color: var(--text-3); text-align: center; }
 
 .shot {
   border-radius: var(--radius-shot);
@@ -332,9 +400,6 @@ section[id] { scroll-margin-top: 16px; }
   overflow: hidden;
 }
 .shot img { width: 100%; }
-.lift { transition: transform 0.45s var(--spring), box-shadow 0.45s ease; }
-.lift:hover { transform: translateY(-5px); box-shadow: var(--shot-shadow-hover); }
-@media (prefers-reduced-motion: reduce) { .lift { transition: none; } .lift:hover { transform: none; } }
 figcaption { margin-top: 14px; font-size: 0.86rem; color: var(--text-3); }
 
 /* The live task card */
@@ -416,19 +481,40 @@ figcaption { margin-top: 14px; font-size: 0.86rem; color: var(--text-3); }
   94%, 100% { background: var(--mint); }
 }
 
+/* Narrow screens: the desk shows what a menu bar app is, the popover under its icon, with the task below. */
 @media (max-width: 900px) {
-  .stage-window { width: 100%; }
-  .stage-popover { display: none; }
-  .stage { padding-bottom: 0; }
-  .stage-task { position: relative; left: auto; bottom: auto; width: min(100%, 420px); margin: -48px 0 0 auto; }
+  .desk { aspect-ratio: auto; padding: calc(var(--bar) + 8px) 16px 20px; }
+  .desk-window { display: none; }
+  .desk-popover { position: relative; right: auto; top: auto; width: min(78%, 340px); margin: 0 0 0 auto; }
+  .desk-task { position: relative; left: auto; bottom: auto; width: auto; min-width: 0; margin: -110px 0 0; }
+  .desk-menus span { display: none; }
 }
 @media (max-width: 600px) {
-  .hero { padding-top: 56px; }
-  .stage { margin-top: 48px; }
-  .stage-window { width: 92%; }
-  .stage-task { width: 100%; margin-top: -72px; }
+  .hero { padding-top: 128px; }
+  .desk { margin-top: 48px; border-radius: 22px; }
+  .desk-popover { width: 86%; }
   .task-row { grid-template-columns: 1fr; }
   .task-status { grid-column: 1; grid-row: auto; justify-items: start; margin-top: 10px; }
+}
+
+/* ---------- Art panels: product shots on colour fields, like a wallpaper behind a window ---------- */
+
+.art {
+  position: relative;
+  padding: clamp(18px, 3.4vw, 40px);
+  border-radius: 32px;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.art .shot { box-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.45), 0 2px 6px rgba(15, 23, 42, 0.1); }
+.art figcaption { color: var(--text-2); margin-top: 16px; }
+.art-1 { background: radial-gradient(80% 70% at 0% 0%, rgba(56, 200, 245, 0.38), transparent 60%), radial-gradient(70% 70% at 100% 100%, rgba(59, 130, 246, 0.3), transparent 60%), var(--surface-sunken); }
+.art-2 { background: radial-gradient(75% 70% at 100% 0%, rgba(59, 130, 246, 0.36), transparent 60%), radial-gradient(70% 70% at 0% 100%, rgba(139, 92, 246, 0.3), transparent 60%), var(--surface-sunken); }
+.art-3 { background: radial-gradient(75% 70% at 0% 100%, rgba(63, 230, 180, 0.3), transparent 60%), radial-gradient(70% 70% at 100% 0%, rgba(139, 92, 246, 0.32), transparent 60%), var(--surface-sunken); }
+.art-4 { background: radial-gradient(80% 70% at 100% 0%, rgba(139, 92, 246, 0.42), transparent 60%), radial-gradient(70% 80% at 0% 100%, rgba(56, 200, 245, 0.35), transparent 60%), linear-gradient(160deg, #101a3c, #0b1020); border-color: rgba(255, 255, 255, 0.08); }
+@media (prefers-color-scheme: dark) {
+  .art .shot { box-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.35); }
 }
 
 /* ---------- Status pills (StatusPill in Controls.swift) ---------- */
@@ -543,9 +629,7 @@ figcaption { margin-top: 14px; font-size: 0.86rem; color: var(--text-3); }
 
 .features h2 { margin-bottom: 44px; max-width: 18ch; }
 .bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.bento .card { padding: 28px; transition: transform 0.4s var(--spring), box-shadow 0.4s ease; }
-.bento .card:hover { transform: translateY(-3px); box-shadow: var(--shot-shadow); }
-@media (prefers-reduced-motion: reduce) { .bento .card { transition: none; } .bento .card:hover { transform: none; } }
+.bento .card { padding: 28px; }
 .f-wide { grid-column: span 2; }
 @media (max-width: 960px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .bento { grid-template-columns: 1fr; } .f-wide { grid-column: auto; } }
@@ -774,20 +858,6 @@ figcaption { margin-top: 14px; font-size: 0.86rem; color: var(--text-3); }
 .footer-links a { color: var(--text-2); }
 .site-footer p { margin: 8px 0 0; }
 .pt-line { font-style: italic; }
-
-/* ---------- Scroll reveal (site.js adds .reveal-ready to <html>, then .is-in per element) ---------- */
-
-@media (prefers-reduced-motion: no-preference) {
-  .reveal-ready [data-reveal] {
-    opacity: 0;
-    transform: translate3d(0, 22px, 0);
-    transition: opacity 0.8s var(--spring), transform 0.8s var(--spring);
-    transition-delay: var(--reveal-delay, 0s);
-  }
-  .reveal-ready [data-reveal].is-in { opacity: 1; transform: none; }
-  /* Cards that lift on hover keep their own transition after the reveal. */
-  .reveal-ready .bento .card.is-in { transition: transform 0.4s var(--spring), box-shadow 0.4s ease, opacity 0.8s var(--spring); }
-}
 
 /* ---------- Legal page ---------- */
 
