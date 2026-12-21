@@ -8,7 +8,8 @@ Living record of technical decisions (Phase 0 onward). Newest entries at the bot
   `/Applications/ChatGPT.app/Contents/Resources/codex` (not on PATH).
 - `gh` is logged in to github.com; no GitLab (`glab`) or Bitbucket credentials found locally.
 - Signing identities: Apple Development + Apple Distribution. **No Developer ID Application** certificate → a
-  notarized direct-download build is not possible yet.
+  notarized direct-download build is not possible yet. (Since resolved: Developer ID Application is installed and
+  `scripts/release.sh` notarizes and staples; see "Blocked by access or platform" below.)
 - Project directory was empty: new git repository created.
 
 ## Decisions
@@ -143,10 +144,14 @@ Tracked with defaults in effect (plan §2 table). Answers are recorded here when
 | Signing / bundle id | Apple Development cert, bundle id `com.thiagocenturion.MergeCue`. | See D11. |
 | Company repo / GitButler / self-managed instances | No answer → defaults: synthetic fixtures + dedicated repos; manual checkout mapping; hosted instances only. | — |
 
-## Blocked by access or platform (2026-09-28)
+## Blocked by access or platform (updated 2026-12-22)
 Kept current in `README.md` ▸ Limitations ▸ "Blocked by access or platform"; coverage in `docs/TESTING.md`.
-- Developer ID notarization — no Developer ID Application certificate (Apple Development signing only).
-- GitLab.com and Bitbucket Cloud live acceptance — no accounts/tokens provided; fixtures only.
-- GitHub live threads/checks/writes — the owner's account has no open PRs and live writes are not yet authorized.
+- ~~Developer ID notarization~~: done. The Developer ID Application certificate is installed; release builds are
+  notarized and stapled (`scripts/release.sh`, notary profile `mergecue`).
+- ~~GitHub live~~: live. MergeCue is in daily use on the owner's Mac with a GitHub account (no live remote write is
+  recorded as evidence yet).
+- GitLab.com and Bitbucket Cloud live acceptance: still pending; no accounts/tokens provided; fixtures only.
+- Paid licensing: waits for Paddle seller approval and the owner's RevenueCat/Paddle keys (code ready behind
+  configuration, D96, D111, D112); the fallback is a free 1.0.
 - Provider MCP servers (GitHub, GitLab, Atlassian) — optional, tier/admin dependent, not validated.
 - Unattended agent execution modes (routines / programmatic) — not enabled; no verified entitlement or approval.

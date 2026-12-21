@@ -7,6 +7,37 @@ server (`mergecue-mcp`) that hands review work to the coding agent you already u
 no model itself. Product brief: `docs/PLAN.md`. Module contract: `docs/ARCHITECTURE.md`. Conventions: `CLAUDE.md`.
 Decisions: `DECISIONS.md`.
 
+## What it does (1.0)
+
+- **One inbox for what needs you** across GitHub.com, GitLab.com and Bitbucket Cloud: review comments, failing
+  checks, reviewer questions, review requests and approvals, grouped by pull/merge request, with one "needs you"
+  count shared by the sidebar, the headline and the menu bar icon. Keyboard triage (arrows, Return, ⌘Return).
+- **Menu bar popover** with Inbox, Pull requests and Reviews tabs; grouped notifications, pause and quiet hours,
+  auto-sync pause by hand or by schedule.
+- **Pull requests and Reviews** as a board or a list, with the detail beside it (optionally in tabs): conversation
+  with code context, files, checks with log excerpts, timeline; Approve and review marks.
+- **Fix with AI / Review with AI** hands work to the coding agent you already use (Claude Code, Codex), through
+  MergeCue's MCP server or as a prompt you paste. **Fix all feedback** covers every open thread of a pull request in
+  one task; a review comes back as draft inline comments you edit and post.
+- **Custom prompts** with variables and, after you allow it, your Claude Code and Codex skills (`/` suggestions).
+- **The owner approves every remote write**: replies, resolutions, patches and review comments each show an exact
+  preview; nothing is posted, pushed or merged on its own. Send Back with Notes returns a result to the agent.
+- **Rules** (Pro) that create tasks or notify; **About / Help / Check for Updates**; licensing through Paddle and
+  RevenueCat when configured (off otherwise).
+
+### Agent integration: three setups
+
+Settings ▸ Agents (and the setup assistant's third step) picks one, so the app fits any company policy (D103):
+
+| Setup | What the app offers |
+| --- | --- |
+| **MCP and prompts** (default) | Tasks an agent claims and works through MergeCue's MCP server, plus the prompt handoff. |
+| **Prompts only** | The handoff prompt (copy or open in the agent); no MCP server use, registration or MCP copy anywhere. |
+| **No AI** | No AI actions at all: the inbox, boards, approvals and links to the provider stay; tasks are hidden. |
+
+Remote writes follow the account (D103): with writes off, or a token that cannot write, Approve, Post reply and
+Resolve open the provider's page instead (the reply is copied first), so no button leads to a dead end.
+
 ## Install and run
 
 Requirements: macOS 15 or later, Xcode 26 (Swift 6.3), and optionally `xcodegen` (`brew install xcodegen`) if you
@@ -34,7 +65,11 @@ scripts/release.sh    # -> dist/MergeCue-<version>.zip and .dmg (notarized; open
 ```
 
 It needs the Developer ID certificate in the login keychain and notarization credentials stored once with
-`xcrun notarytool store-credentials mergecue` (override with `NOTARY_PROFILE=<name>`). The repo-root `MergeCue.app`
+`xcrun notarytool store-credentials mergecue` (override with `NOTARY_PROFILE=<name>`). Version 1.0.0 (build 100)
+comes from `project.yml`; release keys and URLs (licensing, site, update feed, support e-mail) come from a gitignored
+xcconfig: `XCCONFIG=config/release.local.xcconfig scripts/release.sh` (D111). The whole release (build, notarize,
+DMG, `version.json`, site deploy, rollback) is in `docs/launch/release/` (start with `README.md` and
+`checklist.md`). The repo-root `MergeCue.app`
 is the latest notarized release build. On another Mac change the team for
 both targets (`MergeCue`, `mergecue-mcp`) or build ad-hoc with `SIGNING=adhoc scripts/build-app.sh`. Copy
 `dist/MergeCue.app` to `/Applications` to install it; agents are then registered with
@@ -56,7 +91,9 @@ Only one MergeCue can run at a time: a second copy shows "MergeCue is already ru
 ## First launch: the setup assistant
 
 On the first live launch without accounts, the setup assistant opens (later: Settings ▸ General ▸ **Run Setup
-Assistant…**). Steps: Welcome → Connect accounts → Repositories → Coding agent → Notifications → Done.
+Assistant…**). Three steps (D105): Welcome (**Connect GitHub**, or **Explore with Demo Data**) → Connect accounts →
+"How should AI fit in?" (the three setups above) → the live Inbox with a short "what next" card. Repositories,
+agent registration and notification permission come up when they are first needed, not before.
 
 ### Connecting accounts
 
@@ -204,17 +241,20 @@ touched). Settings ▸ General has **Launch MergeCue at login** (`SMAppService`;
 
 ## Licensing
 
-Licensing is **off** in every build unless two Info.plist keys are filled in (`App/Info.plist`, empty by default).
-While it is off, every feature stays available and MergeCue makes no licensing network call.
+Licensing is **off** in every build unless two build settings are filled in. `App/Info.plist` reads them as
+`$(MC_…)` values (defaults in `project.yml`, empty for licensing); set them in a gitignored xcconfig and build with
+`XCCONFIG=config/release.local.xcconfig scripts/build-app.sh Release` (D111). While it is off, every feature stays
+available and MergeCue makes no licensing network call.
 
-| Key | Value |
+| Build setting → Info.plist key | Value |
 | --- | --- |
-| `MCLicensingRCPublicKey` | RevenueCat **public** app key (never a secret key) |
-| `MCLicensingCheckoutURL` | Paddle checkout: the RevenueCat Web Purchase Link (https). The app user ID is appended as a path component, or replaces `{app_user_id}` if the URL has it |
-| `MCLicensingRCAPIBaseURL` | Optional; defaults to `https://api.revenuecat.com/v1` |
+| `MC_LICENSING_RC_PUBLIC_KEY` → `MCLicensingRCPublicKey` | RevenueCat **public** app key (never a secret key) |
+| `MC_LICENSING_CHECKOUT_URL` → `MCLicensingCheckoutURL` | Paddle checkout: the RevenueCat Web Purchase Link (https). The app user ID is appended as a path component, or replaces `{app_user_id}` if the URL has it |
+| `MCLicensingRCAPIBaseURL` (Info.plist only) | Optional; defaults to `https://api.revenuecat.com/v1` |
 
 To turn it on: create the `pro` entitlement in RevenueCat, connect Paddle as the billing engine, create the Web
-Purchase Link, put the public key and the link in `App/Info.plist`, then rebuild (`scripts/build-app.sh`). The
+Purchase Link, put the public key and the link in the xcconfig, then rebuild. Owner steps and the sandbox test:
+`docs/launch/release/payments.md`. The
 `MergeCueLicensing` module then gives a 14-day Pro trial from first launch (no card, no account), checks
 `GET /v1/subscribers/{app_user_id}` on launch and every 24 h, and keeps a verified Pro for 7 days offline. Free keeps
 one connected account, the inbox and the copy-prompt handoff; Pro adds unlimited accounts, the MCP task loop, rules
@@ -229,9 +269,9 @@ also the license code that moves Pro to another Mac. Decision: D96 in `DECISIONS
 
 Test coverage and the per-provider verification status: `docs/TESTING.md`.
 
-- Live verification so far: GitHub.com via the owner's `gh` login (authentication and sync; the account had no open
-  PRs, so threads/checks/writes were verified against fixtures only). GitLab.com and Bitbucket Cloud pass the same
-  contract against recorded fixtures (demo) but are **unverified live** until real accounts are connected.
+- Live: GitHub.com is in daily use on the owner's Mac (the notarized build, a connected GitHub account).
+  GitLab.com and Bitbucket Cloud pass the same contract against recorded fixtures (demo) but are **unverified live**
+  until real accounts are connected.
 - Hosted services only (GitHub.com, GitLab.com, Bitbucket Cloud). GitHub Enterprise Server, GitLab self-managed and
   Bitbucket Data Center are not tested.
 - No "Sign in with browser" (OAuth device flow) yet; tokens or the GitHub CLI.
@@ -244,9 +284,11 @@ Test coverage and the per-provider verification status: `docs/TESTING.md`.
 
 | Item | Blocked by | State |
 | --- | --- | --- |
-| GitLab.com live acceptance | No GitLab account/token provided | Adapter complete; fixtures only. |
-| Bitbucket Cloud live acceptance | No Bitbucket account/token provided | Adapter complete; fixtures only. |
-| GitHub live threads/checks and remote writes (reply/resolve) | The owner's account has no open PRs; live writes to a test PR not yet authorized | Auth + sync verified live; the rest fixture-verified. |
+| GitLab.com live acceptance | No GitLab account/token provided | Adapter complete; fixtures only. Pending. |
+| Bitbucket Cloud live acceptance | No Bitbucket account/token provided | Adapter complete; fixtures only. Pending. |
+| GitHub.com | (not blocked) | Live on the owner's Mac. |
+| Notarized distribution | (not blocked) | Done: `scripts/release.sh` signs with Developer ID, notarizes and staples. |
+| Paid licensing | Paddle seller approval and the owner's RevenueCat/Paddle keys | Code ready behind configuration; fallback is a free 1.0 (`docs/launch/BACKLOG.md`). |
 | Provider MCP servers (GitHub, GitLab, Atlassian) alongside MergeCue MCP | Optional; depend on each provider's tier/admin setup, not validated | Not required: agents get PR/CI context through MergeCue MCP. |
 | Unattended agent execution (routines / programmatic runs) | No agent runtime entitlement verified; would need owner approval and billing clarity | Rules create tasks that wait for a handoff ("Task ready to start"); never "AI working" without a real claim. |
 | GitHub Enterprise Server, GitLab self-managed, Bitbucket Data Center | No instances or access | Not tested. |
