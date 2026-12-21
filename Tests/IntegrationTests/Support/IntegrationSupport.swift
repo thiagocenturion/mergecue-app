@@ -121,8 +121,15 @@ func runProcess(_ executable: URL, _ arguments: [String], environment: [String: 
     try? await Task.sleep(for: .milliseconds(200))
     out.fileHandleForReading.readabilityHandler = nil
     err.fileHandleForReading.readabilityHandler = nil
-    outData.withLock { $0.append(out.fileHandleForReading.readDataToEndOfFile()) }
-    errData.withLock { $0.append(err.fileHandleForReading.readDataToEndOfFile()) }
+    // Read the rest on GCD, never on the cooperative pool: a grandchild still holding a pipe would otherwise block a
+    // pool thread the in-process runtime needs (deadlocked the suite on 2-3 core CI runners).
+    let rest = await withCheckedContinuation { (continuation: CheckedContinuation<(Data, Data), Never>) in
+        DispatchQueue.global(qos: .userInitiated).async {
+            continuation.resume(returning: (out.fileHandleForReading.readDataToEndOfFile(), err.fileHandleForReading.readDataToEndOfFile()))
+        }
+    }
+    outData.withLock { $0.append(rest.0) }
+    errData.withLock { $0.append(rest.1) }
     let timedOut = process.terminationReason == .uncaughtSignal && process.terminationStatus == SIGTERM
     return ProcessOutput(
         status: process.terminationStatus,

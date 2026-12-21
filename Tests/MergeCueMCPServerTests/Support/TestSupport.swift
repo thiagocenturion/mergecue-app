@@ -108,6 +108,19 @@ struct ProcessOutput: Sendable {
     var stderr: String
 }
 
+/// Reads `handle` to EOF on a GCD thread, never on Swift's cooperative pool. `Task.detached` runs on that pool too,
+/// so one blocked read per spawned helper filled it on 2-3 core CI runners and the in-process app the helpers talk to
+/// could no longer answer (the suite deadlocked). Awaiting the returned task only suspends.
+func readToEndOffThePool(_ handle: FileHandle) -> Task<Data, Never> {
+    Task {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: handle.readDataToEndOfFile())
+            }
+        }
+    }
+}
+
 /// Runs an executable to completion (stdin closed or fed `input`), capturing both streams.
 func runProcess(_ executable: String, _ arguments: [String], environment: [String: String], input: Data? = nil, timeout: TimeInterval = 60) async throws -> ProcessOutput {
     let process = Process()
@@ -122,8 +135,8 @@ func runProcess(_ executable: String, _ arguments: [String], environment: [Strin
     process.standardError = stderrPipe
     try process.run()
 
-    let stdoutTask = Task.detached { stdoutPipe.fileHandleForReading.readDataToEndOfFile() }
-    let stderrTask = Task.detached { stderrPipe.fileHandleForReading.readDataToEndOfFile() }
+    let stdoutTask = readToEndOffThePool(stdoutPipe.fileHandleForReading)
+    let stderrTask = readToEndOffThePool(stderrPipe.fileHandleForReading)
     if let input {
         try? stdinPipe.fileHandleForWriting.write(contentsOf: input)
     }
@@ -162,13 +175,17 @@ final class SpawnedMCP: @unchecked Sendable {
         process.standardInput = toChild
         process.standardOutput = fromChild
         process.standardError = errorPipe
+        let client = Client(name: clientName, version: "1.0")
+        // The SDK 0.12.1 Client re-reads a finished stream in a tight loop once the child has exited, holding a
+        // cooperative-pool thread until disconnect(): on 2-3 core CI runners a few of those froze the whole suite.
+        // Disconnect as soon as the child is gone, as MCPServerVerifier does in the app.
+        process.terminationHandler = { _ in Task { await client.disconnect() } }
         try process.run()
-        let stderrTask = Task.detached { errorPipe.fileHandleForReading.readDataToEndOfFile() }
+        let stderrTask = readToEndOffThePool(errorPipe.fileHandleForReading)
         let transport = StdioTransport(
             input: FileDescriptor(rawValue: fromChild.fileHandleForReading.fileDescriptor),
             output: FileDescriptor(rawValue: toChild.fileHandleForWriting.fileDescriptor)
         )
-        let client = Client(name: clientName, version: "1.0")
         let initialize = try await client.connect(transport: transport)
         return SpawnedMCP(process: process, client: client, initialize: initialize, toChild: toChild, fromChild: fromChild, errorPipe: errorPipe, stderrTask: stderrTask)
     }
