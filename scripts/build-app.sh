@@ -9,6 +9,9 @@
 #   SIGNING=developerid  "Developer ID Application" of team TTSKDZ455K with a secure timestamp, for notarized
 #                        distribution (use scripts/release.sh, which also notarizes and staples)
 #   VERBOSE=1            full xcodebuild output instead of errors/warnings only
+#   XCCONFIG=<file>      extra build settings (release keys and URLs, e.g. config/release.local.xcconfig, gitignored):
+#                        MC_LICENSING_RC_PUBLIC_KEY, MC_LICENSING_CHECKOUT_URL, MC_WEBSITE_URL, MC_UPDATE_FEED_URL,
+#                        MC_SUPPORT_EMAIL, MC_COPYRIGHT_HOLDER. Without it the project.yml defaults apply.
 #
 # Steps: scripts/generate-project.sh (xcodegen) -> xcodebuild (derived data in build/DerivedData) -> copy to
 # dist/MergeCue.app -> verify the signatures of the app and the embedded Contents/MacOS/mergecue-mcp, run
@@ -43,6 +46,12 @@ destination="platform=macOS,arch=$(uname -m)"
 quiet_args=(-quiet)
 [[ "${VERBOSE:-0}" == "1" ]] && quiet_args=()
 
+xcconfig_args=()
+if [[ -n "${XCCONFIG:-}" ]]; then
+    [[ -f "$XCCONFIG" ]] || { echo "error: XCCONFIG=$XCCONFIG does not exist" >&2; exit 66; }
+    xcconfig_args=(-xcconfig "$XCCONFIG")
+fi
+
 section() { printf '\n==> %s\n' "$*"; }
 fail() { echo "error: $*" >&2; exit 1; }
 
@@ -57,6 +66,7 @@ xcodebuild \
     -destination "$destination" \
     -derivedDataPath build/DerivedData \
     ${quiet_args[@]+"${quiet_args[@]}"} \
+    ${xcconfig_args[@]+"${xcconfig_args[@]}"} \
     ${signing_args[@]+"${signing_args[@]}"} \
     build
 
@@ -109,12 +119,20 @@ echo "  \$ mergecue-mcp --version"
 section "Checking Info.plist and the app icon"
 info="$app/Contents/Info.plist"
 for key in CFBundleIdentifier CFBundleDisplayName CFBundleShortVersionString CFBundleVersion LSUIElement \
-    LSMinimumSystemVersion LSApplicationCategoryType CFBundleIconName; do
+    LSMinimumSystemVersion LSApplicationCategoryType CFBundleIconName MCWebsiteURL MCUpdateFeedURL MCSupportEmail \
+    NSHumanReadableCopyright; do
     printf '    %-28s %s\n' "$key" "$(/usr/libexec/PlistBuddy -c "Print :$key" "$info" 2>/dev/null || echo '<missing>')"
 done
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info")" == "com.thiagocenturion.MergeCue" ]] ||
     fail "unexpected CFBundleIdentifier"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$info")" == "true" ]] || fail "LSUIElement is not set"
+# Release keys and URLs must be expanded build settings, never a leftover "$(...)".
+for key in MCLicensingRCPublicKey MCLicensingCheckoutURL MCWebsiteURL MCUpdateFeedURL MCSupportEmail NSHumanReadableCopyright; do
+    value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$info" 2>/dev/null || true)"
+    [[ "$value" != *'$('* ]] || fail "$key was not expanded: $value"
+done
+licensing_key="$(/usr/libexec/PlistBuddy -c 'Print :MCLicensingRCPublicKey' "$info" 2>/dev/null || true)"
+echo "    Licensing: $([[ -n "$licensing_key" ]] && echo "configured" || echo "off (no RevenueCat key in this build)")"
 asset_info="$(xcrun assetutil --info "$app/Contents/Resources/Assets.car")"
 grep -q '"Name" : "AppIcon"' <<<"$asset_info" || fail "Assets.car has no AppIcon"
 [[ -f "$app/Contents/Resources/AppIcon.icns" ]] || fail "AppIcon.icns is missing"
