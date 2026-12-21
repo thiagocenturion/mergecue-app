@@ -62,11 +62,11 @@ Rules for whoever picks an item:
 - [x] AM1-AM6 access modes, token-aware writes, SSO, bot warnings (D103); licensing wired in (D104) — fcd7100
 - [x] B1 setup assistant in three steps (D105) — 7297ae3
 - [x] Skills in custom prompts: Claude Code and Codex skills after consent, `/` suggestions, details, guarded SKILL.md edits (D106)
+- [x] Legal pages (privacy, terms, refund, EULA, acknowledgements), Paddle checklist, in-app notices spec (docs/legal/) — 01925fb
 
 
 ## In progress
 - lead (2026-12-21 21:40): website sections wave (hero, features 1-10, day, agents, behind) — website/
-- lead (2026-12-21 21:40): Legal pages and docs — website/legal/, docs/legal/
 - lead (2026-12-21 21:40): Release & payments plan, Paddle checkout links, update-check JSON — docs/launch/release/
 - lead (2026-12-21 21:40): Go-to-market launch kit — docs/launch/gtm/
 
