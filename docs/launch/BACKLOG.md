@@ -67,6 +67,9 @@ Rules for whoever picks an item:
 - [x] B3 Plain-language agent registration status, "Fix Registration" primary, paths behind Details (D107) — 0dc8a33
 - [x] Send Back with Notes in task review; notes reach the agent via get_task owner_feedback and the prompt (D108) — dd9fa8d
 - [x] Approval buttons read as the action (Post Comment, Post 4 Comments, Resolve Thread, Post 4 Replies) — c0d13ad
+- [x] Legal notices in the app: bundled acknowledgements, legal links, Paddle consent, Manage Subscription (D109) — 7a045de
+- [x] B11 About / Help / Check for Updates (version.json feed, weekly automatic check, banner) (D110) — 88bade5
+- [x] Release config P1: version 1.0.0 (100), Info.plist values from `$(MC_…)` build settings, `XCCONFIG` in build-app.sh (D111) — 1bad20e
 - [x] Go-to-market launch kit: plan (Show HN Sun 12-27, PH Tue 1-12), HN/PH/Reddit/X/Bluesky/LinkedIn drafts, MCP directories, newsletters, press kit, SEO, asset list + capture-loops.mjs (docs/launch/gtm/) — db099c2
 
 
@@ -77,8 +80,6 @@ Rules for whoever picks an item:
 - lead (2026-12-22 00:30): App wave 3: B3, Send back with notes, approval copy, legal in-app notices, B11, version 1.0.0 config — Sources/ (App lane busy)
 
 ## Next: app (one at a time, in order)
-- [ ] B11 About / Help / Check for Updates menu items. Spec: `docs/launch/release/updates.md` (feed schema, build compare, host allowlist, About pane + menu item, weekly automatic check on by default with a toggle, banner not alert, tests)
-- [ ] Release config (payments.md P1): Info.plist `MCLicensingRCPublicKey`=`$(MC_LICENSING_RC_PUBLIC_KEY)`, `MCLicensingCheckoutURL`=`$(MC_LICENSING_CHECKOUT_URL)`, new `MCUpdateFeedURL`=`$(MC_UPDATE_FEED_URL)`; project.yml defaults (licensing empty, feed `https:/$()/mergecue.app/version.json`); `scripts/build-app.sh` passes `-xcconfig "$XCCONFIG"` when set (gitignored `config/*.local.xcconfig`, already in .gitignore). Version 1.0.0 / build 100 is bumped on release day (checklist.md B)
 - [ ] Licensing P2 (payments.md §8): after Buy Pro, re-check on app activation, popover open and every 20 s for 30 min until Pro; optional `mergecue://license/refresh` URL scheme (no parameters read)
 - [ ] Licensing P3: read `subscriber.management_url` (https only) and show "Manage Subscription…" (secondary) in Settings › License for paid Pro; fallback https://paddle.net
 - [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
