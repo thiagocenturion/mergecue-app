@@ -202,6 +202,29 @@ same variable. Settings ▸ Data shows the paths, **Export Database…** (a copy
 Data…** (deletes every stored token and all local data after a confirmation; checkouts and agent configs are not
 touched). Settings ▸ General has **Launch MergeCue at login** (`SMAppService`; available in the app bundle).
 
+## Licensing
+
+Licensing is **off** in every build unless two Info.plist keys are filled in (`App/Info.plist`, empty by default).
+While it is off, every feature stays available and MergeCue makes no licensing network call.
+
+| Key | Value |
+| --- | --- |
+| `MCLicensingRCPublicKey` | RevenueCat **public** app key (never a secret key) |
+| `MCLicensingCheckoutURL` | Paddle checkout: the RevenueCat Web Purchase Link (https). The app user ID is appended as a path component, or replaces `{app_user_id}` if the URL has it |
+| `MCLicensingRCAPIBaseURL` | Optional; defaults to `https://api.revenuecat.com/v1` |
+
+To turn it on: create the `pro` entitlement in RevenueCat, connect Paddle as the billing engine, create the Web
+Purchase Link, put the public key and the link in `App/Info.plist`, then rebuild (`scripts/build-app.sh`). The
+`MergeCueLicensing` module then gives a 14-day Pro trial from first launch (no card, no account), checks
+`GET /v1/subscribers/{app_user_id}` on launch and every 24 h, and keeps a verified Pro for 7 days offline. Free keeps
+one connected account, the inbox and the copy-prompt handoff; Pro adds unlimited accounts, the MCP task loop, rules
+and Fix all feedback.
+
+Only a random app user ID (`mc_` + UUID) and the public key are sent: no provider token, account name or e-mail, and
+no analytics. The ID, the trial start and the last verified answer live in the Keychain (service
+`dev.mergecue.license`), so **Reset Local Data** and deleting Application Support do not restart the trial. The ID is
+also the license code that moves Pro to another Mac. Decision: D96 in `DECISIONS.md`.
+
 ## Limitations
 
 Test coverage and the per-provider verification status: `docs/TESTING.md`.

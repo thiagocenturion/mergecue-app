@@ -16,6 +16,7 @@ Product requirements live in `docs/PLAN.md` (sections referenced as §N).
 | `MergeCueStore` | library | Core, SQLite3 | SQLite persistence + migrations. |
 | `MergeCueNetworking` | library | Core, Security | HTTP transport, API client (pagination, rate limit, ETag, retry), Keychain credential store, stub transport for tests/demo. |
 | `MergeCueIPC` | library | Core | Private Unix-socket IPC: wire format, typed request/response DTOs (the MCP contract), server + client, peer auth. |
+| `MergeCueLicensing` | library | Core, Networking | Pro trial, cached RevenueCat entitlement + offline grace, `LicenseService` actor, `FeatureGate`. Off unless Info.plist has the licensing keys (D96). No provider data. |
 | `GitHubAdapter` / `GitLabAdapter` / `BitbucketCloudAdapter` | library | Core, Networking | `ReviewProvider` implementations. No cross-adapter imports. |
 | `MergeCueFixtures` | library + resources | Core, Networking, the 3 adapters | Provider-native JSON fixtures, stub routes, demo scenario, agent-simulator helpers. |
 | `WorkspaceInspector` | library | Core | `git`-backed implementation of `WorkspaceInspecting` (checkout inspection, GitButler detection, isolated worktrees, diffs, patch import). |

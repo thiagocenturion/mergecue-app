@@ -26,6 +26,10 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>MCLicensingCheckoutURL</key>
+	<string></string>
+	<key>MCLicensingRCPublicKey</key>
+	<string></string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>MergeCue reads the all-day events of the calendars you choose, such as Holidays, to pause automatic sync on your days off. Nothing leaves your Mac.</string>
 	<key>NSHumanReadableCopyright</key>
