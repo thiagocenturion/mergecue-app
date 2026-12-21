@@ -64,6 +64,7 @@ Rules for whoever picks an item:
 - [x] Release & payments plan: payments, distribution, updates, checklist (docs/launch/release/), release-verify/version-json/deploy scripts, website/version.json, dry run — 96b453a
 - [x] Skills in custom prompts: Claude Code and Codex skills after consent, `/` suggestions, details, guarded SKILL.md edits (D106)
 - [x] Legal pages (privacy, terms, refund, EULA, acknowledgements), Paddle checklist, in-app notices spec (docs/legal/) — 01925fb
+- [x] B3 Plain-language agent registration status, "Fix Registration" primary, paths behind Details (D107) — 0dc8a33
 
 
 ## In progress
@@ -76,7 +77,6 @@ Rules for whoever picks an item:
 - [ ] Release config (payments.md P1): Info.plist `MCLicensingRCPublicKey`=`$(MC_LICENSING_RC_PUBLIC_KEY)`, `MCLicensingCheckoutURL`=`$(MC_LICENSING_CHECKOUT_URL)`, new `MCUpdateFeedURL`=`$(MC_UPDATE_FEED_URL)`; project.yml defaults (licensing empty, feed `https:/$()/mergecue.app/version.json`); `scripts/build-app.sh` passes `-xcconfig "$XCCONFIG"` when set (gitignored `config/*.local.xcconfig`, already in .gitignore). Version 1.0.0 / build 100 is bumped on release day (checklist.md B)
 - [ ] Licensing P2 (payments.md §8): after Buy Pro, re-check on app activation, popover open and every 20 s for 30 min until Pro; optional `mergecue://license/refresh` URL scheme (no parameters read)
 - [ ] Licensing P3: read `subscriber.management_url` (https only) and show "Manage Subscription…" (secondary) in Settings › License for paid Pro; fallback https://paddle.net
-- [ ] B3 Plain-language agent registration status + "Fix registration" primary
 - [ ] Copy: approval button reads "Approve Post comment" (`Approve \(action.displayName)`); make it read naturally ("Approve and Post", "Post Comment")
 - [ ] Task review: "Send back with notes" (engine `rejectResult(note:)` exists, the UI only offers Discard / Run Again without a note; the website used to promise it)
 - [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
