@@ -66,6 +66,7 @@ Rules for whoever picks an item:
 
 
 ## In progress
+- lead (2026-12-22 00:30): App wave 3: B3, Send back with notes, approval copy, legal in-app notices, B11, version 1.0.0 config — Sources/ (App lane busy)
 - lead (2026-12-21 21:40): website sections wave (hero, features 1-10, day, agents, behind) — website/
 - lead (2026-12-21 21:40): Release & payments plan, Paddle checkout links, update-check JSON — docs/launch/release/
 - lead (2026-12-21 21:40): Go-to-market launch kit — docs/launch/gtm/
@@ -74,6 +75,8 @@ Rules for whoever picks an item:
 - [ ] B11 About / Help / Check for Updates menu items (update check: compare a version JSON on the website, no new dependency)
 - [ ] Release: version 1.0.0, build number, "Check for Updates" URL and checkout URLs read from Info.plist config
 - [ ] B3 Plain-language agent registration status + "Fix registration" primary
+- [ ] Copy: approval button reads "Approve Post comment" (`Approve \(action.displayName)`); make it read naturally ("Approve and Post", "Post Comment")
+- [ ] Task review: "Send back with notes" (engine `rejectResult(note:)` exists, the UI only offers Discard / Run Again without a note; the website used to promise it)
 - [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
 - [ ] B8 shadowRoom/shadowRail on the 12 scroll views; 2× crop review on macOS 26
 - [ ] AM7 Provider x setup test matrix (access-modes.md test matrix)
