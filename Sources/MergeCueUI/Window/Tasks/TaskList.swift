@@ -93,7 +93,7 @@ struct TaskCard: View {
             HStack(spacing: 16) {
                 ProviderBadge(kind: task.origin.providerKind, size: 42, style: .tile)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("\(task.origin.providerKind.shortName) · \(task.origin.changeRequestRef.repoFullPath) \(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number)) · \(task.id.rawValue)")
+                    Text("\(task.origin.providerKind.shortName) · \(task.origin.changeRequestRef.repoFullPath) \(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))")
                         .scaledFont(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
@@ -132,6 +132,7 @@ struct TaskCard: View {
             Divider()
             Button("Show \(task.origin.providerKind.changeRequestAbbreviation) Details") { model.showChangeRequest(task.origin.changeRequest, thread: task.origin.thread) }
         }
-        .accessibilityLabel("Task \(task.id.rawValue), \(Presentation.taskTitle(record, snapshot: snapshot)), \(TaskStateStyle.label(record))")
+        .help("Task \(task.id.rawValue)")
+        .accessibilityLabel("Task: \(Presentation.taskTitle(record, snapshot: snapshot)), \(TaskStateStyle.label(record))")
     }
 }

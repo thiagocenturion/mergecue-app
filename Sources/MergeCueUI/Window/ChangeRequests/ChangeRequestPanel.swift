@@ -140,7 +140,9 @@ struct ChangeRequestPanel: View {
             .scaledFont(.system(size: 16, weight: .medium))
             .foregroundStyle(Theme.textPrimary)
             .lineLimit(1)
-            .truncationMode(.middle)
+            // Owner first (N7): "…/payments-api" keeps the part that tells repositories apart.
+            .truncationMode(.head)
+            .help(repoPath)
             .layoutPriority(1)
         Text(kind.formattedNumber(changeRequest.number))
             .scaledFont(.system(size: 16))
@@ -337,9 +339,7 @@ struct ChangeRequestPanel: View {
                     .padding(.top, 6)
             }
             if threads.isEmpty {
-                Text("No review threads yet.")
-                    .scaledFont(Theme.body)
-                    .foregroundStyle(Theme.textSecondary)
+                NoThreadsYet(model: model, snapshot: snapshot)
             }
         }
     }
@@ -421,4 +421,35 @@ private struct ConversationEntry {
     var thread: ReviewThread
     var keys: [ThreadKey]
     var anchor: String { ChangeRequestPanel.anchor(thread.key) }
+}
+
+/// The conversation tab of a pull request nobody commented on yet (N14): a standard empty state. "Review with AI"
+/// stays in the action bar below (one primary action, no duplicate here).
+struct NoThreadsYet: View {
+    let model: AppModel
+    let snapshot: ChangeRequestSnapshot
+
+    var body: some View {
+        let own = model.isSelfReview(snapshot.key)
+        let noun = snapshot.summary.providerKind.changeRequestNoun
+        VStack(spacing: 10) {
+            Image(systemName: "bubble.left.and.bubble.right")
+                .scaledFont(.system(size: 26, weight: .light))
+                .foregroundStyle(Theme.textTertiary)
+                .accessibilityHidden(true)
+            Text("No review threads yet")
+                .scaledFont(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text(own ? "Reviewers' comments on this \(noun) show up here, each with its code."
+                     : "Comments and review threads on this \(noun) show up here, each with its code.")
+                .scaledFont(Theme.body)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 380)
+        }
+        .padding(.vertical, 28)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+    }
 }

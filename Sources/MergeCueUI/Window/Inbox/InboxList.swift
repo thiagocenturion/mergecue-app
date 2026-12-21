@@ -161,6 +161,11 @@ struct InboxColumn: View {
                 .keyboardShortcut("k", modifiers: .command)
                 .hidden()
                 .accessibilityHidden(true)
+            // ⌘F too (N12): the search shortcut most Mac apps use.
+            Button("") { searchFocused = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .hidden()
+                .accessibilityHidden(true)
         }
     }
 

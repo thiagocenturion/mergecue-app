@@ -21,3 +21,14 @@ func digestScenes() -> [Scene] {
         }, kind: window),
     ]
 }
+
+/// UX audit N7, N8, N14: a pull request nobody commented on yet, and the Tasks list without task ids.
+func uxPolishScenes() -> [Scene] {
+    [
+        Scene(name: "window-pr-no-threads", size: windowSize, configure: { model in
+            model.screen = .changeRequests
+            model.selectedChangeRequestID = (model.state.changeRequests.first { $0.threads.isEmpty && $0.summary.state == .open }
+                ?? model.state.changeRequests.first { $0.threads.isEmpty })?.id
+        }, kind: window),
+    ]
+}

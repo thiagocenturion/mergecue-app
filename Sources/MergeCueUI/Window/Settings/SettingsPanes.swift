@@ -325,7 +325,7 @@ struct GeneralSettings: View {
                         shortcut("⌘1 … ⌘6", "Inbox, Reviews, PRs & MRs, Tasks, Rules, Settings")
                         shortcut("⌘R", "Refresh all accounts")
                         shortcut("⌘,", "Settings")
-                        shortcut("⌘K", "Search the inbox")
+                        shortcut("⌘K or ⌘F", "Search the inbox")
                         shortcut("↑ ↓", "Move through the popover, the inbox, pull requests and rules")
                         shortcut("↩ or Space", "Open the selected item")
                         shortcut("⌘↩", model.aiEnabled ? "Primary action of the selected item (Fix now, view task, edit rule)" : "Primary action of the selected item (open, approve, edit rule)")
