@@ -61,6 +61,7 @@ Rules for whoever picks an item:
 - [x] Website redesign, Harborline marketing data, renders and hero clips — 7cad2d4
 - [x] AM1-AM6 access modes, token-aware writes, SSO, bot warnings (D103); licensing wired in (D104) — fcd7100
 - [x] B1 setup assistant in three steps (D105) — 7297ae3
+- [x] Release & payments plan: payments, distribution, updates, checklist (docs/launch/release/), release-verify/version-json/deploy scripts, website/version.json, dry run — 96b453a
 - [x] Skills in custom prompts: Claude Code and Codex skills after consent, `/` suggestions, details, guarded SKILL.md edits (D106)
 - [x] Legal pages (privacy, terms, refund, EULA, acknowledgements), Paddle checklist, in-app notices spec (docs/legal/) — 01925fb
 
@@ -68,12 +69,13 @@ Rules for whoever picks an item:
 ## In progress
 - lead (2026-12-22 00:30): App wave 3: B3, Send back with notes, approval copy, legal in-app notices, B11, version 1.0.0 config — Sources/ (App lane busy)
 - lead (2026-12-21 21:40): website sections wave (hero, features 1-10, day, agents, behind) — website/
-- lead (2026-12-21 21:40): Release & payments plan, Paddle checkout links, update-check JSON — docs/launch/release/
 - lead (2026-12-21 21:40): Go-to-market launch kit — docs/launch/gtm/
 
 ## Next: app (one at a time, in order)
-- [ ] B11 About / Help / Check for Updates menu items (update check: compare a version JSON on the website, no new dependency)
-- [ ] Release: version 1.0.0, build number, "Check for Updates" URL and checkout URLs read from Info.plist config
+- [ ] B11 About / Help / Check for Updates menu items. Spec: `docs/launch/release/updates.md` (feed schema, build compare, host allowlist, About pane + menu item, weekly automatic check on by default with a toggle, banner not alert, tests)
+- [ ] Release config (payments.md P1): Info.plist `MCLicensingRCPublicKey`=`$(MC_LICENSING_RC_PUBLIC_KEY)`, `MCLicensingCheckoutURL`=`$(MC_LICENSING_CHECKOUT_URL)`, new `MCUpdateFeedURL`=`$(MC_UPDATE_FEED_URL)`; project.yml defaults (licensing empty, feed `https:/$()/mergecue.app/version.json`); `scripts/build-app.sh` passes `-xcconfig "$XCCONFIG"` when set (gitignored `config/*.local.xcconfig`, already in .gitignore). Version 1.0.0 / build 100 is bumped on release day (checklist.md B)
+- [ ] Licensing P2 (payments.md §8): after Buy Pro, re-check on app activation, popover open and every 20 s for 30 min until Pro; optional `mergecue://license/refresh` URL scheme (no parameters read)
+- [ ] Licensing P3: read `subscriber.management_url` (https only) and show "Manage Subscription…" (secondary) in Settings › License for paid Pro; fallback https://paddle.net
 - [ ] B3 Plain-language agent registration status + "Fix registration" primary
 - [ ] Copy: approval button reads "Approve Post comment" (`Approve \(action.displayName)`); make it read naturally ("Approve and Post", "Post Comment")
 - [ ] Task review: "Send back with notes" (engine `rejectResult(note:)` exists, the UI only offers Discard / Run Again without a note; the website used to promise it)
@@ -89,6 +91,10 @@ Rules for whoever picks an item:
 - [ ] N3..N14 UX nice-to-haves (see ux-audit.md §8)
 
 ## Next: other lanes
+- [ ] Website: pricing copy for a paid or a free launch (release/payments.md §7), `/thanks/` page showing `?app_user_id=` as the license code (§6), optional `/buy/` page; Download buttons keep `download/MergeCue.dmg` (redirected by release/site/_redirects)
+- [ ] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare Pages keeps no per-request logs on the free plan (verify)
+- [ ] Release (after owner keys): sandbox end-to-end purchase test, release/payments.md §5; record in release/sandbox-test.md
+- [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26
 - [ ] Website: fill placeholders (domain, contact, DMG link) once the owner gives them
 - [ ] QA: fresh-install walkthrough on macOS 15 and 26 (demo, live GitHub, Prompts only, No AI), report in docs/launch/qa/
 - [ ] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run)
@@ -101,4 +107,6 @@ Rules for whoever picks an item:
 - Register GitHub/GitLab OAuth apps for browser sign-in.
 - Connect live GitLab and Bitbucket accounts for the live acceptance gate; authorize live test writes.
 - Decide on an auto-updater (Sparkle would be a new dependency, which CLAUDE.md forbids today).
+- Approve the automatic update check default (recommended: on, weekly, toggle in Settings; release/updates.md).
+- Remove the Founder package from the RevenueCat offering and archive the Paddle price on 2027-01-26 (launch + 30 days).
 - Formal trademark search (USPTO, EUIPO, INPI) before paid marketing.
