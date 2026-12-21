@@ -75,10 +75,11 @@ Rules for whoever picks an item:
 
 
 - [x] Website sections wave: Attio-style hero, features 1-10, day, agents, Signal Gravity, legal links — 6f199b6
+- [x] Website follow-ups: SEO title/meta/OG/JSON-LD, sitemap.xml + robots.txt, og-image + PH/X/square stills (website/tools/make-social.mjs), /press page, channel short paths /hn /ph /r /x /li /mcp, CSP checked on the staged site, launch captures (capture-loops.mjs, dist/launch-assets/), dead CSS/JS removed, agents CLS + overflow fixes — cc3e1bb, 3f4401c
+- [x] Website: approval button labels match the app (Post Reply, Post Comment / Post N Comments, Apply Patch, Post N Replies) — c5d5d8d
 
 ## In progress
 - lead (2026-12-21 22:25): App wave 4: CI green, B7, B8, BP-M7, file splits, README/TESTING refresh, B10, AM7 — Sources/ (App lane busy)
-- lead (2026-12-21 22:00): Website follow-ups: SEO meta, /press, channel short paths, launch captures, dead CSS — website/ (except demo/, sections/)
 
 ## Next: app (one at a time, in order)
 - [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
@@ -93,7 +94,10 @@ Rules for whoever picks an item:
 - [ ] N3..N14 UX nice-to-haves (see ux-audit.md §8)
 
 ## Next: other lanes
-- [ ] Website: approval button labels changed in the app: "Post Comment", "Post 4 Comments", "Post Reply", "Resolve Thread", "Apply Patch", "Post 4 Replies" (was "Approve Post comment"; website/sections/features-c.js, website/demo/views-task.js). "Send Back with Notes…" exists in task review now (D108)
+- [ ] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard
+- [ ] Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
+- [ ] Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
+- [ ] Website (Jan 12): Product Hunt badge on the site; "Compare" footer link once the seo.md comparison pages exist
 - [ ] Release: payments.md P1 is done in the app (1bad20e): keys and URLs via `XCCONFIG=config/<name>.local.xcconfig scripts/build-app.sh`; add `MC_WEBSITE_URL`, `MC_UPDATE_FEED_URL`, `MC_SUPPORT_EMAIL`, `MC_COPYRIGHT_HOLDER` to the release xcconfig once the domain, support address and seller name are final
 - [ ] Website: pricing copy for a paid or a free launch (release/payments.md §7), `/thanks/` page showing `?app_user_id=` as the license code (§6), optional `/buy/` page; Download buttons keep `download/MergeCue.dmg` (redirected by release/site/_redirects)
 - [ ] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare Pages keeps no per-request logs on the free plan (verify)
