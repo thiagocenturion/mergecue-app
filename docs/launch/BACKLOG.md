@@ -65,12 +65,12 @@ Rules for whoever picks an item:
 - [x] Skills in custom prompts: Claude Code and Codex skills after consent, `/` suggestions, details, guarded SKILL.md edits (D106)
 - [x] Legal pages (privacy, terms, refund, EULA, acknowledgements), Paddle checklist, in-app notices spec (docs/legal/) — 01925fb
 - [x] B3 Plain-language agent registration status, "Fix Registration" primary, paths behind Details (D107) — 0dc8a33
+- [x] Go-to-market launch kit: plan (Show HN Sun 12-27, PH Tue 1-12), HN/PH/Reddit/X/Bluesky/LinkedIn drafts, MCP directories, newsletters, press kit, SEO, asset list + capture-loops.mjs (docs/launch/gtm/) — db099c2
 
 
 ## In progress
 - lead (2026-12-22 00:30): App wave 3: B3, Send back with notes, approval copy, legal in-app notices, B11, version 1.0.0 config — Sources/ (App lane busy)
 - lead (2026-12-21 21:40): website sections wave (hero, features 1-10, day, agents, behind) — website/
-- lead (2026-12-21 21:40): Go-to-market launch kit — docs/launch/gtm/
 
 ## Next: app (one at a time, in order)
 - [ ] B11 About / Help / Check for Updates menu items. Spec: `docs/launch/release/updates.md` (feed schema, build compare, host allowlist, About pane + menu item, weekly automatic check on by default with a toggle, banner not alert, tests)
