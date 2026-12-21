@@ -42,6 +42,7 @@ struct PullRequestBoard: View {
                         .padding(.bottom, 40)
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
                     }
+                    .scrollEdgeFade()
                     .shadowRoom()
                     .auroraFollowsScroll()
                     .modifier(BoardSelectionFollower(model: model, key: key, boardFocused: $boardFocused, proxy: proxy))

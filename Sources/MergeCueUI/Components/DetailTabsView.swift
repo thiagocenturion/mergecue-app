@@ -21,21 +21,32 @@ struct DetailTabBar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    ForEach(tabs) { tab in
-                        DetailTabChip(tab: tab, isSelected: tab.id == selected, onSelect: { onSelect(tab.id) },
-                                      onClose: { withAnimation(Motion.smooth) { onClose(tab.id) } })
-                            .transition(.asymmetric(insertion: .scale(scale: 0.85).combined(with: .opacity),
-                                                    removal: .scale(scale: 0.85).combined(with: .opacity)))
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        ForEach(tabs) { tab in
+                            DetailTabChip(tab: tab, isSelected: tab.id == selected, onSelect: { onSelect(tab.id) },
+                                          onClose: { withAnimation(Motion.smooth) { onClose(tab.id) } })
+                                .id(tab.id)
+                                .transition(.asymmetric(insertion: .scale(scale: 0.85).combined(with: .opacity),
+                                                        removal: .scale(scale: 0.85).combined(with: .opacity)))
+                        }
                     }
+                    .padding(.horizontal, 2)
                 }
-                .padding(.horizontal, 2)
+                // Tabs past either end fade out instead of being cut in a hard line (B7), and the selected tab is
+                // scrolled into view when it changes.
+                .scrollEdgeFade(.horizontal, length: 24)
+                // Room for the chips' glass and shadow inside the horizontal scroll view (it clips to its bounds).
+                .shadowRail()
+                .scrollIndicators(.never)
+                .animation(Motion.smooth, value: tabs.map(\.id))
+                .onAppear { if let selected { proxy.scrollTo(selected) } }
+                .onChange(of: selected) { _, id in
+                    guard let id else { return }
+                    withAnimation(Motion.smooth) { proxy.scrollTo(id) }
+                }
             }
-            // Room for the chips' glass and shadow inside the horizontal scroll view (it clips to its bounds).
-            .shadowRail()
-            .scrollIndicators(.never)
-            .animation(Motion.smooth, value: tabs.map(\.id))
             Button { withAnimation(Motion.smooth) { onCloseAll() } } label: {
                 Image(systemName: "xmark.circle")
             }

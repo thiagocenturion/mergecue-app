@@ -348,8 +348,9 @@ struct CodeContextCard: View {
                 .scrollIndicators(.never)
             }
         }
-        .cardBackground(Theme.surface)
+        // Clip the code rows, then add the glass: clipping after the glass would cut its shadow in a hard line.
         .clipShape(SmoothRect())
+        .cardBackground(Theme.surface)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Code context, \(anchor.path)\(anchor.line.map { " line \($0)" } ?? "")")
     }

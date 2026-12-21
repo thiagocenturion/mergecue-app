@@ -1,0 +1,75 @@
+import SwiftUI
+
+/// Which ends of a scroll view have content scrolled out of sight.
+struct ScrollHiddenEdges: Equatable {
+    /// Content hidden above (vertical) or left (horizontal) of the visible area.
+    var leading = false
+    /// Content hidden below (vertical) or right (horizontal) of the visible area.
+    var trailing = false
+
+    /// Rounding slack, so a scroll view resting at an end never reports a hidden sliver.
+    static let tolerance: CGFloat = 1
+
+    init(leading: Bool = false, trailing: Bool = false) {
+        self.leading = leading
+        self.trailing = trailing
+    }
+
+    /// The hidden ends along `axis`, from the scroll offset, the visible size, the content size and the insets
+    /// (content margins count as content: resting at a margin is resting at the end).
+    init(offset: CGFloat, visible: CGFloat, content: CGFloat, insetBefore: CGFloat, insetAfter: CGFloat) {
+        leading = offset > -insetBefore + Self.tolerance
+        trailing = offset + visible < content + insetAfter - Self.tolerance
+    }
+
+    init(_ geometry: ScrollGeometry, axis: Axis) {
+        switch axis {
+        case .vertical:
+            self.init(offset: geometry.contentOffset.y, visible: geometry.containerSize.height,
+                      content: geometry.contentSize.height,
+                      insetBefore: geometry.contentInsets.top, insetAfter: geometry.contentInsets.bottom)
+        case .horizontal:
+            self.init(offset: geometry.contentOffset.x, visible: geometry.containerSize.width,
+                      content: geometry.contentSize.width,
+                      insetBefore: geometry.contentInsets.leading, insetAfter: geometry.contentInsets.trailing)
+        }
+    }
+}
+
+/// Fades content out over `length` points at the ends of a scroll view where more content is scrolled out of sight,
+/// so cards meet the edge in a soft fade instead of a hard cut line (ux-audit B7, V2). An end with nothing hidden
+/// stays sharp. Apply directly to the `ScrollView`, before `shadowRoom()` / `shadowRail()`, so the mask covers the
+/// room those make for shadows.
+struct ScrollEdgeFade: ViewModifier {
+    var axis: Axis
+    var length: CGFloat
+    @State private var hidden = ScrollHiddenEdges()
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: ScrollHiddenEdges.self) { ScrollHiddenEdges($0, axis: axis) } action: { _, edges in
+                hidden = edges
+            }
+            .mask { mask }
+    }
+
+    @ViewBuilder private var mask: some View {
+        let layout = axis == .vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        let (start, end): (UnitPoint, UnitPoint) = axis == .vertical ? (.top, .bottom) : (.leading, .trailing)
+        layout {
+            LinearGradient(colors: [.black.opacity(hidden.leading ? 0 : 1), .black], startPoint: start, endPoint: end)
+                .frame(width: axis == .horizontal ? length : nil, height: axis == .vertical ? length : nil)
+            Rectangle().fill(.black)
+            LinearGradient(colors: [.black, .black.opacity(hidden.trailing ? 0 : 1)], startPoint: start, endPoint: end)
+                .frame(width: axis == .horizontal ? length : nil, height: axis == .vertical ? length : nil)
+        }
+        .animation(.easeOut(duration: 0.18), value: hidden)
+    }
+}
+
+extension View {
+    /// Soft edges where content is scrolled out of sight (see `ScrollEdgeFade`). Apply to the `ScrollView`.
+    func scrollEdgeFade(_ axis: Axis = .vertical, length: CGFloat = 16) -> some View {
+        modifier(ScrollEdgeFade(axis: axis, length: length))
+    }
+}

@@ -51,6 +51,8 @@ struct ChangeRequestPanel: View {
                     model.markApprovalsSeen(changeRequest)
                 }
             }
+            // Threads scrolling under the tabs or above the action bar fade out instead of ending in a hard line.
+            .scrollEdgeFade()
             .task(id: model.detailFocusRequest?.token) {
                 await consumeFocusRequest(snapshot, proxy: proxy)
             }

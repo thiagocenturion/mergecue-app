@@ -118,9 +118,11 @@ struct HandoffStepView: View {
         draft.resolved(generated: generatedPrompt, key: draftKey)
     }
 
-    /// With MCP the command is a few lines; the owner's own prompt follows it (D77), so leave room to see it.
+    /// With MCP the command is a few lines; the owner's own prompt follows it (D77), so leave room to see it. In a
+    /// narrow column (the Review with AI side panel) the full prompt gets less height, so Open and Copy stay above
+    /// the fold in a default-size window (B7); the field scrolls.
     private var fieldHeight: CGFloat {
-        guard mode == .mcp else { return 240 }
+        guard mode == .mcp else { return wide ? 240 : 170 }
         return model.promptLibrary.selected(for: scenario) == nil ? 96 : 190
     }
 
@@ -344,10 +346,18 @@ struct HandoffStepView: View {
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize()
                     .accessibilityAddTraits(.isHeader)
-                HStack(alignment: .center, spacing: 8) {
-                    PromptPicker(model: model, scenario: scenario, skillContext: skillContext)
-                    Spacer(minLength: 8)
-                    if mode == .standalone { detailsToggle }
+                // The picker and the details switch side by side when they fit; the switch drops below the picker
+                // in a narrow column (the Review with AI side panel), which they used to overflow on both sides.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 8) {
+                        PromptPicker(model: model, scenario: scenario, skillContext: skillContext)
+                        Spacer(minLength: 8)
+                        if mode == .standalone { detailsToggle }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        PromptPicker(model: model, scenario: scenario, skillContext: skillContext)
+                        if mode == .standalone { detailsToggle }
+                    }
                 }
             }
             .padding(.top, 18)

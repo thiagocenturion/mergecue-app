@@ -34,6 +34,13 @@ struct TaskReviewScreen: View {
                         }
                     }
                     .scrollIndicators(.never)
+                    // Room above and below the cards for their shadows, cancelled outside so the column still lines
+                    // up with the center card; the end where cards scroll out of sight fades instead of cutting.
+                    .contentMargins(.top, 8, for: .scrollContent)
+                    .contentMargins(.bottom, 24, for: .scrollContent)
+                    .scrollEdgeFade(length: 24)
+                    .padding(.top, -8)
+                    .shadowRoom()
                     .frame(width: 330)
                 }
                 .padding(.horizontal, 20)
@@ -376,8 +383,9 @@ struct DiffFileCard: View {
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
         }
-        .cardBackground(Theme.surface, radius: 12)
+        // Clip the rows, then add the glass: clipping after the glass would cut its shadow in a hard line.
         .clipShape(SmoothRect())
+        .cardBackground(Theme.surface, radius: 12)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Diff of \(file.path)")
     }

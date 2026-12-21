@@ -68,6 +68,11 @@ struct ApprovalSheet: View {
                         ForEach(DiffParser.parse(preview.body)) { DiffFileCard(file: $0) }
                     }
                 }
+                // The diff cards touch the scroll view's edges: room for their shadows (the sheet's padding takes
+                // the sides), and a fade where more of the diff is out of sight.
+                .contentMargins(.bottom, 12, for: .scrollContent)
+                .scrollEdgeFade()
+                .shadowRoom()
                 .frame(maxHeight: 340)
             } else {
                 Text(preview.body)

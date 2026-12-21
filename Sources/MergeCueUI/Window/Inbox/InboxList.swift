@@ -89,9 +89,23 @@ struct InboxColumn: View {
                 .padding(.top, 16)
                 .frame(maxHeight: .infinity)
             } else if result.groups.isEmpty {
-                emptyState(result)
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                    .frame(maxHeight: .infinity)
+                // Centered when the window has room; in a short window it scrolls, so its button ("Show Cleared
+                // Items", "Connect an Account…") is never cut off by the window's bottom edge (B7).
+                // Its own height (the placeholder inside would otherwise stretch and push the button to the edge),
+                // centered in the space left.
+                ViewThatFits(in: .vertical) {
+                    emptyState(result)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxHeight: .infinity)
+                    ScrollView {
+                        emptyState(result)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 24)
+                    }
+                    .scrollEdgeFade()
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.97)))
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -120,6 +134,8 @@ struct InboxColumn: View {
                         .padding(.horizontal, 4)
                     }
                     .scrollIndicators(.automatic)
+                    // Cards meet the window's bottom edge (and the filters above) in a fade, not a hard line (B7).
+                    .scrollEdgeFade()
                     .shadowRoom()
                     .staggerWindow()
                     .auroraFollowsScroll()
@@ -178,6 +194,7 @@ struct InboxColumn: View {
                 .padding(.horizontal, 4)
             }
             .scrollIndicators(.automatic)
+            .scrollEdgeFade()
             .shadowRoom()
             .staggerWindow()
             .auroraFollowsScroll()
