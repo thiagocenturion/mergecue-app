@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy | MergeCue</title>
+  <meta name="description" content="MergeCue collects no usage data and has no telemetry. Tokens stay in your macOS Keychain and your pull request data stays on your Mac.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://example.com/privacy.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MergeCue">
+  <meta property="og:title" content="MergeCue privacy policy">
+  <meta property="og:description" content="No usage data, no telemetry. Tokens in the Keychain, data on your Mac.">
+  <meta property="og:url" content="https://example.com/privacy.html">
+  <meta property="og:image" content="https://example.com/assets/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="MergeCue home">
+        <img src="assets/icon-256.png" alt="" width="32" height="32">
+        <span>MergeCue</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="index.html#pricing">Pricing</a></li>
+          <li><a href="index.html#faq">FAQ</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-primary btn-small" href="download/MergeCue.dmg">Download</a>
+    </div>
+  </header>
+
+  <main id="main" class="legal">
+    <div class="wrap">
+      <h1>Privacy policy</h1>
+      <!-- EFFECTIVE_DATE: set on publication. -->
+      <p class="meta">Draft. Effective date: to be set at launch.</p>
+
+      <div class="callout">
+        <p><strong>The short version.</strong> MergeCue collects no usage data and has no telemetry. Your access tokens stay in the macOS Keychain and your pull request data stays on your Mac. The app makes network calls only to the Git providers you connect and, for license checks, to our payment and license provider.</p>
+      </div>
+
+      <h2>Who we are</h2>
+      <!-- LEGAL_ENTITY: fill in the publisher's legal name and address before launch. -->
+      <p>MergeCue is a macOS app published by [publisher name, to be added]. You can reach us at <a href="mailto:hello@example.com">hello@example.com</a> (placeholder address).</p>
+
+      <h2>What the app does not collect</h2>
+      <ul>
+        <li>No usage analytics, telemetry or crash reporting is built into MergeCue. We do not know which features you use, how often you open the app or which repositories you work on.</li>
+        <li>No MergeCue account. You do not sign up with us to use the app.</li>
+        <li>No MergeCue server. The app has no backend of ours that your code, comments, CI logs or tokens pass through.</li>
+        <li>No AI model of our own. MergeCue does not send your code or review text to any AI service. If you hand a task to a coding agent, that agent runs under your own account with its own provider and its own privacy terms.</li>
+      </ul>
+
+      <h2>Data stored on your Mac</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">Why</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Access tokens for GitHub, GitLab and Bitbucket Cloud</td><td>macOS Keychain only</td><td>To read your pull requests and, if you allow it, post approved replies.</td></tr>
+            <tr><td>Pull requests, review threads, CI results, tasks, rules and an audit log of approved actions</td><td>A local database in <code>~/Library/Application Support/MergeCue/</code></td><td>To show your inbox and boards and to keep a record of what was approved.</td></tr>
+            <tr><td>Agent worktrees and handoff files</td><td>The same folder</td><td>So your agent works on an isolated copy, never in your own checkout.</td></tr>
+            <tr><td>Logs</td><td><code>~/Library/Logs/MergeCue/</code></td><td>For troubleshooting on your Mac. Tokens are never written to logs, and logs are never sent to us.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>History older than 90 days is pruned automatically. Settings, Data lets you export the database (without tokens) or reset all local data, which also deletes the stored tokens. Disconnecting an account deletes its token and its local data.</p>
+
+      <h2>Network connections the app makes</h2>
+      <ul>
+        <li><strong>Your Git providers.</strong> GitHub.com, GitLab.com and Bitbucket Cloud, only for the accounts you connect, using the token you provide. These requests are governed by each provider's own privacy policy.</li>
+        <li><strong>License checks.</strong> <!-- PAYMENT_PROVIDER: name the provider once chosen. --> When you activate or renew a paid license, the app contacts our payment and license provider ([provider to be named]) to validate it. That request contains your license key and the minimum device details the provider needs to validate it. It does not contain your code, repositories or usage.</li>
+      </ul>
+      <p>There are no other network calls. The bundled MCP server talks to the running app over a private local socket on your Mac and opens no network port.</p>
+
+      <h2>Coding agents</h2>
+      <p>When you hand a task to Claude Code, Codex CLI or another MCP client, that agent reads the task's context (review thread, relevant diff, CI failure) through the local MCP server. What the agent then sends to its own AI provider is covered by that provider's terms, not by MergeCue. Setting up an agent changes its configuration file only after you review and approve the exact command, and a backup is made first.</p>
+
+      <h2>Purchases</h2>
+      <p>If you buy a license, the payment is handled by our payment provider, which receives the details you enter at checkout (such as your email address and payment information) under its own privacy policy. We receive the order details needed to issue and support your license. We never see your full card number.</p>
+
+      <h2>This website</h2>
+      <p>This site uses no cookies, no analytics and no third-party scripts, fonts or trackers. <!-- HOSTING: name the host once chosen. --> Our hosting provider may keep standard server logs (such as IP address and requested page) for security and operations, under its own policy.</p>
+
+      <h2>Children</h2>
+      <p>MergeCue is a developer tool and is not directed at children.</p>
+
+      <h2>Your rights</h2>
+      <p>Because the app keeps your data on your Mac, you control it directly: export it, delete it or reset it from Settings. For anything we hold about a purchase, contact us and we will help you access, correct or delete it as applicable law requires.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>If this policy changes, we will update this page and its effective date. If we ever wanted to collect any usage data, we would say so here first, and it would never be turned on without your explicit consent.</p>
+
+      <p><a href="index.html">Back to the home page</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="brand" href="index.html">
+          <img src="assets/icon-256.png" alt="" width="32" height="32" loading="lazy">
+          <span>MergeCue</span>
+        </a>
+        <p>PRs move forward. You stay in flow.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="privacy.html" aria-current="page">Privacy policy</a></li>
+          <li><a href="mailto:hello@example.com">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
