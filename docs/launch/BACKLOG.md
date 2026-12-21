@@ -21,19 +21,29 @@ Rules for whoever picks an item:
 - [x] CI hang on 3-core runners (blocking pipe reads, SDK client spin) — b8ea0f4
 - [x] Audits: security, bugs/perf, UX, market and business — b8ea0f4
 
+- [x] Licensing core (`MergeCueLicensing`, D96) — 7881159
+- [x] CI: runs on main finish instead of being cancelled — fac5d2b
+- [x] Access-mode audit (`docs/launch/access-modes.md`)
+
 ## In progress (2026-12-21 orchestration session)
 - [ ] B2 Em dashes in user-facing strings + source-scanning regression test
 - [ ] S-H1 Patch preview can hide applied files; S-M1 bidi/zero-width in diffs; S-M2 quadratic regexes; S-M3 read-only review agents; S-Low items
 - [ ] BP-H1 Departed PR lost on transient read error; BP-M1 SQLite off the cooperative pool; BP-M2 checkout scan on GCD; BP-M3 helper stdin polling; BP-M4..M6 idle energy; BP-M8..M10
-- [ ] M Licensing core (`MergeCueLicensing`: trial, Free/Pro gate, RevenueCat entitlement over HTTPS; off until keys exist)
 
 ## Next (in order)
 - [ ] README/TESTING/DECISIONS: refresh the stale "Blocked by access or platform" lists (notarization is done; GitHub and GitLab accounts are live on the owner's Mac)
 - [ ] B5 One "needs you" count everywhere
+- [ ] AM1 One engine-owned `AgentIntegration` setting (MCP / Prompts only / No AI); IPC refuses MCP calls unless MCP (access-modes.md change 1)
+- [ ] AM2 Owner can paste the agent's answer into a task (user submitResult + engine submitOwnerResult) so setups without MCP still get previews, approval and posting (change 2)
+- [ ] AM3 No AI mode hides AI actions, Tasks, AI mark, task rules, agent notifications; Prompts-only mode shows only the Without MCP tab (changes 3-4)
+- [ ] AM4 Settings shows per account what the token can do; writes switch disabled when it can't write; permission 403s fall back to the browser (change 6)
+- [ ] AM5 Provider fixes: Bitbucket scope header, bot-token warning (GitLab group / Bitbucket workspace), GitHub fine-grained read-only token link (change 7)
+- [ ] AM6 GitHub SAML SSO "Authorize for <org>"; keep loading a PR when GraphQL refuses only the checks fields (change 8)
+- [ ] AM7 Provider x setup test matrix (access-modes.md test matrix)
 - [ ] B6 No giant focus ring on lists
 - [ ] B9 Test log "0 failures" painted red; label local test output correctly
 - [ ] B3 Plain-language agent registration status + "Fix registration" primary
-- [ ] B1 Onboarding: Welcome (Connect GitHub / Explore demo) → Accounts → live Inbox; repos, agent, notifications just in time
+- [ ] B1 (include the 3-way agent choice from AM1) Onboarding: Welcome (Connect GitHub / Explore demo) → Accounts → live Inbox; repos, agent, notifications just in time
 - [ ] (needs the licensing core committed first) Wire licensing into the app: Settings › License pane (state, Upgrade button to the Paddle checkout, Restore), gates on connecting a 2nd account, MCP task loop, rules, Fix all; trial banner. Off unless configured.
 - [ ] M feature 1: "Fix all feedback" — one task for every open thread + failing check on a PR, one approval sheet for all replies
 - [ ] D1 Review findings back over MCP as draft inline comments the owner approves and posts (Codex-style)
