@@ -24,13 +24,14 @@ struct ToolCatalogTests {
         "fail_task": ["expected_version", "lease_id", "reason", "retryable", "task_id"],
         "propose_rule": ["action", "event_types", "name"],
         "list_rules": [],
+        "submit_review_findings": ["expected_version", "findings", "lease_id", "task_id"],
     ]
 
     @Test func everyIPCMethodExceptPingIsATool() {
         let names = Set(MergeCueToolCatalog.all.map(\.name))
         let methods = Set(IPCMethod.allCases.filter { $0 != .ping }.map(\.rawValue))
         #expect(names == methods)
-        #expect(MergeCueToolCatalog.all.count == 16)
+        #expect(MergeCueToolCatalog.all.count == 17)
         #expect(Set(Self.expectedRequired.keys) == names)
     }
 
@@ -75,6 +76,13 @@ struct ToolCatalogTests {
         #expect(try property("get_change_context", "max_files")["maximum"] == .int(300))
         #expect(try property("propose_rule", "action")["enum"] == .array(["notify", "create_task", "request_execution"]))
         #expect(try property("get_task", "task_id")["pattern"] == .string("^mc_[a-z0-9]{6}$"))
+        let findings = try property("submit_review_findings", "findings")
+        #expect(findings["maxItems"] == .int(ReviewFindingLimits.maxFindings))
+        let item = try #require(findings["items"]?.objectValue)
+        #expect(item["additionalProperties"] == false)
+        #expect(item["required"] == .array(["body", "file", "line", "severity"]))
+        #expect(item["properties"]?.objectValue?["severity"]?.objectValue?["enum"] == .array(FindingSeverity.allCases.map { .string($0.rawValue) }))
+        #expect(try property("propose_rule", "task_type")["enum"] == .array(TaskType.itemTaskTypes.map { .string($0.rawValue) }), "rules never create review tasks")
         let states = try property("list_tasks", "states")
         #expect(states["items"]?.objectValue?["enum"] == .array(TaskState.allCases.map { .string($0.rawValue) }))
     }

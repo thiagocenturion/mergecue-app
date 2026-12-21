@@ -68,6 +68,9 @@ extension EngineBackend {
         case .mergeTask(let source, let target):
             let task = try await engine.mergeTask(source, into: target)
             return AppCommandResult(message: "Task \(source) merged into \(task.id)")
+        case .fixAllFeedback(let key):
+            let task = try await engine.createFixAllTask(key)
+            return AppCommandResult(message: FixAllFeedbackText.created(task), createdTaskID: task.id)
         case .markTaskDone(let id):
             _ = try await engine.markTaskDone(id)
             return AppCommandResult(message: "Task \(id) marked done (nothing was written anywhere)", tone: .success)
@@ -79,8 +82,13 @@ extension EngineBackend {
             return AppCommandResult(message: "Result discarded. Task \(id) is ready to start again.")
 
         // MARK: Review gate
+        case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .setFindingDiscarded, .requestFindingsPreview:
+            return try await executeFindings(command)
         case .requestActionPreview(let id, let kind):
             let preview = try await engine.previewAction(id, kind)
+            return AppCommandResult(preview: Self.actionPreview(preview))
+        case .requestThreadActionPreview(let id, let kind, let thread):
+            let preview = try await engine.previewAction(id, kind, thread: thread)
             return AppCommandResult(preview: Self.actionPreview(preview))
         case .approvePreview(let preview):
             let outcome = try await engine.perform(previewID: preview.id, approval: PreviewApproval(fingerprint: preview.fingerprint))
@@ -113,6 +121,12 @@ extension EngineBackend {
         case .setAgentReadAccess(let access):
             try await engine.setAgentReadAccess(access)
             return AppCommandResult(message: "Agent read access: \(access.displayName.lowercased())")
+        case .setAgentIntegration(let integration):
+            try await engine.setAgentIntegration(integration)
+            return AppCommandResult(message: "Agent integration: \(integration.displayName)")
+        case .setFeatureLimits(let limits):
+            await engine.setFeatureLimits(limits)
+            return .none
 
         // MARK: Rules
         case .saveRule(let rule):
@@ -129,6 +143,10 @@ extension EngineBackend {
         case .connectAccount(let request):
             let account = try await connect(request)
             let demoNote = mode == .demo ? " (demo fixture account, nothing left this Mac)" : ""
+            if account.signedInAsBot == true {
+                return AppCommandResult(message: "Connected \(account.kind.displayName) · \(account.displayLabel). \(AccountBotWarning.text(account.kind))",
+                                        tone: .attention)
+            }
             return AppCommandResult(message: "Connected \(account.kind.displayName) · \(account.displayLabel). Remote writes stay off until you turn them on.\(demoNote)",
                                     tone: .success)
         case .disconnectAccount(let key):

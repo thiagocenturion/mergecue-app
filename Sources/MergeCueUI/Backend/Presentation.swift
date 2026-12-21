@@ -169,6 +169,9 @@ public nonisolated enum Presentation {
         case .investigateCI:
             let check = task.origin.check.flatMap { snapshot?.check($0) }
             return check.map { "Investigate \($0.name)" } ?? "Investigate the CI failure"
+        case .review:
+            let author = snapshot.map { shortName($0.summary.author) }
+            return author.map { "Review \($0)'s \(task.origin.providerKind.changeRequestAbbreviation)" } ?? "Review with AI"
         }
     }
 
@@ -190,6 +193,8 @@ public nonisolated enum Presentation {
         case .investigateCI:
             let check = record.task.origin.check.flatMap { snapshot?.check($0) }
             return check.map { "\($0.name) failure" } ?? "CI failure"
+        case .review:
+            return "Review with AI"
         }
     }
 

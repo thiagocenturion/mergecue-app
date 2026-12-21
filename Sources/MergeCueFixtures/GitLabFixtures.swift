@@ -203,6 +203,9 @@ public enum GitLabFixtures {
             Route(method: "PUT", pathPattern: "/projects/{project}/merge_requests/{iid}/merge") { request, match in
                 merge(request: request, match: match, step: step)
             },
+            Route(method: "POST", pathPattern: "/projects/{project}/merge_requests/{iid}/discussions") { request, match in
+                createDiscussion(request: request, match: match, step: step, state: state)
+            },
             Route(method: "POST", pathPattern: "/projects/{project}/merge_requests/{iid}/approve") { request, match in
                 approve(request: request, match: match, step: step)
             },
@@ -352,6 +355,42 @@ public enum GitLabFixtures {
     }
 
     /// `POST …/approve`: 409 when `sha` is not the head, else the approval state.
+    /// `POST …/discussions` with a text position (D101): 400 unless the position names the merge request's current
+    /// `diff_refs`, else a new diff thread with one note.
+    private static func createDiscussion(request: HTTPRequest, match: StubTransport.Match, step: Int, state: FixtureState) -> HTTPResponse {
+        guard let data = data(mrName(match), step: step),
+              let mr = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let refs = mr["diff_refs"] as? [String: Any]
+        else { return notFound() }
+        guard let body = request.jsonBody?["body"]?.stringValue, !body.isEmpty,
+              let position = request.jsonBody?["position"]?.objectValue,
+              position["head_sha"]?.stringValue == refs["head_sha"] as? String,
+              position["base_sha"]?.stringValue == refs["base_sha"] as? String,
+              position["start_sha"]?.stringValue == refs["start_sha"] as? String,
+              position["position_type"]?.stringValue == "text", position["new_line"] != nil
+        else {
+            return StubTransport.json(#"{"message":"400 Bad request - Note {:line_code=>["can't be blank", "must be a valid line code"]}"}"#, status: 400)
+        }
+        var positionObject: [String: Any] = [:]
+        for (key, value) in position {
+            switch value {
+            case .string(let text): positionObject[key] = text
+            case .number(let number): positionObject[key] = Int(number)
+            default: break
+            }
+        }
+        let note: [String: Any] = [
+            "id": state.nextNoteID(), "type": "DiffNote", "body": body,
+            "author": ["id": 7001, "username": "mona-dev", "name": "Mona Dev", "state": "active",
+                       "web_url": "https://gitlab.com/mona-dev"] as [String: Any],
+            "created_at": "2026-09-22T08:00:00.000Z", "updated_at": "2026-09-22T08:00:00.000Z",
+            "system": false, "noteable_type": "MergeRequest", "resolvable": true, "resolved": false,
+            "position": positionObject,
+        ]
+        return respond(json: ["id": "d0c1e2f3a4b5c6d7e8f90011223344556677889a", "individual_note": false, "notes": [note]] as [String: Any],
+                       request: request, status: 201)
+    }
+
     private static func approve(request: HTTPRequest, match: StubTransport.Match, step: Int) -> HTTPResponse {
         guard let data = data(mrName(match), step: step),
               let mr = try? JSONSerialization.jsonObject(with: data) as? [String: Any]

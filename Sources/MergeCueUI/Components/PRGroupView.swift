@@ -27,6 +27,9 @@ struct PRGroupView<Rows: View>: View {
     var onOpen: (() -> Void)?
     /// Opens the change request in the provider's web page.
     var onOpenExternal: (() -> Void)?
+    /// "Fix all feedback" on your own change request (D99): one task for every open thread and failing check.
+    var fixAll: FixAllSummary?
+    var onFixAll: (() -> Void)?
     /// Popover sizing (smaller type and badge).
     var compact = false
     /// False draws only the header: a lazy list then lays out the rows as its own children, so a long group is
@@ -101,6 +104,16 @@ struct PRGroupView<Rows: View>: View {
             } else {
                 CountBadge(count: count, highlighted: unreadCount > 0)
                     .transition(.opacity)
+            }
+            if let fixAll, let onFixAll {
+                // An icon like the provider link beside it, so the title keeps its room; the tooltip spells it out.
+                Button(action: onFixAll) {
+                    Image(systemName: "wand.and.stars")
+                }
+                .buttonStyle(IconButtonStyle(size: compact ? 24 : 26, filled: false))
+                .help("\(fixAll.buttonTitle). \(fixAll.help)")
+                .accessibilityLabel(fixAll.buttonTitle)
+                .accessibilityHint(fixAll.help)
             }
             if let onOpenExternal {
                 Button(action: onOpenExternal) {

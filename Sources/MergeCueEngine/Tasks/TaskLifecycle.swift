@@ -98,6 +98,7 @@ extension MergeCueEngine {
             $0.lease = nil
             $0.resultSummary = nil
             $0.proposedReply = nil
+            $0.threadReplies = []
             $0.knownRisks = []
         }
     }

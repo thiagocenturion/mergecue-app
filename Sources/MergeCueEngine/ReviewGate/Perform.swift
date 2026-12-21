@@ -47,10 +47,13 @@ extension MergeCueEngine {
             )
             try await database.insertApproval(record)
             try await persistUpdate(task) { $0.approvals.append(record) }
+            var data = ["action": preview.action.rawValue, "decision": "declined_preview", "preview_id": preview.id]
+            // A declined reply of a multi-thread result no longer counts as remaining work (D99).
+            if let thread = preview.thread { data["declined_target"] = Self.actionTarget(preview.action, thread: thread) }
             await recordActivity(
                 task.id, actor: .user, kind: .rejected,
                 message: "You declined \(preview.action.displayName); nothing was written.\(approval.note.map { " Note: \($0)" } ?? "")",
-                data: ["action": preview.action.rawValue, "decision": "declined_preview", "preview_id": preview.id]
+                data: data
             )
             await appendAudit(
                 actor: "user", action: preview.action.rawValue, target: preview.target, outcome: .rejected,
@@ -94,7 +97,7 @@ extension MergeCueEngine {
                 await appendAudit(actor: "user", action: preview.action.rawValue, target: preview.target, outcome: .rejected, detail: "Writes are disabled for the account.", taskID: task.id)
                 throw EngineError.writesDisabled(account: account.displayLabel)
             }
-            let support = env.providers.capabilities(for: account).support(for: capability)
+            let support = capabilities(for: account).support(for: capability)
             guard support.isUsable else {
                 await appendAudit(actor: "user", action: preview.action.rawValue, target: preview.target, outcome: .rejected, detail: support.userFacingDescription, taskID: task.id)
                 throw EngineError.unsupported("\(capability.displayName): \(support.userFacingDescription)")
@@ -126,6 +129,7 @@ extension MergeCueEngine {
         do {
             result = try await freshCheckAndWrite(preview, task: approved, account: account)
         } catch {
+            await noteWriteFailure(error, capability: preview.action.requiredCapability, account: account.id)
             return await recordWriteFailure(error, preview: preview, task: approved)
         }
 
@@ -142,14 +146,17 @@ extension MergeCueEngine {
         case .written(let detail), .alreadyPresent(let detail):
             try? await database.setSetting(markerKey, PerformedActionRecord(taskID: task.id, action: preview.action, at: now))
             let latest = try await requireTask(task.id)
-            let remaining = try await remainingActions(for: latest, after: preview.action)
+            let performedTarget = preview.thread.map { Self.actionTarget(preview.action, thread: $0) }
+            let remaining = try await remainingActions(for: latest, after: preview.action, target: performedTarget)
             let trigger = TaskStateMachine.triggerAfterSuccessfulAction(moreActionsRemain: !remaining.isEmpty)
             let suffix = remaining.isEmpty
                 ? " Task done."
-                : " Remaining: \(remaining.map(\.displayName).joined(separator: ", "))."
+                : " Remaining: \(Self.describe(remaining))."
+            var data = ["performed_action": preview.action.rawValue, "preview_id": preview.id]
+            if let performedTarget { data["performed_target"] = performedTarget }
             let final = try await transition(
                 latest, on: trigger, by: .system, message: detail + suffix,
-                data: ["performed_action": preview.action.rawValue, "preview_id": preview.id]
+                data: data
             ) { $0.lastError = nil }
             await appendAudit(actor: "system", action: preview.action.rawValue, target: preview.target, outcome: .succeeded, detail: detail, taskID: task.id)
             if case .alreadyPresent = result {
@@ -164,7 +171,7 @@ extension MergeCueEngine {
     private func freshCheckAndWrite(_ preview: ReviewPreview, task: MCTask, account: Account) async throws -> GateWriteResult {
         switch preview.action {
         case .postReply, .resolveThread:
-            guard let threadKey = task.origin.thread else { return .stale("The task has no review thread.") }
+            guard let threadKey = preview.thread ?? task.origin.thread else { return .stale("The task has no review thread.") }
             let provider = try await provider(for: account.id)
             let head = try await provider.headInfo(for: task.origin.changeRequest)
             if head.state != .open {
@@ -176,7 +183,7 @@ extension MergeCueEngine {
             let fresh = try await provider.thread(threadKey)
             if preview.action == .postReply {
                 // Exactly the bytes the preview showed and fingerprinted (invisible characters removed, S11).
-                let postable = InvisibleText.sanitized(task.proposedReply ?? "").text
+                let postable = InvisibleText.sanitized(task.proposedReply(for: threadKey) ?? "").text
                 let body = postable.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard ContentDigest.sha256Hex(postable) == preview.contentDigest else {
                     return .stale("The proposed reply changed since the preview.")
@@ -199,7 +206,10 @@ extension MergeCueEngine {
                 try await provider.resolveThread(threadKey, resolved: true)
                 return .written("Thread \(threadKey.shortID) resolved.")
             }
+        case .postReviewComment:
+            return try await writeFindings(preview, task: task, account: account)
         case .applyPatch:
+            if let pasted = try await ownerPatch(for: task) { return try await applyOwnerPatch(preview, task: task, artifact: pasted) }
             guard let checkout = task.checkout, let worktree = checkout.worktreePath, let base = checkout.baseSHA,
                   let mapped = checkout.mappedCheckoutPath
             else { return .stale("The task no longer has an isolated worktree.") }
@@ -257,19 +267,51 @@ extension MergeCueEngine {
     }
 
     /// Actions the task's result still calls for after `performed`: `apply_patch` when a non-empty diff was
-    /// reported and `post_reply` when a reply was proposed, minus those already performed.
-    func remainingActions(for task: MCTask, after performed: RemoteActionKind) async throws -> [RemoteActionKind] {
-        var plan: [RemoteActionKind] = []
+    /// reported and `post_reply` when a reply was proposed, minus those already performed. A result with per-thread
+    /// replies (D99) calls for one `post_reply` per thread with a reply, minus the threads already replied to or whose
+    /// reply the owner declined.
+    func remainingActions(for task: MCTask, after performed: RemoteActionKind, target performedTarget: String? = nil) async throws -> [RemoteActionKind] {
+        var plan: [(action: RemoteActionKind, target: String?)] = []
         let artifacts = try await database.artifacts(task: task.id)
         if task.type.isCodeTask, task.checkout?.policy == .isolatedWorktree,
            artifacts.contains(where: { $0.kind == .diff && (Int($0.metadata["changed_count"] ?? "") ?? 0) > 0 })
         {
-            plan.append(.applyPatch)
+            plan.append((.applyPatch, nil))
+        } else if try await ownerPatch(for: task) != nil {
+            plan.append((.applyPatch, nil))
         }
-        if task.proposedReply != nil, task.origin.thread != nil {
-            plan.append(.postReply)
+        // Review findings (D101): each draft finding is still to be posted or discarded.
+        plan += task.findings.filter(\.isDraft).map { (.postReviewComment, "\(RemoteActionKind.postReviewComment.rawValue):\($0.id)") }
+        let repliedThreads = task.threadReplies.filter { $0.postableReply != nil }.map(\.thread)
+        if !repliedThreads.isEmpty {
+            plan += repliedThreads.map { (.postReply, Self.actionTarget(.postReply, thread: $0)) }
+        } else if task.proposedReply != nil, task.origin.thread != nil {
+            plan.append((.postReply, nil))
         }
-        let done = Set(try await database.activities(task: task.id).compactMap { $0.data["performed_action"].flatMap(RemoteActionKind.init(rawValue:)) })
-        return plan.filter { $0 != performed && !done.contains($0) }
+        let activities = try await database.activities(task: task.id)
+        let doneActions = Set(activities.compactMap { $0.data["performed_action"].flatMap(RemoteActionKind.init(rawValue:)) })
+        let settledTargets = Set(activities.compactMap { $0.data["performed_target"] } + activities.compactMap { $0.data["declined_target"] })
+            .union(performedTarget.map { [$0] } ?? [])
+        return plan.filter { step in
+            if let target = step.target { return !settledTargets.contains(target) }
+            return step.action != performed && !doneActions.contains(step.action)
+        }.map(\.action)
+    }
+
+    /// "post_reply:<thread id>": what a per-thread action is recorded against.
+    static func actionTarget(_ action: RemoteActionKind, thread: ThreadKey) -> String { "\(action.rawValue):\(thread.id)" }
+
+    /// "Post reply ×3, Apply patch".
+    static func describe(_ actions: [RemoteActionKind]) -> String {
+        var order: [RemoteActionKind] = []
+        var counts: [RemoteActionKind: Int] = [:]
+        for action in actions {
+            if counts[action] == nil { order.append(action) }
+            counts[action, default: 0] += 1
+        }
+        return order.map { action in
+            let count = counts[action] ?? 1
+            return count > 1 ? "\(action.displayName) ×\(count)" : action.displayName
+        }.joined(separator: ", ")
     }
 }

@@ -152,6 +152,7 @@ struct ApprovalSheet: View {
         switch preview.action {
         case .applyPatch: "square.and.arrow.down"
         case .postReply: "arrowshape.turn.up.left"
+        case .postReviewComment: "text.bubble"
         case .resolveThread: "checkmark.bubble"
         case .requestChanges: "exclamationmark.bubble"
         case .commitAndPush: "arrow.up.circle"

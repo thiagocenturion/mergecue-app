@@ -29,6 +29,21 @@ struct RuleList: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 6) {
+                        if !model.allows(.rules) {
+                            // Calm Pro note (D96): rules are kept, they just don't run on Free.
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Label("Rules are part of MergeCue Pro. Your rules are kept and run again with Pro.", systemImage: "checkmark.seal")
+                                    .scaledFont(.callout)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 8)
+                                Button("See Pro") { model.showSettings(.license) }
+                                    .buttonStyle(SecondaryButtonStyle(size: .small))
+                                    .fixedSize()
+                            }
+                            .padding(12)
+                            .cardBackground(Theme.surfaceSunken)
+                        }
                         if !proposals.isEmpty {
                             section("Pending activation", proposals)
                         }

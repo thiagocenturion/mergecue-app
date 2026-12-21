@@ -12,6 +12,7 @@ extension MergeCueEngine {
     public func handle(method: IPCMethod, params: JSONValue, client: IPCClientInfo) async -> Result<JSONValue, IPCError> {
         let taskID = params["task_id"]?.stringValue.flatMap(TaskID.init(rawValue:))
         do {
+            try await checkAgentIntegration(method, client: client)
             if method.isMutating, let taskID {
                 try checkRateLimit(taskID)
             } else if method == .proposeRule {
@@ -59,6 +60,8 @@ extension MergeCueEngine {
             return try IPCCoding.encodeValue(try await reportTests(try IPCCoding.decodeValidatedParams(ReportTestsParams.self, from: params)))
         case .submitResult:
             return try IPCCoding.encodeValue(try await submitResult(try IPCCoding.decodeValidatedParams(SubmitResultParams.self, from: params)))
+        case .submitReviewFindings:
+            return try IPCCoding.encodeValue(try await submitReviewFindings(try IPCCoding.decodeValidatedParams(SubmitReviewFindingsParams.self, from: params)))
         case .failTask:
             return try IPCCoding.encodeValue(try await failTask(try IPCCoding.decodeValidatedParams(FailTaskParams.self, from: params)))
         case .proposeRule:

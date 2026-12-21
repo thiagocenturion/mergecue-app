@@ -201,7 +201,8 @@ public struct ChangeRequestQuery: Sendable, Hashable { var scope: ChangeRequestS
 ```swift
 public enum Capability: String, Codable, Sendable, CaseIterable { case listAuthored, listReviewRequested, readThreads, resolveThread, readChecks, readFailureLog, requestChanges, createReply, merge, fetchHead, deepLink,
     listInvolved /* additive: open CRs of others the user reviewed/commented on; providers without it are not asked */,
-    approve /* write (D59): approve as the user, pinned to the reviewed head */ }
+    approve /* write (D59): approve as the user, pinned to the reviewed head */,
+    createReviewComment /* write (D101): a new comment on a line of the diff, pinned to the reviewed head */ }
 public enum CapabilitySupport: Codable, Sendable, Hashable { case supported; case requiresWriteAccess(scope: String); case partial(note: String); case unsupported(reason: String)
     var isUsable: Bool /* supported, partial */; var userFacingDescription: String }
 public struct CapabilityManifest: Codable, Sendable, Hashable { var provider: ProviderKind; var manifestVersion: Int; var entries: [Capability: CapabilitySupport]
@@ -241,6 +242,7 @@ public protocol ReviewProvider: Sendable {
     func requestChanges(on changeRequest: ChangeRequestKey, body: String) async throws
     func merge(_ changeRequest: ChangeRequestKey, expectedHeadSHA: String) async throws
     func approve(_ changeRequest: ChangeRequestKey, expectedHeadSHA: String) async throws   // D59; default: unsupported
+    func createReviewComment(_ comment: NewLineComment, on: ChangeRequestKey) async throws -> ReviewComment   // D101: a new line comment on the new side at comment.headSHA (moved head → conflict); default: unsupported
     func fetchHeadSpec(for snapshot: ChangeRequestSnapshot) -> FetchHeadSpec?
     func deepLink(to target: DeepLinkTarget) -> URL?
 }
@@ -305,7 +307,7 @@ public struct AttentionItem: Codable, Sendable, Hashable, Identifiable {
 ```swift
 public struct TaskID: Codable, Sendable, Hashable, RawRepresentable, CustomStringConvertible { /* "mc_" + 6 [a-z0-9] */ static func generate() -> TaskID; init?(rawValue:) validates
     static func generate(avoiding: Set<TaskID>) -> TaskID }  // ~1 % collision chance by ~6.6k tasks: also retry on unique-constraint violation
-public enum TaskType: String, Codable, Sendable, CaseIterable { case fixReview = "fix_review", addressSuggestion = "address_suggestion", draftReply = "draft_reply", investigateCI = "investigate_ci" }
+public enum TaskType: String, Codable, Sendable, CaseIterable { case fixReview = "fix_review", addressSuggestion = "address_suggestion", draftReply = "draft_reply", investigateCI = "investigate_ci", review /* D101: Review with AI; findings, never code; not in itemTaskTypes (rules, item menus) */ }
 public enum TaskState: String, Codable, Sendable, CaseIterable {
     case waitingForAgent = "waiting_for_agent", working, readyForReview = "ready_for_review", approvedAction = "approved_action",
          done, blocked, failed, cancelled, stale, dismissed
@@ -335,6 +337,7 @@ Required table (anything not listed is illegal):
 | stale | claim (agent) | working (re-claim with a new lease) |
 | working | heartbeat / progress / reportChanges / reportTests (agent) | working |
 | working | submitResult (agent) | ready_for_review |
+| waiting_for_agent, working | submitResult (user) | ready_for_review (the owner pastes the agent's answer, D102) |
 | working | fail(retryable:true) (agent) | failed; fail(false) → failed; agentBlocked → blocked |
 | working | leaseExpired (system) | stale (**never** done) |
 | ready_for_review | approveAction(kind) (user) | approved_action |
@@ -378,7 +381,7 @@ public struct TaskOrigin: Codable, Sendable, Hashable {
 public struct TaskTriggerSnapshot: Codable, Sendable, Hashable { var eventType: ChangeEventType?; var capturedAt: Date; var headSHA: String?; var sourceBranch: String; var targetBranch: String; var quoted: [UntrustedText] /* exact initial comment(s)/log excerpt, bounded */; var anchor: DiffAnchor? }
 public enum ArtifactKind: String, Codable, Sendable { case diff, testRun = "test_run", proposedReply = "proposed_reply", summary, logExcerpt = "log_excerpt" }
 public struct Artifact: Codable, Sendable, Hashable, Identifiable { var id: String /* "art_…" */; var taskID: TaskID; var kind: ArtifactKind; var createdAt: Date; var title: String; var content: String /* bounded+redacted */; var metadata: [String: String]; var reportedBy: TransitionActor }
-public enum RemoteActionKind: String, Codable, Sendable, CaseIterable { case applyPatch = "apply_patch", postReply = "post_reply", resolveThread = "resolve_thread", requestChanges = "request_changes", commitAndPush = "commit_and_push", merge }
+public enum RemoteActionKind: String, Codable, Sendable, CaseIterable { case applyPatch = "apply_patch", postReply = "post_reply", resolveThread = "resolve_thread", requestChanges = "request_changes", commitAndPush = "commit_and_push", merge, postReviewComment = "post_review_comment" /* D101: capability createReviewComment */ }
 public enum ApprovalDecision: String, Codable, Sendable { case approved, rejected }
 public struct ApprovalRecord: Codable, Sendable, Hashable { var id: String; var taskID: TaskID; var action: RemoteActionKind; var decision: ApprovalDecision; var decidedAt: Date; var previewFingerprint: String; var note: String? }
 public struct TaskErrorInfo: Codable, Sendable, Hashable { var code: String; var message: String; var retryable: Bool; var at: Date
@@ -716,7 +719,7 @@ user. Agents are therefore limited by what the IPC methods allow (task-scoped re
 not by who they are.
 
 ```swift
-public enum IPCMethod: String, Codable, Sendable, CaseIterable { case ping, listAttention = "list_attention", getTask = "get_task", getChangeContext = "get_change_context", getThread = "get_thread", getCIFailure = "get_ci_failure", getDiff = "get_diff", claimTask = "claim_task", heartbeat, updateTask = "update_task", reportChanges = "report_changes", reportTests = "report_tests", submitResult = "submit_result", failTask = "fail_task", proposeRule = "propose_rule", listRules = "list_rules", listTasks = "list_tasks" }
+public enum IPCMethod: String, Codable, Sendable, CaseIterable { case ping, listAttention = "list_attention", getTask = "get_task", getChangeContext = "get_change_context", getThread = "get_thread", getCIFailure = "get_ci_failure", getDiff = "get_diff", claimTask = "claim_task", heartbeat, updateTask = "update_task", reportChanges = "report_changes", reportTests = "report_tests", submitResult = "submit_result", failTask = "fail_task", proposeRule = "propose_rule", listRules = "list_rules", listTasks = "list_tasks", submitReviewFindings = "submit_review_findings" }
 public struct IPCClientInfo: Codable, Sendable { var name: String; var version: String; var pid: Int32 }
 public struct IPCRequest: Codable, Sendable { var v: Int /* 1 */; var id: String; var token: String; var client: IPCClientInfo; var method: IPCMethod; var params: JSONValue }
 public enum IPCErrorCode: String, Codable, Sendable { case appUnavailable = "app_unavailable", unauthorized, invalidParams = "invalid_params", notFound = "not_found", versionConflict = "version_conflict", leaseInvalid = "lease_invalid", leaseExpired = "lease_expired", invalidTransition = "invalid_transition", terminalState = "terminal_state", rateLimited = "rate_limited", crossScopeReference = "cross_scope_reference", pathOutsideCheckout = "path_outside_checkout", validationFailed = "validation_failed", unsupported, protocolVersion = "protocol_version", internalError = "internal_error" }
@@ -753,6 +756,7 @@ IDs exposed are short IDs (`mc_…`, `thr_…`, `chk_…`, `art_…`, `att_…`)
 | `report_changes` | `{task_id, lease_id, expected_version, worktree_path, base_sha, head_sha?, changed_paths:[String], note?}` | `{artifact_id, version, verified_changed_paths, unexpected_paths, missing_paths}` — app recomputes the diff itself via `WorkspaceInspecting`; path must be the task's worktree; base must match the recorded base SHA |
 | `report_tests` | `{task_id, lease_id, expected_version, command, exit_code, status: passed|failed|error|not_run, passed?, failed?, skipped?, duration_ms?, output (≤16 KiB)}` | `{artifact_id, version}` — rejects `passed` with non-zero exit code or failed>0 |
 | `submit_result` | `{task_id, lease_id, expected_version, summary (1…4000), proposed_reply?, artifact_ids:[String], known_risks?:[String], no_changes_reason?}` | `{version, state}` — requires summary; code tasks need a diff artifact or `no_changes_reason`; `draft_reply` needs `proposed_reply`; artifact IDs must belong to the task |
+| `submit_review_findings` | `{task_id, lease_id, expected_version, summary? (≤4000), findings:[{file, line, severity: blocking\|suggestion\|nit\|question, body (≤4000)}] (≤50)}` | `{version, state, accepted}` — review tasks only (D101); every file must be in the provider's diff and every line on the new side of one of its hunks, else `validation_failed` listing each problem and nothing is stored; bodies sanitized (S11) and redacted; task → `ready_for_review`, findings stored as drafts the owner posts through the review gate (`post_review_comment`) |
 | `fail_task` | `{task_id, lease_id, expected_version, reason, retryable, blocked?}` | `{version, state}` |
 | `propose_rule` | `{name, providers?, event_types, repo_include?, repo_exclude?, action: notify|create_task|request_execution, task_type?, quiet_hours?, max_fires_per_hour?}` | `{rule_id, status: "pending_activation", preview}` — never active until the user activates it in the app |
 | `list_rules` | `{}` | `{rules:[{rule_id, name, active, origin, action, event_types}]}` |

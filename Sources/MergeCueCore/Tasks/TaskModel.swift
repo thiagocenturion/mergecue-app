@@ -253,6 +253,13 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
     /// Inbox items added after creation ("Add to Task" / merged tasks); same change request as `origin`.
     /// Missing in tasks stored before D38 (decodes as empty).
     public var attachments: [TaskAttachment]
+    /// Review tasks (D101): the findings the agent (or the owner's paste) handed back, as draft inline comments.
+    /// Missing in tasks stored before D101 (decodes as empty).
+    public var findings: [ReviewFinding]
+    /// "Fix all feedback": the task covers every unresolved thread and failing check of the change request (D99).
+    public var coversAllFeedback: Bool
+    /// The agent's per-thread outcomes and replies (`submit_result.thread_replies`, D99); empty for older tasks.
+    public var threadReplies: [ThreadReplyProposal]
 
     public init(
         id: TaskID,
@@ -274,7 +281,10 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         proposedReply: String? = nil,
         knownRisks: [String] = [],
         handoffCode: String? = nil,
-        attachments: [TaskAttachment] = []
+        attachments: [TaskAttachment] = [],
+        coversAllFeedback: Bool = false,
+        threadReplies: [ThreadReplyProposal] = [],
+        findings: [ReviewFinding] = []
     ) {
         self.id = id
         self.type = type
@@ -296,6 +306,9 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         self.knownRisks = knownRisks
         self.handoffCode = handoffCode
         self.attachments = attachments
+        self.coversAllFeedback = coversAllFeedback
+        self.threadReplies = threadReplies
+        self.findings = findings
     }
 
     public var isTerminal: Bool { state.isTerminal }
@@ -303,6 +316,8 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
     private enum CodingKeys: String, CodingKey {
         case id, type, state, version, createdAt, updatedAt, origin, trigger, checkout, lease, agentLabel, agentSessionID
         case artifactIDs, approvals, lastError, resultSummary, proposedReply, knownRisks, handoffCode, attachments
+        case coversAllFeedback, threadReplies
+        case findings
     }
 
     public init(from decoder: any Decoder) throws {
@@ -327,5 +342,8 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         knownRisks = try c.decode([String].self, forKey: .knownRisks)
         handoffCode = try c.decodeIfPresent(String.self, forKey: .handoffCode)
         attachments = try c.decodeIfPresent([TaskAttachment].self, forKey: .attachments) ?? []
+        coversAllFeedback = try c.decodeIfPresent(Bool.self, forKey: .coversAllFeedback) ?? false
+        threadReplies = try c.decodeIfPresent([ThreadReplyProposal].self, forKey: .threadReplies) ?? []
+        findings = try c.decodeIfPresent([ReviewFinding].self, forKey: .findings) ?? []
     }
 }

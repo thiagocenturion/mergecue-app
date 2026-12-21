@@ -239,6 +239,18 @@ struct FakeProvider: ReviewProvider {
         world.state.update { $0.writes.append(.init(kind: "approve", target: changeRequest.id, body: expectedHeadSHA)) }
     }
 
+    func createReviewComment(_ comment: NewLineComment, on changeRequest: ChangeRequestKey) async throws -> ReviewComment {
+        try world.state.update { state in
+            if let error = state.writeError { throw error }
+            state.writes.append(.init(kind: "review_comment", target: "\(changeRequest.id)|\(comment.path):\(comment.line)@\(comment.headSHA)", body: comment.body))
+            let id = "line-\(state.nextCommentID)"
+            state.nextCommentID += 1
+            let me = Person(remoteID: account?.id.remoteUserID ?? "me", username: account?.username ?? "me")
+            return ReviewComment(id: id, author: me, body: comment.body, createdAt: Date(timeIntervalSince1970: 1_767_225_600),
+                                 webURL: URL(string: "https://example.test/comments/\(id)"))
+        }
+    }
+
     func fetchHeadSpec(for snapshot: ChangeRequestSnapshot) -> FetchHeadSpec? {
         guard world.state.get().fetchable else { return nil }
         return FetchHeadSpec(

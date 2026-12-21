@@ -16,7 +16,7 @@ extension MergeCueEngine {
                 EngineAccountState(
                     account: account,
                     status: statuses.first { $0.account == account.id } ?? AccountSyncStatus(account: account.id),
-                    capabilities: env.providers.capabilities(for: account)
+                    capabilities: capabilities(for: account)
                 )
             }
         }
@@ -43,6 +43,11 @@ extension MergeCueEngine {
             }
             let key = AccountKey(instance: request.instance, remoteUserID: user.remoteID)
             let existing = try await database.account(key)
+            if existing == nil, let limit = featureLimits.maxAccounts, try await database.accounts().count >= limit {
+                await appendAudit(actor: "user", action: "connect_account", target: "\(request.kind.rawValue):\(request.instance.host)",
+                                  outcome: .rejected, detail: "Account limit of the license (\(limit)).")
+                throw EngineError.unsupported(EngineFeatureLimits.accountLimitMessage)
+            }
             do {
                 try env.credentials.save(request.credential, for: key)
             } catch {
@@ -63,7 +68,8 @@ extension MergeCueEngine {
                 connectedAt: existing?.connectedAt ?? now,
                 isDemo: env.isDemo,
                 watchedRepositories: existing?.watchedRepositories,
-                refreshInterval: existing?.refreshInterval
+                refreshInterval: existing?.refreshInterval,
+                signedInAsBot: user.isBot ? true : nil
             )
             do {
                 try await database.upsertAccount(account)

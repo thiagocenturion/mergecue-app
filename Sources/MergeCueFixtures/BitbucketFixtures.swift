@@ -278,6 +278,8 @@ public enum BitbucketFixtures {
         } else {
             object.removeValue(forKey: "parent")
             object.removeValue(forKey: "inline")
+            // A new inline comment (D101) keeps the place it was posted at.
+            if let inline = body?["inline"] { object["inline"] = inline }
         }
         object["links"] = [
             "html": ["href": .string("https://bitbucket.org/acme/\(repo)/pull-requests/\(id)#comment-601")],

@@ -4,8 +4,8 @@ import SwiftUI
 /// "Review with AI" (D60, D72): a side panel to the right of the pull/merge request's detail, so its status,
 /// checks, approvals and threads stay in view while the owner hands it to an agent. It holds the same "Open in your
 /// coding agent" step a task has, with a review prompt (With MCP / Without MCP), and follows the selected change
-/// request. No task is created: the agent opens in the repository's folder (D61), reports its findings in its own
-/// session and nothing is posted. Works on others' change requests and, as a self-review, on your own (D72, D78); on
+/// request. The review is a task (D101): the agent hands back findings (MCP `submit_review_findings`, or pasted
+/// Without MCP) and they show here as draft comments the owner edits, discards or posts after approving each. Works on others' change requests and, as a self-review, on your own (D72, D78); on
 /// your own it can also hand one thread to the agent ("Address with AI" / "Write tests with AI", D76).
 struct ReviewAIPanel: View {
     @Bindable var model: AppModel
@@ -116,21 +116,19 @@ struct ReviewAIPanel: View {
     // MARK: Handoff
 
     private func content(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus) -> some View {
-        let noun = snapshot.summary.providerKind.changeRequestNoun
         let own = isOwn(snapshot)
         return VStack(alignment: .leading, spacing: 0) {
-            HandoffStepView(model: model, target: .review(snapshot, focus), wide: false, number: "1", title: "Open in your coding agent",
-                            message: own
-                                ? "MergeCue wrote a review prompt for your \(noun), to catch issues before others review it. Your agent reports its findings in its own session."
-                                : "MergeCue wrote a review prompt for this \(noun). Your agent reports its findings in its own session.")
-                // A fresh prompt (and no leftover edit) for each change request the panel follows.
-                .id(snapshot.id)
+            if let record = model.reviewTask(for: snapshot.key) {
+                reviewTask(record, snapshot: snapshot, focus: focus)
+            } else {
+                startCard(snapshot)
+            }
             ThemeDivider().padding(.top, 24)
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "info.circle")
                     .scaledFont(.system(size: 15))
                 Text(own ? "Nothing is posted. You decide what to change before asking for reviews."
-                         : "Nothing is posted. You decide what to comment, approve or ask for.")
+                         : "Nothing is posted until you approve it. You decide what to comment, approve or ask for.")
                     .scaledFont(.system(size: 13))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -138,6 +136,66 @@ struct ReviewAIPanel: View {
             .padding(.top, 18)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// No review task yet (the panel followed another selection, or the last review finished): one click starts one.
+    private func startCard(_ snapshot: ChangeRequestSnapshot) -> some View {
+        let noun = snapshot.summary.providerKind.changeRequestNoun
+        let finished = model.latestReviewTask(for: snapshot.key)
+        let posted = finished?.task.findings.filter { $0.status == .posted }.count ?? 0
+        return VStack(alignment: .leading, spacing: 14) {
+            if let finished, finished.state == .done {
+                Label(posted > 0 ? "Last review: \(posted) comment\(posted == 1 ? "" : "s") posted." : "Last review finished.",
+                      systemImage: "checkmark.circle")
+                    .scaledFont(.system(size: 13))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Text("Hand this \(noun) to your coding agent. Its findings come back here as draft comments on the diff: edit, discard or post each one.")
+                .scaledFont(.system(size: 13.5))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Start Review") { Task { await model.send(.startReviewTask(snapshot.key)) } }
+                .buttonStyle(GradientButtonStyle(size: .small))
+        }
+    }
+
+    /// The review task in its state: hand it over, the agent at work, or its findings (D101).
+    @ViewBuilder
+    private func reviewTask(_ record: TaskRecord, snapshot: ChangeRequestSnapshot, focus: ReviewFocus) -> some View {
+        let own = isOwn(snapshot)
+        let noun = snapshot.summary.providerKind.changeRequestNoun
+        switch record.state {
+        case .readyForReview, .approvedAction:
+            FindingsPanel(model: model, record: record)
+                .id(record.id)
+        case .working where record.hasRealClaim:
+            WorkingView(model: model, record: record)
+        case .blocked, .failed:
+            StatusCallout(tone: record.state == .failed ? .critical : .attention, symbol: record.state.symbolName,
+                          title: record.state == .failed ? "The review failed" : "The review is blocked",
+                          message: record.task.lastError?.message ?? "No details were reported.") {
+                Button("Retry") { Task { await model.send(.retryTask(record.id)) } }.buttonStyle(GradientButtonStyle(size: .small))
+                Button("Cancel") { Task { await model.send(.cancelTask(record.id)) } }.buttonStyle(SecondaryButtonStyle(size: .small))
+            }
+        default:
+            VStack(alignment: .leading, spacing: 16) {
+                HandoffStepView(model: model, target: .review(snapshot, focus), wide: false, number: "1", title: "Open in your coding agent",
+                                message: own
+                                    ? "MergeCue wrote a review prompt for your \(noun), to catch issues before others review it. Its findings come back here as draft comments."
+                                    : "MergeCue wrote a review prompt for this \(noun). Its findings come back here as draft comments.")
+                    // A fresh prompt (and no leftover edit) for each change request the panel follows.
+                    .id(snapshot.id)
+                if model.agentPromptMode == .standalone, model.offersPastedAnswer(record) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Without MCP, your agent prints its findings at the end of its answer. Paste them here when it's done.")
+                            .scaledFont(.system(size: 12.5))
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        PasteResultButton(model: model, record: record)
+                    }
+                }
+            }
+        }
     }
 
     // MARK: Thread (D76)

@@ -197,7 +197,8 @@ extension MergeCueEngine {
             isDemo: env.isDemo,
             lastMaintenance: await lastMaintenance(),
             worktreeCleanupCandidates: (try? await worktreeCleanupCandidates()) ?? [],
-            agentReadAccess: await agentReadAccess()
+            agentReadAccess: await agentReadAccess(),
+            agentIntegration: await agentIntegration()
         )
     }
 }

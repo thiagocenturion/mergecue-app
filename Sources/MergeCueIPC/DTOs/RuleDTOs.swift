@@ -155,6 +155,9 @@ public struct ProposeRuleParams: IPCMethodParams, Hashable {
         if !action.requiresTaskType, taskType != nil {
             throw IPCError.invalidParams("'task_type' is only valid with create_task or request_execution.")
         }
+        if let taskType, !TaskType.itemTaskTypes.contains(taskType) {
+            throw IPCError.invalidParams("'task_type' \(taskType.rawValue) can't be created by a rule; use one of \(TaskType.itemTaskTypes.map(\.rawValue).joined(separator: ", ")).")
+        }
         try quietHours?.validate()
         try IPCValidation.requireRange(maxFiresPerHour, field: "max_fires_per_hour", Self.maxFiresPerHourRange)
     }

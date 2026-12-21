@@ -56,6 +56,25 @@ struct ConnectAccountForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if !model.canConnectAnotherAccount {
+                // Free has one account (D96). Reconnecting the existing one still works, so the form stays.
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Label(LicenseCopy.upgradePrompt(for: .additionalAccounts, integration: model.state.agentIntegration)
+                          + " Reconnecting the account you have still works.", systemImage: "checkmark.seal")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Button("See Pro") {
+                        finish()
+                        model.showSettings(.license)
+                    }
+                    .buttonStyle(SecondaryButtonStyle(size: .small))
+                    .fixedSize()
+                }
+                .padding(10)
+                .cardBackground(Theme.surfaceSunken)
+            }
             if kind == .github {
                 githubCLI
                 HStack(spacing: 8) {
@@ -82,14 +101,26 @@ struct ConnectAccountForm: View {
                 Toggle("I want MergeCue to post replies and resolve threads (needs the api scope)", isOn: $wantsWrites)
                     .scaledFont(.callout)
             }
-            if let url = ConnectGuide.tokenPage(for: kind, method: tokenMethod, wantsWrites: wantsWrites, instance: gitlabInstance) {
-                Button {
-                    Task { await model.send(.openURL(url)) }
-                } label: {
-                    OutsideLinkLabel(title: kind == .github ? "Create token (repo, read:org)" : "Create token")
+            HStack(spacing: 16) {
+                if let url = ConnectGuide.tokenPage(for: kind, method: tokenMethod, wantsWrites: wantsWrites, instance: gitlabInstance) {
+                    Button {
+                        Task { await model.send(.openURL(url)) }
+                    } label: {
+                        OutsideLinkLabel(title: kind == .github ? "Create token (repo, read:org)" : "Create token")
+                    }
+                    .buttonStyle(.link)
+                    .help(url.absoluteString)
                 }
-                .buttonStyle(.link)
-                .help(url.absoluteString)
+                if kind == .github {
+                    // A company that allows read-only access only: classic `repo` always grants writes.
+                    Button {
+                        Task { await model.send(.openURL(ConnectGuide.githubReadOnlyTokenPage)) }
+                    } label: {
+                        OutsideLinkLabel(title: "Create read-only token (fine-grained)")
+                    }
+                    .buttonStyle(.link)
+                    .help("Pull requests, Checks, Commit statuses, Contents and Metadata set to Read-only. Approvals and replies then open GitHub.")
+                }
             }
             if tokenMethod == .bitbucketAPIToken {
                 TextField("Atlassian account email", text: $email)
@@ -230,7 +261,7 @@ nonisolated enum ConnectGuide {
         case .personalAccessToken: "Personal access token"
         case .githubCLIImport: "GitHub CLI"
         case .bitbucketAPIToken: "API token + email"
-        case .bitbucketAccessToken: "Workspace access token"
+        case .bitbucketAccessToken: "Shared bot token"
         case .oauthDeviceFlow: "Sign in with browser"
         }
     }
@@ -244,7 +275,7 @@ nonisolated enum ConnectGuide {
         case (.gitlab, _):
             "Create a personal access token on GitLab. read_api is enough to read merge requests, discussions and pipelines."
         case (.bitbucketCloud, .bitbucketAccessToken):
-            "Use a workspace or repository access token (Bearer). It only sees that workspace or repository."
+            "For a shared bot account: a workspace or repository access token signs in as a bot, not as you, so MergeCue finds none of your pull requests. Use an API token for your own inbox."
         case (.bitbucketCloud, _):
             "Create an Atlassian API token with Bitbucket scopes and enter your Atlassian account email. App passwords are deprecated and not supported."
         }
@@ -270,6 +301,24 @@ nonisolated enum ConnectGuide {
         case .bitbucketCloud: "Replies need write:pullrequest:bitbucket. Add it only if you'll turn on remote writes."
         }
     }
+
+    /// GitHub's fine-grained token page with read-only permissions filled in (GitHub ignores unknown parameters).
+    static let githubReadOnlyTokenPage: URL = {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "github.com"
+        components.path = "/settings/personal-access-tokens/new"
+        components.queryItems = [
+            URLQueryItem(name: "name", value: "MergeCue (read-only)"),
+            URLQueryItem(name: "description", value: "Read-only access for MergeCue"),
+            URLQueryItem(name: "pull_requests", value: "read"),
+            URLQueryItem(name: "checks", value: "read"),
+            URLQueryItem(name: "statuses", value: "read"),
+            URLQueryItem(name: "contents", value: "read"),
+            URLQueryItem(name: "metadata", value: "read"),
+        ]
+        return components.url ?? URL(fileURLWithPath: "/")
+    }()
 
     static func tokenPage(for kind: ProviderKind, method: AuthMethod, wantsWrites: Bool = false, instance: ProviderInstance? = nil) -> URL? {
         switch (kind, method) {

@@ -9,11 +9,13 @@ public enum Capability: String, Codable, Sendable, CaseIterable, CodingKeyRepres
     case listInvolved
     /// Approve a change request as the user (D59).
     case approve
+    /// Post a new comment on a line of the change request's diff (D101: posting review findings).
+    case createReviewComment
 
     /// Whether the capability writes to the provider (requires `Account.writesEnabled` + approval).
     public var isWrite: Bool {
         switch self {
-        case .resolveThread, .requestChanges, .createReply, .merge, .approve: true
+        case .resolveThread, .requestChanges, .createReply, .merge, .approve, .createReviewComment: true
         default: false
         }
     }
@@ -33,6 +35,7 @@ public enum Capability: String, Codable, Sendable, CaseIterable, CodingKeyRepres
         case .deepLink: "Deep links"
         case .listInvolved: "List change requests you reviewed or commented on"
         case .approve: "Approve"
+        case .createReviewComment: "Comment on lines"
         }
     }
 }

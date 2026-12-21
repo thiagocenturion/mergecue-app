@@ -52,12 +52,17 @@ public nonisolated struct ThreadAIRequest: Sendable, Hashable {
 
 extension AppModel {
     /// Opens "Review with AI" for `key` as a side panel next to its detail (D72): on Reviews for someone else's
-    /// change request, on Pull requests for your own. No task is created; the agent reports in its own session.
+    /// change request, on Pull requests for your own. The click starts the change request's review task (D101), so
+    /// the agent's findings come back as draft comments; the panel following another selection starts none.
     public func startReview(_ key: ChangeRequestKey, focus: ReviewFocus = .full) {
+        guard aiEnabled else { return showChangeRequest(key) }
         screen = isOwnChangeRequest(key) ? .changeRequests : .reviews
         selectedChangeRequestID = key.id
         reviewHandoff = ReviewHandoffRequest(changeRequestID: key.id, focus: focus)
         openMainWindow()
+        if reviewTask(for: key) == nil, snapshot(key)?.summary.state == .open {
+            Task { await send(.startReviewTask(key)) }
+        }
     }
 
     /// Closes the "Review with AI" panel; the list and detail stay as they were.
@@ -69,8 +74,20 @@ extension AppModel {
     /// before asking others (D72). On your own it is a secondary action, never the primary one (D78); their threads
     /// also offer "Address with AI" and "Write tests with AI" (D76).
     public func showsReviewWithAI(_ key: ChangeRequestKey) -> Bool {
-        snapshot(key)?.summary.state == .open
+        aiEnabled && snapshot(key)?.summary.state == .open
     }
+
+    /// Whether AI features show at all (Settings › Agents › Agent integration is not "No AI").
+    public var aiEnabled: Bool { state.agentIntegration.allowsAI }
+
+    /// Sidebar screens: no Tasks screen with AI off.
+    public var visibleScreens: [MainScreen] {
+        aiEnabled ? MainScreen.allCases : MainScreen.allCases.filter { $0 != .tasks }
+    }
+
+    /// Whether MergeCue's MCP server serves agents (integration "MCP and prompts"). Under "Prompts only" the
+    /// handoff panel offers only the Without MCP prompt and nothing mentions MCP setup.
+    public var mcpEnabled: Bool { state.agentIntegration.allowsMCP }
 
     /// Review with AI on your own change request is a self-review (D72, D78).
     public func isSelfReview(_ key: ChangeRequestKey) -> Bool {
@@ -79,7 +96,7 @@ extension AppModel {
 
     /// Thread actions fit the threads of your own open change requests (D76).
     public func showsThreadAI(_ key: ChangeRequestKey) -> Bool {
-        snapshot(key)?.summary.state == .open && isOwnChangeRequest(key)
+        aiEnabled && snapshot(key)?.summary.state == .open && isOwnChangeRequest(key)
     }
 
     /// Opens the AI side panel for one thread of your own change request (D76).
@@ -124,6 +141,8 @@ extension AppModel {
     /// details, per `agentPromptIncludesDetails`, D69), ending with the owner's custom instructions (D70).
     func taskPrompt(_ record: TaskRecord, mode: AgentPromptMode) -> String {
         let snapshot = snapshot(record.task.origin.changeRequest)
+        // A review task's prompt is the review's (D101).
+        if record.task.type == .review, let snapshot { return reviewPrompt(snapshot, focus: .full, mode: mode) }
         let values = promptValues(snapshot, fallbackTitle: record.task.origin.title, url: record.task.origin.webURL,
                                   commentURLs: commentURLs(of: record.task, snapshot: snapshot))
         let prompt = composed(.address, values: values) { instruction in
@@ -219,9 +238,11 @@ extension AppModel {
     /// details, per `agentPromptIncludesDetails`, D69), ending with the owner's custom instructions (D70).
     func reviewPrompt(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus, mode: AgentPromptMode) -> String {
         let prompt = composed(.review, values: promptValues(snapshot)) { instruction in
-            switch mode {
-            case .mcp: AgentPrompts.reviewWithMCP(snapshot, focus: focus, instruction: instruction)
-            case .standalone: AgentPrompts.review(snapshot, focus: focus, includesDetails: agentPromptIncludesDetails, instruction: instruction)
+            switch (mode, reviewTask(for: snapshot.key)) {
+            // The review task's command: the agent claims it and hands its findings back (D101).
+            case (.mcp, let record?): AgentPrompts.reviewTaskWithMCP(record, snapshot: snapshot, focus: focus, instruction: instruction)
+            case (.mcp, nil): AgentPrompts.reviewWithMCP(snapshot, focus: focus, instruction: instruction)
+            case (.standalone, _): AgentPrompts.review(snapshot, focus: focus, includesDetails: agentPromptIncludesDetails, instruction: instruction)
             }
         }
         return AgentPrompts.appendingCustomInstructions(agentCustomInstructions, to: prompt)

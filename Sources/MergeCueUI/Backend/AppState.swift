@@ -183,6 +183,8 @@ public nonisolated struct AppState: Sendable, Hashable {
     public var checkoutSearchFolders: [String]
     /// Settings ▸ Agents ▸ "Agent read access" (engine setting).
     public var agentReadAccess: AgentReadAccess
+    /// Settings ▸ Agents ▸ "Agent integration" (engine setting; access modes).
+    public var agentIntegration: AgentIntegration
 
     public init(
         accounts: [AccountState] = [],
@@ -204,7 +206,8 @@ public nonisolated struct AppState: Sendable, Hashable {
         repositoryLists: [AccountKey: RepositoryListState] = [:],
         checkoutScan: CheckoutScanState = .idle,
         checkoutSearchFolders: [String] = [],
-        agentReadAccess: AgentReadAccess = .default
+        agentReadAccess: AgentReadAccess = .default,
+        agentIntegration: AgentIntegration = .default
     ) {
         self.repositoryLists = repositoryLists
         self.checkoutScan = checkoutScan
@@ -226,6 +229,7 @@ public nonisolated struct AppState: Sendable, Hashable {
         self.worktreeCleanupCandidates = worktreeCleanupCandidates
         self.lastRefreshAt = lastRefreshAt
         self.agentReadAccess = agentReadAccess
+        self.agentIntegration = agentIntegration
     }
 
     public static let empty = AppState()

@@ -34,6 +34,7 @@ extension AppModel {
 
     /// "Fix now" in the window: creates the task (it starts as Waiting for agent) and opens its handoff screen.
     public func createTaskAndShow(attentionID: String, type: TaskType) async {
+        guard aiEnabled else { return showAttention(attentionID) }
         guard let result = await send(.createTask(attentionID: attentionID, type: type)), let taskID = result.createdTaskID else { return }
         if handoffOffer?.taskID == taskID { handoffOffer = nil }
         showTask(taskID)
@@ -146,7 +147,7 @@ extension AppModel {
     }
 
     public func showScreen(_ screen: MainScreen) {
-        self.screen = screen
+        self.screen = visibleScreens.contains(screen) ? screen : .inbox
         openMainWindow()
     }
 

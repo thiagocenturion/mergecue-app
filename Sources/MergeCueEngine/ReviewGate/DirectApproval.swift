@@ -11,7 +11,7 @@ extension MergeCueEngine {
     /// capability is usable. When false the UI opens the provider page instead.
     public func canApproveInApp(_ key: ChangeRequestKey) async -> Bool {
         guard let account = try? await database.account(key.account), account.writesEnabled else { return false }
-        return env.providers.capabilities(for: account).support(for: .approve).isUsable
+        return capabilities(for: account).support(for: .approve).isUsable
     }
 
     /// Approves `key` at the head of its stored snapshot. Throws `writesDisabled` / `unsupported` when the app may
@@ -25,7 +25,7 @@ extension MergeCueEngine {
                 await appendAudit(actor: "user", action: "approve", target: target, outcome: .rejected, detail: "Writes are disabled for the account.")
                 throw EngineError.writesDisabled(account: account.displayLabel)
             }
-            let support = env.providers.capabilities(for: account).support(for: .approve)
+            let support = capabilities(for: account).support(for: .approve)
             guard support.isUsable else {
                 await appendAudit(actor: "user", action: "approve", target: target, outcome: .rejected, detail: support.userFacingDescription)
                 throw EngineError.unsupported("\(Capability.approve.displayName): \(support.userFacingDescription)")
@@ -38,6 +38,7 @@ extension MergeCueEngine {
                 try await provider(for: account.id).approve(key, expectedHeadSHA: head)
             } catch {
                 await appendAudit(actor: "user", action: "approve", target: target, outcome: .failed, detail: String(describing: error))
+                await noteWriteFailure(error, capability: .approve, account: account.id)
                 throw error
             }
             await appendAudit(actor: "user", action: "approve", target: target, outcome: .succeeded)

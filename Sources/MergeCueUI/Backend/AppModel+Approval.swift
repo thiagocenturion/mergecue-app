@@ -94,9 +94,10 @@ extension AppModel {
         switch preview.action {
         case .postReply, .resolveThread: url = item.flatMap { providerURL(for: $0) } ?? origin.webURL
         case .requestChanges: url = origin.providerKind == .github ? origin.webURL.appending(path: "files") : origin.webURL
+        case .postReviewComment: url = Self.diffPage(origin)
         case .merge, .applyPatch, .commitAndPush: url = origin.webURL
         }
-        let copies = preview.action == .postReply || preview.action == .requestChanges
+        let copies = preview.action == .postReply || preview.action == .requestChanges || preview.action == .postReviewComment
         return BrowserFallback(title: "\(preview.action.displayName) in \(provider)", url: url,
                                textToCopy: copies && !preview.body.isEmpty ? preview.body : nil)
     }

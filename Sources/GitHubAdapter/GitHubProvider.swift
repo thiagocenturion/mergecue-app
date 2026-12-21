@@ -36,6 +36,7 @@ public struct GitHubProvider: ReviewProvider {
             .requestChanges: .requiresWriteAccess(scope: writeScope),
             .merge: .requiresWriteAccess(scope: writeScope),
             .approve: .requiresWriteAccess(scope: writeScope),
+            .createReviewComment: .requiresWriteAccess(scope: writeScope),
         ]
     )
 

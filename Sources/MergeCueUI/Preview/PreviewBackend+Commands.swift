@@ -52,6 +52,8 @@ extension PreviewBackend {
             return try detach(attentionID, from: id)
         case .mergeTask(let source, let target):
             return try merge(source, into: target)
+        case .fixAllFeedback(let key):
+            return try createFixAllTask(key)
         case .startTaskManually(let id):
             try transition(id, .startManually, .startedManually, "Marked in progress by you") { $0.lastError = nil }
             return AppCommandResult(message: "Task \(id) is in progress")
@@ -63,16 +65,22 @@ extension PreviewBackend {
             try transition(id, .rejectResult, .rejected, "Discarded the result and asked for a retry" + (note.map { ": \($0)" } ?? "")) { task in
                 task.resultSummary = nil
                 task.proposedReply = nil
+                task.threadReplies = []
                 task.knownRisks = []
             }
             return AppCommandResult(message: "Result discarded. Task \(id) is waiting for an agent")
 
+        case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .setFindingDiscarded, .requestFindingsPreview:
+            return try executeFindings(command)
         case .requestActionPreview(let id, let kind):
             return AppCommandResult(preview: try makePreview(taskID: id, kind: kind))
+        case .requestThreadActionPreview(let id, let kind, let thread):
+            return AppCommandResult(preview: try makePreview(taskID: id, kind: kind, thread: thread))
         case .approvePreview(let preview):
             return try approve(preview)
         case .declinePreview(let preview):
             try record(preview, decision: .rejected)
+            if let thread = preview.thread { settledTargets[preview.taskID, default: []].insert(Self.target(preview.action, thread)) }
             appendActivity(preview.taskID, .user, "mona-dev", .note, "Declined the \(preview.action.displayName) preview; nothing was written")
             previews[preview.id] = nil
             return AppCommandResult(message: "Declined. Nothing was written")
@@ -98,6 +106,11 @@ extension PreviewBackend {
         case .setAgentReadAccess(let access):
             state.agentReadAccess = access
             return AppCommandResult(message: "Agent read access: \(access.displayName.lowercased())")
+        case .setAgentIntegration(let integration):
+            state.agentIntegration = integration
+            return AppCommandResult(message: "Agent integration: \(integration.displayName)")
+        case .setFeatureLimits:
+            return .none
 
         case .saveRule(let rule):
             var rule = rule

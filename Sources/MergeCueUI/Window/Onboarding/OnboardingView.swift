@@ -155,9 +155,19 @@ struct OnboardingView: View {
         case .accounts: AccountsStep(model: model)
         case .repositories: RepositoriesStep(model: model)
         case .agents:
-            StepScaffold(title: "Set up your coding agent",
-                         subtitle: "MergeCue hands tasks to Claude Code or Codex through its local MCP server. Review exactly what changes in your agent's configuration, register, then verify. An agent counts as connected only after a successful read-only round trip.") {
-                AgentSetupList(model: model)
+            StepScaffold(title: "Your coding agent",
+                         subtitle: OnboardingCopy.agentStepSubtitle(model.state.agentIntegration)) {
+                VStack(alignment: .leading, spacing: 16) {
+                    AgentIntegrationPicker(model: model)
+                    if model.mcpEnabled {
+                        AgentSetupList(model: model)
+                    } else {
+                        Label(OnboardingCopy.agentStepNote(model.state.agentIntegration), systemImage: "info.circle")
+                            .scaledFont(.callout)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         case .notifications: NotificationsStep(model: model)
         case .done: DoneStep(model: model)
@@ -208,7 +218,7 @@ struct WelcomeStep: View {
                 .foregroundStyle(Theme.textSecondary)
             VStack(alignment: .leading, spacing: 10) {
                 point("tray.full", "One inbox for GitHub, GitLab and Bitbucket Cloud: what needs you, what your agent is doing, what's ready.")
-                point("sparkles", "Hand a review comment or CI failure to the coding agent you already use. MergeCue runs no model itself.")
+                point(model.aiEnabled ? "sparkles" : "checkmark.bubble", OnboardingCopy.welcomeSecondPoint(model.state.agentIntegration))
                 point("lock.shield", "Tokens stay in your Keychain. Nothing is posted, pushed or applied without your approval of an exact preview. No telemetry.")
             }
             .frame(maxWidth: 520, alignment: .leading)
@@ -332,14 +342,14 @@ struct DoneStep: View {
     var body: some View {
         let accounts = model.state.accounts.count
         let mapped = model.state.mappings.filter(\.isConfirmed).count
-        let agents = model.state.agents.filter { $0.mcpRegistration.isVerified }
+        let agents = model.state.agents.filter { $0.mcpRegistration.isVerified }.map(\.name)
+        let agentLine = OnboardingCopy.doneAgentLine(model.state.agentIntegration, verifiedAgents: agents)
         StepScaffold(title: "You're set",
                      subtitle: "MergeCue lives in your menu bar. Click it to see what needs you; open the main window for the full inbox.") {
             VStack(alignment: .leading, spacing: 10) {
                 summary("person.crop.circle", accounts == 0 ? "No account connected yet" : "\(accounts) account\(accounts == 1 ? "" : "s") connected", ok: accounts > 0)
                 summary("folder", mapped == 0 ? "No repository mapped yet" : "\(mapped) repositor\(mapped == 1 ? "y" : "ies") mapped", ok: mapped > 0)
-                summary("terminal", agents.isEmpty ? "No agent verified yet. Copy command still works with any MCP-capable agent"
-                                                   : "\(agents.map(\.name).joined(separator: " and ")) connected", ok: !agents.isEmpty)
+                summary("terminal", agentLine.text, ok: agentLine.ok)
                 Text("Run this assistant again any time from Settings › General.")
                     .scaledFont(.caption)
                     .foregroundStyle(Theme.textSecondary)
@@ -354,6 +364,44 @@ struct DoneStep: View {
                 .foregroundStyle(ok ? Theme.mint : Theme.textTertiary)
                 .frame(width: 20)
             Text(text).scaledFont(.system(size: 14))
+        }
+    }
+}
+
+/// Onboarding copy that depends on the agent integration (access modes). Pure, so tests read it.
+nonisolated enum OnboardingCopy {
+    static func agentStepSubtitle(_ integration: AgentIntegration) -> String {
+        switch integration {
+        case .mcp:
+            "Pick what your company allows. With MCP, MergeCue hands tasks to Claude Code or Codex through its local server: review exactly what changes in your agent's configuration, register, then verify."
+        case .promptsOnly, .off:
+            "Pick what your company allows. You can change it any time in Settings › Agents."
+        }
+    }
+
+    static func agentStepNote(_ integration: AgentIntegration) -> String {
+        switch integration {
+        case .mcp: ""
+        case .promptsOnly: "No setup needed: prompts work with any coding agent."
+        case .off: "AI features are hidden. Turn them on any time in Settings › Agents."
+        }
+    }
+
+    static func welcomeSecondPoint(_ integration: AgentIntegration) -> String {
+        integration.allowsAI
+            ? "Hand a review comment or CI failure to the coding agent you already use. MergeCue runs no model itself."
+            : "Approve, review and follow every pull request from one place, with or without AI."
+    }
+
+    /// The agent line of the Done step and whether it reads as done.
+    static func doneAgentLine(_ integration: AgentIntegration, verifiedAgents: [String]) -> (text: String, ok: Bool) {
+        switch integration {
+        case .mcp:
+            verifiedAgents.isEmpty
+                ? ("No agent verified yet. Copy command still works with any MCP-capable agent", false)
+                : ("\(verifiedAgents.joined(separator: " and ")) connected", true)
+        case .promptsOnly: ("Prompts ready for any coding agent", true)
+        case .off: ("AI features off", true)
         }
     }
 }

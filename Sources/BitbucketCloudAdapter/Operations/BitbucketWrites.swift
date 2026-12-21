@@ -196,3 +196,46 @@ extension BitbucketCloudProvider {
         throw ProviderError.conflict("Bitbucket accepted the merge and is still processing it. Check the pull request on Bitbucket.")
     }
 }
+
+extension BitbucketCloudProvider {
+    /// `POST …/comments` with `{"content": {"raw": body}, "inline": {"path": …, "to": line}}` (D101). Bitbucket
+    /// takes no expected head, so the head is re-read right before and a moved head (or a pull request that is no
+    /// longer open) throws `conflict` without posting.
+    public func createReviewComment(_ comment: NewLineComment, on changeRequest: ChangeRequestKey) async throws -> ReviewComment {
+        guard !comment.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ProviderError.invalidRequest("The comment is empty.")
+        }
+        let (path, pr) = try await fetchPullRequest(changeRequest)
+        let mapper = try await mapper()
+        let head = try mapper.headInfo(pr)
+        guard head.state == .open else {
+            throw ProviderError.conflict("The pull request is \(head.state.rawValue), not open.")
+        }
+        guard BitbucketIdentifiers.sameCommit(head.headSHA, comment.headSHA) else {
+            throw ProviderError.conflict("The pull request changed since it was reviewed. Refresh and review the new commits.")
+        }
+        let payload = BBInlineCommentBody(content: .init(raw: comment.body), inline: .init(path: comment.path, to: comment.line))
+        let created = try await client.sendJSON(BBComment.self, "POST", "\(path.pullRequestPath(pr.id))/comments", json: payload)
+        let prURL = pullRequestWebURL(changeRequest)
+        return ReviewComment(
+            id: String(created.id),
+            author: mapper.person(created.user),
+            body: created.content?.raw ?? comment.body,
+            createdAt: created.createdOn,
+            updatedAt: created.updatedOn,
+            webURL: created.links?.html?.href.flatMap(URL.init(string:)) ?? prURL?.withFragment("comment-\(created.id)"),
+            kind: CommentKind.classify(body: created.content?.raw ?? comment.body)
+        )
+    }
+}
+
+/// `POST …/comments` body of a new inline comment on the new side (`to`).
+struct BBInlineCommentBody: Encodable, Sendable {
+    struct Inline: Encodable, Sendable {
+        var path: String
+        var to: Int
+    }
+
+    var content: BBCommentBody.Content
+    var inline: Inline
+}

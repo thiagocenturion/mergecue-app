@@ -14,7 +14,8 @@ struct SettingsList: View {
                 .padding(.top, 8)
                 .padding(.bottom, 14)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(SettingsTab.allCases) { tab in
+            // Settings › License only in builds that check licenses.
+            ForEach(SettingsTab.allCases.filter { model.licensingEnabled || $0 != .license }) { tab in
                 let isSelected = model.settingsTab == tab
                 Button {
                     model.settingsTab = tab
@@ -52,7 +53,7 @@ struct SettingsList: View {
         switch tab {
         case .accounts: model.accountsWithProblems.count
         case .repositories: model.state.mappings.filter { !$0.isConfirmed }.count
-        case .agents: model.state.agents.filter { !$0.mcpRegistration.isVerified }.count
+        case .agents: model.mcpEnabled ? model.state.agents.filter { !$0.mcpRegistration.isVerified }.count : 0
         default: 0
         }
     }
@@ -82,6 +83,7 @@ struct SettingsDetail: View {
                 case .notifications: NotificationsSettings(model: model)
                 case .general: GeneralSettings(model: model)
                 case .data: DataSettings(model: model)
+                case .license: LicenseSettings(model: model)
                 case .about: AboutPane(model: model)
                 }
             }
@@ -158,6 +160,10 @@ struct AccountCard: View {
                         Text("\(account.kind.displayName) · \(account.account.instance.host) · \(account.account.authMethod.displayName)")
                             .scaledFont(.caption)
                             .foregroundStyle(Theme.textSecondary)
+                        Text(AccountWriteAccess.of(account).summary(provider: account.kind))
+                            .scaledFont(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
@@ -199,22 +205,37 @@ struct AccountCard: View {
                         }
                     }
                 }
+                if account.account.signedInAsBot == true {
+                    AccountBotWarning(kind: account.kind)
+                }
+                AccountTokenAbilitiesRow(account: account)
                 Divider()
+                let writeAccess = AccountWriteAccess.of(account)
                 Toggle(isOn: Binding(
-                    get: { account.account.writesEnabled },
+                    get: { account.account.writesEnabled && !writeAccess.disablesSwitch },
                     set: { enabled in Task { await model.send(.setWritesEnabled(account.id, enabled)) } }
                 )) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Allow remote writes")
-                            Text("Replies and resolving threads, each only after you approve a preview. Off by default.")
+                            Text(writeAccess.disablesSwitch
+                                 ? writeAccess.summary(provider: account.kind)
+                                 : "Replies and resolving threads, each only after you approve a preview. Off by default.")
                                 .scaledFont(.caption)
                                 .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if writeAccess.disablesSwitch {
+                                Button("Reconnect with write access…") { model.connectSheetKind = account.kind }
+                                    .buttonStyle(.link)
+                                    .scaledFont(.caption)
+                            }
                         }
                         Spacer(minLength: 12)
                     }
                 }
                 .toggleStyle(.switch)
+                .disabled(writeAccess.disablesSwitch)
+                .help(writeAccess.summary(provider: account.kind))
                 Divider()
                 AccountRefreshIntervalRow(model: model, account: account)
                 Divider()
@@ -223,7 +244,15 @@ struct AccountCard: View {
                 CapabilitySummary(manifest: account.capabilities)
                 HStack {
                     Button("Refresh") { Task { await model.send(.refresh(account: account.id)) } }
-                    if status.state == .authExpired || status.state.isPermissionProblem {
+                    if let sso = status.message.flatMap(SSOAuthorizationHint.find(in:)), status.state.isPermissionProblem,
+                       let url = sso.authorizeURL
+                    {
+                        // Reconnecting doesn't help: the token must be authorized for the organization's SSO.
+                        Button(sso.actionTitle) { model.openLink(url) }
+                            .buttonStyle(GradientButtonStyle(size: .small))
+                            .help(url.absoluteString)
+                        Button("Reconnect…") { model.connectSheetKind = account.kind }
+                    } else if status.state == .authExpired || status.state.isPermissionProblem {
                         Button("Reconnect…") { model.connectSheetKind = account.kind }
                             .buttonStyle(GradientButtonStyle(size: .small))
                     }
@@ -271,5 +300,47 @@ struct CapabilitySummary: View {
             Text(unusable == 0 ? "All capabilities available" : "Capabilities · \(unusable) need write access or are unsupported")
                 .scaledFont(.callout)
         }
+    }
+}
+
+/// "Read pull requests ✓ · Read checks and CI logs ✓ · Reply and resolve threads – · Approve –" (access modes).
+struct AccountTokenAbilitiesRow: View {
+    let account: AccountState
+
+    var body: some View {
+        let abilities = AccountTokenAbility.abilities(of: account)
+        VStack(alignment: .leading, spacing: 4) {
+            Text("This token can").scaledFont(.caption.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+            HStack(spacing: 12) {
+                ForEach(abilities) { ability in
+                    Label {
+                        Text(ability.title).scaledFont(.caption)
+                    } icon: {
+                        Image(systemName: ability.isAvailable ? "checkmark.circle.fill" : "minus.circle")
+                            .foregroundStyle(ability.isAvailable ? Theme.mint : Theme.textSecondary)
+                    }
+                    .foregroundStyle(ability.isAvailable ? Theme.textPrimary : Theme.textSecondary)
+                    .help(ability.detail.isEmpty ? ability.title : ability.detail)
+                    .accessibilityLabel("\(ability.title): \(ability.isAvailable ? "yes" : "no")\(ability.detail.isEmpty ? "" : ". \(ability.detail)")")
+                }
+            }
+        }
+    }
+}
+
+/// The token signs in as a bot (group or workspace access token): the inbox will stay empty (access modes §4.3).
+struct AccountBotWarning: View {
+    let kind: ProviderKind
+
+    var body: some View {
+        Label(Self.text(kind), systemImage: "exclamationmark.triangle.fill")
+            .scaledFont(.caption)
+            .foregroundStyle(Theme.attentionText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    nonisolated static func text(_ kind: ProviderKind) -> String {
+        let token = kind == .bitbucketCloud ? "a workspace or repository token" : "a group or project token"
+        return "This is \(token), not you. MergeCue finds \(kind.changeRequestNoun)s by who wrote or reviews them, so it will show none. Use a personal token."
     }
 }

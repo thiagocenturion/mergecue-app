@@ -6,6 +6,9 @@ public enum TaskType: String, Codable, Sendable, CaseIterable {
     case addressSuggestion = "address_suggestion"
     case draftReply = "draft_reply"
     case investigateCI = "investigate_ci"
+    /// "Review with AI" (D101): the agent reviews a pull/merge request and hands back findings (draft inline
+    /// comments) with `submit_review_findings`. Never created from an inbox item or a rule.
+    case review
 
     public var displayName: String {
         switch self {
@@ -13,13 +16,21 @@ public enum TaskType: String, Codable, Sendable, CaseIterable {
         case .addressSuggestion: "Address code suggestion"
         case .draftReply: "Draft reply"
         case .investigateCI: "Investigate CI failure"
+        case .review: "Review with AI"
         }
     }
 
     /// Whether the task is expected to change code (needs a diff artifact or an explicit no-changes reason).
     public var isCodeTask: Bool {
-        self != .draftReply
+        switch self {
+        case .fixReview, .addressSuggestion, .investigateCI: true
+        case .draftReply, .review: false
+        }
     }
+
+    /// Task types that work on one inbox item (Fix now, rules, the type menus). `review` is started from a pull
+    /// request instead.
+    public static let itemTaskTypes: [TaskType] = [.fixReview, .addressSuggestion, .draftReply, .investigateCI]
 
     /// Default task type for an attention reason (the user may override). nil = no sensible agent task.
     public static func inferred(from reason: AttentionReason) -> TaskType? {

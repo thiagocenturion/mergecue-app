@@ -86,7 +86,7 @@ struct AITaskSplitButton: View {
             start(defaultType)
         } menu: {
             Section("Task") {
-                ForEach(TaskType.allCases, id: \.self) { type in
+                ForEach(TaskType.itemTaskTypes, id: \.self) { type in
                     Button(type.menuTitle) { start(type) }
                 }
             }
@@ -154,6 +154,7 @@ extension TaskType {
         case .addressSuggestion: "Address with AI"
         case .draftReply: "Draft reply"
         case .investigateCI: "Investigate CI"
+        case .review: "Review with AI"
         }
     }
 }

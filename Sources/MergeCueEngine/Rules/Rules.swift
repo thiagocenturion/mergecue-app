@@ -100,6 +100,8 @@ extension MergeCueEngine {
                 guard case .fire = RuleEvaluator.decide(rule, event: event, involvement: involvement, now: now, firesInLastHour: recent) else {
                     continue
                 }
+                // No AI: rules that create tasks don't fire; without Pro no rule fires (access modes, D96).
+                guard await ruleActionAllowed(rule.action) else { continue }
                 guard (try? await database.recordRuleFiring(ruleID: rule.id, eventID: event.id, at: now)) == true else {
                     continue
                 }

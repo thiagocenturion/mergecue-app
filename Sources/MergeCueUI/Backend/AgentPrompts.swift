@@ -81,6 +81,7 @@ public nonisolated enum AgentPrompts {
             }
             lines.append("")
             lines.append(readItYourself(kind, what: "its comments, code and CI results"))
+            lines.append(replyMarkerNote)
             lines.append(instruction ?? investigateInstruction)
             return lines.joined(separator: "\n")
         }
@@ -93,6 +94,7 @@ public nonisolated enum AgentPrompts {
             lines += describe(item, number: index + 1, task: task, snapshot: snapshot)
         }
         lines.append("")
+        lines.append(replyMarkerNote)
         lines.append(instruction ?? investigateInstruction)
         return lines.joined(separator: "\n")
     }
@@ -202,6 +204,9 @@ public nonisolated enum AgentPrompts {
                              sourceBranch: summary.sourceBranch, targetBranch: summary.targetBranch, headSHA: summary.headSHA)
             lines.append("")
             lines.append(readItYourself(kind, what: "its changes"))
+            lines.append("")
+            lines.append(findingsBlockSection)
+            lines.append("")
             lines.append(instruction ?? reviewInstruction(focus))
             return lines.joined(separator: "\n")
         }
@@ -222,6 +227,8 @@ public nonisolated enum AgentPrompts {
             }
             if snapshot.changedFiles.count > maxFiles { lines.append("- and \(snapshot.changedFiles.count - maxFiles) more") }
         }
+        lines.append("")
+        lines.append(findingsBlockSection)
         lines.append("")
         lines.append(instruction ?? reviewInstruction(focus))
         return lines.joined(separator: "\n")
@@ -313,6 +320,7 @@ extension TaskType {
         case .addressSuggestion: "Code suggestion"
         case .draftReply: "Question"
         case .investigateCI: "CI failure"
+        case .review: "Pull request"
         }
     }
 }

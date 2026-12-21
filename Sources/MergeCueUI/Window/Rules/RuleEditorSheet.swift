@@ -73,11 +73,12 @@ struct RuleEditorSheet: View {
                 }
                 Section("Then") {
                     Picker("Action", selection: $actionKind) {
-                        ForEach(ActionKind.allCases) { Text($0.title).tag($0) }
+                        // No AI: only Notify (rules that create tasks don't fire, access modes).
+                        ForEach(ActionKind.allCases.filter { model.aiEnabled || $0 == .notify || $0 == actionKind }) { Text($0.title).tag($0) }
                     }
                     if actionKind != .notify {
                         Picker("Task type", selection: $taskType) {
-                            ForEach(TaskType.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                            ForEach(TaskType.itemTaskTypes, id: \.self) { Text($0.displayName).tag($0) }
                         }
                     }
                     if actionKind == .requestExecution {

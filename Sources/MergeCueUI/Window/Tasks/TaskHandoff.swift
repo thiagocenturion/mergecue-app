@@ -306,6 +306,11 @@ struct TaskStatePanel: View {
         case .waitingForAgent:
             HandoffStepView(model: model, record: record, wide: wide, number: "1", title: "Open in your coding agent",
                             message: "MergeCue has prepared the context for your agent to work on this task.")
+            // Without MCP the agent can't report back: the owner pastes its answer (D102).
+            if model.agentPromptMode == .standalone, model.offersPastedAnswer(record) {
+                PasteResultButton(model: model, record: record)
+                    .padding(.top, 14)
+            }
         case .working:
             if record.hasRealClaim {
                 WorkingView(model: model, record: record)

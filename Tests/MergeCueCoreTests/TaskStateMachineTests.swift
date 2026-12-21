@@ -16,6 +16,7 @@ private enum ExpectedTable {
         .fail(retryable: true), .fail(retryable: false), .agentBlocked, .leaseExpired,
         .approveAction(.applyPatch), .approveAction(.postReply), .approveAction(.resolveThread),
         .approveAction(.requestChanges), .approveAction(.commitAndPush), .approveAction(.merge),
+        .approveAction(.postReviewComment),
         .rejectResult, .actionSucceeded, .actionBlocked, .actionFailed, .markDone,
         .cancel, .dismiss, .retry, .reopen, .block, .unblock, .startManually,
     ]
@@ -40,6 +41,8 @@ private enum ExpectedTable {
         add([.stale], [.claim], [.agent], .working)
         add([.working], [.heartbeat, .progress, .reportChanges, .reportTests], [.agent], .working)
         add([.working], [.submitResult], [.agent], .readyForReview)
+        // The owner pastes the agent's answer when no MCP connection reports it (D102).
+        add([.waitingForAgent, .working], [.submitResult], [.user], .readyForReview)
         add([.working], [.fail(retryable: true), .fail(retryable: false)], [.agent], .failed)
         add([.working], [.agentBlocked], [.agent], .blocked)
         add([.working], [.leaseExpired], [.system], .stale)
@@ -70,7 +73,7 @@ struct TaskStateMachineTests {
 
     @Test func triggerCatalogueIsComplete() {
         #expect(TaskTrigger.allTriggers == ExpectedTable.triggers)
-        #expect(ExpectedTable.triggers.count == 28)
+        #expect(ExpectedTable.triggers.count == 29)
         #expect(TaskState.allCases.count == 10)
         #expect(TransitionActor.allCases.count == 3)
     }
@@ -101,7 +104,7 @@ struct TaskStateMachineTests {
             }
         }
         #expect(legal == ExpectedTable.rows.count)
-        #expect(ExpectedTable.rows.count == 58)
+        #expect(ExpectedTable.rows.count == 61)
     }
 
     @Test(arguments: TaskState.allCases)
@@ -269,8 +272,15 @@ struct TaskStateMachineTests {
         #expect(throws: TaskTransitionError.actorNotPermitted(.readyForReview, trigger: .approveAction(.merge), actor: .agent)) {
             try TaskStateMachine.next(from: .readyForReview, on: .approveAction(.merge), by: .agent)
         }
-        #expect(throws: TaskTransitionError.invalidTransition(.waitingForAgent, trigger: .submitResult, actor: .agent)) {
+        // Only the owner hands in a result for a task no agent claimed (D102).
+        #expect(throws: TaskTransitionError.actorNotPermitted(.waitingForAgent, trigger: .submitResult, actor: .agent)) {
             try TaskStateMachine.next(from: .waitingForAgent, on: .submitResult, by: .agent)
+        }
+        #expect(throws: TaskTransitionError.invalidTransition(.stale, trigger: .submitResult, actor: .user)) {
+            try TaskStateMachine.next(from: .stale, on: .submitResult, by: .user)
+        }
+        #expect(throws: TaskTransitionError.terminalState(.done, trigger: .submitResult, actor: .user)) {
+            try TaskStateMachine.next(from: .done, on: .submitResult, by: .user)
         }
     }
 

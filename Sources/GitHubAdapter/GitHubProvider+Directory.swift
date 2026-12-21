@@ -21,7 +21,8 @@ extension GitHubProvider {
             displayName: user.name.flatMap { $0.isEmpty ? nil : $0 },
             avatarURL: user.avatarURL,
             grantedScopes: scopes,
-            email: user.email
+            email: user.email,
+            isBot: user.type?.caseInsensitiveCompare("Bot") == .orderedSame
         )
     }
 

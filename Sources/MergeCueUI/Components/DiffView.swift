@@ -204,15 +204,17 @@ private struct DiffLineRow: View {
     }
 }
 
-/// A bounded, redacted CI log excerpt (untrusted output) with failure lines highlighted.
+/// A bounded, redacted log excerpt (CI output, or test output an agent reported) with failure lines highlighted.
 struct LogExcerptView: View {
     var excerpt: LogExcerpt
     var maxHeight: CGFloat = 260
+    /// Who produced the output; it names the label (B9).
+    var source: LogSource = .ci
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Label("CI output (untrusted)", systemImage: "exclamationmark.shield")
+                Label(source.title, systemImage: "exclamationmark.shield")
                     .scaledFont(.caption.weight(.medium))
                     .foregroundStyle(Theme.textSecondary)
                 if excerpt.truncated {
@@ -245,12 +247,10 @@ struct LogExcerptView: View {
             .frame(maxHeight: maxHeight)
             .clipShape(SmoothRect())
             .cardBackground(Theme.surfaceSunken)
-            .accessibilityLabel("CI log excerpt")
+            .accessibilityLabel(source.accessibilityLabel)
         }
     }
 
-    static func isFailure(_ line: String) -> Bool {
-        let lower = line.lowercased()
-        return lower.contains("error") || lower.contains("fail") || lower.contains("✘") || lower.contains("panic")
-    }
+    /// Failure lines only: "with 0 failures" is a success line (B9, `LogLineClassifier`).
+    static func isFailure(_ line: String) -> Bool { LogLineClassifier.isFailure(line) }
 }

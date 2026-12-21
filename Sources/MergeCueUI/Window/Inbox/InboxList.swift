@@ -121,7 +121,8 @@ struct InboxColumn: View {
                     .keyboardList(isFocused: $listFocused, hasSelection: model.selectedAttentionID != nil,
                                   onMove: { model.moveInboxSelection(by: $0) },
                                   onOpen: { model.openInboxSelection() },
-                                  onPrimary: { Task { await model.performInboxPrimaryAction() } })
+                                  onPrimary: { Task { await model.performInboxPrimaryAction() } },
+                                  onTriage: { model.handleTriageKey($0, on: model.inboxTriageTarget, surface: .window) })
                     .onChange(of: model.selectedAttentionID) { _, id in
                         guard listFocused, let id else { return }
                         proxy.scrollTo(id)
@@ -178,7 +179,8 @@ struct InboxColumn: View {
             .keyboardList(isFocused: $listFocused, hasSelection: model.selectedChangeRequestID != nil,
                           onMove: { model.moveReviewSelection(by: $0, in: queue) },
                           onOpen: { if let id = model.selectedChangeRequestID { model.openChangeRequest(id) } },
-                          onPrimary: { model.performChangeRequestPrimaryAction() })
+                          onPrimary: { model.performChangeRequestPrimaryAction() },
+                          onTriage: { model.handleTriageKey($0, on: model.boardTriageTarget, surface: .window) })
             .onChange(of: model.selectedChangeRequestID) { _, id in
                 guard listFocused, let id else { return }
                 proxy.scrollTo(id)
@@ -216,7 +218,7 @@ struct InboxColumn: View {
                 .lineLimit(lineLimit)
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
-            Text(Presentation.attentionSubtitle(count: model.sections.count(.needsYou)))
+            Text(Presentation.attentionSubtitle(count: model.needsYouCount))
                 .scaledFont(.system(size: 16))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -435,13 +437,16 @@ struct InboxSummaryCards: View {
 
     private func card(_ section: PopoverSection, title: String, symbol: String, iconSize: CGFloat, flexibleText: Bool,
                       action: @escaping () -> Void) -> some View {
-        card(title: title, symbol: symbol, count: model.sections.count(section),
+        // Needs you is the shared count (B5); its note says when tasks are part of it.
+        let needsYou = model.needsYou
+        return card(title: title, symbol: symbol, count: section == .needsYou ? needsYou.total : model.sections.count(section),
+             note: section == .needsYou ? needsYou.tileNote : nil,
              color: section == .inProgress ? Theme.violet : Theme.color(section), isProgress: section == .inProgress,
              iconSize: iconSize, flexibleText: flexibleText,
              hint: section == .needsYou ? "Shows only items that need action" : "Shows these tasks", action: action)
     }
 
-    private func card(title: String, spokenTitle: String? = nil, symbol: String, count: Int, color: Color, isProgress: Bool = false, iconSize: CGFloat,
+    private func card(title: String, spokenTitle: String? = nil, symbol: String, count: Int, note: String? = nil, color: Color, isProgress: Bool = false, iconSize: CGFloat,
                       flexibleText: Bool, hint: String, action: @escaping () -> Void) -> some View {
         CardView(style: tileStyle, action: action) {
             HStack(spacing: iconSize >= 44 ? 14 : 10) {
@@ -459,11 +464,20 @@ struct InboxSummaryCards: View {
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    Text("\(count)")
-                        .scaledFont(.system(size: 22, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(Theme.textPrimary)
-                        .contentTransition(.numericText(value: Double(count)))
-                        .animation(Motion.snappy, value: count)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("\(count)")
+                            .scaledFont(.system(size: 22, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(Theme.textPrimary)
+                            .contentTransition(.numericText(value: Double(count)))
+                            .animation(Motion.snappy, value: count)
+                        if let note {
+                            Text(note)
+                                .scaledFont(.system(size: 11))
+                                .foregroundStyle(Theme.textTertiary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
                 }
                 .fixedSize(horizontal: !flexibleText, vertical: true)
                 Spacer(minLength: 0)
@@ -471,7 +485,7 @@ struct InboxSummaryCards: View {
             .frame(minHeight: 58)
             .frame(maxWidth: .infinity)
         }
-        .accessibilityLabel("\(spokenTitle ?? title): \(count)")
+        .accessibilityLabel("\(spokenTitle ?? title): \(count)\(note.map { ". \($0)" } ?? "")")
         .accessibilityHint(hint)
     }
 }
@@ -670,6 +684,7 @@ struct InboxItemCard: View {
         .accessibilityAction { select() }
         .accessibilityAction(named: "Show details") { select() }
         .accessibilityAction(named: primaryActionName) { Task { await performPrimary() } }
+        .triageAccessibilityActions(model, target: .attention(item.id), surface: .window)
     }
 
     private func select() {
@@ -678,7 +693,7 @@ struct InboxItemCard: View {
 
     private var primaryActionName: String {
         if activeTask != nil { return "View task" }
-        return PopoverDerivation.primaryAction(for: item).title
+        return PopoverDerivation.primaryAction(for: item, aiEnabled: model.aiEnabled).title
     }
 
     private func performPrimary() async {
@@ -690,7 +705,7 @@ struct InboxItemCard: View {
     private func actionButton(task: TaskRecord?, live: Bool) -> some View {
         if !live {
             // The resting look of the button below (never the selected card's gradient: a selected card is live).
-            let title = task == nil ? Presentation.compactTitle(PopoverDerivation.primaryAction(for: item)) : "View task"
+            let title = task == nil ? Presentation.compactTitle(PopoverDerivation.primaryAction(for: item, aiEnabled: model.aiEnabled)) : "View task"
             HStack(spacing: 7) { Text(title) }
                 .modifier(SecondaryButtonLook(size: .regular))
                 .fixedSize()
@@ -703,13 +718,15 @@ struct InboxItemCard: View {
                 .controlSwap()
                 .accessibilityLabel("View task \(task.id.rawValue), \(item.repoFullPath) \(item.providerKind.formattedNumber(item.number))")
         } else {
-            let action = PopoverDerivation.primaryAction(for: item)
+            let action = PopoverDerivation.primaryAction(for: item, aiEnabled: model.aiEnabled)
             let title = Presentation.compactTitle(action)
             let button = Button {
                 if case .createTask(let id, let type) = action {
                     Task { await model.createTaskAndShow(attentionID: id, type: type) }
                 } else if case .reviewWithAI(let key) = action {
                     model.startReview(key)
+                } else if case .approve(let key) = action {
+                    model.approve(key, fromPopover: false)
                 } else {
                     select()
                 }
@@ -815,12 +832,17 @@ struct InboxPRGroupView: View {
             isCollapsed: model.isInboxGroupCollapsed(group.changeRequest),
             approval: model.approvalSummary(group.changeRequest),
             onOpenExternal: model.snapshot(group.changeRequest).map { snapshot in { Task { await model.send(.openURL(snapshot.summary.webURL)) } } },
+            fixAll: fixAll,
+            onFixAll: { Task { await model.fixAllFeedback(group.changeRequest) } },
             showsRows: false,
             toggle: { model.toggleInboxGroup(group.changeRequest) }
         ) {
             EmptyView()
         }
     }
+
+    /// "Fix all feedback" on your own pull request with more than one piece of open feedback (D99).
+    private var fixAll: FixAllSummary? { model.fixAllFeedbackOffer(group.changeRequest) }
 
     /// One mark per distinct reason, most urgent first.
     private var marks: [PRGroupMark] {

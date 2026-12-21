@@ -78,7 +78,10 @@ public struct BitbucketCloudProvider: ReviewProvider {
         guard let uuid = BitbucketIdentifiers.normalizedUUID(account.uuid) else {
             throw ProviderError.decoding("Bitbucket /user returned no uuid.")
         }
-        let scopes = (response.header("x-oauth-scopes") ?? response.header("x-accepted-oauth-scopes") ?? "")
+        // Only `x-oauth-scopes` lists what the token was granted. `x-accepted-oauth-scopes` lists what this endpoint
+        // accepts (a read-user scope for `/user`), so reading it as granted made write-capable tokens look read-only
+        // (access-modes §3.A gap 1). Absent → empty, which `WriteCapabilityPolicy` treats as unknown.
+        let scopes = (response.header("x-oauth-scopes") ?? "")
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
@@ -88,7 +91,9 @@ public struct BitbucketCloudProvider: ReviewProvider {
             displayName: account.displayName,
             avatarURL: account.links?.avatar?.href.flatMap(URL.init(string:)),
             grantedScopes: scopes,
-            email: nil
+            email: nil,
+            // Workspace/repository/project access tokens authenticate as an `app_user` (access-modes §4.3).
+            isBot: account.type?.caseInsensitiveCompare("app_user") == .orderedSame
         )
         session.store(user)
         return user

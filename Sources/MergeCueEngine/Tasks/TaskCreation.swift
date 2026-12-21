@@ -34,6 +34,9 @@ extension MergeCueEngine {
         guard let item = try await database.attentionItem(id: attentionID) else {
             throw EngineError.notFound("Attention item \(attentionID)")
         }
+        if let type, !TaskType.itemTaskTypes.contains(type) {
+            throw EngineError.invalidInput("\(type.displayName) tasks are started from a pull request, not from an inbox item.")
+        }
         guard let taskType = type ?? TaskType.inferred(from: item.reason) else {
             throw EngineError.invalidInput("\(item.reason.displayName) items have no agent task. Choose a task type explicitly.")
         }

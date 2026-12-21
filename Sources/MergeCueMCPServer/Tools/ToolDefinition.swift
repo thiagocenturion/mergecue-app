@@ -75,7 +75,7 @@ public struct MergeCueToolDefinition: Sendable {
 
 /// Every MergeCue MCP tool: the IPC methods except `ping`, in a stable order.
 public enum MergeCueToolCatalog {
-    public static let all: [MergeCueToolDefinition] = reads + writes
+    public static let all: [MergeCueToolDefinition] = reads + writes + reviewWrites
 
     /// Lookup by tool name.
     public static func definition(named name: String) -> MergeCueToolDefinition? {
@@ -93,9 +93,10 @@ public enum MergeCueToolCatalog {
     enum Enums {
         static let providers = ProviderKind.allCases.map(\.rawValue)
         static let taskStates = TaskState.allCases.map(\.rawValue)
-        static let taskTypes = TaskType.allCases.map(\.rawValue)
+        static let taskTypes = TaskType.itemTaskTypes.map(\.rawValue)
         static let phases = TaskPhase.allCases.map(\.rawValue)
         static let testStatuses = TestRunStatus.allCases.map(\.rawValue)
+        static let severities = FindingSeverity.allCases.map(\.rawValue)
         static let ruleActions = RuleActionKind.allCases.map(\.rawValue)
         static let eventTypes = ChangeEventType.allCases.map(\.rawValue)
     }

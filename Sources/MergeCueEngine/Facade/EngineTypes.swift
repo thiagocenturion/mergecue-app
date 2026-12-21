@@ -44,7 +44,7 @@ public enum EngineError: Error, Sendable, Equatable, LocalizedError {
 /// enabled; `request_changes`, `commit_and_push` and `merge` are modeled but disabled. `apply_patch` is local and
 /// allowed with approval.
 public enum RemoteWritePolicy {
-    public static let enabledActions: Set<RemoteActionKind> = [.applyPatch, .postReply, .resolveThread]
+    public static let enabledActions: Set<RemoteActionKind> = [.applyPatch, .postReply, .resolveThread, .postReviewComment]
 
     public static func isEnabled(_ action: RemoteActionKind) -> Bool {
         enabledActions.contains(action)
@@ -192,6 +192,11 @@ public struct ReviewPreview: Sendable, Hashable, Identifiable {
     public var claimant: String?
     /// For `apply_patch`: every file the patch writes, read from the raw (unredacted) worktree changes (H1).
     public var files: [String]
+    /// For `post_reply` / `resolve_thread`: the thread it lands on (the task's main thread unless the owner picked
+    /// another covered thread, D99).
+    public var thread: ThreadKey?
+    /// For `post_review_comment`: the review findings it posts, in order (D101).
+    public var findingIDs: [String]
 
     public init(
         id: String,
@@ -213,8 +218,12 @@ public struct ReviewPreview: Sendable, Hashable, Identifiable {
         expiresAt: Date,
         isSimulated: Bool,
         claimant: String? = nil,
-        files: [String] = []
+        files: [String] = [],
+        thread: ThreadKey? = nil,
+        findingIDs: [String] = []
     ) {
+        self.thread = thread
+        self.findingIDs = findingIDs
         self.id = id
         self.taskID = taskID
         self.taskVersion = taskVersion
@@ -333,6 +342,8 @@ public struct EngineSnapshot: Sendable, Hashable {
     public var worktreeCleanupCandidates: [WorktreeCleanupCandidate]
     /// Settings ▸ Agents ▸ "Agent read access".
     public var agentReadAccess: AgentReadAccess
+    /// Settings ▸ Agents ▸ "Agent integration".
+    public var agentIntegration: AgentIntegration
 
     public init(
         accounts: [EngineAccountState],
@@ -349,7 +360,8 @@ public struct EngineSnapshot: Sendable, Hashable {
         isDemo: Bool,
         lastMaintenance: MaintenanceReport? = nil,
         worktreeCleanupCandidates: [WorktreeCleanupCandidate] = [],
-        agentReadAccess: AgentReadAccess = .default
+        agentReadAccess: AgentReadAccess = .default,
+        agentIntegration: AgentIntegration = .default
     ) {
         self.accounts = accounts
         self.attention = attention
@@ -366,5 +378,6 @@ public struct EngineSnapshot: Sendable, Hashable {
         self.lastMaintenance = lastMaintenance
         self.worktreeCleanupCandidates = worktreeCleanupCandidates
         self.agentReadAccess = agentReadAccess
+        self.agentIntegration = agentIntegration
     }
 }

@@ -43,7 +43,8 @@ extension EngineBackend {
             lastRefreshAt: snapshot.lastRefreshAt,
             lastMaintenance: snapshot.lastMaintenance,
             worktreeCleanupCandidates: snapshot.worktreeCleanupCandidates,
-            agentReadAccess: snapshot.agentReadAccess
+            agentReadAccess: snapshot.agentReadAccess,
+            agentIntegration: snapshot.agentIntegration
         )
     }
 
@@ -74,7 +75,8 @@ extension EngineBackend {
             id: preview.id, taskID: preview.taskID, action: preview.action, title: preview.title, target: preview.target,
             body: preview.body, headSHA: preview.headSHA, fingerprint: preview.fingerprint, warnings: warnings,
             canApprove: preview.canApprove, blockedReason: preview.blockedReason, createdAt: preview.createdAt,
-            isSimulated: preview.isSimulated, claimant: preview.claimant, files: preview.files
+            isSimulated: preview.isSimulated, claimant: preview.claimant, files: preview.files, thread: preview.thread,
+            findingIDs: preview.findingIDs
         )
     }
 

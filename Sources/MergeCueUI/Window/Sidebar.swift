@@ -18,7 +18,7 @@ struct Sidebar: View {
             ScrollView(.vertical) {
                 VStack(alignment: compact ? .center : .leading, spacing: 0) {
                     VStack(spacing: 4) {
-                        ForEach(MainScreen.allCases) { screen in
+                        ForEach(model.visibleScreens) { screen in
                             SidebarNavItem(screen: screen, isSelected: model.screen == screen, badge: badge(for: screen), compact: compact) {
                                 model.screen = screen
                                 if screen == .tasks { model.selectedTaskID = nil; model.showsFinishedTasks = false }
@@ -51,7 +51,8 @@ struct Sidebar: View {
 
     private func badge(for screen: MainScreen) -> Int {
         switch screen {
-        case .inbox: model.sections.needsYou.filter { if case .attention = $0.source { true } else { false } }.count
+        // The same number as the Inbox headline, its tile and the menu bar (B5).
+        case .inbox: model.needsYouCount
         case .tasks: model.sections.count(.ready) + model.state.tasks.filter { [.blocked, .failed, .stale].contains($0.task.state) }.count
         case .reviews: model.reviewQueue.needsYouCount
         case .rules: model.pendingRuleProposals.count

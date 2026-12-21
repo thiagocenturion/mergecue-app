@@ -8,7 +8,10 @@ struct TaskDetailScreen: View {
     let record: TaskRecord
 
     var body: some View {
-        if record.state == .readyForReview {
+        if record.task.type == .review, [.readyForReview, .approvedAction, .done].contains(record.state) {
+            // A review's result is its findings, not a patch (D101).
+            ReviewFindingsScreen(model: model, record: record)
+        } else if record.state == .readyForReview {
             TaskReviewScreen(model: model, record: record)
         } else {
             TaskHandoffScreen(model: model, record: record)
@@ -325,7 +328,8 @@ struct TestRunDetail: View {
             Text(artifact.reportedBy == .agent ? "Reported by the agent \(UIFormat.relative(from: artifact.createdAt, now: now))" : "Run by MergeCue")
                 .scaledFont(.system(size: 11.5))
                 .foregroundStyle(Theme.textTertiary)
-            LogExcerptView(excerpt: LogExcerpt(text: artifact.content, truncated: false), maxHeight: 420)
+            LogExcerptView(excerpt: LogExcerpt(text: artifact.content, truncated: false), maxHeight: 420,
+                           source: artifact.reportedBy == .agent ? .agentTests : .localTests)
         }
     }
 }

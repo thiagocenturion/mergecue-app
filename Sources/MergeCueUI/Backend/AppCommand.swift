@@ -1,6 +1,7 @@
 import AgentHandoff
 import Foundation
 import MergeCueCore
+import MergeCueEngine
 
 /// An opaque secret typed into a `SecureField`. It never prints, reflects or encodes its value; only the
 /// credential store should call `exposeForCredentialStore()`.
@@ -71,6 +72,10 @@ public nonisolated struct ActionPreview: Sendable, Hashable, Identifiable {
     public var claimant: String?
     /// For a patch: every file it writes, from the raw patch (H1). Empty for other actions.
     public var files: [String]
+    /// For a reply or a resolution: the thread it lands on (a "Fix all feedback" task covers several, D99).
+    public var thread: ThreadKey?
+    /// For posting review findings: the findings it posts, in order (D101).
+    public var findingIDs: [String]
 
     public init(
         id: String,
@@ -87,8 +92,12 @@ public nonisolated struct ActionPreview: Sendable, Hashable, Identifiable {
         createdAt: Date,
         isSimulated: Bool,
         claimant: String? = nil,
-        files: [String] = []
+        files: [String] = [],
+        thread: ThreadKey? = nil,
+        findingIDs: [String] = []
     ) {
+        self.thread = thread
+        self.findingIDs = findingIDs
         self.claimant = claimant
         self.files = files
         self.id = id
@@ -137,10 +146,31 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
     case detachFromTask(TaskID, attentionID: String)
     /// Merges the first task into the second (same change request); the first is dismissed.
     case mergeTask(TaskID, into: TaskID)
+    /// "Fix all feedback" (D99): one task for every unresolved review thread and failing check of your own open
+    /// change request (or its active Fix all task). Creates `waiting_for_agent` only.
+    case fixAllFeedback(ChangeRequestKey)
     /// "Discard and retry": rejects the submitted result and returns the task to `waiting_for_agent`.
     case rejectResult(TaskID, note: String?)
     /// Builds the exact preview of an action for the review gate.
     case requestActionPreview(TaskID, RemoteActionKind)
+    /// The preview of a reply or resolution on one of the task's threads ("Fix all feedback", D99).
+    case requestThreadActionPreview(TaskID, RemoteActionKind, thread: ThreadKey)
+    /// "Paste the agent's answer" (D102): a task handed over Without MCP gets the agent's reply (and optionally its
+    /// patch) from the owner and moves to `ready_for_review`; the review gate works as for an agent's result.
+    case submitOwnerResult(TaskID, reply: String?, patch: String?)
+
+    // MARK: Review with AI (D101)
+    /// The review task of an open change request: the active one, or a new one in `waiting_for_agent`.
+    case startReviewTask(ChangeRequestKey)
+    /// "Paste findings": the findings block the agent printed Without MCP (schema checked strictly, every file and
+    /// line checked against the diff).
+    case submitPastedFindings(TaskID, text: String)
+    /// The text a draft finding posts (empty: the agent's text again).
+    case editFinding(TaskID, findingID: String, body: String)
+    /// Discards a draft finding, or brings a discarded one back.
+    case setFindingDiscarded(TaskID, findingID: String, discarded: Bool)
+    /// The preview of posting these draft findings (nil: every draft) as inline comments.
+    case requestFindingsPreview(TaskID, findingIDs: [String]?)
     /// Approves exactly the previewed content (matched by id + fingerprint).
     case approvePreview(ActionPreview)
     /// Declines a preview; nothing is written and the decision is recorded.
@@ -157,6 +187,10 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
     case setTrackingPreferences(TrackingPreferences)
     /// Settings ▸ Agents ▸ "Agent read access" (engine setting; default: only their tasks).
     case setAgentReadAccess(AgentReadAccess)
+    /// Settings ▸ Agents ▸ "Agent integration": MCP and prompts, prompts only, or no AI.
+    case setAgentIntegration(AgentIntegration)
+    /// The license's limits for the engine (rules, MCP task loop); sent by the app after each license check.
+    case setFeatureLimits(EngineFeatureLimits)
 
     // MARK: Data
     /// Removes the isolated worktrees of these finished tasks (Settings ▸ Data ▸ Clean up, after confirmation).
@@ -270,9 +304,17 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
         case .attachToTask(_, let ids): "attachToTask(\(ids.count))"
         case .detachFromTask: "detachFromTask"
         case .mergeTask: "mergeTask"
+        case .fixAllFeedback: "fixAllFeedback"
+        case .requestThreadActionPreview(_, let kind, _): "requestThreadActionPreview(\(kind.rawValue))"
         case .rejectResult: "rejectResult"
         case .requestActionPreview(_, let kind): "requestActionPreview(\(kind.rawValue))"
         case .approvePreview: "approvePreview"
+        case .submitOwnerResult(_, let reply, let patch): "submitOwnerResult(reply: \(reply != nil), patch: \(patch != nil))"
+        case .startReviewTask: "startReviewTask"
+        case .submitPastedFindings: "submitPastedFindings"
+        case .editFinding: "editFinding"
+        case .setFindingDiscarded(_, _, let discarded): "setFindingDiscarded(\(discarded))"
+        case .requestFindingsPreview(_, let ids): "requestFindingsPreview(\(ids?.count ?? -1))"
         case .declinePreview: "declinePreview"
         case .refresh: "refresh"
         case .pauseNotifications: "pauseNotifications"
@@ -281,6 +323,8 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
         case .setTrackingPreferences: "setTrackingPreferences"
         case .cleanUpWorktrees(let ids): "cleanUpWorktrees(\(ids.count))"
         case .setAgentReadAccess(let access): "setAgentReadAccess(\(access.rawValue))"
+        case .setAgentIntegration(let integration): "setAgentIntegration(\(integration.rawValue))"
+        case .setFeatureLimits: "setFeatureLimits"
         case .saveRule: "saveRule"
         case .deleteRule: "deleteRule"
         case .activateRule: "activateRule"

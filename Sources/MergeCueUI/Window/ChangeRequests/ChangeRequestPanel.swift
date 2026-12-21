@@ -160,6 +160,18 @@ struct ChangeRequestPanel: View {
 
     @ViewBuilder
     private var headerTrailing: some View {
+        // Your own pull request with open feedback: one task for all of it (D99). Secondary; the bars keep their one
+        // primary action.
+        if let fixAll = model.fixAllFeedbackOffer(changeRequest) {
+            Button { Task { await model.fixAllFeedback(changeRequest) } } label: {
+                Label(fixAll.activeTask == nil ? "Fix all (\(fixAll.total))" : "View Fix all task", systemImage: "wand.and.stars")
+            }
+            .buttonStyle(SecondaryButtonStyle(size: .small))
+            .fixedSize()
+            .help(fixAll.help)
+            .accessibilityLabel(fixAll.buttonTitle)
+            .accessibilityHint(fixAll.help)
+        }
         if let focus {
             ItemActionsMenu(model: model, item: focus)
         }
@@ -286,6 +298,8 @@ struct ChangeRequestPanel: View {
                 .padding(Theme.cardPadding)
                 .cardBackground(Theme.surface)
         } else {
+            // Review with AI's draft comments, each with its code, until posted or discarded (D101).
+            DraftFindingsSection(model: model, snapshot: snapshot)
             if let description = snapshot.description, !description.isEmpty {
                 Card("Description", systemImage: "text.alignleft") {
                     CommentBody(text: description, onOpen: open)
@@ -454,10 +468,10 @@ struct ItemActionsMenuContent: View {
             if let done = model.finishedConversationTask(for: item) {
                 Button("View Finished Task") { model.showTask(done.id) }
             }
-            if case .createTask(let id, let type) = PopoverDerivation.primaryAction(for: item) {
+            if case .createTask(let id, let type) = PopoverDerivation.primaryAction(for: item, aiEnabled: model.aiEnabled) {
                 Button(type.menuTitle) { Task { await model.createTaskAndShow(attentionID: id, type: type) } }
                 Menu("Start Task") {
-                    ForEach(TaskType.allCases, id: \.self) { other in
+                    ForEach(TaskType.itemTaskTypes, id: \.self) { other in
                         Button(other.menuTitle) { Task { await model.createTaskAndShow(attentionID: id, type: other) } }
                     }
                 }
@@ -532,7 +546,7 @@ struct FocusActionBar: View {
                 }
             }
             .buttonStyle(SecondaryButtonStyle(size: .large, fullWidth: true))
-        } else if case .createTask(let attentionID, let type) = PopoverDerivation.primaryAction(for: item) {
+        } else if case .createTask(let attentionID, let type) = PopoverDerivation.primaryAction(for: item, aiEnabled: model.aiEnabled) {
             AITaskSplitButton(model: model, attentionID: attentionID, defaultType: type)
         } else if Self.reviewReasons.contains(item.reason), model.showsReviewWithAI(item.changeRequest) {
             // Reviews (D59, D60): one primary action, Review with AI; Approve and Acknowledge beside it as secondary

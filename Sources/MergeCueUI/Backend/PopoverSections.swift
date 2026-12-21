@@ -53,6 +53,7 @@ nonisolated extension TaskType {
         case .addressSuggestion: "Address with AI"
         case .draftReply: "Draft reply"
         case .investigateCI: "Investigate with AI"
+        case .review: "Review with AI"
         }
     }
 
@@ -63,6 +64,8 @@ nonisolated extension TaskType {
         case .addressSuggestion: .addressWithAI
         case .draftReply: .draftReply
         case .investigateCI: .investigateWithAI
+        // Never offered on an inbox item (D101): a review starts from the pull request.
+        case .review: .openInProvider
         }
     }
 
@@ -219,11 +222,12 @@ public nonisolated enum PopoverDerivation {
         for members in conversations {
             guard let first = members.first, !members.contains(where: hasActiveTask) else { continue }
             let isReady = first.reason == .readyToMerge
-            var row = row(for: first, section: isReady ? .ready : .needsYou, now: now)
+            var row = row(for: first, section: isReady ? .ready : .needsYou, aiEnabled: state.agentIntegration.allowsAI, now: now)
             row.isUnread = members.contains(where: \.isUnread)
             if isReady { sections.ready.append(row) } else { sections.needsYou.append(row) }
         }
-        for record in state.tasks {
+        // No AI (access modes): tasks are hidden; earlier ones stay listed in Settings › Agents.
+        for record in state.tasks where state.agentIntegration.allowsAI {
             guard let section = section(for: record) else { continue }
             let row = row(for: record, section: section, state: state, now: now)
             switch section {
@@ -254,7 +258,7 @@ public nonisolated enum PopoverDerivation {
 
     // MARK: Rows
 
-    static func row(for item: AttentionItem, section: PopoverSection = .needsYou, now: Date) -> PopoverItem {
+    static func row(for item: AttentionItem, section: PopoverSection = .needsYou, aiEnabled: Bool = true, now: Date) -> PopoverItem {
         PopoverItem(
             id: "att:" + item.id,
             source: .attention(item.id),
@@ -269,14 +273,19 @@ public nonisolated enum PopoverDerivation {
             date: item.updatedAt,
             priority: item.priority,
             isUnread: item.isUnread,
-            primaryAction: primaryAction(for: item)
+            primaryAction: primaryAction(for: item, aiEnabled: aiEnabled)
         )
     }
 
     /// The attention item's primary action: the first AI action it suggests, Approve for a lost approval (D59),
-    /// otherwise "Review"/"Open".
-    public static func primaryAction(for item: AttentionItem) -> PrimaryAction {
+    /// otherwise "Review"/"Open". With AI off (`aiEnabled` false, access modes) never an AI action: a review
+    /// request becomes Approve (routed in the app or on the provider page as usual), everything else Open.
+    public static func primaryAction(for item: AttentionItem, aiEnabled: Bool = true) -> PrimaryAction {
         if item.reason == .reapprovalNeeded { return .approve(item.changeRequest) }
+        guard aiEnabled else {
+            if item.reason == .reviewRequested || item.reason == .updatedSinceReview { return .approve(item.changeRequest) }
+            return .openAttention(attentionID: item.id, title: "Open")
+        }
         let aiActions: [AttentionAction] = [.fixWithAI, .investigateWithAI, .addressWithAI, .draftReply]
         if let action = item.suggestedActions.first(where: aiActions.contains), let type = TaskType(attentionAction: action) {
             return .createTask(attentionID: item.id, type: type)

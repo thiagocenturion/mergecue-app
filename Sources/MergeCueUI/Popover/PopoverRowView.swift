@@ -86,6 +86,14 @@ struct PopoverRowView: View {
         .accessibilityAction(named: item.primaryAction.title) {
             Task { await model.perform(item.primaryAction) }
         }
+        .triageAccessibilityActions(model, target: triageTarget, surface: .popover)
+    }
+
+    private var triageTarget: TriageTarget {
+        switch item.source {
+        case .attention(let id): .attention(id)
+        case .task(let id): .task(id)
+        }
     }
 
     @ViewBuilder

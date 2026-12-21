@@ -99,6 +99,18 @@ public struct PopoverView: View {
             }
             return .handled
         }
+        // Single-key triage on the selected row (N2): E, S, U, F, O, J/K and `?`.
+        .onKeyPress(phases: .down) { press in
+            guard let command = TriageCommand.from(press) else { return .ignored }
+            switch command {
+            case .next: model.movePopoverSelection(by: 1)
+            case .previous: model.movePopoverSelection(by: -1)
+            default:
+                return model.handleTriageKey(command, on: model.popoverTriageTarget, surface: .popover) ? .handled : .ignored
+            }
+            return .handled
+        }
+        .overlay { popoverTriageOverlay }
         .onExitCommand(perform: onClose)
         .onAppear { isFocused = true }
         .onChange(of: model.popoverPresentationCount) { _, _ in isFocused = true }
@@ -111,6 +123,27 @@ public struct PopoverView: View {
         .accessibilityLabel("MergeCue")
         .defaultGlassButtons()
         .id(model.darkStyle)
+    }
+
+    /// The `?` shortcut list and the S key's snooze choice, drawn over the popover (N2).
+    @ViewBuilder
+    private var popoverTriageOverlay: some View {
+        if model.triageCheatSheet == .popover {
+            ZStack {
+                Color.black.opacity(0.25).ignoresSafeArea().onTapGesture { model.triageCheatSheet = nil }
+                TriageCheatSheet(showsAI: model.showsAIActions, compact: true) { model.triageCheatSheet = nil }
+                    .glassCard()
+                    .padding(20)
+            }
+            .transition(.opacity)
+        } else if model.snoozeRequest?.surface == .popover {
+            ZStack {
+                Color.black.opacity(0.25).ignoresSafeArea().onTapGesture { model.snoozeRequest = nil }
+                SnoozeChoiceCard(model: model)
+                    .padding(20)
+            }
+            .transition(.opacity)
+        }
     }
 
     private var sectionsScroll: some View {

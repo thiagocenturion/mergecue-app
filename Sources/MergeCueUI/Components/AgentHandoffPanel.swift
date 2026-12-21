@@ -37,6 +37,10 @@ struct HandoffStepView: View {
 
     private var agentKind: AgentKind { model.effectiveAgentKind }
     private var isTask: Bool { if case .task = target { true } else { false } }
+    /// A review with its task (D101): MergeCue MCP shares the pull request of a task, so no read-access note.
+    private var hasReviewTask: Bool {
+        if case .review(let snapshot, _) = target { model.reviewTask(for: snapshot.key) != nil } else { false }
+    }
 
     /// Which prompts the picker offers (D77): reviews, or your own pull request's feedback and tests.
     private var scenario: PromptScenario {
@@ -176,8 +180,13 @@ struct HandoffStepView: View {
         }
     }
 
-    /// "With MCP" (the agent fetches context through MergeCue) / "Without MCP" (everything in the prompt).
-    private var modeTabs: some View {
+    /// "With MCP" (the agent fetches context through MergeCue) / "Without MCP" (everything in the prompt). Hidden
+    /// when the agent integration is "Prompts only": the prompt is the only way.
+    @ViewBuilder private var modeTabs: some View {
+        if model.mcpEnabled { mcpTabs }
+    }
+
+    private var mcpTabs: some View {
         UnderlineTabs(options: AgentPromptMode.allCases.map { ($0, $0.title, nil) },
                       selection: Binding(get: { model.agentPromptMode }, set: { model.agentPromptMode = $0 }))
             .accessibilityLabel("How the agent gets the context")
@@ -344,7 +353,7 @@ struct HandoffStepView: View {
             Task { await model.send(.copyHandoffCommand(record.id, agent: agentKind, prompt: promptText)) }
         case (.task, .standalone):
             model.copyToPasteboard(promptText, confirmation: "Prompt copied. Paste it into \(agentKind.displayName). "
-                + "Without MCP the task doesn't track the agent: mark it done when it's finished.")
+                + "MergeCue doesn't track the agent from here: mark the task done when it's finished.")
         case (.review(let snapshot, _), _):
             model.copyToPasteboard(promptText, confirmation: "Review prompt copied. Paste it into \(agentKind.displayName).")
             model.markReviewStarted(snapshot.key)
@@ -417,7 +426,12 @@ struct HandoffStepView: View {
             note(symbol: "info.circle", color: Theme.textSecondary, text: standaloneNote)
         case .mcp:
             VStack(alignment: .leading, spacing: 8) {
-                if !model.mcpCanReadAnyChangeRequest, !isTask {
+                if isTask, !model.allows(.mcpTaskLoop) {
+                    // The engine refuses claim_task on Free (D96); Without MCP still hands the task over.
+                    note(symbol: "checkmark.seal", color: Theme.waitingText,
+                         text: "Handing tasks over MCP is part of MergeCue Pro. Use Without MCP to give your agent this task with a prompt.")
+                }
+                if !model.mcpCanReadAnyChangeRequest, !isTask, !hasReviewTask {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         note(symbol: "lock.shield", color: Theme.waitingText,
                              text: "MergeCue MCP only shares pull requests of your tasks. Allow reads of the whole inbox to hand this one over with MCP, or use Without MCP.")
@@ -440,9 +454,10 @@ struct HandoffStepView: View {
             case .review, .thread: reads
             }
         }
+        let everything = model.mcpEnabled ? "Everything is in the prompt, no MCP setup needed." : "Everything the agent needs is in the prompt."
         return switch target {
-        case .task: "Everything is in the prompt, no MCP setup needed. MergeCue won't see the agent's progress: mark the task done when it's finished."
-        case .review, .thread: "Everything is in the prompt, no MCP setup needed."
+        case .task: everything + " MergeCue won't see the agent's progress: mark the task done when it's finished."
+        case .review, .thread: everything
         }
     }
 
@@ -523,9 +538,9 @@ struct TerminalPreview: View {
             }
             if !model.agentPromptIncludesDetails {
                 return ["The prompt points the agent", "at the \(record.task.origin.providerKind.changeRequestNoun). It reads", "the details with its own access.",
-                        "", "No MCP needed. Mark the task", "done when the agent finishes."]
+                        "", "Mark the task done", "when the agent finishes."]
             }
-            return ["The prompt carries the context", "itself, including:"] + ready + ["", "No MCP needed. Mark the task", "done when the agent finishes."]
+            return ["The prompt carries the context", "itself, including:"] + ready + ["", "Mark the task done", "when the agent finishes."]
         case .review(_, let focus):
             let points = switch focus {
             case .full: ["- business logic gaps", "- edge cases and performance", "- codebase parity and nits"]

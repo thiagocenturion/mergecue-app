@@ -47,6 +47,12 @@ public struct MainWindowView: View {
         .onChange(of: model.screen) { aurora.wake() }
         .background(Theme.windowBackground)
         .overlay(alignment: .top) { BannerStack(model: model) }
+        // Trial days left / trial ended / couldn't verify (D104): small, dismissible, never in the way of reading.
+        .overlay(alignment: .bottomTrailing) {
+            LicenseBanner(model: model)
+                .frame(maxWidth: 520)
+                .padding(16)
+        }
         .ignoresSafeArea()
         .frame(minWidth: MainWindowMetrics.minimumSize.width, minHeight: MainWindowMetrics.minimumSize.height)
         .onGeometryChange(for: Bool.self) { $0.size.width < MainWindowMetrics.compactSidebarThreshold } action: { narrowWindow = $0 }
@@ -55,6 +61,16 @@ public struct MainWindowView: View {
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
                 .environment(\.avatarImages, model.avatarImages)
         }
+        .sheet(item: $model.replyBatch) { batch in
+            ReplyBatchSheet(model: model, batch: batch)
+                .dynamicTypeSize(model.textSize.dynamicTypeSize)
+                .environment(\.avatarImages, model.avatarImages)
+        }
+        .sheet(item: windowCheatSheet) { _ in
+            TriageCheatSheet(showsAI: model.showsAIActions) { model.triageCheatSheet = nil }
+                .dynamicTypeSize(model.textSize.dynamicTypeSize)
+        }
+        .snoozeChooser(model, surface: .window)
         .sheet(item: $model.ruleEditor) { context in
             RuleEditorSheet(model: model, context: context)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
@@ -86,6 +102,14 @@ public struct MainWindowView: View {
         .defaultGlassButtons()
         // Palette colours resolve the dark style when drawn; a new identity redraws everything after a change.
         .id(model.darkStyle)
+    }
+
+    /// The `?` keyboard shortcut list, when it was asked for in the window (N2).
+    private var windowCheatSheet: Binding<TriageSurface?> {
+        Binding(
+            get: { model.triageCheatSheet == .window ? .window : nil },
+            set: { if $0 == nil { model.triageCheatSheet = nil } }
+        )
     }
 
     private var linkConfirmationBinding: Binding<Bool> {

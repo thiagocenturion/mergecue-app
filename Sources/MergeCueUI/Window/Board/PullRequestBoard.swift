@@ -262,7 +262,8 @@ private struct BoardSelectionFollower: ViewModifier {
             .keyboardList(isFocused: boardFocused, hasSelection: model.selectedChangeRequestID != nil,
                           onMove: { model.moveBoardSelection(key, by: $0) },
                           onOpen: { if let id = model.selectedChangeRequestID { model.openChangeRequest(id) } },
-                          onPrimary: { model.performChangeRequestPrimaryAction() })
+                          onPrimary: { model.performChangeRequestPrimaryAction() },
+                          onTriage: { model.handleTriageKey($0, on: model.boardTriageTarget, surface: .window) })
             .onChange(of: model.selectedChangeRequestID) { _, id in
                 guard boardFocused.wrappedValue, let id else { return }
                 withAnimation(Motion.smooth) { proxy.scrollTo(id) }

@@ -33,6 +33,7 @@ public struct GitLabProvider: ReviewProvider {
             .createReply: .supported,
             .merge: .supported,
             .approve: .supported,
+            .createReviewComment: .supported,
             .fetchHead: .supported,
             .deepLink: .supported,
         ]

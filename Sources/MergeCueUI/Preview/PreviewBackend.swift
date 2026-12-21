@@ -14,6 +14,9 @@ public nonisolated enum PreviewVariant: String, Sendable, Hashable, CaseIterable
     case noAccounts
     /// The standard data plus 90 synthetic pull/merge requests with many threads each (list performance, D63).
     case large
+    /// Website clips and screenshots: one fictional payments team on three providers, a polished story per use case
+    /// (see `Preview/Marketing/`). Still preview data, with the badge.
+    case marketing
 
     public var id: String { rawValue }
 }
@@ -49,6 +52,8 @@ public actor PreviewBackend: AppBackend {
     let logs: [String: LogExcerpt]
     var previews: [String: ActionPreview] = [:]
     var completedActions: [TaskID: Set<RemoteActionKind>] = [:]
+    /// Per-thread actions performed or declined ("post_reply:<thread id>"), for results with several replies (D99).
+    var settledTargets: [TaskID: Set<String>] = [:]
     var activityCounter = 0
     let clock: @Sendable () -> Date
     private let broadcaster = ChangeBroadcaster()
@@ -61,7 +66,7 @@ public actor PreviewBackend: AppBackend {
         self.clock = now
         let world = PreviewWorld(now: now())
         self.state = world.makeState(variant: variant)
-        self.logs = variant == .noAccounts ? [:] : world.makeCatalog().logs
+        self.logs = world.logs(variant: variant)
     }
 
     /// The initial state of a variant, built synchronously (snapshots render without awaiting the actor).
@@ -72,6 +77,11 @@ public actor PreviewBackend: AppBackend {
     /// The preview's CI log excerpts keyed by `CheckKey.id`.
     public nonisolated static func logExcerpts(now: Date) -> [String: LogExcerpt] {
         PreviewWorld(now: now).makeCatalog().logs
+    }
+
+    /// The CI log excerpts of `variant` keyed by `CheckKey.id`.
+    public nonisolated static func logExcerpts(variant: PreviewVariant, now: Date) -> [String: LogExcerpt] {
+        PreviewWorld(now: now).logs(variant: variant)
     }
 
     public func loadState() async -> AppState { state }
@@ -100,7 +110,7 @@ nonisolated extension AppCommand {
     /// Whether the command can change `AppState` (read-only commands don't notify observers).
     var mutatesState: Bool {
         switch self {
-        case .copyHandoffCommand, .openInAgent, .openPromptInAgent, .openReviewInAgent, .openThreadPromptInAgent, .loadCheckLog, .loadDiff, .cachedCheckLog, .cachedDiff, .openURL, .requestActionPreview, .prepareAgentRegistration,
+        case .copyHandoffCommand, .openInAgent, .openPromptInAgent, .openReviewInAgent, .openThreadPromptInAgent, .loadCheckLog, .loadDiff, .cachedCheckLog, .cachedDiff, .openURL, .requestActionPreview, .requestFindingsPreview, .prepareAgentRegistration,
              .findCheckouts, .exportDatabase, .requestNotificationPermission: false
         default: true
         }

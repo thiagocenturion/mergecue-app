@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import MergeCueCore
+import MergeCueLicensing
 import Observation
 import SwiftUI
 
@@ -61,7 +62,7 @@ public nonisolated enum ReviewTab: String, Sendable, Hashable, CaseIterable, Ide
 }
 
 public nonisolated enum SettingsTab: String, Sendable, Hashable, CaseIterable, Identifiable {
-    case accounts, repositories, agents, notifications, general, data, about
+    case accounts, repositories, agents, notifications, general, data, license, about
 
     public var id: String { rawValue }
     public var title: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
@@ -73,6 +74,7 @@ public nonisolated enum SettingsTab: String, Sendable, Hashable, CaseIterable, I
         case .notifications: "bell"
         case .general: "gearshape"
         case .data: "externaldrive"
+        case .license: "checkmark.seal"
         case .about: "info.circle"
         }
     }
@@ -98,10 +100,13 @@ public nonisolated struct Banner: Sendable, Hashable, Identifiable {
 public nonisolated enum BannerAction: Sendable, Hashable {
     /// Takes back the archive `AppModel.archiveUndos[id]` (D92).
     case undoArchive(UUID)
+    /// Opens Settings › License (calm upgrade prompts, D96).
+    case showLicense
 
     public var title: String {
         switch self {
         case .undoArchive: "Undo"
+        case .showLicense: "See Pro"
         }
     }
 }
@@ -159,6 +164,9 @@ public struct AppEnvironment {
     /// The app on this Mac that opens links of a URL scheme ("claude", "codex"), for "Open in" the agent's desktop
     /// app (D71). Finds nothing unless `withSystemServices()`, so tests and snapshots never see or launch an app.
     public var desktopAppURL: (String) -> URL? = { _ in nil }
+    /// Licensing (D96). nil in tests and snapshots (licensing off, no Keychain); `withSystemServices()` uses
+    /// `LicenseService.live()`, which is itself off unless the build's Info.plist configures it.
+    public var licenseService: LicenseService?
 
     public init(now: @escaping () -> Date, copyToPasteboard: @escaping (String) -> Void, openURL: @escaping (URL) -> Void,
                 autoDismissBanners: Bool, tickInterval: Duration?, userFullName: String? = nil) {
@@ -210,6 +218,7 @@ extension AppEnvironment {
         environment.applyAppearance = { preference in NSApp?.appearance = preference.nsAppearance }
         environment.notificationPermission = { await NotificationPermission.current() }
         environment.openNotificationSettings = { NotificationPermission.openSystemSettings() }
+        environment.licenseService = LicenseService.live()
         environment.desktopAppURL = { scheme in
             URL(string: scheme + "://").flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
         }
@@ -308,6 +317,15 @@ public final class AppModel {
     public internal(set) var lastCommandError: String?
     /// Presented as the approval sheet.
     public var pendingPreview: ActionPreview?
+    /// "Fix all feedback" results: every proposed reply of a task, approved together in one sheet.
+    public var replyBatch: ReplyBatch?
+    /// The snooze choice (1 h, tomorrow 9:00, Monday 9:00) the S key opened (N2).
+    public var snoozeRequest: SnoozeRequest?
+    /// Where the `?` key's keyboard shortcut list shows, if anywhere (N2).
+    public var triageCheatSheet: TriageSurface?
+    /// Licensing hook for "Fix all feedback" (Pro). nil allows it; the licensing wiring sets it to the
+    /// `FeatureGate.canUseFixAll` answer.
+    public var fixAllFeedbackGate: (@MainActor () -> Bool)?
     public var handoffOffer: HandoffOffer?
     /// A link to an unfamiliar host, presented as a confirmation alert before it opens.
     public var pendingLinkConfirmation: LinkConfirmation?
@@ -356,6 +374,20 @@ public final class AppModel {
     /// Undo and redo of the main window (it hands this out, `MainWindowController`): archiving registers here, so
     /// ⌘Z and ⌘⇧Z take it back and redo it (D93).
     @ObservationIgnored public let undoManager = UndoManager()
+
+    // MARK: License (D96, `AppModel+License.swift`)
+    /// What the license allows right now (`.licensingOff` unless the build configures licensing).
+    public internal(set) var licenseState: LicenseState = .licensingOff
+    /// The anonymous license code (Settings › License); nil when licensing is off.
+    public internal(set) var licenseCode: String?
+    /// The last check could not reach the license server (the cached state still applies).
+    public internal(set) var licenseCheckFailed = false
+    public internal(set) var isCheckingLicense = false
+    /// The trial banner was closed for this launch.
+    public var licenseBannerDismissed = false
+    @ObservationIgnored var licenseTimerTask: Task<Void, Never>?
+    /// The engine has been told the license's limits at least once.
+    @ObservationIgnored var licenseLimitsSent = false
     /// Recent archives that can still be undone, by id (a banner's Undo names one); the newest 30 (D93).
     @ObservationIgnored var archiveUndos: [UUID: ArchiveUndo] = [:]
     @ObservationIgnored var archiveUndoOrder: [UUID] = []
@@ -435,9 +467,18 @@ public final class AppModel {
     public var handoffCollapsed = false {
         didSet { environment.preferences.save(UIPreferenceKeys.handoffCollapsed, handoffCollapsed ? "1" : nil) }
     }
-    /// Agent handoffs: through MergeCue MCP or with a self-contained prompt (D60, persisted).
-    public var agentPromptMode: AgentPromptMode = .mcp {
-        didSet { environment.preferences.save(UIPreferenceKeys.agentPromptMode, agentPromptMode == .mcp ? nil : agentPromptMode.rawValue) }
+    /// Agent handoffs: through MergeCue MCP or with a self-contained prompt (D60, persisted). Always `.standalone`
+    /// while the agent integration is "Prompts only"; the remembered choice comes back with MCP.
+    public var agentPromptMode: AgentPromptMode {
+        get { mcpEnabled ? rememberedAgentPromptMode : .standalone }
+        set { rememberedAgentPromptMode = newValue }
+    }
+    /// The owner's own With MCP / Without MCP choice.
+    var rememberedAgentPromptMode: AgentPromptMode = .mcp {
+        didSet {
+            environment.preferences.save(UIPreferenceKeys.agentPromptMode,
+                                         rememberedAgentPromptMode == .mcp ? nil : rememberedAgentPromptMode.rawValue)
+        }
     }
     /// Without MCP prompts copy the pull request's details (title, author, description, comments, logs) or, off,
     /// only locate it for an agent that reads the provider itself (D69, persisted).
@@ -496,7 +537,7 @@ public final class AppModel {
         DarkStyle.current = darkStyle
         environment.applyAppearance(appearance)
         self.handoffCollapsed = environment.preferences.load(UIPreferenceKeys.handoffCollapsed) == "1"
-        self.agentPromptMode = environment.preferences.load(UIPreferenceKeys.agentPromptMode).flatMap(AgentPromptMode.init(rawValue:)) ?? .mcp
+        self.rememberedAgentPromptMode = environment.preferences.load(UIPreferenceKeys.agentPromptMode).flatMap(AgentPromptMode.init(rawValue:)) ?? .mcp
         self.agentPromptIncludesDetails = environment.preferences.load(UIPreferenceKeys.agentPromptDetails) != "0"
         self.agentCustomInstructions = environment.preferences.load(UIPreferenceKeys.agentCustomInstructions) ?? ""
         self.agentOpenTargets = Self.loadAgentOpenTargets(environment.preferences)
@@ -542,6 +583,7 @@ public final class AppModel {
             }
         }
         await reload()
+        await startLicensing()
         await askForNotificationsIfNeeded()
     }
 
@@ -559,8 +601,10 @@ public final class AppModel {
     public func stop() {
         changeTask?.cancel()
         tickTask?.cancel()
+        licenseTimerTask?.cancel()
         changeTask = nil
         tickTask = nil
+        licenseTimerTask = nil
     }
 
     /// Loads the state and applies it. Comparing it with the current one, its lookup indexes, the popover's sections
@@ -656,6 +700,8 @@ public final class AppModel {
     /// state. Errors become banners; returns nil on failure.
     @discardableResult
     public func send(_ command: AppCommand) async -> AppCommandResult? {
+        // Pro features (D96): a calm banner instead of the command; reading and existing work never stop.
+        if let feature = command.proFeature, !requirePro(feature) { return nil }
         if case .refresh = command { isRefreshing = true }
         defer { if case .refresh = command { isRefreshing = false } }
         do {
@@ -782,6 +828,7 @@ public final class AppModel {
         dismissBanner(banner.id)
         switch banner.action {
         case .undoArchive(let id)?: undoArchiveFromBanner(id)
+        case .showLicense?: showSettings(.license)
         case nil: break
         }
     }
@@ -855,13 +902,16 @@ public final class AppModel {
 
     // MARK: Menu bar
 
-    public var needsYouCount: Int { sections.needsYou.count }
+    /// The one "needs you" number (B5) for the sidebar badge, the Inbox headline and tile, and the menu bar.
+    public var needsYou: NeedsYouCount { NeedsYouCount(sections) }
+
+    public var needsYouCount: Int { needsYou.total }
 
     /// "MergeCue, 3 need you, 1 ready" (+ preview/demo marker).
     public var menuBarAccessibilityLabel: String {
         var parts = ["MergeCue"]
         if let badge = mode.badgeText { parts[0] += " (\(badge.lowercased()))" }
-        let needs = sections.count(.needsYou)
+        let needs = needsYouCount
         let ready = sections.count(.ready)
         let working = sections.count(.inProgress)
         if needs > 0 { parts.append("\(needs) need\(needs == 1 ? "s" : "") you") }

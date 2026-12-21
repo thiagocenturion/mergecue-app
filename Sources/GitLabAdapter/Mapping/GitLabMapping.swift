@@ -36,7 +36,9 @@ enum GitLabMapping {
             displayName: user.name,
             avatarURL: user.avatarUrl.flatMap(URL.init(string:)),
             grantedScopes: scopes,
-            email: user.email ?? user.publicEmail.flatMap { $0.isEmpty ? nil : $0 }
+            email: user.email ?? user.publicEmail.flatMap { $0.isEmpty ? nil : $0 },
+            // Group/project access tokens sign in as `group_<id>_bot_…` / `project_<id>_bot_…` (access-modes §4.3).
+            isBot: user.bot ?? isBotUsername(user.username)
         )
     }
 

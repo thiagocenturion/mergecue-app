@@ -72,7 +72,7 @@ extension AppModel {
             showTask(task.id)
             return
         }
-        switch PopoverDerivation.primaryAction(for: item) {
+        switch PopoverDerivation.primaryAction(for: item, aiEnabled: aiEnabled) {
         case .createTask(let id, let type): await createTaskAndShow(attentionID: id, type: type)
         case .reviewWithAI(let key): startReview(key)
         default: openInboxItem(item.id)

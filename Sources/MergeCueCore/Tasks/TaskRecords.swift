@@ -51,11 +51,14 @@ public enum RemoteActionKind: String, Codable, Sendable, CaseIterable {
     case requestChanges = "request_changes"
     case commitAndPush = "commit_and_push"
     case merge
+    /// Post review findings as new inline comments (D101).
+    case postReviewComment = "post_review_comment"
 
     public var displayName: String {
         switch self {
         case .applyPatch: "Apply patch"
         case .postReply: "Post reply"
+        case .postReviewComment: "Post comment"
         case .resolveThread: "Resolve thread"
         case .requestChanges: "Request changes"
         case .commitAndPush: "Commit and push"
@@ -67,6 +70,7 @@ public enum RemoteActionKind: String, Codable, Sendable, CaseIterable {
     public var requiredCapability: Capability? {
         switch self {
         case .postReply: .createReply
+        case .postReviewComment: .createReviewComment
         case .resolveThread: .resolveThread
         case .requestChanges: .requestChanges
         case .merge: .merge

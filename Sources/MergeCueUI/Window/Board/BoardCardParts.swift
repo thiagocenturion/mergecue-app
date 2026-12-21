@@ -305,6 +305,12 @@ struct BoardCardActions: View {
 
     var body: some View {
         HStack(spacing: 2) {
+            // One task for every open thread and failing check of your own pull request (D99).
+            if key == .pullRequests, let fixAll = model.fixAllFeedbackOffer(snapshot.key) {
+                Button { Task { await model.fixAllFeedback(snapshot.key) } } label: { Image(systemName: "wand.and.stars") }
+                    .help(fixAll.help)
+                    .accessibilityLabel(fixAll.buttonTitle)
+            }
             if model.showsReviewWithAI(snapshot.key) {
                 Button { model.startReview(snapshot.key) } label: { Image(systemName: "sparkles") }
                     .help(key == .reviews ? "Review with AI" : "Self-review with AI")
@@ -400,6 +406,12 @@ struct BoardTileMenuItems: View {
             ReviewMarkItems(model: model, key: snapshot.key)
         }
         if key == .pullRequests {
+            if let fixAll = model.fixAllFeedbackOffer(snapshot.key) {
+                Divider()
+                Button { Task { await model.fixAllFeedback(snapshot.key) } } label: {
+                    Label(fixAll.buttonTitle, systemImage: "wand.and.stars")
+                }
+            }
             Divider()
             FinishedPullRequestItems(model: model, snapshot: snapshot)
         }

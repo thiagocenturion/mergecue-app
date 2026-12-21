@@ -112,8 +112,9 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
 
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { _ in
+        ) { [weak model] _ in
             Task { await backend.handleSystemWake() }
+            Task { await model?.refreshLicenseIfDue() }
         }
 
         await model.start()

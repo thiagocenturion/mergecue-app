@@ -140,6 +140,7 @@ struct BoardListRowContent: View, Equatable {
         .accessibilityLabel(Text(verbatim: "\(summary.providerKind.formattedNumber(summary.key.number)) \(UIFormat.untrustedDisplay(summary.title))"))
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
         .accessibilityAction { onOpen() }
+        .triageAccessibilityActions(model, target: .changeRequest(snapshot.key.id), surface: .window)
         .accessibilityHint("Shows the conversation. Drag to rearrange.")
     }
 

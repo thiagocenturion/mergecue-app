@@ -112,7 +112,8 @@ extension MergeCueToolCatalog {
                 Hand your finished work to the owner for review; the task becomes ready_for_review. summary is \
                 required. Code tasks need the diff artifact from report_changes in artifact_ids, or \
                 no_changes_reason; draft_reply tasks need proposed_reply (a draft the owner may post after \
-                approval). artifact_ids must belong to this task. Returns {version, state}. This does not publish \
+                approval). Tasks covering several threads take thread_replies, one outcome and reply per thread. \
+                artifact_ids must belong to this task. Returns {version, state}. This does not publish \
                 anything: the owner reviews and approves any push, reply, thread resolution or merge in MergeCue.
                 """,
             inputSchema: JSONSchema.object([
@@ -133,6 +134,18 @@ extension MergeCueToolCatalog {
                     maxItems: IPCLimits.maxKnownRisks
                 ),
                 "no_changes_reason": JSONSchema.string("Why no code change was needed (instead of a diff artifact).", minLength: 1, maxLength: IPCLimits.maxReasonLength),
+                "thread_replies": JSONSchema.array(
+                    "For tasks covering several review threads (attached_items with a thread_id): one entry per thread with "
+                        + "your outcome and the reply to post there. Each reply is posted only if the owner approves it.",
+                    items: JSONSchema.object([
+                        "thread_id": JSONSchema.string("The thread: source.thread_id or an attached item's thread_id.", minLength: 1, maxLength: 256),
+                        "outcome": JSONSchema.string("addressed (fixed or explained), needs_human (the owner should answer), or declined (you disagree; say why).",
+                                                     enumValues: ThreadReplyOutcome.allCases.map(\.rawValue)),
+                        "reply": JSONSchema.string("Reply to the reviewer on that thread.", minLength: 1, maxLength: IPCLimits.maxProposedReplyLength),
+                        "reason": JSONSchema.string("Why, for needs_human or declined (shown to the owner, never posted).", minLength: 1, maxLength: IPCLimits.maxReasonLength),
+                    ], required: ["thread_id", "outcome"]),
+                    maxItems: IPCLimits.maxThreadReplies
+                ),
             ], required: ["task_id", "lease_id", "expected_version", "summary", "artifact_ids"])
         ),
         MergeCueToolDefinition(

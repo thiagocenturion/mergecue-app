@@ -12,6 +12,7 @@ extension AppModel {
     public func failingChecksAction(_ key: ChangeRequestKey) -> FailingChecksAction? {
         guard let snapshot = snapshot(key), snapshot.summary.state == .open, snapshot.aggregateCheckState == .failing,
               isOwnChangeRequest(key) else { return nil }
+        guard aiEnabled else { return .showChecks }
         if let task = openTasks(for: key).first(where: { $0.task.type == .investigateCI }) { return .openTask(task.id) }
         if let item = ciFailedItem(key) { return .createTask(attentionID: item.id) }
         return .showChecks

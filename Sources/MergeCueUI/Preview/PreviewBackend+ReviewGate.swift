@@ -3,7 +3,7 @@ import MergeCueCore
 
 /// Remote actions the owner's policy allows (ARCHITECTURE §10): replies, thread resolution and the local patch import.
 nonisolated enum WritePolicy {
-    static let allowed: Set<RemoteActionKind> = [.applyPatch, .postReply, .resolveThread]
+    static let allowed: Set<RemoteActionKind> = [.applyPatch, .postReply, .resolveThread, .postReviewComment]
 }
 
 extension PreviewBackend {
@@ -23,7 +23,14 @@ extension PreviewBackend {
         return actions
     }
 
-    func makePreview(taskID: TaskID, kind: RemoteActionKind) throws -> ActionPreview {
+    /// Per-thread replies a result still calls for (D99), as "post_reply:<thread id>".
+    static func plannedTargets(for record: TaskRecord) -> [String] {
+        record.task.threadReplies.filter { $0.postableReply != nil }.map { target(.postReply, $0.thread) }
+    }
+
+    static func target(_ action: RemoteActionKind, _ thread: ThreadKey) -> String { "\(action.rawValue):\(thread.id)" }
+
+    func makePreview(taskID: TaskID, kind: RemoteActionKind, thread requested: ThreadKey? = nil) throws -> ActionPreview {
         guard WritePolicy.allowed.contains(kind) else { throw AppBackendError.disabledByPolicy(kind) }
         guard let record = state.tasks.first(where: { $0.id == taskID }) else { throw AppBackendError.notFound("Task \(taskID)") }
         let task = record.task
@@ -34,7 +41,12 @@ extension PreviewBackend {
         let snapshot = state.changeRequests.first { $0.key == task.origin.changeRequest }
         let ref = "\(task.origin.changeRequestRef.repoFullPath) \(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))"
         let accountName = account.map { "\($0.kind.displayName) · \($0.account.displayLabel)" } ?? task.origin.providerKind.displayName
-        let threadLocation = task.trigger.anchor.map { " · \($0.path)\($0.line.map { ":\($0)" } ?? "")" } ?? ""
+        if let requested, !task.coveredThreads.contains(requested) {
+            throw AppBackendError.invalidInput("This task does not cover that review thread.")
+        }
+        let threadKey = requested ?? task.origin.thread
+        let anchor = requested.flatMap { snapshot?.thread($0)?.anchor } ?? task.trigger.anchor
+        let threadLocation = anchor.map { " · \($0.path)\($0.line.map { ":\($0)" } ?? "")" } ?? ""
 
         var title = "\(kind.displayName) · \(ref)"
         var target = ""
@@ -55,9 +67,9 @@ extension PreviewBackend {
                 warnings.append("MergeCue checks for a clean state and conflicts right before applying.")
             }
         case .postReply, .resolveThread:
-            guard task.origin.thread != nil else { throw AppBackendError.invalidInput("This task has no review thread to act on.") }
+            guard let threadKey else { throw AppBackendError.invalidInput("This task has no review thread to act on.") }
             if kind == .postReply {
-                guard let reply = task.proposedReply else { throw AppBackendError.invalidInput("The agent did not propose a reply.") }
+                guard let reply = task.proposedReply(for: threadKey) else { throw AppBackendError.invalidInput("The agent did not propose a reply.") }
                 body = reply
                 title = "Post reply on \(ref)"
             } else {
@@ -80,18 +92,22 @@ extension PreviewBackend {
             if let head = snapshot?.summary.headSHA, head != task.trigger.headSHA {
                 warnings.append("The \(task.origin.providerKind.changeRequestAbbreviation) head moved since the task started; MergeCue re-checks before posting.")
             }
+        case .postReviewComment:
+            return try makeFindingsPreview(taskID: taskID, findingIDs: nil)
         case .requestChanges, .commitAndPush, .merge:
             throw AppBackendError.disabledByPolicy(kind)
         }
         warnings.append("Preview data: approving records your decision, but nothing is written or posted.")
 
-        let fingerprint = (try? MergeCueCoding.digest(FingerprintInput(taskID: taskID.rawValue, action: kind.rawValue, body: body,
+        let fingerprint = (try? MergeCueCoding.digest(FingerprintInput(taskID: taskID.rawValue, action: kind.rawValue,
+                                                                        body: body + (threadKey.map { "|\($0.id)" } ?? ""),
                                                                         headSHA: task.trigger.headSHA, version: task.version)))
             ?? UUID().uuidString
         let preview = ActionPreview(id: IDGenerator.previewID(), taskID: taskID, action: kind, title: title, target: target, body: body,
                                     headSHA: task.trigger.headSHA, fingerprint: fingerprint, warnings: warnings,
                                     canApprove: blocked == nil, blockedReason: blocked, createdAt: now, isSimulated: true,
-                                    files: kind == .applyPatch ? DiffParser.parse(body).map(\.path) : [])
+                                    files: kind == .applyPatch ? DiffParser.parse(body).map(\.path) : [],
+                                    thread: kind == .applyPatch ? nil : threadKey)
         previews[preview.id] = preview
         return preview
     }
@@ -103,13 +119,20 @@ extension PreviewBackend {
         }
         guard let index = state.tasks.firstIndex(where: { $0.id == preview.taskID }) else { throw AppBackendError.notFound("Task \(preview.taskID)") }
         guard state.tasks[index].task.state == .readyForReview else { throw AppBackendError.previewExpired }
+        if preview.action == .postReviewComment { return try approveFindings(stored) }
 
         try transition(preview.taskID, .approveAction(preview.action), .approved, "Approved \(preview.action.displayName)")
         try record(preview, decision: .approved)
         appendActivity(preview.taskID, .system, nil, .actionAttempted, "\(preview.action.displayName): preview data, nothing was written")
 
         completedActions[preview.taskID, default: []].insert(preview.action)
-        let remaining = Self.plannedActions(for: state.tasks[index]).filter { !(completedActions[preview.taskID]?.contains($0) ?? false) }
+        if let thread = preview.thread { settledTargets[preview.taskID, default: []].insert(Self.target(preview.action, thread)) }
+        let settled = settledTargets[preview.taskID] ?? []
+        let perThread = Self.plannedTargets(for: state.tasks[index])
+        let remaining: [RemoteActionKind] = perThread.isEmpty
+            ? Self.plannedActions(for: state.tasks[index]).filter { !(completedActions[preview.taskID]?.contains($0) ?? false) }
+            : Self.plannedActions(for: state.tasks[index]).filter { $0 == .applyPatch && !(completedActions[preview.taskID]?.contains($0) ?? false) }
+                + perThread.filter { !settled.contains($0) }.map { _ in RemoteActionKind.postReply }
         let trigger = TaskStateMachine.triggerAfterSuccessfulAction(moreActionsRemain: !remaining.isEmpty)
         var task = state.tasks[index].task
         let from = task.state

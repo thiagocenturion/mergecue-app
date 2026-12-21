@@ -48,6 +48,7 @@ public enum TaskTransitionError: Error, Sendable, Hashable, LocalizedError {
 /// | waiting_for_agent, stale | claim (agent) | working |
 /// | working | heartbeat / progress / reportChanges / reportTests (agent) | working |
 /// | working | submitResult (agent) | ready_for_review |
+/// | waiting_for_agent, working | submitResult (user) | ready_for_review: the owner pastes the agent's answer (D102) |
 /// | working | fail(retryable: true/false) (agent) | failed |
 /// | working | agentBlocked (agent) | blocked |
 /// | working | leaseExpired (system) | stale (never done) |
@@ -114,6 +115,9 @@ public enum TaskStateMachine {
              (.working, .reportChanges, .agent), (.working, .reportTests, .agent):
             return .working
         case (.working, .submitResult, .agent):
+            return .readyForReview
+        // The owner hands in the agent's answer when no MCP connection reports it (D102).
+        case (.waitingForAgent, .submitResult, .user), (.working, .submitResult, .user):
             return .readyForReview
         case (.working, .fail, .agent):
             return .failed

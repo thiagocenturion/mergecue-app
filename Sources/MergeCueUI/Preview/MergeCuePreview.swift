@@ -25,7 +25,7 @@ public enum MergeCuePreview {
                                  userFullName: String? = NSFullUserName()) -> AppModel {
         let model = AppModel(backend: makeBackend(variant: variant, now: now), initialState: makeState(variant: variant, now: now),
                              environment: .fixed(now: now, userFullName: userFullName))
-        for (id, excerpt) in PreviewBackend.logExcerpts(now: now) {
+        for (id, excerpt) in PreviewBackend.logExcerpts(variant: variant, now: now) {
             model.seedLogExcerpt(excerpt, checkID: id)
         }
         return model

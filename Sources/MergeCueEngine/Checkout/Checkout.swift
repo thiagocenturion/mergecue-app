@@ -191,7 +191,7 @@ extension MergeCueEngine {
         let usable = mappings.filter { $0.isConfirmed && $0.confidence != .mismatch }
             + mappings.filter { $0.isConfirmed && $0.confidence == .mismatch }
         guard let mapping = usable.sorted(by: { rank($0) < rank($1) }).first else {
-            if task.type == .draftReply {
+            if !task.type.isCodeTask {
                 return TaskCheckout(policy: .readOnly, sourceBranch: source, targetBranch: target)
             }
             let reason = mappings.isEmpty
@@ -203,12 +203,12 @@ extension MergeCueEngine {
         do {
             info = try await env.workspace.inspect(path: mapping.checkoutPath)
         } catch {
-            return task.type == .draftReply
+            return !task.type.isCodeTask
                 ? TaskCheckout(policy: .readOnly, sourceBranch: source, targetBranch: target)
                 : blocked("the checkout at \(mapping.checkoutPath) cannot be inspected.", mapped: mapping.checkoutPath)
         }
         if info.gitButler.isManaged || info.safety == .gitButlerWorkspace {
-            return task.type == .draftReply
+            return !task.type.isCodeTask
                 ? TaskCheckout(policy: .readOnly, sourceBranch: source, targetBranch: target, isGitButlerManaged: true)
                 : blocked(
                     "\(mapping.checkoutPath) is a GitButler workspace; MergeCue never edits a mixed workspace. Review the patch and apply it manually or map a separate checkout.",
@@ -216,11 +216,11 @@ extension MergeCueEngine {
                 )
         }
         guard info.safety == .safe else {
-            return task.type == .draftReply
+            return !task.type.isCodeTask
                 ? TaskCheckout(policy: .readOnly, sourceBranch: source, targetBranch: target)
                 : blocked("\(mapping.checkoutPath): \(info.safety.displayName.lowercased()).", mapped: mapping.checkoutPath)
         }
-        if task.type == .draftReply {
+        if !task.type.isCodeTask {
             return TaskCheckout(policy: .readOnly, mappedCheckoutPath: mapping.checkoutPath, sourceBranch: source, targetBranch: target)
         }
         guard let snapshot else {

@@ -113,3 +113,67 @@ extension GitLabProvider {
         }
     }
 }
+
+extension GitLabProvider {
+    /// `POST /projects/:id/merge_requests/:iid/discussions` with a text `position` on the new side (D101): the
+    /// merge request's current `diff_refs` (base, start, head) are read first, and a head other than
+    /// `comment.headSHA` throws `conflict` without posting. An unchanged line also carries its `old_line`, as GitLab
+    /// requires.
+    public func createReviewComment(_ comment: NewLineComment, on changeRequest: ChangeRequestKey) async throws -> ReviewComment {
+        guard !comment.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ProviderError.invalidRequest("The comment is empty.")
+        }
+        let mrPath = GitLabAPI.mergeRequest(changeRequest)
+        let mr = try await api.get(GLMergeRequest.self, mrPath)
+        guard let refs = mr.diffRefs, let head = refs.headSha, let base = refs.baseSha, let start = refs.startSha else {
+            throw ProviderError.conflict("GitLab has no diff for this merge request yet. Refresh and try again.")
+        }
+        guard head.caseInsensitiveCompare(comment.headSHA) == .orderedSame else {
+            throw ProviderError.conflict("The merge request changed since it was reviewed. Refresh and review the new commits.")
+        }
+        let position = GLNewPosition(
+            positionType: "text", baseSha: base, startSha: start, headSha: head,
+            newPath: comment.path, oldPath: comment.oldPath ?? comment.path, newLine: comment.line, oldLine: comment.oldLine
+        )
+        let discussion: GLDiscussion
+        do {
+            discussion = try await api.send(GLDiscussion.self, "POST", mrPath + "/discussions",
+                                            json: GLNewDiscussionBody(body: comment.body, position: position))
+        } catch ProviderError.invalidRequest(let message) {
+            throw ProviderError.conflict("GitLab refused the comment on \(comment.path):\(comment.line): \(message)")
+        }
+        guard let note = discussion.notes.first else {
+            throw ProviderError.decoding("GitLab returned a discussion without a note.")
+        }
+        return GitLabThreadMapping.comment(note, rootID: nil, webURL: mergeRequestWebURL(changeRequest))
+    }
+}
+
+/// `POST …/discussions` body of a new diff thread.
+struct GLNewDiscussionBody: Encodable, Sendable {
+    var body: String
+    var position: GLNewPosition
+}
+
+/// A text position on the new side of a merge request diff (`old_line` only for unchanged lines).
+struct GLNewPosition: Encodable, Sendable {
+    var positionType: String
+    var baseSha: String
+    var startSha: String
+    var headSha: String
+    var newPath: String
+    var oldPath: String
+    var newLine: Int
+    var oldLine: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case positionType = "position_type"
+        case baseSha = "base_sha"
+        case startSha = "start_sha"
+        case headSha = "head_sha"
+        case newPath = "new_path"
+        case oldPath = "old_path"
+        case newLine = "new_line"
+        case oldLine = "old_line"
+    }
+}

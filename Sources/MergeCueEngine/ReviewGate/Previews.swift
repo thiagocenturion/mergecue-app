@@ -27,6 +27,13 @@ extension MergeCueEngine {
     /// `request_changes` / `commit_and_push` / `merge`. A preview that cannot be approved (writes off, capability
     /// missing, unsafe checkout, patch conflicts) is still returned with `canApprove == false` and the reason.
     public func previewAction(_ taskID: TaskID, _ action: RemoteActionKind) async throws(EngineError) -> ReviewPreview {
+        try await previewAction(taskID, action, thread: nil)
+    }
+
+    /// The preview of `post_reply` / `resolve_thread` on one of the task's covered threads (`MCTask.coveredThreads`,
+    /// D99): "Fix all feedback" results carry one reply per thread, each approved through its own preview. `thread`
+    /// nil means the task's main thread; other actions ignore it.
+    public func previewAction(_ taskID: TaskID, _ action: RemoteActionKind, thread: ThreadKey?) async throws(EngineError) -> ReviewPreview {
         try await uiCall {
             guard RemoteWritePolicy.isEnabled(action) else { throw EngineError.disabledByPolicy(action) }
             let task = try await requireTask(taskID)
@@ -35,8 +42,9 @@ extension MergeCueEngine {
             }
             let preview = switch action {
             case .applyPatch: try await previewApplyPatch(task)
-            case .postReply: try await previewPostReply(task)
-            case .resolveThread: try await previewResolveThread(task)
+            case .postReply: try await previewPostReply(task, thread: try Self.coveredThread(thread, of: task))
+            case .resolveThread: try await previewResolveThread(task, thread: try Self.coveredThread(thread, of: task))
+            case .postReviewComment: try await previewPostFindings(task, findingIDs: nil)
             case .requestChanges, .commitAndPush, .merge: throw EngineError.disabledByPolicy(action)
             }
             previews[preview.id] = preview
@@ -55,17 +63,26 @@ extension MergeCueEngine {
 
     // MARK: Builders
 
-    private func previewPostReply(_ task: MCTask) async throws -> ReviewPreview {
-        guard let proposed = task.proposedReply, !proposed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw EngineError.unsupported("The agent did not propose a reply for this task.")
+    /// The thread an action lands on: `requested` when the task covers it, else the main thread.
+    static func coveredThread(_ requested: ThreadKey?, of task: MCTask) throws -> ThreadKey? {
+        guard let requested else { return task.origin.thread }
+        guard task.coveredThreads.contains(requested) else {
+            throw EngineError.invalidInput("This task does not cover that review thread.")
+        }
+        return requested
+    }
+
+    private func previewPostReply(_ task: MCTask, thread requested: ThreadKey?) async throws -> ReviewPreview {
+        guard let threadKey = requested else {
+            throw EngineError.unsupported("This task has no review thread to reply to.")
+        }
+        guard let proposed = task.proposedReply(for: threadKey), !proposed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw EngineError.unsupported("The agent did not propose a reply for this thread.")
         }
         // S11: invisible characters (zero-width, bidi controls, tags) are removed before the owner sees the reply;
         // the stripped text is exactly what the preview fingerprints and what is posted.
         let sanitized = InvisibleText.sanitized(proposed)
         let reply = sanitized.text
-        guard let threadKey = task.origin.thread else {
-            throw EngineError.unsupported("This task has no review thread to reply to.")
-        }
         let snapshot = try await database.snapshot(task.origin.changeRequest)
         let thread = snapshot?.thread(threadKey)
         var (canApprove, reason) = try await remoteGate(task, capability: .createReply)
@@ -84,12 +101,12 @@ extension MergeCueEngine {
                 + (sanitized.removedSummary.map {
                     ["MergeCue removed \(sanitized.removedCount) invisible or text-direction character(s) from the agent's reply (\($0)). The reply is posted exactly as shown."]
                 } ?? []),
-            canApprove: canApprove, blockedReason: reason
+            canApprove: canApprove, blockedReason: reason, thread: threadKey
         )
     }
 
-    private func previewResolveThread(_ task: MCTask) async throws -> ReviewPreview {
-        guard let threadKey = task.origin.thread else {
+    private func previewResolveThread(_ task: MCTask, thread requested: ThreadKey?) async throws -> ReviewPreview {
+        guard let threadKey = requested else {
             throw EngineError.unsupported("This task has no review thread to resolve.")
         }
         let snapshot = try await database.snapshot(task.origin.changeRequest)
@@ -112,11 +129,13 @@ extension MergeCueEngine {
             body: body, rawContent: "resolve:\(threadKey.id)",
             headSHA: snapshot?.summary.headSHA ?? task.trigger.headSHA,
             threadVersion: thread.map(Self.threadVersion),
-            warnings: [], canApprove: canApprove, blockedReason: reason
+            warnings: [], canApprove: canApprove, blockedReason: reason, thread: threadKey
         )
     }
 
     private func previewApplyPatch(_ task: MCTask) async throws -> ReviewPreview {
+        // A patch the owner pasted from the agent's answer has no worktree (D102).
+        if let pasted = try await ownerPatch(for: task) { return try await previewOwnerPatch(task, artifact: pasted) }
         guard task.type.isCodeTask, let checkout = task.checkout, checkout.policy == .isolatedWorktree,
               let worktree = checkout.worktreePath, let base = checkout.baseSHA, let mapped = checkout.mappedCheckoutPath
         else {
@@ -178,14 +197,14 @@ extension MergeCueEngine {
         guard account.writesEnabled else {
             return (false, EngineError.writesDisabled(account: account.displayLabel).errorDescription)
         }
-        let support = env.providers.capabilities(for: account).support(for: capability)
+        let support = capabilities(for: account).support(for: capability)
         guard support.isUsable else {
             return (false, "\(capability.displayName): \(support.userFacingDescription)")
         }
         return (true, nil)
     }
 
-    private func makePreview(
+    func makePreview(
         task: MCTask,
         action: RemoteActionKind,
         title: String,
@@ -198,7 +217,9 @@ extension MergeCueEngine {
         warnings: [String],
         canApprove: Bool,
         blockedReason: String?,
-        files: [String] = []
+        files: [String] = [],
+        thread: ThreadKey? = nil,
+        findingIDs: [String] = []
     ) throws -> ReviewPreview {
         let contentDigest = ContentDigest.sha256Hex(rawContent)
         let fingerprint = try MergeCueCoding.digest(PreviewFingerprintInput(
@@ -211,7 +232,8 @@ extension MergeCueEngine {
             target: target, body: body, headSHA: headSHA, threadVersion: threadVersion, checkoutHeadSHA: checkoutHeadSHA,
             contentDigest: contentDigest, fingerprint: fingerprint, warnings: warnings, canApprove: canApprove,
             blockedReason: blockedReason, createdAt: createdAt, expiresAt: createdAt.addingTimeInterval(env.previewLifetime),
-            isSimulated: env.isDemo, claimant: Self.claimant(of: task), files: files
+            isSimulated: env.isDemo, claimant: Self.claimant(of: task), files: files, thread: thread,
+            findingIDs: findingIDs
         )
     }
 

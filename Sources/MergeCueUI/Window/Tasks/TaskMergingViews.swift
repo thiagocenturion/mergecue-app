@@ -118,7 +118,8 @@ struct CoveredItemsCard: View {
             model: model, record: record, symbol: reason?.symbolName ?? "star",
             title: Self.name(reason: reason, thread: task.origin.thread, check: task.origin.check),
             detail: joined(Self.location(check: task.origin.check, anchor: task.trigger.anchor, snapshot: model.snapshot(task.origin.changeRequest)),
-                           task.origin.thread != nil ? "Main item. Replies and resolving apply here." : "Main item"),
+                           task.coveredThreads.count > 1 ? "Main item. Each thread gets its own reply."
+                               : task.origin.thread != nil ? "Main item. Replies and resolving apply here." : "Main item"),
             quote: nil, removableID: nil
         )
     }

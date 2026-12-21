@@ -16,11 +16,19 @@ struct AgentsSettings: View {
                 .scaledFont(.callout)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            AgentSetupList(model: model)
-            AgentReadAccessCard(model: model)
-            CustomInstructionsCard(model: model)
-            PromptLibraryCard(model: model)
-            AgentBackupsCard(model: model)
+            AgentIntegrationCard(model: model)
+            // Prompts only: no registration, read access or backups (MCP is refused anyway). No AI: the picker only.
+            if model.mcpEnabled {
+                AgentSetupList(model: model)
+                AgentReadAccessCard(model: model)
+            }
+            if model.aiEnabled {
+                CustomInstructionsCard(model: model)
+                PromptLibraryCard(model: model)
+            }
+            if model.mcpEnabled {
+                AgentBackupsCard(model: model)
+            }
         }
     }
 }

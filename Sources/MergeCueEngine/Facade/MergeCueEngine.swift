@@ -38,6 +38,10 @@ public actor MergeCueEngine: IPCRequestHandling {
     var providerReadAttempts: [String: [Date]] = [:]
     /// Short-lived cache of provider-hitting read results.
     var providerReadCache: [String: CachedProviderRead] = [:]
+    /// Last audit of a refused MCP call per client while the agent integration is off (`AgentIntegrationPolicy.swift`).
+    var integrationDenialAudits: [String: Date] = [:]
+    /// Pro features the app's license allows (in memory, set by the app; everything allowed until told otherwise).
+    var featureLimits: EngineFeatureLimits = .unrestricted
     /// A hot-change-request update for Sync is scheduled (coalesces bursts of task changes).
     private var activeChangeRequestsUpdatePending = false
 
@@ -220,6 +224,7 @@ enum SettingsKey {
     static let trackingPreferences = "engine.tracking_preferences"
     static let lastMaintenance = "engine.last_maintenance"
     static let agentReadAccess = "engine.agent_read_access"
+    static let agentIntegration = "engine.agent_integration"
     static let lastRefreshAt = "engine.last_refresh_at"
     static let checkoutSearchFolders = "engine.checkout_search_folders"
     static func repositoryListFetchedAt(_ account: AccountKey) -> String { "engine.repository_list_fetched_at.\(account.id)" }

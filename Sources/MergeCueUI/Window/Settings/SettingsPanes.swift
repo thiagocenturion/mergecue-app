@@ -339,7 +339,7 @@ struct NotificationsSettings: View {
             }
             Card("Notify me about", systemImage: "bell.badge") {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(NotificationCategory.allCases, id: \.self) { category in
+                    ForEach(NotificationCategory.allCases.filter { model.aiEnabled || $0 != .agentResults }, id: \.self) { category in
                         Toggle(category.displayName, isOn: categoryBinding(category))
                     }
                     Text("One grouped notification per PR/MR. Your own comments and green re-runs never notify. Switching a kind off only silences its alerts. The items still appear in the inbox.")
@@ -601,7 +601,7 @@ struct GeneralSettings: View {
                         shortcut("⌘K", "Search the inbox")
                         shortcut("↑ ↓", "Move through the popover, the inbox, pull requests and rules")
                         shortcut("↩ or Space", "Open the selected item")
-                        shortcut("⌘↩", "Primary action of the selected item (Fix now, view task, edit rule)")
+                        shortcut("⌘↩", model.aiEnabled ? "Primary action of the selected item (Fix now, view task, edit rule)" : "Primary action of the selected item (open, approve, edit rule)")
                         shortcut("Esc", "Close the popover or a sheet")
                     }
                 }

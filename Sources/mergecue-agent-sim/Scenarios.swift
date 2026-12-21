@@ -131,7 +131,7 @@ struct ScenarioRunner {
     /// submit_result with a proposed reply.
     func happy(_ session: MCPSession) async throws {
         let tools = try await session.toolNames()
-        recorder.record("tools/list", ok: tools.count == 16, detail: tools.sorted().joined(separator: ", "))
+        recorder.record("tools/list", ok: tools.count == 17, detail: tools.sorted().joined(separator: ", "))
 
         let taskID = try await resolveTask(session)
         let task = try await getTask(session, taskID)

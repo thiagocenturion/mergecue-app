@@ -240,7 +240,9 @@ extension MergeCueEngine {
             }
         }
         let reply = params.proposedReply.map(SecretRedactor.redact)
-        if task.type == .draftReply, (reply ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        let threadReplies = try Self.threadReplies(params.threadReplies ?? [], of: task)
+        if task.type == .draftReply, (reply ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !threadReplies.contains(where: { $0.postableReply != nil }) {
             throw IPCError.validationFailed("draft_reply tasks need a proposed_reply.")
         }
         var newArtifacts: [Artifact] = []
@@ -257,6 +259,13 @@ extension MergeCueEngine {
                 content: reply, metadata: ["thread_id": task.origin.thread?.shortID ?? ""], reportedBy: .agent
             ))
         }
+        for entry in threadReplies {
+            guard let text = entry.postableReply else { continue }
+            newArtifacts.append(Artifact(
+                id: ids.artifactID(), taskID: task.id, kind: .proposedReply, createdAt: now, title: "Proposed reply (not posted)",
+                content: text, metadata: ["thread_id": entry.thread.shortID, "outcome": entry.outcome.rawValue], reportedBy: .agent
+            ))
+        }
         for artifact in newArtifacts {
             try await database.insertArtifact(artifact)
         }
@@ -268,6 +277,7 @@ extension MergeCueEngine {
         ) {
             $0.resultSummary = summary
             $0.proposedReply = reply
+            $0.threadReplies = threadReplies
             $0.knownRisks = risks
             $0.artifactIDs.append(contentsOf: newArtifacts.map(\.id))
             $0.lease = nil
@@ -347,5 +357,26 @@ extension MergeCueEngine {
 
     static func boundedList(_ values: [String]) -> String {
         BoundedText.truncate(values.joined(separator: "\n"), maxBytes: 4096).text
+    }
+}
+
+extension MergeCueEngine {
+    /// `submit_result.thread_replies` mapped to the task's covered threads (D99): every `thread_id` must be one of
+    /// them (its short id or full id), at most one entry per thread; reply and reason text is redacted.
+    static func threadReplies(_ entries: [ThreadReplyDTO], of task: MCTask) throws -> [ThreadReplyProposal] {
+        let covered = task.coveredThreads
+        var seen = Set<String>()
+        return try entries.map { entry in
+            guard let thread = covered.first(where: { $0.shortID == entry.threadID || $0.id == entry.threadID }) else {
+                throw IPCError(code: .crossScopeReference, message: "Thread '\(entry.threadID.prefix(64))' is not covered by task \(task.id.rawValue).")
+            }
+            guard seen.insert(thread.id).inserted else {
+                throw IPCError.validationFailed("thread_replies lists thread '\(entry.threadID.prefix(64))' more than once.")
+            }
+            return ThreadReplyProposal(
+                thread: thread, outcome: entry.outcome,
+                reply: entry.reply.map(SecretRedactor.redact), reason: entry.reason.map(SecretRedactor.redact)
+            )
+        }
     }
 }

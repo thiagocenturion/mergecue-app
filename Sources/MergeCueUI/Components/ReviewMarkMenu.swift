@@ -57,7 +57,8 @@ struct ReviewMarkItems: View {
 
     var body: some View {
         let current = model.reviewMark(for: key)?.kind
-        ForEach(ReviewMarkKind.allCases) { kind in
+        // No AI: "AI is reviewing it" is offered only to clear an earlier mark.
+        ForEach(ReviewMarkKind.allCases.filter { model.aiEnabled || $0 != .aiReviewing || current == $0 }) { kind in
             Toggle(isOn: Binding(
                 get: { current == kind },
                 set: { isOn in model.setReviewMark(isOn ? kind : nil, for: key) }

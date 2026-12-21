@@ -47,16 +47,35 @@ enum TaskContextBuilder {
             lines.append("Evaluate the reviewer's code suggestion and apply it if it is correct. Then report_changes, report_tests and submit_result.")
         case .draftReply:
             lines.append("Draft a reply to the quoted thread and submit it as proposed_reply in submit_result. MergeCue posts it only after the owner approves it.")
+        case .review:
+            lines.append(
+                "Review the \(kind.changeRequestAbbreviation) (get_change_context and get_diff with change_ref \(origin.changeRequestRef.string)). "
+                    + "Do not edit any file. Hand back your findings with submit_review_findings: each finding is a file from the diff, "
+                    + "a line on the new side of one of its hunks, a severity (blocking, suggestion, nit or question) and the comment text. "
+                    + "MergeCue checks every file and line against the diff and shows the findings to the owner as draft comments; "
+                    + "nothing is posted unless the owner approves it."
+            )
         case .investigateCI:
             lines.append("Investigate the failing check (get_ci_failure with the task's check_id). Fix it in the worktree when possible, then report_changes, report_tests and submit_result (or submit_result with no_changes_reason).")
         }
+        if task.coversAllFeedback {
+            lines.append(
+                "This task covers all open feedback on the \(kind.changeRequestAbbreviation): every unresolved review thread and failing check, "
+                    + "listed as the main item and attached_items. Address all of them in one change and one result."
+            )
+        }
         if !task.attachments.isEmpty {
             let count = task.attachments.count
+            let threads = task.coveredThreads.count
             lines.append(
                 "This task also covers \(count) more item\(count == 1 ? "" : "s") from the same \(kind.changeRequestAbbreviation), listed in "
                     + "attached_items (use their thread_id with get_thread and check_id with get_ci_failure). Address them together with "
-                    + "the main item in one result. A proposed reply is posted to the main thread only. If a version_conflict "
-                    + "shows new attached_items, include them too."
+                    + "the main item in one result. "
+                    + (threads > 1
+                        ? "For each of the \(threads) review threads, add an entry to thread_replies in submit_result: its thread_id, "
+                            + "an outcome (addressed, needs_human or declined) and the reply to post there. The owner approves each reply. "
+                        : "A proposed reply is posted to the main thread only. ")
+                    + "If a version_conflict shows new attached_items, include them too."
             )
         }
         lines.append(
@@ -77,7 +96,9 @@ enum TaskContextBuilder {
             return ["Call claim_task with task_id \(task.id.rawValue) and expected_version \(task.version)."]
         case .working:
             var steps = ["Continue working; send heartbeat or update_task with expected_version \(task.version)."]
-            if task.type.isCodeTask {
+            if task.type == .review {
+                steps.append("When the review is done: submit_review_findings with your findings (an empty list when there are none) and a short summary.")
+            } else if task.type.isCodeTask {
                 steps.append("When done editing: report_changes, then report_tests, then submit_result.")
             } else {
                 steps.append("When the reply is ready: submit_result with proposed_reply.")

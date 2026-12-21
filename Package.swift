@@ -78,7 +78,7 @@ let package = Package(
         // MARK: UI
         .target(
             name: "MergeCueUI",
-            dependencies: ["MergeCueCore", "MergeCueEngine", "MergeCueRuntime", "AgentHandoff", "WorkspaceInspector"],
+            dependencies: ["MergeCueCore", "MergeCueEngine", "MergeCueRuntime", "AgentHandoff", "WorkspaceInspector", "MergeCueLicensing"],
             resources: [.process("Resources")],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
@@ -127,7 +127,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MergeCueUITests",
-            dependencies: ["MergeCueUI", "MergeCueRuntime", "MergeCueEngine", "MergeCueCore", "AgentHandoff"]
+            dependencies: ["MergeCueUI", "MergeCueRuntime", "MergeCueEngine", "MergeCueCore", "AgentHandoff", "MergeCueLicensing"]
         ),
         .testTarget(
             name: "IntegrationTests",

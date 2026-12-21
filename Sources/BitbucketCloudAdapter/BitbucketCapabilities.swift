@@ -29,6 +29,9 @@ extension BitbucketCloudProvider {
             ),
             .requestChanges: .supported,
             .createReply: .supported,
+            .createReviewComment: .partial(
+                note: "Bitbucket's comment endpoint has no head-SHA guard: MergeCue re-checks the head right before posting."
+            ),
             .approve: .partial(
                 note: "Bitbucket's approve endpoint has no head-SHA guard: MergeCue re-checks the head right before approving."
             ),

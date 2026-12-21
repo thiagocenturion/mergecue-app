@@ -13,6 +13,32 @@ struct GitHubGraphQLRequest: Encodable, Sendable {
 struct GitHubGraphQLError: Decodable, Sendable, Hashable {
     var type: String?
     var message: String
+    /// Response path of the failed field: names and list indexes (`["search", "nodes", 3, "repository"]`).
+    var path: [JSONValue]?
+
+    init(type: String? = nil, message: String, path: [JSONValue]? = nil) {
+        self.type = type
+        self.message = message
+        self.path = path
+    }
+
+    /// The error lies under a `statusCheckRollup` field (a token without Checks / Commit statuses read).
+    var isUnderStatusCheckRollup: Bool {
+        path?.contains(.string("statusCheckRollup")) == true
+    }
+
+    /// A SAML SSO refusal ("Resource protected by organization SAML enforcement…") on one element of a list
+    /// (`search.nodes[3]`): that element comes back null and the rest of the list is still valid.
+    var isSAMLRefusalOfListElement: Bool {
+        let upper = type?.uppercased()
+        guard upper == nil || upper == "FORBIDDEN" else { return false }
+        guard message.lowercased().contains("saml") else { return false }
+        return path?.contains { if case .number = $0 { true } else { false } } == true
+    }
+
+    var isRateLimit: Bool {
+        type?.uppercased() == "RATE_LIMITED" || message.lowercased().contains("rate limit")
+    }
 }
 
 private struct GraphQLErrorsProbe: Decodable {
@@ -49,7 +75,12 @@ struct GitHubGraphQLClient: Sendable {
         let response = try await client.sendAbsolute("POST", endpoint, json: request)
         let probe = try APIClient.decode(GraphQLErrorsProbe.self, from: response)
         if let errors = probe.errors, !errors.isEmpty {
-            throw Self.map(errors, response: response)
+            // Partial results: GitHub nulls the failed fields and still returns `data`. Keep it when every error is
+            // one the models already treat as optional (checks unknown, a skipped search node); otherwise fail.
+            guard Self.isTolerable(errors),
+                  let data = (try? APIClient.decode(GraphQLEnvelope<D>.self, from: response))?.data
+            else { throw Self.map(errors, response: response) }
+            return data
         }
         let envelope = try APIClient.decode(GraphQLEnvelope<D>.self, from: response)
         guard let data = envelope.data else {
@@ -60,8 +91,18 @@ struct GitHubGraphQLClient: Sendable {
 
     // MARK: Error mapping
 
+    /// Errors that still leave a usable `data`: every one lies under `statusCheckRollup` (a fine-grained token
+    /// without Checks or Commit statuses read; the pull request loads with checks unknown, access-modes §4.2) or is
+    /// a SAML refusal of one list element (that pull request is skipped, the others are kept, §4.1). Rate limits
+    /// never are.
+    static func isTolerable(_ errors: [GitHubGraphQLError]) -> Bool {
+        errors.allSatisfy { error in
+            !error.isRateLimit && (error.isUnderStatusCheckRollup || error.isSAMLRefusalOfListElement)
+        }
+    }
+
     /// Maps a GraphQL `errors` array to the most significant `ProviderError`:
-    /// `RATE_LIMITED` → `.rateLimited`; `INSUFFICIENT_SCOPES` → `.forbidden(missingScope:)` (scope parsed from the
+    /// `RATE_LIMITED` → `.rateLimited`; an `X-GitHub-SSO: required` response → `.forbidden` with the SSO hint; `INSUFFICIENT_SCOPES` → `.forbidden(missingScope:)` (scope parsed from the
     /// message); `FORBIDDEN` → `.forbidden`; `NOT_FOUND` → `.notFound`; internal failures ("Something went wrong",
     /// timeouts) → `.server(502)`; anything else → `.invalidRequest`.
     static func map(_ errors: [GitHubGraphQLError], response: HTTPResponse) -> ProviderError {
@@ -70,6 +111,10 @@ struct GitHubGraphQLClient: Sendable {
         if types.contains("RATE_LIMITED") || errors.contains(where: { $0.message.lowercased().contains("rate limit") }) {
             let info = RateLimitHeaderParsing.combined(response, preferred: GitHubRateLimitParser())
             return .rateLimited(resetAt: info?.resetAt, retryAfter: info?.retryAfter)
+        }
+        if let hint = ssoRequiredHint(response) {
+            // `X-GitHub-SSO: required; url=…`: authorizing the token for the organization fixes it, not a new token.
+            return .forbidden(missingScope: nil, message: hint.userMessage)
         }
         if types.contains("INSUFFICIENT_SCOPES") {
             let scope = errors.lazy.compactMap { missingScope(in: $0.message) }.first

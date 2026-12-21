@@ -4,7 +4,7 @@
 //   swift run mergecue-snapshots --out <dir>     … to another directory
 //   swift run mergecue-snapshots --only popover  Render scenes whose name contains "popover"
 //   swift run mergecue-snapshots --app [variant] Run the app interactively with preview data
-//                                                (variants: standard, authExpired, allCaughtUp, noAccounts)
+//                                                (variants: standard, authExpired, allCaughtUp, noAccounts, marketing)
 //   swift run mergecue-snapshots --no-engine-demo  Skip the engine-demo-* set
 //   swift run -c release mergecue-snapshots --bench  Time list derivations and scrolling (variant large, Bench.swift)
 //   swift run -c release mergecue-snapshots --bench-card  Time building one Inbox card (CardBench.swift)
@@ -622,6 +622,24 @@ let scenes: [Scene] = [
         model.screen = .settings
         model.settingsTab = .agents
     }, kind: window),
+    // Access modes (D103): Prompts only and No AI, and the License pane (licensing off in snapshots, D104).
+    Scene(name: "window-settings-agents-prompts-only", size: windowSize, configure: { model in
+        model.screen = .settings
+        model.settingsTab = .agents
+    }, kind: window, prepare: { $0.agentIntegration = .promptsOnly }),
+    Scene(name: "window-settings-agents-no-ai", size: windowSize, configure: { model in
+        model.screen = .settings
+        model.settingsTab = .agents
+    }, kind: window, prepare: { $0.agentIntegration = .off }),
+    Scene(name: "window-inbox-no-ai", size: windowSize, configure: { model in
+        model.screen = .inbox
+        model.selectedAttentionID = model.state.attention.first { $0.reason == .reviewRequested }?.id
+    }, kind: window, prepare: { $0.agentIntegration = .off }),
+    Scene(name: "popover-no-ai", configure: { _ in }, kind: popover, prepare: { $0.agentIntegration = .off }),
+    Scene(name: "window-settings-license", size: windowSize, configure: { model in
+        model.screen = .settings
+        model.settingsTab = .license
+    }, kind: window),
     Scene(name: "window-settings-about", size: windowSize, configure: { model in
         model.screen = .settings
         model.settingsTab = .about
@@ -948,7 +966,7 @@ if !arguments.contains("--no-engine-demo"), filter.map({ $0.hasPrefix("engine") 
 
 // Scenes made before the board (D74) document the list: they keep it. The board has its own scenes.
 let boardScenes = Set(d74Scenes().map(\.name))
-for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() + d88Scenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
+for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() + d88Scenes() + fixAllScenes() + findingsScenes() + marketingScenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
     for (suffix, appearance) in [("dark", NSAppearance.Name.darkAqua), ("light", NSAppearance.Name.aqua)] {
         let model: AppModel
         if let prepare = scene.prepare {
@@ -956,7 +974,7 @@ for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() + d8
             prepare(&state)
             model = AppModel(backend: MergeCuePreview.makeBackend(variant: scene.variant, now: now), initialState: state,
                              environment: .fixed(now: now, userFullName: NSFullUserName()))
-            for (id, excerpt) in PreviewBackend.logExcerpts(now: now) { model.seedLogExcerpt(excerpt, checkID: id) }
+            for (id, excerpt) in PreviewBackend.logExcerpts(variant: scene.variant, now: now) { model.seedLogExcerpt(excerpt, checkID: id) }
         } else {
             model = MergeCuePreview.makeModel(variant: scene.variant, now: now)
         }

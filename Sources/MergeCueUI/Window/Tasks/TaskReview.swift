@@ -185,6 +185,7 @@ struct ReviewMilestonesColumn: View {
         case .addressSuggestion: author.map { "\($0) suggested a change" } ?? "Code suggestion"
         case .draftReply: author.map { "\($0) asked a question" } ?? "Reviewer question"
         case .investigateCI: "CI failed"
+        case .review: "Review requested"
         }
         let triggerDate = task.origin.thread.flatMap { snapshot?.thread($0)?.rootComment?.createdAt } ?? task.trigger.capturedAt
         result.append(Milestone(id: "trigger", title: triggerTitle, date: triggerDate))
@@ -527,8 +528,10 @@ struct ProposedReplyCard: View {
     let record: TaskRecord
 
     var body: some View {
-        ReviewSideCard(title: "Proposed reply", symbol: "bubble.left") { EmptyView() } content: {
-            if let reply = record.task.proposedReply {
+        ReviewSideCard(title: record.task.threadReplies.isEmpty ? "Proposed reply" : "Proposed replies", symbol: "bubble.left") { EmptyView() } content: {
+            if !record.task.threadReplies.isEmpty {
+                ThreadRepliesSummary(model: model, record: record)
+            } else if let reply = record.task.proposedReply {
                 ZStack(alignment: .bottomTrailing) {
                     Text(reply)
                         .scaledFont(.system(size: 12, design: .monospaced))
@@ -664,8 +667,15 @@ struct ReviewGateBar: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 6) {
                 Menu {
-                    Button("Post reply…") { Task { await model.send(.requestActionPreview(task.id, .postReply)) } }
-                        .disabled(!canReply || approved.contains(.postReply))
+                    if task.threadReplies.isEmpty {
+                        Button("Post reply…") { Task { await model.send(.requestActionPreview(task.id, .postReply)) } }
+                            .disabled(!canReply || approved.contains(.postReply))
+                    } else {
+                        // A Fix all result (D99): every reply in one sheet, each still approved through its own preview.
+                        let count = task.threadReplies.filter { $0.postableReply != nil }.count
+                        Button(count == 1 ? "Review 1 reply…" : "Review \(count) replies…") { Task { await model.openReplyBatch(task.id) } }
+                            .disabled(count == 0)
+                    }
                     Button("Resolve thread…") { Task { await model.send(.requestActionPreview(task.id, .resolveThread)) } }
                         .disabled(task.origin.thread == nil || approved.contains(.resolveThread))
                     Divider()
@@ -702,3 +712,4 @@ struct ReviewGateBar: View {
         .padding(.top, 16)
     }
 }
+

@@ -22,6 +22,7 @@ nonisolated struct PreviewAttentionIDs {
 nonisolated extension PreviewWorld {
     /// The full preview state for `variant`.
     func makeState(variant: PreviewVariant) -> AppState {
+        if variant == .marketing { return makeMarketingState() }
         let catalog = makeCatalog()
         let (attention, ids) = makeAttention(catalog)
         var items = attention
@@ -30,7 +31,7 @@ nonisolated extension PreviewWorld {
         var snapshots = catalog.all
 
         switch variant {
-        case .standard:
+        case .standard, .marketing:
             break
         case .authExpired:
             for index in accounts.indices {
