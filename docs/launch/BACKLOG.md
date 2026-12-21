@@ -29,12 +29,13 @@ Rules for whoever picks an item:
 - [x] Bug/perf fixes BP-H1 (D97), M1, M2, M3, M4 (sheen), M5, M8..M10 — 5efd3fa
 - [x] CI: process-timing tests in their own pass — 9eba3d6
 
-## In progress (2026-12-21 orchestration session, build wave 1)
-- [ ] Lane A: D1 review findings as draft inline comments; AM2 owner pastes the agent's answer
-- [ ] Lane B: AM1 + AM3 agent integration setting (MCP / prompts only / no AI); AM4 token capabilities; licensing wired into the app
-- [ ] Lane C: B5, B6, B9, N2 keyboard triage, "Fix all feedback"
-- [ ] Website redesign on the app's design system (owner feedback: keep the first design's beauty, less AI-looking)
-- [ ] Naming verdict (`docs/launch/naming.md`)
+- [x] Lane A: review findings as draft inline comments (D101); paste the agent's answer (D102) — fcd7100
+- [x] Lane B: AgentIntegration modes, token capabilities, SSO, bot warnings, licensing wired in (D103, D104) — fcd7100
+- [x] Lane C: one needs-you count, no focus ring, 0-failures fix, keyboard triage, Fix all feedback (D99, D100) — fcd7100
+- [x] Naming check: keep MergeCue — 1cf9b5b
+- [x] Website redesign, Harborline marketing data, renders and hero clips — 7cad2d4
+
+## In progress
 
 ## Next (in order)
 - [ ] README/TESTING/DECISIONS: refresh the stale "Blocked by access or platform" lists (notarization is done; GitHub and GitLab accounts are live on the owner's Mac)
@@ -48,13 +49,10 @@ Rules for whoever picks an item:
 - [ ] B3 Plain-language agent registration status + "Fix registration" primary
 - [ ] B1 (include the 3-way agent choice from AM1) Onboarding: Welcome (Connect GitHub / Explore demo) → Accounts → live Inbox; repos, agent, notifications just in time
 - [ ] (needs the licensing core committed first) Wire licensing into the app: Settings › License pane (state, Upgrade button to the Paddle checkout, Restore), gates on connecting a 2nd account, MCP task loop, rules, Fix all; trial banner. Off unless configured.
-- [ ] M feature 1: "Fix all feedback" — one task for every open thread + failing check on a PR, one approval sheet for all replies
-- [ ] D1 Review findings back over MCP as draft inline comments the owner approves and posts (Codex-style)
-- [ ] N2 Single-key triage (E done, S snooze, U read, F fix, O open, J/K move) + `?` cheat sheet
 - [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
 - [ ] B8 shadowRoom/shadowRail on the 12 scroll views; 2× crop review on macOS 26
 - [ ] B11 About / Help / Check for Updates menu items (update check: compare a version JSON on the website, no new dependency)
-- [ ] B10 Regenerate all snapshots; snapshot tool uses a generic owner name (the website hero currently shows the owner's first name)
+- [ ] B10 Regenerate docs/evidence/snapshots (website already uses fresh renders; demo data greets the sample account since f684088)
 - [ ] M feature 5: morning digest notification + global hotkey polish
 - [ ] M feature 2: browser sign-in (OAuth device flow) for GitHub and GitLab — code can land behind config; needs owner-registered OAuth apps to ship
 - [ ] BP-M7 Reload cost grows with task history (prune terminal tasks, cheaper heartbeat)
