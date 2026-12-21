@@ -1,9 +1,12 @@
 // Small progressive enhancements. The page reads and works fully without this file.
 //  1. Copy buttons for the MCP setup commands (hidden until the Clipboard API is available).
-//  2. Hero parallax: the window, popover and task card drift at different depths (transform only, rAF, passive).
+//  2. Hero clips: if assets/clips/scene-N.mp4 files exist, they play in order and crossfade, in place of the still
+//     desk scene. Paused while the hero is off-screen or the tab is hidden; poster only under reduced motion.
 //  3. The hero task replay, once, when its card is visible.
 //  4. The terminal's tool calls light up in order once.
-// Under prefers-reduced-motion, 2 to 4 are skipped and everything shows its final state.
+//  5. Floating product pieces settle onto their corners when their section scrolls into view.
+//  6. Parallax: elements with data-depth drift with scroll relative to their parent (transform only, rAF, passive).
+// Under prefers-reduced-motion, 3 to 6 are skipped and everything shows its final state.
 (function () {
   "use strict";
 
@@ -38,18 +41,90 @@
     });
   }
 
+  // 2. Hero clips
+  setupClips();
+
+  function setupClips() {
+    var slot = document.querySelector(".desk-clips");
+    if (!slot || !window.fetch || location.protocol === "file:") return;
+    // On phones a whole window is too small to read: keep the still popover and task card, and save the data.
+    if (window.matchMedia("(max-width: 600px)").matches) return;
+    var desk = slot.closest(".desk");
+    var videos = slot.querySelectorAll("video");
+    var bases = (slot.getAttribute("data-clips") || "").split(/\s+/).filter(Boolean);
+    if (videos.length < 2 || !bases.length) return;
+
+    Promise.all(bases.map(function (base) {
+      return fetch(base + ".mp4", { method: "HEAD" }).then(function (r) { return r.ok ? base : null; }, function () { return null; });
+    })).then(function (list) {
+      var clips = list.filter(Boolean);
+      if (!clips.length) return;
+
+      var index = 0;
+      var current = videos[0];
+      var next = videos[1];
+      var onScreen = true;
+
+      function load(video, base) {
+        video.innerHTML = '<source src="' + base + '.webm" type="video/webm"><source src="' + base + '.mp4" type="video/mp4">';
+        video.poster = base + ".jpg";
+        video.preload = reduce ? "none" : "auto";
+        video.load();
+      }
+      function play() {
+        if (reduce || !onScreen || document.hidden) return;
+        var p = current.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+      function pause() { current.pause(); }
+
+      load(current, clips[0]);
+      current.loop = clips.length === 1;
+      current.classList.add("is-on");
+      slot.hidden = false;
+      desk.classList.add("has-clips");
+      if (reduce) return;
+
+      function advance() {
+        index = (index + 1) % clips.length;
+        load(next, clips[index]);
+        var p = next.play();
+        if (p && p.catch) p.catch(function () {});
+        next.classList.add("is-on");
+        current.classList.remove("is-on");
+        var previous = current;
+        current = next;
+        next = previous;
+        setTimeout(function () { previous.pause(); }, 650);
+      }
+      Array.prototype.forEach.call(videos, function (video) {
+        video.addEventListener("ended", function () { if (video === current && clips.length > 1) advance(); });
+      });
+
+      if (hasIO) {
+        new IntersectionObserver(function (entries) {
+          onScreen = entries[0].isIntersecting;
+          if (onScreen) play(); else pause();
+        }).observe(desk);
+      }
+      document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); else play(); });
+      play();
+    });
+  }
+
   if (reduce || !hasIO) return;
 
   // Fire `callback` once when `element` is at least `threshold` visible.
   function once(element, threshold, callback) {
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
+        // Also fire for media already scrolled past (anchor jumps, restored scroll), so nothing stays hidden above.
+        if (entry.isIntersecting || entry.boundingClientRect.bottom < 0) {
           observer.unobserve(entry.target);
           callback(entry.target);
         }
       });
-    }, { threshold: threshold, rootMargin: "0px 0px -6% 0px" });
+    }, { threshold: threshold, rootMargin: "0px 0px -8% 0px" });
     observer.observe(element);
   }
 
@@ -64,42 +139,46 @@
     once(terminal, 0.55, function (target) { target.classList.add("is-run"); });
   }
 
-  // 2. Parallax on the hero stage (wide screens only).
-  var stage = document.querySelector(".desk");
-  var layers = stage ? Array.prototype.slice.call(stage.querySelectorAll("[data-depth]")) : [];
-  var wide = window.matchMedia("(min-width: 901px)");
-  if (!stage || !layers.length) return;
+  // 5. Floating pieces: observe the media they sit on, so a piece placed off a corner still triggers.
+  document.querySelectorAll(".float-piece").forEach(function (piece) {
+    once(piece.parentElement, 0.35, function () {
+      setTimeout(function () { piece.classList.add("in"); }, 180);
+    });
+  });
 
+  // 6. Parallax (wide screens only).
+  var layers = Array.prototype.slice.call(document.querySelectorAll("[data-depth]"));
+  var wide = window.matchMedia("(min-width: 901px)");
+  if (!layers.length) return;
   var ticking = false;
-  var visible = true;
+
+  var pending = Array.prototype.slice.call(document.querySelectorAll(".float-piece"));
 
   function render() {
     ticking = false;
-    if (!wide.matches) {
-      layers.forEach(function (layer) { layer.style.transform = ""; });
-      return;
-    }
-    var rect = stage.getBoundingClientRect();
-    // 0 when the stage's centre sits at the viewport centre; negative above, positive below.
-    var offset = rect.top + rect.height / 2 - window.innerHeight / 2;
+    var vh = window.innerHeight;
+    // Pieces whose media was jumped past without ever intersecting (fast scroll, anchors) settle in too.
+    pending = pending.filter(function (piece) {
+      if (piece.classList.contains("in")) return false;
+      if (piece.parentElement.getBoundingClientRect().top < vh * 0.65) { piece.classList.add("in"); return false; }
+      return true;
+    });
     layers.forEach(function (layer) {
+      if (!wide.matches) { layer.style.transform = ""; return; }
+      // Measure the parent: the layer's own transform must not feed back into its position.
+      var rect = layer.parentElement.getBoundingClientRect();
+      if (rect.bottom < -vh || rect.top > 2 * vh) return;
+      var offset = rect.top + rect.height / 2 - vh / 2;
       var depth = parseFloat(layer.getAttribute("data-depth")) || 0;
       layer.style.transform = "translate3d(0," + (offset * depth).toFixed(1) + "px,0)";
     });
   }
-
   function request() {
-    if (!ticking && visible) {
+    if (!ticking) {
       ticking = true;
       window.requestAnimationFrame(render);
     }
   }
-
-  new IntersectionObserver(function (entries) {
-    visible = entries[0].isIntersecting;
-    if (visible) request();
-  }).observe(stage);
-
   window.addEventListener("scroll", request, { passive: true });
   window.addEventListener("resize", request, { passive: true });
   render();

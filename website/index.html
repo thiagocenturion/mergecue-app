@@ -81,25 +81,35 @@
         <div class="desk">
           <div class="desk-bar" aria-hidden="true">
             <span class="desk-menus"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></span>
-            <span class="desk-status"><span class="desk-item is-open"><svg class="desk-glyph" viewBox="0 0 18 18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 3.75 L10 9.25 L2.75 14.75 Z"/><path d="M10 9.25 L13.75 3.75 L13.75 14.75"/></g><circle class="desk-dot" cx="15.2" cy="2.8" r="2.1"/></svg></span><span class="desk-clock">Mon 21 Dec&nbsp;&nbsp;09:15</span></span>
+            <span class="desk-status"><span class="desk-item is-open"><img class="desk-glyph" src="assets/menubar-icon.png" alt="" width="30" height="16"></span><span class="desk-clock">Mon 21 Dec&nbsp;&nbsp;09:15</span></span>
           </div>
 
           <figure class="desk-window" data-depth="0.025">
             <div class="shot">
               <picture>
                 <source srcset="assets/inbox-dark.webp" media="(prefers-color-scheme: dark)">
-                <img src="assets/inbox-light.webp" width="1800" height="930" fetchpriority="high"
-                     alt="The MergeCue window. The inbox counts 7 items that need you, 1 with the AI working and 1 ready, then lists a Bitbucket review question, Roman's GitHub change request and GitHub and GitLab CI failures, each with one action such as Fix with AI, Draft reply or Investigate. On the right, Roman's comment about double refunds sits above the lines of RefundController.swift it refers to, with a Fix with AI button.">
+                <img src="assets/inbox-light.webp" width="1800" height="1138" fetchpriority="high"
+                     alt="The MergeCue window greeting Mona, the sample user. The inbox counts 7 items that need you, 3 in progress and 2 ready, shows approvals from Roman and Jin, a reviewer question on Harden webhook signature verification and a change request on Add idempotency keys to refund endpoint. On the right, the pull request conversation with comments from Mona, Roman and Jin and a Fix now button.">
               </picture>
             </div>
           </figure>
+
+          <!-- HERO CLIPS: screen recordings of the app, played in order and crossfaded by site.js. Drop files named
+               assets/clips/scene-N.mp4 (+ .webm and a .jpg poster) and they replace the window, popover and task card.
+               Until the first clip exists, the still desk scene above is shown. -->
+          <div class="desk-clips" data-clips="assets/clips/scene-1 assets/clips/scene-2 assets/clips/scene-3 assets/clips/scene-4 assets/clips/scene-5" hidden>
+            <div class="shot">
+              <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+              <video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+            </div>
+          </div>
 
           <figure class="desk-popover">
             <div class="shot">
               <picture>
                 <source srcset="assets/popover-dark.webp" media="(prefers-color-scheme: dark)">
                 <img src="assets/popover-light.webp" width="613" height="1000" decoding="async"
-                     alt="The MergeCue menu bar popover, open under its menu bar icon. Sections for Needs you, Waiting for agent, AI working and Ready list GitLab and Bitbucket change requests and a CI failure, each with a Fix with AI or Investigate button.">
+                     alt="The MergeCue menu bar popover, open under its menu bar icon: approvals from Roman and Jin, then Needs you with 7 items, including Roman requested changes with Fix now and a GitLab CI failure with Investigate.">
               </picture>
             </div>
           </figure>
@@ -147,6 +157,9 @@
           <p class="strong">MergeCue does the noticing and the copying. You keep the judgment.</p>
         </div>
         <div class="card timeline-card">
+          <div class="float-piece fp-ci" data-depth="-0.05" aria-hidden="true"><div class="fp-in">
+            <span class="fp-x"></span><div><b>Pipeline failed</b><span class="mono">test:integration &middot; exit code 1</span></div>
+          </div></div>
           <p class="timeline-label">A morning without it</p>
           <ol class="timeline">
             <li><time>09:02</time><p>Forty-one notification emails. A job re-ran, someone added a label, a bot bumped three dependencies. Two of them matter.</p></li>
@@ -173,11 +186,14 @@
             <p class="saves">Saves you: checking three websites and an inbox every hour.</p>
           </div>
           <figure class="step-shot art art-1">
+            <div class="float-piece fp-note" data-depth="-0.05" aria-hidden="true"><div class="fp-in">
+              <img src="assets/icon-256.png" alt="" width="22" height="22"><div><span class="fp-app">MergeCue <em>now</em></span><b>Roman requested changes</b><span>GitHub &middot; acme/payments-api #42</span></div>
+            </div></div>
             <div class="shot">
               <picture>
                 <source srcset="assets/inbox-list-dark.webp" media="(prefers-color-scheme: dark)">
-                <img src="assets/inbox-list-light.webp" width="760" height="954" loading="lazy" decoding="async"
-                     alt="The inbox list: status counts for Needs you, AI working and Ready, then a Bitbucket review question with Draft reply, Roman's GitHub change request with Fix with AI, a GitHub CI failure blocked on a task, and a GitLab CI failure with Investigate.">
+                <img src="assets/inbox-list-light.webp" width="760" height="896" loading="lazy" decoding="async"
+                     alt="The inbox list: 7 need you, 3 in progress, 2 ready; approvals from Roman and Jin; a reviewer question from Lucia with Draft reply; and the change request on Add idempotency keys to refund endpoint.">
               </picture>
             </div>
           </figure>
@@ -192,6 +208,12 @@
             <p class="saves">Saves you: copying comments, file names, line numbers and logs into a terminal.</p>
           </div>
           <figure class="step-shot art art-2">
+            <div class="float-piece fp-term" data-depth="-0.06" aria-hidden="true"><div class="fp-in">
+              <span class="fp-bar"><i></i><i></i><i></i><b>Claude Code</b></span>
+              <span class="ok">&#9679; claim_task <em>mc_q8w2e5</em></span>
+              <span class="ok">&#9679; get_thread &middot; get_diff</span>
+              <span class="ok">&#9679; report_tests <em>12 passed</em></span>
+            </div></div>
             <div class="shot">
               <picture>
                 <source srcset="assets/handoff-dark.webp" media="(prefers-color-scheme: dark)">
@@ -212,6 +234,9 @@
             <p class="saves">Saves you: babysitting the agent while it works.</p>
           </div>
           <figure class="step-shot art art-3">
+            <div class="float-piece fp-approve" data-depth="-0.05" aria-hidden="true"><div class="fp-in">
+              <span class="fp-check"></span><div><b>Reply posted after your approval</b><span>Nothing was pushed.</span></div>
+            </div></div>
             <div class="shot">
               <picture>
                 <source srcset="assets/review-dark.webp" media="(prefers-color-scheme: dark)">
@@ -284,6 +309,9 @@
           <p><strong>Claude Code</strong> and <strong>Codex CLI</strong> are detected and registered for you after you see the exact command, and their config is backed up first. Any other client that speaks MCP over stdio works too. Or copy the prompt and paste it wherever you like.</p>
         </div>
         <div class="art art-4 terminal-art">
+          <div class="float-piece fp-task" data-depth="-0.07" aria-hidden="true"><div class="fp-in">
+            <span class="pill pill-ready"><i></i>Ready</span><div><b>Patch ready for review</b><span>payments-api #42 &middot; 12 tests passed</span></div>
+          </div></div>
         <div class="terminal" data-run>
           <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span><b>zsh</b></div>
           <div class="terminal-body">

@@ -42,20 +42,43 @@ Then re-export the screenshots and app icon if the in-app name changes, and revi
 
 ## Screenshots
 
-Copied from `docs/evidence/snapshots/` (rendered by `swift run mergecue-snapshots`), resized and converted with
-`sips` + `cwebp -q 82`:
+Rendered by `swift run mergecue-snapshots` (preview data, sample user "Mona"), resized and converted with Pillow +
+`cwebp -q 82`:
 
-| Asset | Source |
+| Asset | Source render |
 | --- | --- |
-| `inbox-{light,dark}.webp` | `1-main-inbox-*.png` (preview sample data), cropped below the greeting (rows 314 to 1720 of 2720x1720) |
-| `inbox-list-{light,dark}.webp` | the inbox list column of the same crop (x 505 to 1625), used on phones and in step 1 |
-| `handoff-{light,dark}.webp` | `3-agent-handoff-*.png` |
-| `review-{light,dark}.webp` | `4-result-review-*.png` |
-| `popover-{light,dark}.webp` | `engine-demo-popover-*.png` (demo data) |
-| `og-image.jpg` | centered 1200x630 crop of `1-main-inbox-dark.png` (no greeting) |
+| `inbox-{light,dark}.webp` | `1-main-inbox-*.png`, full window, 1800 px wide |
+| `inbox-list-{light,dark}.webp` | the list column of the same render (x 520 to 1640, y 400 to the bottom), 760 px wide |
+| `popover-{light,dark}.webp` | `2-menubar-popover-*.png`, 613 px wide |
+| `handoff-{light,dark}.webp` | `3-agent-handoff-*.png`, 1400 px wide |
+| `review-{light,dark}.webp` | `4-result-review-*.png`, 1400 px wide |
+| `menubar-icon.png` | the icon, signal dot and count from `menubar-icon-dark.png`, background removed |
+| `og-image.jpg` | centred 1200x630 crop of `1-main-inbox-dark.png` |
 
-The source inbox screenshot greets the Mac user by first name; the site crops that line off. If you re-export,
-crop it again (or render under a generic user name) so no personal name reaches the public site.
+Never ship a render that greets the real Mac user by name.
+
+## Hero clips and swappable hero pieces
+
+- Clips live at `assets/clips/scene-1..5.{mp4,webm,jpg}`. `site.js` checks which exist (HEAD requests to the same
+  site), plays them in order with a crossfade, pauses when the hero is off-screen or the tab is hidden, shows only the
+  first poster under reduced motion, and skips them on phones (the still popover and task card read better there).
+  With no clips, the still desk scene is shown. The list lives in `data-clips` on `.desk-clips` in `index.html`.
+- Build a clip from real renders with `tools/make-clips.sh OUT_BASE FRAME...` (ffmpeg + Pillow). Frames are
+  `window:render.png`, `float:popover.png` or `sheet:sheet.png@window.png`; each gets a slow zoom and the frames
+  crossfade (HOLD, FADE, ZOOM, CRF, VP9_CRF env vars). The current clips, with `R` = the renders folder:
+
+  ```sh
+  T=website/tools/make-clips.sh; C=website/assets/clips
+  $T $C/scene-1 window:$R/1-main-inbox-light.png window:$R/3-agent-handoff-light.png window:$R/window-task-working-light.png window:$R/4-result-review-light.png
+  $T $C/scene-2 window:$R/window-inbox-ci-light.png window:$R/window-tasks-light.png window:$R/window-task-working-light.png window:$R/window-review-tests-light.png
+  $T $C/scene-3 float:$R/popover-ready-light.png window:$R/4-result-review-light.png sheet:$R/sheet-approve-patch-light.png@$R/4-result-review-light.png window:$R/window-inbox-addressed-light.png
+  $T $C/scene-4 float:$R/2-menubar-popover-light.png float:$R/popover-inbox-reviews-light.png float:$R/popover-pull-requests-light.png float:$R/popover-ready-light.png
+  $T $C/scene-5 window:$R/window-fixall-inbox-light.png window:$R/window-fixall-pr-board-light.png sheet:$R/sheet-fixall-replies-light.png@$R/window-fixall-inbox-light.png window:$R/window-inbox-addressed-light.png
+  ```
+
+- Popover and window: `assets/popover-*.webp` and `assets/inbox-*.webp`. Replace the files to update the hero.
+- The floating pieces beside sections (`.float-piece`) are small live HTML cards; remove one by deleting its markup.
+- To restore the version before clips and floating pieces: `git checkout 8a2def3 -- website/`.
 
 ## Design rules
 
