@@ -9,3 +9,6 @@ xcuserdata/
 *.xcresult
 /.mergecue-home/
 .claude/worktrees/
+
+# Release keys (RevenueCat public key, checkout link): docs/launch/release/payments.md P-D
+/config/*.local.xcconfig

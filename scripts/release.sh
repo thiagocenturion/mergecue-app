@@ -86,5 +86,9 @@ for copy in "$app" build/DerivedData/Build/Products/*/MergeCue.app; do
 done
 echo "  unregistered build copies (install with: ditto MergeCue.app /Applications/MergeCue.app)"
 
+section "Verifying the release (scripts/release-verify.sh)"
+scripts/release-verify.sh "$version"
+
 section "Done: MergeCue $version ($build)"
 ls -lh "$zip_out" "$dmg_out"
+echo "  next (docs/launch/release/checklist.md): scripts/release-version-json.sh, then scripts/release-deploy.sh dmg $version"

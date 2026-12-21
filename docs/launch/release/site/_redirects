@@ -1,0 +1,7 @@
+# Cloudflare Pages redirects for mergecue.app (release lane; staged into the deploy by scripts/release-deploy.sh).
+# First match wins. The DMG lives on GitHub Releases of the public repo (docs/launch/release/distribution.md).
+/download                 /download/MergeCue.dmg  302
+/download/                /download/MergeCue.dmg  302
+/download/MergeCue.dmg    https://github.com/thiagocenturion/mergecue-app/releases/latest/download/MergeCue.dmg  302
+/download/:version        https://github.com/thiagocenturion/mergecue-app/releases/download/v:version/MergeCue-:version.dmg  302
+/releases                 https://github.com/thiagocenturion/mergecue-app/releases  302
