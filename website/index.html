@@ -3,28 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MergeCue: review comments and red CI, handed to your coding agent</title>
+  <title>MergeCue: review comments and red CI, handed to your agent</title>
   <meta name="claude:search" content="Landing page for MergeCue, a macOS menu bar app that gathers pull requests from GitHub, GitLab and Bitbucket into one inbox and hands review comments and failing CI to a coding agent. Visitors read how it works, see app screenshots with sample data, pricing and a privacy summary. Product website, launch page.">
-  <meta name="description" content="A Mac menu bar app for GitHub, GitLab and Bitbucket Cloud pull requests. When a reviewer asks for changes or CI fails, one click gives Claude Code or Codex the thread, the diff and the log. You review the patch.">
+  <meta name="description" content="PR review comments and red CI from GitHub, GitLab and Bitbucket, handed to Claude Code or Codex from your Mac menu bar. Free for one account.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
-  <!-- SITE_URL: https://example.com is a placeholder until the domain is chosen. rename.sh can swap it. -->
+  <!-- SITE_URL: https://example.com is a placeholder until the domain is chosen. rename.sh swaps it here, in
+       press/, legal/, sitemap.xml and robots.txt. -->
   <link rel="canonical" href="https://example.com/">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MergeCue">
-  <meta property="og:title" content="MergeCue: stop pasting review comments into your coding agent">
-  <meta property="og:description" content="GitHub, GitLab and Bitbucket pull requests in one Mac menu bar app. Review comments and CI failures go to Claude Code, Codex or any MCP client with one click. You approve what ships.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="MergeCue: review comments and red CI, handed to your agent">
+  <meta property="og:description" content="PR review comments and red CI from GitHub, GitLab and Bitbucket, handed to Claude Code or Codex from your Mac menu bar. Free for one account.">
   <meta property="og:url" content="https://example.com/">
   <meta property="og:image" content="https://example.com/assets/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The MergeCue inbox showing review comments and CI failures from GitHub, GitLab and Bitbucket.">
+  <meta property="og:image:alt" content="MergeCue: review comments and red CI, handed to your agent. The MergeCue window with Claude Code working on Tomás' review comment over MergeCue MCP, with sample data.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="MergeCue: stop pasting review comments into your coding agent">
-  <meta name="twitter:description" content="GitHub, GitLab and Bitbucket pull requests in one Mac menu bar app, handed to the coding agent you already use.">
+  <meta name="twitter:title" content="MergeCue: review comments and red CI, handed to your agent">
+  <meta name="twitter:description" content="PR review comments and red CI from GitHub, GitLab and Bitbucket, handed to Claude Code or Codex from your Mac menu bar. Free for one account.">
   <meta name="twitter:image" content="https://example.com/assets/og-image.jpg">
+  <meta name="twitter:image:alt" content="The MergeCue window with Claude Code working on a review comment over MergeCue MCP, with sample data.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "MergeCue",
+    "description": "A Mac menu bar app that hands pull request review comments and CI failures from GitHub, GitLab and Bitbucket to the coding agent you already use, such as Claude Code or Codex.",
+    "url": "https://example.com/",
+    "image": "https://example.com/assets/og-image.jpg",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS 15 or later",
+    "softwareVersion": "1.0.0",
+    "downloadUrl": "https://example.com/download/MergeCue.dmg",
+    "offers": [
+      { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD", "description": "One account, menu bar inbox, copy-prompt handoff." },
+      { "@type": "Offer", "name": "Pro", "price": "6", "priceCurrency": "USD", "description": "Unlimited accounts, the MCP task loop, rules and Fix all feedback. 14-day trial.",
+        "priceSpecification": { "@type": "UnitPriceSpecification", "price": "6", "priceCurrency": "USD", "billingDuration": "P1M", "unitText": "MONTH" } }
+    ]
+  }
+  </script>
 
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
@@ -361,11 +384,11 @@
           <div class="day-ctas">
             <a class="btn btn-primary btn-large" href="download/MergeCue.dmg">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-              Download for Mac
+              Download for macOS
             </a>
-            <a class="btn btn-secondary btn-large" href="#top">Try the demo</a>
+            <a class="btn btn-secondary btn-large" href="#pricing">See pricing</a>
           </div>
-          <p class="day-note">Free for one account, with 14 days of Pro. No sign-up.</p>
+          <p class="day-note">Free for one account, with 14 days of Pro. Demo mode runs on sample data first. No sign-up.</p>
         </div>
       </div>
     </section>
@@ -724,6 +747,7 @@
           <li><a href="legal/refund.html">Refunds</a></li>
           <li><a href="legal/eula.html">License</a></li>
           <li><a href="legal/">Legal</a></li>
+          <li><a href="press/">Press</a></li>
           <!-- CONTACT: replace with the real support address once it exists. -->
           <li><a href="mailto:hello@example.com">Contact</a></li>
           <li><a href="#faq">FAQ</a></li>

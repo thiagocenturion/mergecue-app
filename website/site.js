@@ -1,11 +1,10 @@
 // Small progressive enhancements. The page reads and works fully without this file.
 //  1. Copy buttons for the MCP setup commands (hidden until the Clipboard API is available).
-//  2. (The hero demo lives in demo/timeline.js.)
-//  3. The hero task replay, once, when its card is visible.
-//  4. The terminal's tool calls light up in order once.
-//  5. Floating product pieces settle onto their corners when their section scrolls into view.
-//  6. Parallax: elements with data-depth drift with scroll relative to their parent (transform only, rAF, passive).
-// Under prefers-reduced-motion, 3 to 6 are skipped and everything shows its final state.
+//  2. (The hero demo lives in demo/timeline.js, the animated sections in sections/.)
+//  3. The phone hero's task replay, once, when its card is visible.
+//  4. Floating product pieces settle onto their corners when their section scrolls into view.
+//  5. Parallax: elements with data-depth drift with scroll relative to their parent (transform only, rAF, passive).
+// Under prefers-reduced-motion, 3 to 5 are skipped and everything shows its final state.
 (function () {
   "use strict";
 
@@ -56,25 +55,18 @@
     observer.observe(element);
   }
 
-  // 3. Hero task replay.
+  // 3. Hero task replay (the still desk scene, phones only).
   var taskCard = document.querySelector(".task-card");
   if (taskCard) once(taskCard, 0.5, function (target) { target.classList.add("is-playing"); });
 
-  // 4. Terminal tool calls.
-  var terminal = document.querySelector("[data-run]");
-  if (terminal) {
-    terminal.classList.add("is-armed");
-    once(terminal, 0.55, function (target) { target.classList.add("is-run"); });
-  }
-
-  // 5. Floating pieces: observe the media they sit on, so a piece placed off a corner still triggers.
+  // 4. Floating pieces: observe the media they sit on, so a piece placed off a corner still triggers.
   document.querySelectorAll(".float-piece").forEach(function (piece) {
     once(piece.parentElement, 0.35, function () {
       setTimeout(function () { piece.classList.add("in"); }, 180);
     });
   });
 
-  // 6. Parallax (wide screens only).
+  // 5. Parallax (wide screens only).
   var layers = Array.prototype.slice.call(document.querySelectorAll("[data-depth]"));
   var wide = window.matchMedia("(min-width: 901px)");
   if (!layers.length) return;

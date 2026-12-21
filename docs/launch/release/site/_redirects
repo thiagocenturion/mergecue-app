@@ -5,3 +5,13 @@
 /download/MergeCue.dmg    https://github.com/thiagocenturion/mergecue-app/releases/latest/download/MergeCue.dmg  302
 /download/:version        https://github.com/thiagocenturion/mergecue-app/releases/download/v:version/MergeCue-:version.dmg  302
 /releases                 https://github.com/thiagocenturion/mergecue-app/releases  302
+
+# Channel short paths (docs/launch/gtm/plan.md "Which channel visited"): each launch post links its own path, the
+# host counts requests per path, and the visitor lands on the home page. No cookie, no ID, no query string. 302 so
+# browsers don't cache them and every visit is counted.
+/hn                       /  302
+/ph                       /  302
+/r                        /  302
+/x                        /  302
+/li                       /  302
+/mcp                      /  302

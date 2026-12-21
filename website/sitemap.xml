@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SITE_URL: https://example.com is replaced by rename.sh. Cloudflare Pages serves pages without ".html" (it 308-redirects
+     /x.html to /x), so these are the extensionless URLs. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://example.com/</loc><lastmod>2026-12-21</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://example.com/press/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://example.com/legal/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://example.com/legal/privacy</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://example.com/legal/terms</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://example.com/legal/refund</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://example.com/legal/eula</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://example.com/legal/acknowledgements</loc><lastmod>2026-12-21</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>
+</urlset>
