@@ -811,6 +811,8 @@ figcaption { margin-top: 14px; font-size: 0.86rem; color: var(--text-3); }
   color: var(--text-2);
 }
 .founder strong { color: var(--text); }
+.pricing-legal { max-width: 900px; margin: 14px 0 0; font-size: 0.875rem; color: var(--text-3, var(--text-2)); }
+.pricing-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- FAQ ---------- */
 

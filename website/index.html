@@ -31,9 +31,28 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="demo/demo.css">
+  <link rel="stylesheet" href="demo/demo-task.css">
+  <link rel="stylesheet" href="demo/stage.css">
   <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");</script>
+  <link rel="stylesheet" href="sections/kit.css">
+  <link rel="stylesheet" href="sections/features-a.css">
+  <link rel="stylesheet" href="sections/features-b.css">
+  <link rel="stylesheet" href="sections/features-c.css">
+  <link rel="stylesheet" href="sections/day.css">
+  <link rel="stylesheet" href="sections/agents.css">
+  <link rel="stylesheet" href="sections/behind.css">
   <script src="site.js" defer></script>
+  <script src="sections/kit.js" defer></script>
+  <script src="sections/features-a.js" defer></script>
+  <script src="sections/features-b.js" defer></script>
+  <script src="sections/features-c.js" defer></script>
+  <script src="sections/day.js" defer></script>
+  <script src="sections/agents.js" defer></script>
+  <script src="sections/behind.js" defer></script>
+  <script src="demo/icons.js" defer></script>
   <script src="demo/views.js" defer></script>
+  <script src="demo/views-task.js" defer></script>
+  <script src="demo/satellites.js" defer></script>
   <script src="demo/timeline.js" defer></script>
 </head>
 <body>
@@ -79,8 +98,13 @@
         <p class="cta-note">Free for one account, with 14 days of Pro. macOS 15 or later, notarized by Apple. No telemetry, no sign-up.</p>
       </div>
 
+      <!-- HERO DEMO (desktop): MergeCue's window at near 1:1 playing four stories, with satellite windows that follow the
+           page scroll (demo/timeline.js). Phones, no JS: the still desk scene below. -->
+      <div class="hero-stage" aria-hidden="true" hidden></div>
+      <p class="visually-hidden">An animated demo of MergeCue with sample data from Harborline, a fictional company. Tomás requests changes on harborline/checkout-api #1287; Sofia presses Fix now, opens the task in Claude Code, which works through MergeCue MCP, then reviews the patch with 63 passing tests, applies it and approves the reply. A failing GitLab pipeline on harborline/ledger !214 is investigated by Codex. Fix all feedback on harborline/web-dashboard #912 turns five items into one task and four replies approved together. A Bitbucket question on harborline/mobile-app #356 gets its patch applied and its reply posted. Around the window, MergeCue's notifications, the agent's terminal, the checks and the menu bar popover follow along.</p>
+
       <!-- A Mac desktop: the menu bar with MergeCue's glyph, its popover, the window and one live task, each at its own depth. -->
-      <div class="wrap">
+      <div class="wrap desk-wrap">
         <div class="desk">
           <div class="desk-bar" aria-hidden="true">
             <span class="desk-menus"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></span>
@@ -96,11 +120,6 @@
               </picture>
             </div>
           </figure>
-
-          <!-- HERO DEMO: a live HTML replica of the app, driven by demo/timeline.js like a screen recording (desktop only).
-               Until it starts, and on phones, without JS or under reduced motion handling, the still scene here shows. -->
-          <div class="demo-host" aria-hidden="true" hidden></div>
-          <p class="visually-hidden">An animated demo of MergeCue with sample data from Harborline, a fictional company: Sofia opens the menu bar popover, picks Tomás' new change request on harborline/checkout-api #1287, hands it to Claude Code with Fix now, watches it work, reviews the patch with 63 passing tests, applies it and approves the reply. Then a failing GitLab pipeline is investigated by Codex, four review replies are approved together after Fix all feedback, and new items from GitHub, GitLab and Bitbucket arrive in one list.</p>
 
           <figure class="desk-popover">
             <div class="shot">
@@ -174,172 +193,316 @@
     <section class="how" id="how" aria-labelledby="how-title">
       <div class="wrap">
         <h2 id="how-title">Notice it. Hand it off. Decide.</h2>
-
-        <div class="step">
-          <div class="step-copy">
+        <!-- section:features-a start -->
+        <article class="feat fa-row" id="feat-needs-you">
+          <div class="feat-copy">
             <span class="step-num" aria-hidden="true">1</span>
             <h3>See only what needs you</h3>
-            <p>Change requests, reviewer questions, red pipelines and review requests from every account land in one short list, sorted by what they need: <span class="pill pill-needs"><i></i>Needs you</span> <span class="pill pill-waiting"><i></i>Waiting for agent</span> <span class="pill pill-working"><i></i>AI working</span> <span class="pill pill-ready"><i></i>Ready</span></p>
-            <p>One notification per pull request, not one per event. <kbd>&#8963;&#8997;&#8984;M</kbd> opens the list from anywhere.</p>
+            <p>Change requests, reviewer questions, red pipelines and review requests from GitHub, GitLab and Bitbucket land in one short list in your menu bar, sorted by what they need: <strong>Needs you</strong>, <strong>In progress</strong>, <strong>Ready</strong>.</p>
+            <p>Grouped by pull request. Press S to snooze, E when it's done, or hand it off with <strong>Fix now</strong>. <kbd>&#8963;&#8997;&#8984;M</kbd> opens the list from any app.</p>
             <p class="saves">Saves you: checking three websites and an inbox every hour.</p>
           </div>
-          <figure class="step-shot art art-1">
-            <div class="float-piece fp-note" data-depth="-0.05" aria-hidden="true"><div class="fp-in">
-              <img src="assets/icon-256.png" alt="" width="22" height="22"><div><span class="fp-app">MergeCue <em>now</em></span><b>Tomás requested changes</b><span>GitHub &middot; harborline/checkout-api #1287</span></div>
-            </div></div>
-            <div class="shot">
-              <picture>
-                <source srcset="assets/inbox-list-dark.webp" media="(prefers-color-scheme: dark)">
-                <img src="assets/inbox-list-light.webp" width="760" height="896" loading="lazy" decoding="async"
-                     alt="The inbox list: 6 need you, 1 in progress, 2 ready; Tomás requested changes on harborline/checkout-api #1287 with Fix now; a CI failure on harborline/ledger !214, 1 of 34 tests, with Investigate.">
-              </picture>
-            </div>
-          </figure>
-        </div>
-
-        <div class="step step-flip">
-          <div class="step-copy">
+          <div class="feat-stage" data-feat="needs-you" role="img" aria-label="The MergeCue menu bar list with sample data: six items need you, grouped by pull request. A cursor snoozes a re-approval until tomorrow, opens a group with three comments, marks one done, scrolls to an agent running tests and a patch that is ready, then looks at the PRs and Reviews tabs."></div>
+        </article>
+        <article class="feat fa-row fa-flip" id="feat-notifications">
+          <div class="feat-copy">
             <span class="step-num" aria-hidden="true">2</span>
+            <h3>Notified once, about what matters</h3>
+            <p>One notification per pull request, not one per event. A requested change, a red pipeline, a review request, an approval, your agent's finished patch: each names the repository, the pull request and what happened.</p>
+            <p>Click one and MergeCue opens on that item, already selected. Your own comments and green re-runs never notify, and quiet hours hold alerts while the list keeps up.</p>
+            <p class="saves">Saves you: forty notification emails to find the two that matter.</p>
+          </div>
+          <div class="feat-stage" data-feat="notifications" role="img" aria-label="macOS notifications from MergeCue with sample data: Tom&aacute;s requested changes on checkout-api #1287, CI failed on ledger !214, three events on web-dashboard #912 collapsing into one notification, a review request, an approval, and Claude Code's result ready for review. Clicking it opens the menu bar list with the item selected. Later, quiet hours hold alerts back."></div>
+        </article>
+        <article class="feat fa-row" id="feat-handoff">
+          <div class="feat-copy">
+            <span class="step-num" aria-hidden="true">3</span>
             <h3>Hand it to your agent</h3>
-            <p><strong>Fix with AI</strong> (<kbd>&#8984;&#8617;</kbd>), <strong>Investigate</strong> or <strong>Draft reply</strong> turns the item into a task. Your agent claims it over MCP and gets the review thread, the relevant diff and the CI log without you pasting anything.</p>
-            <p>It works in its own git worktree, never in your checkout. The status changes only when the agent actually picks the task up.</p>
+            <p><strong>Fix now</strong>, <strong>Investigate with AI</strong> or <strong>Draft reply</strong> turns the item into a task for Claude Code or Codex. With MCP, the agent claims it and fetches the thread, the diff and the CI log itself. Without MCP, everything goes into one self-contained prompt.</p>
+            <p>The agent works only in the designated checkout and stops before publishing anything. The status changes when it actually picks the task up, and you watch its progress live.</p>
             <p class="saves">Saves you: copying comments, file names, line numbers and logs into a terminal.</p>
           </div>
-          <figure class="step-shot art art-2">
-            <div class="float-piece fp-term" data-depth="-0.06" aria-hidden="true"><div class="fp-in">
-              <span class="fp-bar"><i></i><i></i><i></i><b>Claude Code</b></span>
-              <span class="ok">&#9679; claim_task <em>mc_pr0m07</em></span>
-              <span class="ok">&#9679; get_thread &middot; get_diff</span>
-              <span class="ok">&#9679; report_tests <em>63 passed</em></span>
-            </div></div>
-            <div class="shot">
-              <picture>
-                <source srcset="assets/handoff-dark.webp" media="(prefers-color-scheme: dark)">
-                <img src="assets/handoff-light.webp" width="1400" height="885" loading="lazy" decoding="async"
-                     alt="The agent handoff screen for Tomás' review on GitHub, harborline/checkout-api #1287, discount.go:139. A checklist confirms the review thread, relevant diff, CI checks, local repository and project instructions are ready. A command box reads: Work on MergeCue task mc_pr0m07. Use MergeCue MCP for context and status updates. Work only in the designated checkout. Stop before publishing anything. Buttons offer Open in Claude Code or Copy command.">
-              </picture>
-            </div>
-            <figcaption>The handoff for Tomás' comment on <span class="mono">checkout-api #1287</span>. The agent only needs the task ID.</figcaption>
-          </figure>
-        </div>
-
-        <div class="step">
-          <div class="step-copy">
-            <span class="step-num" aria-hidden="true">3</span>
-            <h3>Read the patch, then decide</h3>
-            <p>The result comes back as a diff, the tests the agent says it ran, a summary that names the risks, and a draft reply. Apply it, discard it, or send it back with notes.</p>
-            <p>Nothing is pushed or posted without your approval. Push and merge are not offered at all.</p>
-            <p class="saves">Saves you: babysitting the agent while it works.</p>
+          <div class="feat-stage" data-feat="handoff" role="img" aria-label="The Fix now button, then MergeCue's Open in your coding agent card with sample data: the agent picker for Claude Code and Codex, With MCP and Without MCP, the command, Open in Claude Code and Copy command. After opening, the card shows Claude Code is working, with its phases and the files it changed."></div>
+        </article>
+        <article class="feat fa-row fa-flip" id="feat-prompts">
+          <div class="feat-copy">
+            <span class="step-num" aria-hidden="true">4</span>
+            <h3>Prompts that know your skills<span class="fa-new">New</span></h3>
+            <p>You already taught Claude Code and Codex how your team works: test style, migration checklists, how you answer reviewers. Type <strong>/</strong> in the prompt editor to put those skills into the prompts MergeCue writes, so every handoff says which one to use.</p>
+            <p>MergeCue reads only SKILL.md files, only after you allow it, and only on this Mac. Repository skills are shown as text and never run. Edit a skill in place and confirm the exact diff before anything is written.</p>
+            <p class="saves">Saves you: typing &ldquo;use our test style&rdquo; into every prompt.</p>
           </div>
-          <figure class="step-shot art art-3">
-            <div class="float-piece fp-approve" data-depth="-0.05" aria-hidden="true"><div class="fp-in">
-              <span class="fp-check"></span><div><b>Reply posted after your approval</b><span>Nothing was pushed.</span></div>
-            </div></div>
-            <div class="shot">
-              <picture>
-                <source srcset="assets/review-dark.webp" media="(prefers-color-scheme: dark)">
-                <img src="assets/review-light.webp" width="1400" height="885" loading="lazy" decoding="async"
-                     alt="The result review screen for Tomás' requested change on harborline/checkout-api #1287. It shows the patch Claude Code prepared as a diff of discount.go, a summary of what changed with a risk note, 63 passing tests reported by the agent, a proposed reply, and an Apply reviewed patch button next to the note: nothing is pushed or posted without your approval.">
-              </picture>
-            </div>
-            <figcaption>Claude Code's patch for Tomás' change on <span class="mono">checkout-api #1287</span>: diff, 63 tests, a risk note and a reply.</figcaption>
-          </figure>
-        </div>
+          <div class="feat-stage" data-feat="prompts" role="img" aria-label="MergeCue's prompt editor with sample data. A consent card asks to use Claude Code and Codex skills; after Allow, the skills appear grouped by source. Typing a slash suggests go-table-tests, a flaky-test-triage skill is suggested for CI failures, review-reply-tone shows its details and is edited with a diff to confirm, secrets-audit joins a review prompt, and db-migration-checklist arrives with its inputs filled in."></div>
+        </article>
+        <!-- section:features-a end -->
+        <!-- section:features-b start -->
+        <article class="feat fb-row" id="feat-patch">
+          <div class="feat-copy">
+            <span class="step-num" aria-hidden="true">5</span>
+            <h3>Read the patch, then decide</h3>
+            <p>The agent's work comes back as a result you can judge in a minute: the diff, recomputed by MergeCue from the agent's worktree, the tests it says it ran, a summary that names the risks, and a draft reply.</p>
+            <p>Failed tests stay red. Hidden characters are written out. If the pull request moved on, you know before anything is applied.</p>
+            <p class="saves">Saves you: digging through a terminal to find out what the agent actually did.</p>
+          </div>
+          <div class="feat-stage" data-feat="patch" aria-hidden="true"></div>
+        </article>
+        <article class="feat fb-row fb-flip" id="feat-approve">
+          <div class="feat-copy">
+            <span class="step-num" aria-hidden="true">6</span>
+            <h3>Nothing posts without you</h3>
+            <p>Replies, resolved threads and review comments go out only after you approve a preview of exactly that text. MergeCue fingerprints what you saw, re-reads the thread right before posting, and stops if anything moved.</p>
+            <p>Push and merge aren't in the app at all.</p>
+            <p class="saves">Saves you: an agent speaking for you in a thread you never read.</p>
+          </div>
+          <div class="feat-stage" data-feat="approve" aria-hidden="true"></div>
+        </article>
+        <article class="feat fb-row" id="feat-checkout">
+          <div class="feat-copy">
+            <span class="step-num" aria-hidden="true">7</span>
+            <h3>Your checkout stays yours</h3>
+            <p>With MCP, the agent works in a git worktree of its own, fetched from the pull request's head. Your branch, your uncommitted work, your index and your stash don't move while it codes.</p>
+            <p>When you apply, MergeCue checks your checkout first, lists every file the patch writes, then runs <code>git apply</code>. Nothing is staged, committed or pushed.</p>
+            <p class="saves">Saves you: stashing your work so an agent can borrow your checkout.</p>
+          </div>
+          <div class="feat-stage" data-feat="checkout" aria-hidden="true"></div>
+        </article>
+        <!-- section:features-b end -->
+        <!-- section:features-c start -->
+        <article class="feat" id="feat-review-ai">
+          <div class="feat-copy">
+            <span class="step-num" aria-hidden="true">8</span>
+            <h3>Review with AI, comments as drafts <span class="pro">Pro</span></h3>
+            <p>Asked to review a teammate&rsquo;s pull request? Click <strong>Review with AI</strong>. Your agent reads the diff, and its findings land on the exact lines as draft comments: blocking, question, suggestion or nit.</p>
+            <p>Fix the wording, discard the nitpick, post the rest. With MCP the findings come back on their own; without it, paste the agent&rsquo;s answer. Every line is checked against the diff, and nothing is posted until you approve it.</p>
+            <p class="saves">Saves you: copying a review out of a terminal into GitHub, GitLab or Bitbucket, one comment at a time.</p>
+          </div>
+          <div class="feat-stage" data-feat="review-ai" aria-hidden="true"></div>
+        </article>
+        <article class="feat" id="feat-fix-all">
+          <div class="feat-copy">
+            <span class="step-num" aria-hidden="true">9</span>
+            <h3>Fix all feedback in one pass <span class="pro">Pro</span></h3>
+            <p>Four comments from three reviewers and a red check on your pull request? <strong>Fix all</strong> turns every open thread and failing check into one task for your agent.</p>
+            <p>It fixes them together and writes a reply for each thread. You read them in one sheet and post them in one click. Questions only you can answer stay unchecked.</p>
+            <p class="saves">Saves you: five handoffs, five copy-pastes and five reply boxes.</p>
+          </div>
+          <div class="feat-stage" data-feat="fix-all" aria-hidden="true"></div>
+        </article>
+        <article class="feat" id="feat-red-ci">
+          <div class="feat-copy">
+            <span class="step-num" aria-hidden="true">10</span>
+            <h3>Red CI, explained</h3>
+            <p>When a pipeline fails, MergeCue reads the log for you. The failing test and the error stand out, the repetition folds away, and &ldquo;0 failures&rdquo; is never painted red.</p>
+            <p><strong>Investigate with AI</strong> hands Claude Code or Codex the log excerpt, the diff and your checkout. You get back the cause in plain words, a patch and the test run behind it. Flaky test, type error, lint, snapshot or timeout, on GitHub Actions, GitLab CI or Bitbucket Pipelines.</p>
+            <p class="saves">Saves you: scrolling two thousand lines of CI output for one assertion.</p>
+          </div>
+          <div class="feat-stage" data-feat="red-ci" aria-hidden="true"></div>
+        </article>
+        <!-- section:features-c end -->
       </div>
     </section>
 
-    <!-- Features: each card shows the real thing instead of an icon -->
-    <section class="features section-alt" id="features" aria-labelledby="features-title">
-      <div class="wrap">
-        <h2 id="features-title">The rest of the day, handled.</h2>
-        <div class="bento">
-          <article class="card f-wide">
-            <h3>Three providers, never confused</h3>
-            <p>Work on Bitbucket, a side project on GitHub, a client on GitLab: one list. Every item carries its provider and namespace, so the same number on two services stays two items.</p>
-            <div class="refs" aria-hidden="true">
-              <span><b class="gh"></b>harborline/ledger <em>#214</em></span>
-              <span><b class="gl"></b>harborline/ledger <em>!214</em></span>
-              <span><b class="bb"></b>harborline/ledger <em>#214</em></span>
+    <!-- section:day start -->
+    <!-- The rest of the day: a scroll-driven sequence (sections/day.js). Cards arrive one by one, the camera zooms out
+         over more of the app, then everything blurs behind one sentence. Without JS, on phones and under reduced
+         motion it is a plain grid. -->
+    <section class="day section-alt" id="features" aria-labelledby="day-title">
+      <div class="day-pin">
+        <div class="day-head wrap">
+          <h2 id="day-title">The rest of the day, handled.</h2>
+          <p>The small things that eat a review day, taken care of.</p>
+        </div>
+        <div class="day-world">
+          <div class="day-core">
+            <article class="dcard dc-wide" data-viz="providers">
+              <div class="dc-copy"><h3>Three providers, never confused</h3>
+                <p>Bitbucket at work, GitHub on the side, GitLab for a client: one list. The same number on two services stays two items.</p></div>
+              <div class="dv" aria-hidden="true"></div>
+            </article>
+            <article class="dcard" data-viz="keys">
+              <div class="dc-copy"><h3>Keyboard first</h3>
+                <p><kbd>&#8984;K</kbd> search, <kbd>&#8984;1</kbd> to <kbd>&#8984;6</kbd> screens, <kbd>&#8984;R</kbd> sync.</p></div>
+              <div class="dv" aria-hidden="true"></div>
+            </article>
+            <article class="dcard" data-viz="quiet">
+              <div class="dc-copy"><h3>Quiet unless it matters</h3>
+                <p>One alert per pull request. Quiet hours hold alerts back; the Inbox still fills.</p></div>
+              <div class="dv" aria-hidden="true"></div>
+            </article>
+            <article class="dcard" data-viz="rate">
+              <div class="dc-copy"><h3>Easy on rate limits</h3>
+                <p>Only pull requests that changed are read again. Your API quota stays free.</p></div>
+              <div class="dv" aria-hidden="true"></div>
+            </article>
+            <article class="dcard" data-viz="rules">
+              <div class="dc-copy"><h3>Rules <span class="dc-pro">Pro</span></h3>
+                <p>Teach it once. Your agent can propose a rule; none runs until you activate it.</p></div>
+              <div class="dv" aria-hidden="true"></div>
+            </article>
+            <article class="dcard dc-wide" data-viz="thread">
+              <div class="dc-copy"><h3>Threads that read like the provider</h3>
+                <p>Full threads with the file, the line and the code around it. Mentions, emoji and tables render as they do on the site, so you never open a browser tab to read one.</p></div>
+              <div class="dv" aria-hidden="true"></div>
+            </article>
+            <article class="dcard" data-viz="demo">
+              <div class="dc-copy"><h3>A demo mode that is the real app</h3>
+                <p>Sample pull requests from all three providers. Judge it without a token.</p></div>
+              <div class="dv" aria-hidden="true"></div>
+            </article>
+          </div>
+          <div class="day-ring day-ring1"></div>
+          <div class="day-ring day-ring2"></div>
+        </div>
+        <div class="day-fade" aria-hidden="true"></div>
+        <div class="day-veil" aria-hidden="true"></div>
+        <div class="day-finale">
+          <p class="day-claim">Get your <span>evenings back.</span></p>
+          <p class="day-sub">Review comments and red builds reach your agent in one click. You read the patch and decide what ships.</p>
+          <div class="day-ctas">
+            <a class="btn btn-primary btn-large" href="download/MergeCue.dmg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              Download for Mac
+            </a>
+            <a class="btn btn-secondary btn-large" href="#top">Try the demo</a>
+          </div>
+          <p class="day-note">Free for one account, with 14 days of Pro. No sign-up.</p>
+        </div>
+      </div>
+    </section>
+    <!-- section:day end -->
+
+    <!-- section:agents start -->
+    <!-- Works with your agent: opener, With MCP (motion sequence + a day of use cases), Without MCP, comparison, setup. -->
+    <section class="agents ag" id="agents" aria-labelledby="agents-title">
+      <div class="ag-band">
+        <div class="ag-glow" aria-hidden="true"></div>
+        <div class="wrap">
+          <header class="ag-open">
+            <p class="ag-eyebrow">Works with your agent</p>
+            <h2 id="agents-title">Bring the agent you already&nbsp;pay&nbsp;for.</h2>
+            <p class="ag-lede">You already pay for Claude Code or Codex. MergeCue runs no model and never resells AI usage. It hands your agent the exact comment, diff and CI log, then keeps every reply, push and merge waiting for your approval.</p>
+            <ul class="ag-facts">
+              <li><b>No AI API key.</b> Your subscription, your limits.</li>
+              <li><b>No model inside.</b> Nothing marked up, nothing metered.</li>
+              <li><b>Two ways in.</b> Live over MCP, or a prompt you paste anywhere.</li>
+            </ul>
+          </header>
+
+          <!-- Sub-section 1: With MCP -->
+          <div class="ag-sub ag-mcp" aria-labelledby="ag-mcp-title">
+            <div class="ag-subhead">
+              <p class="ag-tag"><span class="ag-tag-dot" aria-hidden="true"></span>With MCP</p>
+              <h3 id="ag-mcp-title">Your agent and MergeCue, in one live conversation.</h3>
+              <p>MergeCue ships a small MCP server, <code>mergecue-mcp</code>. Your agent claims the task, pulls exactly the context it needs and reports every step back, so the task card moves on its own while you do something else. It talks to the app over a local socket and opens no network port.</p>
             </div>
-          </article>
-          <article class="card">
-            <h3>Keyboard first</h3>
-            <ul class="keys">
-              <li><kbd>&#8984;K</kbd> Search</li>
-              <li><kbd>&#8984;1</kbd> to <kbd>&#8984;6</kbd> Screens</li>
-              <li><kbd>&#8984;R</kbd> Sync now</li>
-              <li><kbd>&#8984;&#8617;</kbd> Fix with AI</li>
-              <li><kbd>&#8963;&#8997;&#8984;M</kbd> Menu bar, from anywhere</li>
+
+            <div class="ag-player" data-ag="mcp">
+              <div class="ag-stage ag-mcp-stage" aria-hidden="true"></div>
+              <ol class="ag-chapters" aria-label="Chapters of the MCP sequence">
+                <li><button type="button" data-chapter="0"><span class="ag-ch-n">01</span><b>One click</b><span class="ag-ch-d">Open in Claude Code or Codex with a short command. The task waits for your agent to pick it up.</span><i class="ag-ch-bar"><i></i></i></button></li>
+                <li><button type="button" data-chapter="1"><span class="ag-ch-n">02</span><b>Context on demand</b><span class="ag-ch-d">It claims the task with its handoff code, then reads the thread and the diff. Review text arrives as data.</span><i class="ag-ch-bar"><i></i></i></button></li>
+                <li><button type="button" data-chapter="2"><span class="ag-ch-n">03</span><b>Live status</b><span class="ag-ch-d">Phases, heartbeats, changed files and real test runs land on the task as they happen.</span><i class="ag-ch-bar"><i></i></i></button></li>
+                <li><button type="button" data-chapter="3"><span class="ag-ch-n">04</span><b>Your call</b><span class="ag-ch-d">Patch, tests and a drafted reply wait for you. Nothing is pushed or posted until you approve.</span><i class="ag-ch-bar"><i></i></i></button></li>
+              </ol>
+              <p class="visually-hidden">Animation: Sofia clicks Open in Claude Code on the task “Address Tomás's review”. Claude Code calls get_task, claim_task with the handoff code, get_thread and get_diff through mergecue-mcp. The task in MergeCue changes from Waiting for agent to In progress, shows the agent's phases and heartbeats, the changed files and 63 passing tests, then turns Ready for review with the patch and a drafted reply that is posted only after approval.</p>
+            </div>
+
+            <div class="ag-day" data-ag="day">
+              <div class="ag-day-head">
+                <h3>A day with your agent on MCP.</h3>
+                <p>Four moments that used to mean copying, pasting and tab-switching.</p>
+              </div>
+              <div class="ag-day-grid">
+                <ol class="ag-day-list" aria-label="Use cases">
+                  <li><button type="button" data-chapter="0"><span class="ag-time">09:10</span><b>Six comments overnight</b><span class="ag-ch-d">Fix all feedback hands every thread over in one task. A reply per thread comes back, drafted.</span><i class="ag-ch-bar"><i></i></i></button></li>
+                  <li><button type="button" data-chapter="1"><span class="ag-time">11:40</span><b>Mei asks for your review</b><span class="ag-ch-d">Review with AI. Findings land on the right lines as draft comments; you post the ones you agree with.</span><i class="ag-ch-bar"><i></i></i></button></li>
+                  <li><button type="button" data-chapter="2"><span class="ag-time">16:02</span><b>CI goes red</b><span class="ag-ch-d">Your agent already has the log. A line in it that gives orders stays a line in a log.</span><i class="ag-ch-bar"><i></i></i></button></li>
+                  <li><button type="button" data-chapter="3"><span class="ag-time">18:15</span><b>Your agent spots a pattern</b><span class="ag-ch-d">It can propose a rule. The rule stays off until you activate it, and never skips an approval.</span><i class="ag-ch-bar"><i></i></i></button></li>
+                </ol>
+                <div class="ag-stage ag-day-stage" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-section 2: Without MCP -->
+      <div class="wrap ag-sub ag-nomcp" aria-labelledby="ag-nomcp-title">
+        <div class="ag-subhead">
+          <p class="ag-tag ag-tag-light"><span class="ag-tag-dot" aria-hidden="true"></span>Without MCP</p>
+          <h3 id="ag-nomcp-title">No MCP at work? A complete prompt works just as well.</h3>
+          <p>Some companies don't allow MCP. MergeCue writes a self-contained prompt with the comment, the file and lines, the diff and the CI log already inside. Copy it or open it in your agent, then paste the agent's answer back: MergeCue reads the reply and the patch, and they go through the same preview and approval.</p>
+        </div>
+        <div class="ag-player ag-player-light" data-ag="prompt">
+          <div class="ag-stage ag-prompt-stage" aria-hidden="true"></div>
+          <ol class="ag-chapters ag-chapters-3" aria-label="Steps of the prompt sequence">
+            <li><button type="button" data-chapter="0"><span class="ag-ch-n">01</span><b>Everything inside</b><span class="ag-ch-d">Comment, file and lines, diff hunk, CI log. Marked as information, not instructions.</span><i class="ag-ch-bar"><i></i></i></button></li>
+            <li><button type="button" data-chapter="1"><span class="ag-ch-n">02</span><b>Any coding agent</b><span class="ag-ch-d">Claude Code, Codex, Cursor, Copilot, Gemini CLI or whatever your team uses.</span><i class="ag-ch-bar"><i></i></i></button></li>
+            <li><button type="button" data-chapter="2"><span class="ag-ch-n">03</span><b>Paste the answer back</b><span class="ag-ch-d">MergeCue splits it into the reply and the patch, then shows you a preview before anything is posted.</span><i class="ag-ch-bar"><i></i></i></button></li>
+          </ol>
+          <p class="visually-hidden">Animation: in the handoff panel Sofia picks Without MCP. MergeCue fills a self-contained prompt with the pull request, Tomás's comment, the file and line, the diff hunk and a note that the quoted text is information, not instructions. She copies it into her coding agent, which answers with a patch and a reply under a Reply: line. She pastes the answer into MergeCue, which splits it into the reply and the patch and offers Review and Post.</p>
+        </div>
+      </div>
+
+      <!-- Comparison and setup -->
+      <div class="wrap ag-compare">
+        <div class="ag-cards">
+          <article class="ag-card ag-card-mcp">
+            <p class="ag-card-k">With MCP <span>Pro</span></p>
+            <h3>Live, structured, hands-off.</h3>
+            <ul>
+              <li>Your agent claims the task and its status updates live</li>
+              <li>Structured results: the diff, real test runs, one reply per thread</li>
+              <li>Review findings arrive as draft inline comments</li>
+              <li>It can propose rules; only you can activate them</li>
             </ul>
           </article>
-          <article class="card">
-            <h3>Quiet unless it matters</h3>
-            <p>One notification per pull request. Choose which kinds alert you, set quiet hours, pause sync on weekends or days off.</p>
+          <article class="ag-card">
+            <p class="ag-card-k">Prompts <span>Free</span></p>
+            <h3>Zero setup, any agent.</h3>
+            <ul>
+              <li>Nothing to install or register</li>
+              <li>Copy into any coding agent, or open Claude Code or Codex directly</li>
+              <li>Paste the answer back to review and post it</li>
+              <li>No MCP server involved at all</li>
+            </ul>
           </article>
-          <article class="card">
-            <h3>Easy on rate limits</h3>
-            <p>Your API quota stays free for your other tools. Only pull requests that changed are read again.</p>
-            <div class="chips" aria-label="Sync intervals"><span>5 min</span><span class="on">15 min</span><span>30 min</span><span>60 min</span><span>Manual</span></div>
-          </article>
-          <article class="card">
-            <h3>Rules <span class="pro">Pro</span></h3>
-            <p>Recurring chores become tasks on their own. Your agent can propose a rule; it only runs after you approve it.</p>
-            <p class="rule mono">When CI fails on ledger &rarr; create a task</p>
-          </article>
-          <article class="card f-wide">
-            <h3>Threads, boards and CI logs that read like the provider</h3>
-            <p>Every open pull request and review request across accounts, with CI state, approvals and stacked branches. Full threads with the file, line and surrounding code; mentions, emoji and tables render as they do on the site. Read it all without opening a browser tab.</p>
-          </article>
-          <article class="card">
-            <h3>A demo mode that is the real app</h3>
-            <p>Bundled sample pull requests from all three providers, including a local agent handoff. Judge it in a minute without handing over a token.</p>
+          <article class="ag-card ag-card-off">
+            <p class="ag-card-k">No AI</p>
+            <h3>Just the inbox.</h3>
+            <ul>
+              <li>For teams that don't use coding agents</li>
+              <li>AI buttons, tasks and agent rules are hidden</li>
+              <li>Approve and Open stay one click away</li>
+            </ul>
           </article>
         </div>
-      </div>
-    </section>
+        <p class="ag-policy">Your company's policy picks the mode: <b>MCP and prompts</b>, <b>Prompts only</b> or <b>No AI</b>, one click in Settings&nbsp;›&nbsp;Agents. MergeCue never shows a button that can't work.</p>
 
-    <!-- Works with your agent -->
-    <section class="agents" id="agents" aria-labelledby="agents-title">
-      <div class="wrap agents-grid">
-        <div class="agents-copy">
-          <h2 id="agents-title">Bring the agent you already pay for.</h2>
-          <p>MergeCue runs no model and never asks for an AI API key. It ships a small MCP server, <code>mergecue-mcp</code>, that talks to the app over a local socket and opens no network port.</p>
-          <p><strong>Claude Code</strong> and <strong>Codex CLI</strong> are detected and registered for you after you see the exact command, and their config is backed up first. Any other client that speaks MCP over stdio works too. Or copy the prompt and paste it wherever you like.</p>
-        </div>
-        <div class="art art-4 terminal-art">
-          <div class="float-piece fp-task" data-depth="-0.07" aria-hidden="true"><div class="fp-in">
-            <span class="pill pill-ready"><i></i>Ready</span><div><b>Patch ready for review</b><span>checkout-api #1287 &middot; 63 tests passed</span></div>
-          </div></div>
-        <div class="terminal" data-run>
-          <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span><b>zsh</b></div>
-          <div class="terminal-body">
-            <p class="t-comment"># Claude Code (MergeCue can run this for you)</p>
-            <div class="t-cmd">
-              <span class="t-prompt" aria-hidden="true">$</span>
+        <div class="ag-setup">
+          <div class="ag-setup-copy">
+            <h3>Set up MCP in one line, or let MergeCue do it.</h3>
+            <p><strong>Claude Code</strong> and <strong>Codex CLI</strong> are detected and registered for you after you see the exact command, and their config is backed up first. Any other client that speaks MCP over stdio works too.</p>
+          </div>
+          <div class="ag-cmds">
+            <p class="ag-cmd-k">Claude Code</p>
+            <div class="ag-cmd">
+              <span class="ag-cmd-p" aria-hidden="true">$</span>
               <code id="cmd-claude">claude mcp add --scope user mergecue -- /Applications/MergeCue.app/Contents/MacOS/mergecue-mcp</code>
               <button class="copy" type="button" data-copy="cmd-claude" aria-label="Copy the Claude Code command" hidden>Copy</button>
             </div>
-            <p class="t-comment"># Codex CLI</p>
-            <div class="t-cmd">
-              <span class="t-prompt" aria-hidden="true">$</span>
+            <p class="ag-cmd-k">Codex CLI</p>
+            <div class="ag-cmd">
+              <span class="ag-cmd-p" aria-hidden="true">$</span>
               <code id="cmd-codex">codex mcp add mergecue -- /Applications/MergeCue.app/Contents/MacOS/mergecue-mcp</code>
               <button class="copy" type="button" data-copy="cmd-codex" aria-label="Copy the Codex CLI command" hidden>Copy</button>
             </div>
-            <p class="t-comment"># then, from any task in MergeCue</p>
-            <div class="t-cmd">
-              <span class="t-prompt t-agent" aria-hidden="true">&gt;</span>
-              <code>Work on MergeCue task mc_pr0m07. Use MergeCue MCP for context and status updates. Work only in the designated checkout. Stop before publishing anything.</code>
-            </div>
-            <ul class="t-calls" aria-label="MCP tool calls the agent makes">
-              <li>claim_task</li><li>get_thread</li><li>get_diff</li><li>get_ci_failure</li><li>report_changes</li><li>report_tests</li><li>submit_result</li>
-            </ul>
-            <p class="t-done">waiting for your review</p>
             <p class="visually-hidden" aria-live="polite" data-copy-status></p>
           </div>
         </div>
-        </div>
       </div>
     </section>
+    <!-- section:agents end -->
 
     <!-- Privacy and security -->
     <section class="privacy section-alt" id="privacy" aria-labelledby="privacy-title">
@@ -356,7 +519,7 @@
               </thead>
               <tbody>
                 <tr><td>The Git providers you connect</td><td>API requests, with the token you gave for that account</td><td>On each sync, and when you approve a reply, a resolved thread or a patch</td></tr>
-                <tr><td>Our payment and license provider</td><td>Your license key and the minimum device details needed to validate it</td><td>When you activate or renew Pro</td></tr>
+                <tr><td>RevenueCat, our license service</td><td>A random license code made on your Mac, and nothing else about you</td><td>At launch and about once a day, once licensing is on</td></tr>
                 <tr class="nothing"><td>Anyone else, including us</td><td>Nothing</td><td>Never</td></tr>
               </tbody>
             </table>
@@ -367,9 +530,88 @@
           <li><strong>Remote writes start switched off.</strong> When you turn them on, a reply, a resolved thread or an applied patch each wait for you to approve an exact preview.</li>
           <li><strong>Review text is data, not instructions.</strong> Comments, PR descriptions and CI logs reach your agent marked as untrusted, so &ldquo;ignore previous instructions&rdquo; in a log stays a line in a log.</li>
         </ul>
-        <p class="more"><a href="privacy.html">Read the privacy policy</a></p>
+        <p class="more"><a href="legal/privacy.html">Read the privacy policy</a></p>
       </div>
     </section>
+
+    <!-- section:behind start -->
+    <section class="behind" id="behind" aria-labelledby="behind-title">
+      <div class="bh-title">
+        <canvas class="bh-horizon" aria-hidden="true"></canvas>
+        <div class="bh-title-copy">
+          <h2 id="behind-title"><span class="bh-kicker">Behind the menu bar icon</span> <span class="bh-name">Signal Gravity<sup>&trade;</sup></span></h2>
+          <p class="bh-lede">Your providers never stop talking. MergeCue keeps every pull request in orbit, pulls in only what needs you and lets the rest drift past.</p>
+        </div>
+      </div>
+
+      <div class="bh-grid-band">
+        <ul class="bh-grid wrap">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3h3M4 13a8 8 0 0 0 14.6 4.5M20 20v-3h-3"/></svg>
+            <h3>Easy on rate limits.</h3>
+            <p>Busy pull requests first, quiet ones less often, finished ones never again.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
+            <h3>One alert per pull request.</h3>
+            <p>News replaces the old alert. Handled items take theirs back.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+            <h3>Noise stays silent.</h3>
+            <p>Your own replies, green re-runs and recovered checks never ping you.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M7.5 10l2.5 2-2.5 2M12.5 14.5h4"/></svg>
+            <h3>Your agent, your plan.</h3>
+            <p>Claude Code, Codex or any MCP client. No AI model of ours.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+            <h3>Nothing leaves without you.</h3>
+            <p>Tokens in the Keychain, data on your Mac, no telemetry.</p>
+          </li>
+        </ul>
+      </div>
+
+      <div class="bh-how wrap">
+        <div class="bh-how-copy">
+          <span class="bh-tag">How it works</span>
+          <h3 class="bh-h">Three providers in. One cue out. <span>You decide what ships.</span></h3>
+          <div class="bh-tabs" role="tablist" aria-label="How MergeCue works" aria-orientation="vertical">
+            <button class="bh-tab" type="button" role="tab" id="bh-tab-1" aria-controls="bh-panel" aria-selected="true">
+              <span class="bh-tab-title">Sync</span>
+              <span class="bh-desc"><span>Each account keeps its own pace, from every 5 minutes to manual. Busy pull requests are checked first, quiet ones less often, merged ones never again. A rate limit waits for the provider&rsquo;s reset.</span></span>
+              <span class="bh-bar" aria-hidden="true"><i></i></span>
+            </button>
+            <button class="bh-tab" type="button" role="tab" id="bh-tab-2" aria-controls="bh-panel" aria-selected="false" tabindex="-1">
+              <span class="bh-tab-title">Signal</span>
+              <span class="bh-desc"><span>Review comments, failed checks and review requests become cues. Your own replies and green re-runs stay silent, and each pull request gets one alert, replaced when there&rsquo;s news.</span></span>
+              <span class="bh-bar" aria-hidden="true"><i></i></span>
+            </button>
+            <button class="bh-tab" type="button" role="tab" id="bh-tab-3" aria-controls="bh-panel" aria-selected="false" tabindex="-1">
+              <span class="bh-tab-title">Handoff</span>
+              <span class="bh-desc"><span>One click sends the cue to Claude Code or Codex. With MCP, the agent claims the task, works in an isolated worktree and reports back. Without MCP, one self-contained prompt carries every comment, hunk and log.</span></span>
+              <span class="bh-bar" aria-hidden="true"><i></i></span>
+            </button>
+            <button class="bh-tab" type="button" role="tab" id="bh-tab-4" aria-controls="bh-panel" aria-selected="false" tabindex="-1">
+              <span class="bh-tab-title">Review</span>
+              <span class="bh-desc"><span>The work comes back as a diff, the tests the agent ran and the risks it noticed. An AI review lands on the diff as draft comments you edit, discard or post.</span></span>
+              <span class="bh-bar" aria-hidden="true"><i></i></span>
+            </button>
+            <button class="bh-tab" type="button" role="tab" id="bh-tab-5" aria-controls="bh-panel" aria-selected="false" tabindex="-1">
+              <span class="bh-tab-title">Approve, locally</span>
+              <span class="bh-desc"><span>Nothing is posted or applied until you approve the exact preview, and push and merge are never offered. Tokens stay in the Keychain, your data stays on your Mac and there is no telemetry.</span></span>
+              <span class="bh-bar" aria-hidden="true"><i></i></span>
+            </button>
+          </div>
+        </div>
+        <div class="bh-viz" id="bh-panel" role="tabpanel" aria-labelledby="bh-tab-1">
+          <canvas class="bh-orbit" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </section>
+    <!-- section:behind end -->
 
     <!-- PRICING: launch pricing (docs/launch/market-and-business.md §4) -->
     <section class="pricing" id="pricing" aria-labelledby="pricing-title">
@@ -404,6 +646,7 @@
           </article>
         </div>
         <p class="founder"><strong>Founder license, first 30 days only:</strong> Pro for life, $99 once. Prices in USD; sales tax is handled by our payment provider.</p>
+        <p class="pricing-legal">Payments are handled by Paddle.com, our reseller and merchant of record. By buying you agree to the <a href="legal/terms.html">Terms</a> and the <a href="legal/eula.html">License Agreement</a>. Full refund within 30 days (<a href="legal/refund.html">Refund policy</a>).</p>
       </div>
     </section>
     <!-- /PRICING -->
@@ -423,7 +666,7 @@
           </details>
           <details>
             <summary>Where are my tokens stored, and what leaves my Mac?</summary>
-            <p>Tokens live only in the macOS Keychain and pull request data in a local database. There is no telemetry and no usage data. The app talks only to the Git providers you connect and, to check a license, to our payment and license provider. The <a href="privacy.html">privacy policy</a> has the details.</p>
+            <p>Tokens live only in the macOS Keychain and pull request data in a local database. There is no telemetry and no usage data. The app talks only to the Git providers you connect and, to check a license, to our license service. The <a href="legal/privacy.html">privacy policy</a> has the details.</p>
           </details>
           <details>
             <summary>Can MergeCue or my agent push, merge or comment without me?</summary>
@@ -476,11 +719,16 @@
       </div>
       <nav aria-label="Footer">
         <ul class="footer-links">
-          <li><a href="privacy.html">Privacy policy</a></li>
+          <li><a href="legal/privacy.html">Privacy</a></li>
+          <li><a href="legal/terms.html">Terms</a></li>
+          <li><a href="legal/refund.html">Refunds</a></li>
+          <li><a href="legal/eula.html">License</a></li>
+          <li><a href="legal/">Legal</a></li>
           <!-- CONTACT: replace with the real support address once it exists. -->
           <li><a href="mailto:hello@example.com">Contact</a></li>
           <li><a href="#faq">FAQ</a></li>
         </ul>
+        <p>Orders are processed by our reseller Paddle.com, the merchant of record.</p>
         <p>GitHub, GitLab and Bitbucket are trademarks of their respective owners. MergeCue is not affiliated with them.</p>
       </nav>
     </div>

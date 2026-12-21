@@ -19,7 +19,7 @@ old_lower=$(printf '%s' "$OLD" | tr '[:upper:]' '[:lower:]')
 new_lower=$(printf '%s' "$NEW" | tr '[:upper:]' '[:lower:]')
 dir=$(cd "$(dirname "$0")" && pwd)
 
-for f in "$dir/index.html" "$dir/privacy.html" "$dir/README.md"; do
+for f in "$dir/index.html" "$dir/privacy.html" "$dir/README.md" "$dir"/legal/*.html; do
   sed -i '' -e "s/$OLD/$NEW/g" -e "s/$old_lower/$new_lower/g" "$f"
   if [ $# -ge 2 ]; then
     url=$(printf '%s' "$2" | sed 's:/*$::')
@@ -27,6 +27,6 @@ for f in "$dir/index.html" "$dir/privacy.html" "$dir/README.md"; do
   fi
 done
 
-echo "Renamed $OLD -> $NEW in index.html, privacy.html and README.md."
+echo "Renamed $OLD -> $NEW in index.html, privacy.html, legal/*.html and README.md."
 echo "Note: the app bundle path (/Applications/$NEW.app) and the mergecue-mcp command name in index.html"
 echo "changed too; make sure they match the renamed app."
