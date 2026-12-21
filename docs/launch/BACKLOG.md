@@ -75,21 +75,23 @@ Rules for whoever picks an item:
 
 
 - [x] Website sections wave: Attio-style hero, features 1-10, day, agents, Signal Gravity, legal links — 6f199b6
+
+- [x] CI: generated scheme no longer depends on the XcodeGen version (CI's 2.49 wrote `buildArchitectures`) — a4fce27; CI green on e595926
+- [x] B7 + B8 soft scroll edges, empty inbox, AI panel overflow, shadow room, clip-before-glass (D113) — a7066bc, 7718561
+- [x] BP-M7 heartbeat without history rows, batched history, finished-task cache; snapshot 120 ms → 24.5 ms (D114) — d2c378f
+- [x] File splits: AppModel, InboxList, SettingsPanes, ChangeRequestPanel, TaskReview, PopoverView, AgentHandoffPanel, snapshots main (pure moves) — 4ea0462
+- [x] AM7 provider x setup matrix tests (+ reply write-denial test) — 39c071d
+- [x] README / TESTING / DECISIONS refresh (features, setups, release pointers, blocked lists) — 39fcca3
+- [x] B10 curated snapshots regenerated (+ tabbed popover, License, coach, Prompts only, No AI) — 4f2a8ae
 - [x] Website follow-ups: SEO title/meta/OG/JSON-LD, sitemap.xml + robots.txt, og-image + PH/X/square stills (website/tools/make-social.mjs), /press page, channel short paths /hn /ph /r /x /li /mcp, CSP checked on the staged site, launch captures (capture-loops.mjs, dist/launch-assets/), dead CSS/JS removed, agents CLS + overflow fixes — cc3e1bb, 3f4401c
 - [x] Website: approval button labels match the app (Post Reply, Post Comment / Post N Comments, Apply Patch, Post N Replies) — c5d5d8d
 
 ## In progress
-- lead (2026-12-21 22:25): App wave 4: CI green, B7, B8, BP-M7, file splits, README/TESTING refresh, B10, AM7 — Sources/ (App lane busy)
 
 ## Next: app (one at a time, in order)
-- [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
-- [ ] B8 shadowRoom/shadowRail on the 12 scroll views; 2× crop review on macOS 26
-- [ ] AM7 Provider x setup test matrix (access-modes.md test matrix)
-- [ ] BP-M7 Reload cost grows with task history (prune terminal tasks, cheaper heartbeat)
+- [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
+- [ ] BP-M7 (c) follow-up: a sync-status-only change still reloads everything (the app's change stream carries no kind); fine at 1.0 costs
 - [ ] M feature 5: morning digest notification + global hotkey polish
-- [ ] README/TESTING/DECISIONS: refresh the stale "Blocked by access or platform" lists
-- [ ] B10 Regenerate docs/evidence/snapshots
-- [ ] BP Split files over 600 lines (AppModel, InboxList, SettingsPanes, ChangeRequestPanel, TaskReview, PopoverView, mergecue-snapshots)
 - [ ] M feature 2: browser sign-in (OAuth device flow) for GitHub and GitLab, behind config (needs owner OAuth apps to ship)
 - [ ] N3..N14 UX nice-to-haves (see ux-audit.md §8)
 
