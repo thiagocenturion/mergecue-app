@@ -37,7 +37,8 @@ struct EngineMaintenanceTests {
         await h.engine.start()
         await h.clock.waitForSleepers(count: 1)
         h.clock.advance(by: 31)
-        for _ in 0..<400 where await h.engine.lastMaintenance() == nil { try? await Task.sleep(for: .milliseconds(5)) }
+        let waitEnd = ContinuousClock.now + .seconds(30) // time-based: counted sleeps run out under load
+        while await h.engine.lastMaintenance() == nil, ContinuousClock.now < waitEnd { try? await Task.sleep(for: .milliseconds(5)) }
         await h.engine.stop()
         #expect(await h.engine.lastMaintenance() != nil)
     }

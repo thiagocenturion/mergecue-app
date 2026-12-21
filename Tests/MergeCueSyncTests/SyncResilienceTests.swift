@@ -14,15 +14,6 @@ struct SyncResilienceTests {
         try #require(await coordinator.statuses().first { $0.account == account })
     }
 
-    /// Yields until `condition` holds (no real time passes; bounded so a bug fails instead of hanging).
-    func eventually(_ condition: () async -> Bool) async -> Bool {
-        for _ in 0..<20_000 {
-            if await condition() { return true }
-            await Task.yield()
-        }
-        return false
-    }
-
     @Test func accountFailuresAreIndependent() async throws {
         let accounts = [F.github, F.gitlab, F.bitbucket, Self.second]
         let h = try await SyncHarness(accounts: accounts)
@@ -76,7 +67,7 @@ struct SyncResilienceTests {
         h.remote(F.gitlab).listError = nil
         try h.credentials.save(.bearer("new-token"), for: F.gitlab)
         await coordinator.accountsDidChange()
-        await h.clock.waitForSleepers(count: 4)
+        await h.clock.waitForSleepers(4)
         let recovered = try await status(coordinator, F.gitlab)
         #expect(recovered.state == .ok)
         #expect(recovered.consecutiveFailures == 0)
@@ -97,7 +88,7 @@ struct SyncResilienceTests {
         continuation.yield(false)
         h.remote().listError = nil
         continuation.yield(true)
-        for _ in 0..<2_000 { await Task.yield() }
+        await Waiting.settle()
         #expect(h.remote().listCalls == 2, "back online within the interval: no request yet")
         await h.advance(900)
         #expect(try await status(coordinator, F.github).state == .ok)
@@ -214,7 +205,7 @@ struct SyncResilienceTests {
         #expect(h.remote(F.gitlab).listCalls == 0)
 
         await coordinator.setAccountEnabled(F.gitlab, enabled: true)
-        await h.clock.waitForSleepers(count: 2)
+        await h.clock.waitForSleepers(2)
         #expect(try await status(coordinator, F.gitlab).state == .ok)
         await coordinator.setAccountEnabled(F.gitlab, enabled: false)
         #expect(try await status(coordinator, F.gitlab).state == .paused)

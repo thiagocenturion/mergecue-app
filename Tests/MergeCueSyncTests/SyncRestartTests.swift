@@ -22,7 +22,7 @@ struct SyncRestartTests {
             for _ in 0..<6 { group.addTask { await coordinator.accountsDidChange() } }
         }
         #expect(h.factory.providersMade(for: F.github) == 2, "one replacement syncer, no orphans")
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         await coordinator.stop()
     }
 
@@ -52,7 +52,7 @@ struct SyncRestartTests {
         #expect(state == .syncing, "the restarted cycle is still running")
 
         remote.listGate.releaseAll()
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         let after = await coordinator.statuses().first { $0.account == F.github }?.state
         #expect(after == .ok)
         await coordinator.stop()

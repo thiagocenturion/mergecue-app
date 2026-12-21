@@ -42,7 +42,7 @@ struct AutoSyncPauseTests {
         #expect(remote.listCalls == 2)
 
         await coordinator.setTrackingPreferences(preferences { $0.autoSyncPausedUntil = F.at(3_600) })
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         var current = try await status(coordinator)
         #expect(current.autoSyncPause == AutoSyncPause(reason: .manual, until: F.at(3_600)))
         #expect(current.nextRunAt == F.at(3_600), "wakes when the pause ends, not at 15 min")
@@ -71,16 +71,19 @@ struct AutoSyncPauseTests {
         let coordinator = await makeCoordinator(h)
         await h.start(coordinator)
         await coordinator.setTrackingPreferences(preferences { $0.autoSyncPausedUntil = .distantFuture })
-        for _ in 0..<2_000 { await Task.yield() }
-        let current = try await status(coordinator)
-        #expect(current.autoSyncPause == AutoSyncPause(reason: .manual, until: nil))
-        #expect(current.nextRunAt == nil, "no timer at all")
+        // The rescheduled loop sees the pause, clears its timer and ends: wait for that (by time, not yields).
+        let stopped = await Waiting.until {
+            let current = try? await status(coordinator)
+            return current?.nextRunAt == nil && current?.autoSyncPause == AutoSyncPause(reason: .manual, until: nil)
+        }
+        #expect(stopped, "no timer at all")
+        #expect(h.clock.pendingSleeperCount == 0, "nothing left asleep that a clock jump could wake")
         h.clock.advance(by: 86_400)
-        for _ in 0..<2_000 { await Task.yield() }
+        await Waiting.settle()
         #expect(remote.listCalls == 2)
 
         await coordinator.setTrackingPreferences(.all)
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         #expect(remote.listCalls == 4, "resuming runs the overdue cycle right away")
         #expect(try await status(coordinator).nextRunAt == h.clock.now.addingTimeInterval(900))
         await coordinator.stop()
@@ -134,7 +137,7 @@ struct AutoSyncPauseTests {
             $0.autoSyncSchedule = AutoSyncSchedule(pauseOnHolidays: true)
             $0.autoSyncScheduleOverrideUntil = F.at(6 * 86_400)
         })
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         #expect(remote.listCalls == 2)
         #expect(try await status(coordinator).autoSyncPause == nil)
         await h.advance(900)
@@ -142,7 +145,7 @@ struct AutoSyncPauseTests {
 
         // The holiday is removed from the calendar: nothing changes for a running sync.
         await coordinator.setHolidays([:])
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         #expect(try await status(coordinator).nextRunAt == h.clock.now.addingTimeInterval(900))
         await coordinator.stop()
     }
@@ -153,13 +156,18 @@ struct AutoSyncPauseTests {
         let coordinator = await makeCoordinator(h)
         await coordinator.setTrackingPreferences(preferences { $0.autoSyncPausedUntil = .distantFuture })
         await coordinator.start()
-        for _ in 0..<2_000 { await Task.yield() }
+        let idle = await Waiting.until {
+            let current = try? await status(coordinator)
+            return current?.autoSyncPause != nil && current?.nextRunAt == nil
+        }
+        #expect(idle, "launching while paused schedules nothing")
         #expect(h.remote(F.github).listCalls == 0)
 
         try await h.database.upsertAccount(F.account(F.gitlab))
         try h.credentials.save(.bearer("test-token-gitlab"), for: F.gitlab)
         await coordinator.accountsDidChange()
-        for _ in 0..<20_000 where h.remote(F.gitlab).listCalls < 2 { await Task.yield() }
+        _ = await Waiting.until { h.remote(F.gitlab).listCalls >= 2 }
+        await Waiting.settle()
         #expect(h.remote(F.gitlab).listCalls == 2, "a newly connected account loads its pull requests once")
         #expect(h.remote(F.github).listCalls == 0)
         await coordinator.stop()

@@ -82,7 +82,8 @@ struct AvatarImageStoreTests {
         async let b = store.image(for: avatar)
         async let c = store.image(for: avatar)
         // Wait until the single download is parked in the loader, then let it finish.
-        for _ in 0..<200 where loader.pending == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        let waitEnd = ContinuousClock.now + .seconds(30) // time-based: counted sleeps run out under load
+        while loader.pending == 0, ContinuousClock.now < waitEnd { try await Task.sleep(for: .milliseconds(5)) }
         #expect(loader.pending == 1)
         loader.release()
         let images = await [a, b, c]

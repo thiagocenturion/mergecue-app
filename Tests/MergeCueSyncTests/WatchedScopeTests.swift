@@ -53,7 +53,7 @@ struct WatchedScopeTests {
         try await setAccount(h) { $0.watchedRepositories = [watchedRepo] }
         let hydrationsBefore = remote.totalHydrateCalls
         await coordinator.accountsDidChange()
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         let scoped = remote.queries.suffix(2)
         #expect(scoped.allSatisfy { $0.restrictToRepositories && $0.repositories.map(\.key) == [watchedRepo] })
         #expect(try await h.database.snapshots(account: F.github).map(\.key) == [watchedCR])
@@ -122,8 +122,8 @@ struct WatchedScopeTests {
         let coordinator = await h.makeCoordinator()
         await coordinator.start()
         // The loop ends after the launch list: nothing is scheduled, so there is no sleeper to wait for.
-        for _ in 0..<20_000 where remote.listCalls < 2 { await Task.yield() }
-        try await Task.sleep(for: .milliseconds(50))
+        _ = await Waiting.until { remote.listCalls >= 2 }
+        await Waiting.settle()
         #expect(remote.listCalls == 2, "launch lists")
         #expect(try await status(coordinator).nextRunAt == nil, "no timer")
         h.clock.advance(by: 3 * 3_600)
@@ -148,7 +148,7 @@ struct WatchedScopeTests {
 
         try await setAccount(h) { $0.refreshInterval = .fiveMinutes }
         await coordinator.accountsDidChange()
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         #expect(try await status(coordinator).nextRunAt == F.at(300), "moved without listing again")
         #expect(h.remote().listCalls == 2)
         #expect(h.factory.providersMade(for: F.github) == 1)

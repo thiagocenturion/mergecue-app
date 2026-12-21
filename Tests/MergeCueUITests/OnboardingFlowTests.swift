@@ -111,10 +111,14 @@ import Testing
     }
 
     private func waitUntil(_ condition: () async -> Bool) async throws {
-        for _ in 0..<200 {
+        // Time-based with a generous deadline: a fixed number of short sleeps runs out under a loaded parallel run.
+        let clock = ContinuousClock()
+        let end = clock.now + .seconds(30)
+        while clock.now < end {
             if await condition() { return }
             try await Task.sleep(for: .milliseconds(10))
         }
+        if await condition() { return }
         Issue.record("condition never became true")
     }
 }

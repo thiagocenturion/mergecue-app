@@ -62,8 +62,12 @@ struct SharedRequestTests {
         )
     }
 
-    func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<50_000 where !condition() { await Task.yield() }
+    /// Polls by real time with a generous deadline: bare yield loops starve under a loaded parallel test run.
+    func waitUntil(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
+        let clock = ContinuousClock()
+        let end = clock.now + .seconds(30)
+        while !condition(), clock.now < end { try? await Task.sleep(for: .milliseconds(1)) }
+        #expect(condition(), "condition never became true", sourceLocation: sourceLocation)
     }
 
     @Test func identicalConcurrentReadsShareOneRequest() async throws {
@@ -90,7 +94,7 @@ struct SharedRequestTests {
         async let c = client.get("/c")
         async let d = client.get("/d")
         await waitUntil { transport.sent.count >= 2 }
-        for _ in 0..<1_000 { await Task.yield() }
+        try await Task.sleep(for: .milliseconds(50)) // give a third request the chance to (wrongly) go out
         #expect(transport.sent.count == 2, "the other two wait for a permit")
         transport.release()
         _ = try await [a, b, c, d]

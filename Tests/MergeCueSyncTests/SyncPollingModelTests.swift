@@ -67,7 +67,7 @@ struct SyncPollingModelTests {
         await h.advance(120)
         continuation.yield(false)
         continuation.yield(true)
-        for _ in 0..<2_000 { await Task.yield() }
+        await Waiting.settle()
         #expect(remote.listCalls == 4, "network recovery within the interval: nothing requested")
         await h.advance(900 - 120)
         #expect(remote.listCalls == 6, "the next cycle comes on time")
@@ -204,7 +204,7 @@ struct SyncPollingModelTests {
         #expect(try await status(coordinator).nextRunAt == F.at(900))
 
         await coordinator.setActiveChangeRequests([key])
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         #expect(await coordinator.activeChangeRequests() == [key])
         #expect(try await status(coordinator).nextRunAt == F.at(900), "an agent task never adds a wake-up")
         await h.advance(900)
@@ -212,7 +212,7 @@ struct SyncPollingModelTests {
 
         await coordinator.setActiveChangeRequests([])
         await coordinator.setHot(until: F.at(10_000))
-        await h.clock.waitForSleepers(count: 1)
+        await h.clock.waitForSleepers(1)
         #expect(try await status(coordinator).nextRunAt == F.at(1_800))
         await coordinator.stop()
         #expect(try await status(coordinator).nextRunAt == nil)

@@ -158,7 +158,8 @@ struct CacheFirstDetailTests {
     }
 
     private func until(_ condition: () -> Bool) async throws {
-        for _ in 0..<400 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        let waitEnd = ContinuousClock.now + .seconds(30) // time-based: counted sleeps run out under load
+        while !condition(), ContinuousClock.now < waitEnd { try await Task.sleep(for: .milliseconds(5)) }
         #expect(condition(), "condition not reached")
     }
 }

@@ -108,7 +108,8 @@ struct InvolvedScopeTests {
         // Account-level failures propagate like every other listing.
         remote.involvedError = .unauthorized("expired")
         await h.advance(900, sleepers: 0) // an auth-expired account does not schedule another run
-        for _ in 0..<400 where await coordinator.statuses().first?.state != .authExpired { try? await Task.sleep(for: .milliseconds(5)) }
+        let waitEnd = ContinuousClock.now + .seconds(30) // time-based: counted sleeps run out under load
+        while await coordinator.statuses().first?.state != .authExpired, ContinuousClock.now < waitEnd { try? await Task.sleep(for: .milliseconds(5)) }
         await coordinator.stop()
         #expect(await coordinator.statuses().first?.state == .authExpired)
     }

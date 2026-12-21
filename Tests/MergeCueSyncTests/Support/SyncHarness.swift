@@ -1,6 +1,7 @@
 import Foundation
 import MergeCueCore
 import MergeCueStore
+import Testing
 @testable import MergeCueSync
 
 /// A coordinator wired to fakes, an in-memory database and a `TestClock` (no real sleeping).
@@ -55,15 +56,19 @@ final class SyncHarness: Sendable {
     }
 
     /// Starts the coordinator and waits until `sleepers` loops finished their first cycle and sleep.
-    func start(_ coordinator: SyncCoordinator, sleepers: Int? = nil) async {
+    func start(
+        _ coordinator: SyncCoordinator, sleepers: Int? = nil, sourceLocation: SourceLocation = #_sourceLocation
+    ) async {
         await coordinator.start()
-        await clock.waitForSleepers(count: sleepers ?? accounts.count)
+        await clock.waitForSleepers(sleepers ?? accounts.count, sourceLocation: sourceLocation)
     }
 
     /// Advances time by `seconds` and waits until `sleepers` loops are asleep again.
-    func advance(_ seconds: TimeInterval, sleepers: Int? = nil) async {
+    func advance(
+        _ seconds: TimeInterval, sleepers: Int? = nil, sourceLocation: SourceLocation = #_sourceLocation
+    ) async {
         clock.advance(by: seconds)
-        await clock.waitForSleepers(count: sleepers ?? accounts.count)
+        await clock.waitForSleepers(sleepers ?? accounts.count, sourceLocation: sourceLocation)
     }
 
     // MARK: Store queries

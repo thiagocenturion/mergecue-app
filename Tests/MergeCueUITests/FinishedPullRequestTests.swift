@@ -270,7 +270,10 @@ struct FinishedPullRequestTests {
     }
 
     private func waitUntil(_ condition: @MainActor () -> Bool) async throws {
-        for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        // Time-based with a generous deadline: a fixed number of short sleeps runs out under a loaded parallel run.
+        let clock = ContinuousClock()
+        let end = clock.now + .seconds(30)
+        while !condition(), clock.now < end { try await Task.sleep(for: .milliseconds(5)) }
         #expect(condition())
     }
 

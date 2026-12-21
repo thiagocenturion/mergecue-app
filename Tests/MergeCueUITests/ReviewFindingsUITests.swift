@@ -66,7 +66,8 @@ struct ReviewFindingsUITests {
         let model = await makeModel()
         let github = try key(model, .github, 318)
         model.startReview(github)
-        for _ in 0..<50 where model.reviewTask(for: github) == nil { try await Task.sleep(for: .milliseconds(10)) }
+        let waitEnd = ContinuousClock.now + .seconds(30) // time-based: counted sleeps run out under load
+        while model.reviewTask(for: github) == nil, ContinuousClock.now < waitEnd { try await Task.sleep(for: .milliseconds(10)) }
         let record = try #require(model.reviewTask(for: github))
         #expect(record.task.type == .review && record.state == .waitingForAgent)
         model.startReview(github)
