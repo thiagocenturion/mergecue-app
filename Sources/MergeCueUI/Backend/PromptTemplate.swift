@@ -30,12 +30,12 @@ public nonisolated enum PromptTemplate {
                            + "With MCP the command the agent uses to find it (for a task, its handoff code). Leave it out and the "
                            + "prompt is only your text.",
                        example: nil, scenarios: Set(PromptScenario.allCases)),
-        PromptVariable(name: "title", title: "Title", detail: "The pull request's title.",
-                       example: "Fix refund rounding", scenarios: Set(PromptScenario.allCases)),
+        PromptVariable(name: "title", title: "Title", detail: "The pull request's title, in quotes.",
+                       example: "“Fix refund rounding”", scenarios: Set(PromptScenario.allCases)),
         PromptVariable(name: "url", title: "Pull request link", detail: "The link to the pull request.",
                        example: "https://github.com/acme/api/pull/42", scenarios: Set(PromptScenario.allCases)),
-        PromptVariable(name: "branch", title: "Branch", detail: "The pull request's source branch.",
-                       example: "feature/refunds", scenarios: Set(PromptScenario.allCases)),
+        PromptVariable(name: "branch", title: "Branch", detail: "The pull request's source branch, in quotes.",
+                       example: "“feature/refunds”", scenarios: Set(PromptScenario.allCases)),
         PromptVariable(name: "number", title: "Number", detail: "The pull request's number.",
                        example: "#42", scenarios: Set(PromptScenario.allCases)),
         PromptVariable(name: "comment_url", title: "Comment link",
@@ -77,17 +77,22 @@ public nonisolated enum PromptTemplate {
 
     /// The owner's text with the variables filled in one pass, so a value can never bring in another variable.
     /// Unknown `{{names}}` stay as written. The context appears only where the text says `{{context}}` (D90).
+    /// Free text someone else wrote (the title, the branch name) is filled in quotes, so it reads as a quoted value
+    /// inside the owner's sentence, never as part of the instruction (M3).
     public static func fill(_ body: String, context: String, values: Values) -> String {
         let safe: (String, Int) -> String = { value, limit in
             let clean = UIFormat.untrustedDisplay(value).replacingOccurrences(of: "\n", with: " ")
             return clean.count > limit ? String(clean.prefix(limit - 1)) + "…" : clean
         }
+        let quoted: (String) -> String = { value in
+            value.isEmpty ? "" : "“" + value.replacingOccurrences(of: "“", with: "\"").replacingOccurrences(of: "”", with: "\"") + "”"
+        }
         let links = values.commentURLs.prefix(maxCommentURLs).map { safe($0, 500) }.filter { !$0.isEmpty }
         let filled: [String: String] = [
             "context": context,
-            "title": safe(values.title, 200),
+            "title": quoted(safe(values.title, 200)),
             "url": safe(values.url, 500),
-            "branch": safe(values.branch, 200),
+            "branch": quoted(safe(values.branch, 200)),
             "number": safe(values.number, 20),
             "comment_url": links.first ?? "",
             "comment_urls": links.map { "- " + $0 }.joined(separator: "\n"),

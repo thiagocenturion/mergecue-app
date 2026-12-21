@@ -38,7 +38,7 @@ nonisolated extension PreviewWorld {
                 case .gitlab:
                     accounts[index].status = AccountSyncStatus(account: accounts[index].id, state: .authExpired, lastAttemptAt: ago(minutes: 1),
                                                                lastSuccessAt: ago(hours: 3), consecutiveFailures: 4,
-                                                               message: "401 Unauthorized — the token was revoked or has expired")
+                                                               message: "401 Unauthorized: the token was revoked or has expired")
                 case .bitbucketCloud:
                     accounts[index].status = AccountSyncStatus(account: accounts[index].id, state: .offline, lastAttemptAt: ago(minutes: 1),
                                                                lastSuccessAt: ago(minutes: 26), nextRunAt: later(minutes: 1), consecutiveFailures: 3,

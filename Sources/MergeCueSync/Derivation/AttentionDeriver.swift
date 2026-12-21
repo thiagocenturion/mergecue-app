@@ -222,7 +222,7 @@ public enum AttentionDeriver {
         private func checkSummary(_ check: CheckRun) -> String {
             let at = check.commitSHA.map { " on \(EventDeriver.short($0))" } ?? ""
             var text = "\(check.name): \(check.status.displayName.lowercased())\(at)"
-            if let summary = check.summary, !summary.isEmpty { text += " — " + EventDeriver.excerpt(summary, maxBytes: 120) }
+            if let summary = check.summary, !summary.isEmpty { text += ": " + EventDeriver.excerpt(summary, maxBytes: 120) }
             return text
         }
 

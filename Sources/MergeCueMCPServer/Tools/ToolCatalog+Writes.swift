@@ -17,7 +17,7 @@ extension MergeCueToolCatalog {
                 code is rejected with validation_failed). Returns {task_id, state, version, lease_id, \
                 lease_expires_at, heartbeat_interval_seconds, checkout?}: keep the lease_id for every later write and \
                 renew it with heartbeat/update_task before it expires. Errors: version_conflict (the task changed or \
-                another agent claimed it — re-read with get_task), terminal_state (finished tasks cannot be \
+                another agent claimed it; re-read with get_task), terminal_state (finished tasks cannot be \
                 resurrected), invalid_transition.
                 """,
             inputSchema: JSONSchema.object([
@@ -47,7 +47,7 @@ extension MergeCueToolCatalog {
             description: """
                 Report a real progress milestone on a claimed task: phase and a short message the owner sees. Renews \
                 the lease. Returns {version, lease_expires_at}; use the returned version as your next \
-                expected_version. Updates are rate limited — report milestones, not every step.
+                expected_version. Updates are rate limited: report milestones, not every step.
                 """,
             inputSchema: JSONSchema.object([
                 "task_id": SchemaFields.taskID(),
@@ -89,7 +89,7 @@ extension MergeCueToolCatalog {
                 Record a test command you actually ran in the worktree: command, its real exit_code, status, \
                 optional counts and bounded output (at most 16 KiB of UTF-8). status passed is rejected \
                 (validation_failed) with a non-zero exit code or failed > 0; use not_run when you could not run \
-                tests — never self-certify tests you did not run. Returns {artifact_id, version}.
+                tests. Never self-certify tests you did not run. Returns {artifact_id, version}.
                 """,
             inputSchema: JSONSchema.object([
                 "task_id": SchemaFields.taskID(),
@@ -159,8 +159,8 @@ extension MergeCueToolCatalog {
                 Propose an automation rule, e.g. "create a fix_review task when changes are requested on acme/*". \
                 The rule is stored inactive with status pending_activation; only the owner can activate it in the \
                 MergeCue app, and rules can never bypass approval of remote actions. create_task and \
-                request_execution need task_type; notify must not have one. Returns {rule_id, status, preview} — \
-                show the preview to the user.
+                request_execution need task_type; notify must not have one. Returns {rule_id, status, preview}. \
+                Show the preview to the user.
                 """,
             inputSchema: JSONSchema.object([
                 "name": JSONSchema.string("Short rule name.", minLength: 1, maxLength: ProposeRuleParams.maxNameLength),

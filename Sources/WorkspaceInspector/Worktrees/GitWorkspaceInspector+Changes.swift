@@ -117,8 +117,15 @@ extension GitWorkspaceInspector {
             throw WorkspaceError.gitFailed(command: "hash-object", exitCode: 0, stderr: "unexpected empty tree id")
         }
         env["GIT_ATTR_SOURCE"] = emptyTree
-        var config = ["core.attributesFile=/dev/null"]
-        let filters = try await git(["config", "--name-only", "--get-regexp", #"^filter\."#], in: worktree, extraEnvironment: env)
+        let config = ["core.attributesFile=/dev/null"] + (try await neutralizedFilterConfig(in: worktree, environment: env))
+        return (env, config)
+    }
+
+    /// `-c` options that turn every filter driver configured for `directory` (at any config level `environment`
+    /// lets git read) into a no-op, so attributes a pull request controls cannot make git run one.
+    func neutralizedFilterConfig(in directory: String, environment: [String: String] = [:]) async throws -> [String] {
+        var config: [String] = []
+        let filters = try await git(["config", "--name-only", "--get-regexp", #"^filter\."#], in: directory, extraEnvironment: environment)
         var names = Set<String>()
         for line in filters.stdout.split(separator: "\n") {
             let key = String(line)
@@ -132,7 +139,7 @@ extension GitWorkspaceInspector {
             }
             config += ["filter.\(name).clean=", "filter.\(name).smudge=", "filter.\(name).process=", "filter.\(name).required=false"]
         }
-        return (env, config)
+        return config
     }
 
     func pinnedChanges(worktree: String, pin: WorktreeGitDirs, baseSHA: String, maxBytes: Int) async throws -> WorkspaceChanges {

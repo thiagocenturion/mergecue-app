@@ -63,6 +63,8 @@ struct SyncCycle {
         var toHydrate: [ChangeRequestSummary] = []
         var departed: [ChangeRequestSnapshot] = []
         var departedToHydrate: [ChangeRequestSummary] = []
+        /// Departed open CRs whose departure read failed transiently and is not due again yet: kept as stored.
+        var retryingDeparted: Set<ChangeRequestKey> = []
         var listVersions: [ChangeRequestKey: String] = [:]
         var cursor: [String: String]
         let watchedSet = Set(watched)
@@ -101,9 +103,22 @@ struct SyncCycle {
                 // Archived: forgotten without another request (D89).
                 guard !isArchived(snapshot.key) else { return false }
                 if case .notFound? = schedule.tracker(snapshot.key)?.lastError { return false }
+                // An earlier departure read failed for a transient reason: retried with the per-CR backoff, kept
+                // stored meanwhile (`retryingDeparted`).
+                if hints.listInterval != nil, let tracker = schedule.tracker(snapshot.key), tracker.failures > 0,
+                   !tracker.isTerminal, let due = schedule.dueDate(tracker, hints: hints, configuration: configuration),
+                   due > now {
+                    retryingDeparted.insert(snapshot.key)
+                    return false
+                }
                 return true
             }.map(\.summary)
-            schedule.retain(listedKeys)
+            // Departed CRs whose read failed transiently keep their tracker, so the retry backs off.
+            let retrying = departed.filter {
+                guard let tracker = schedule.tracker($0.key) else { return false }
+                return tracker.failures > 0 && !tracker.isTerminal
+            }.map(\.key)
+            schedule.retain(listedKeys.union(retrying))
         case .details:
             cursor = storedCursor
             for key in schedule.dueKeys(hints: hints, configuration: configuration) {
@@ -171,6 +186,21 @@ struct SyncCycle {
         }
 
         for previous in departed {
+            // The departure read failed for a reason other than not found / forbidden (5xx after retries, decoding,
+            // ...), or is backing off from such a failure: whether the CR merged, closed or is gone is unknown, so
+            // its snapshot, items and list version stay as they are and the read is retried (D81, D97).
+            let departureFailure: ProviderError? = if case .failure(let error)? = results[previous.key] { error } else { nil }
+            if retryingDeparted.contains(previous.key) || departureFailure.map({ !ChangeRequestSchedule.isTerminal($0) }) == true {
+                if let version = storedCursor[Self.listVersionPrefix + previous.key.id] {
+                    cursor[Self.listVersionPrefix + previous.key.id] = version
+                }
+                if let departureFailure {
+                    failed += 1
+                    schedule.recordFailure(previous.summary, error: departureFailure, listVersion: nil, now: now)
+                    MCLog.sync.notice("Reading a departed \(account.kind.rawValue) change request failed (\(departureFailure.code)); kept, retried later.")
+                }
+                continue
+            }
             var lifecycle: [ChangeEvent] = []
             var latest = previous
             var hydrated = false

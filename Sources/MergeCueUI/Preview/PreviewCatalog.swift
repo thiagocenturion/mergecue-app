@@ -100,7 +100,7 @@ nonisolated extension PreviewWorld {
             response) before calling the processor.
             """, at: ago(minutes: 40), kind: .comment),
             comment("1893001175", mona, "Good catch. Should the key be scoped per merchant or globally?", at: ago(minutes: 32), replyTo: "1893001101"),
-            comment("1893001244", rkoval, "Per merchant — two merchants can legitimately send the same key. Store `(merchant_id, key)`.",
+            comment("1893001244", rkoval, "Per merchant. Two merchants can legitimately send the same key. Store `(merchant_id, key)`.",
                     at: ago(minutes: 20), replyTo: "1893001101"),
             comment("1893001302", jpark, "+1. And please persist it with a 24 h TTL so retries after a deploy still dedupe.",
                     at: ago(minutes: 6), replyTo: "1893001101"),
@@ -157,7 +157,7 @@ nonisolated extension PreviewWorld {
                         Reviewer(person: jpark, state: .approved, isRequired: true)],
             reviews: [Review(remoteID: "2345001", author: jpark, state: .approved, submittedAt: ago(hours: 3), commitSHA: head),
                       Review(remoteID: "2345117", author: rkoval, state: .changesRequested, submittedAt: ago(minutes: 40),
-                             body: "One blocking issue on retries — see inline.", commitSHA: head)],
+                             body: "One blocking issue on retries. See inline.", commitSHA: head)],
             approvals: ApprovalStatus(approvedBy: [jpark], requiredCount: 2, isSatisfied: false),
             threads: [blocking, outdated, conversation],
             checks: [

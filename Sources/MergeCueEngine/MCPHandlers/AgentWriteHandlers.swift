@@ -49,7 +49,7 @@ extension MergeCueEngine {
         guard let expected = task.handoffCode, !expected.isEmpty else { return }
         guard let presented, !presented.isEmpty else {
             throw IPCError.validationFailed(
-                "Task \(task.id.rawValue) requires the handoff code from the owner's handoff prompt — the text "
+                "Task \(task.id.rawValue) requires the handoff code from the owner's handoff prompt: the text "
                     + "\"(handoff code: …)\" next to the task id. Pass it as handoff_code. MergeCue never reveals it "
                     + "through get_task; ask the owner for the handoff prompt if you do not have it."
             )
@@ -93,7 +93,7 @@ extension MergeCueEngine {
             throw IPCError(
                 code: .pathOutsideCheckout,
                 message: "Task \(task.id.rawValue) has no isolated worktree (checkout policy \(task.checkout?.policy.rawValue ?? "none")). "
-                    + "Blocked: map a safe checkout — code edits are not accepted for this task."
+                    + "Blocked: map a safe checkout. Code edits are not accepted for this task."
             )
         }
         guard PathConfinement.isSameDirectory(params.worktreePath, as: worktree) else {
@@ -120,7 +120,7 @@ extension MergeCueEngine {
         } catch WorkspaceError.worktreeGitDirChanged {
             throw IPCError.validationFailed(
                 "The worktree's .git no longer points to the git directory MergeCue created for it. MergeCue refuses to run "
-                    + "git there; report_changes is rejected. Do not modify .git — the owner must recreate the worktree."
+                    + "git there; report_changes is rejected. Do not modify .git; the owner must recreate the worktree."
             )
         } catch {
             throw IPCError.internalError(
@@ -287,7 +287,7 @@ extension MergeCueEngine {
             threadIdentifier: key.id,
             title: "\(task.origin.changeRequestRef.repoFullPath) \(key.kind.formattedNumber(key.number))",
             subtitle: "Ready for review · \(task.type.displayName)",
-            body: "\(agentName) submitted a result for task \(task.id.rawValue). Review it in MergeCue — nothing was published.",
+            body: "\(agentName) submitted a result for task \(task.id.rawValue). Review it in MergeCue. Nothing was published.",
             changeRequest: key,
             attentionItemIDs: task.coveredAttentionIDs,
             topics: ["task:" + task.id.rawValue],

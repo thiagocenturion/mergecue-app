@@ -190,6 +190,8 @@ public struct ReviewPreview: Sendable, Hashable, Identifiable {
     public var isSimulated: Bool
     /// The agent (and run id) that claimed the task and produced this result, as it identified itself (S7).
     public var claimant: String?
+    /// For `apply_patch`: every file the patch writes, read from the raw (unredacted) worktree changes (H1).
+    public var files: [String]
 
     public init(
         id: String,
@@ -210,7 +212,8 @@ public struct ReviewPreview: Sendable, Hashable, Identifiable {
         createdAt: Date,
         expiresAt: Date,
         isSimulated: Bool,
-        claimant: String? = nil
+        claimant: String? = nil,
+        files: [String] = []
     ) {
         self.id = id
         self.taskID = taskID
@@ -231,6 +234,7 @@ public struct ReviewPreview: Sendable, Hashable, Identifiable {
         self.expiresAt = expiresAt
         self.isSimulated = isSimulated
         self.claimant = claimant
+        self.files = files
     }
 }
 

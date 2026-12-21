@@ -119,14 +119,15 @@ extension MergeCueRuntime {
 
     /// "Open in <agent>" (D60, D61): opens the agent in a new Terminal window in `directory` (the repository's local
     /// checkout the owner mapped) with `prompt`. `label` names the launch script (a task id, `review-cr_…`).
+    /// `readOnly` starts the agent without write or command permissions (M3: a review of someone else's pull request).
     @discardableResult
-    public func openPromptInAgent(agent: DetectedAgent, label: String, directory: String, prompt: String) async throws -> URL {
+    public func openPromptInAgent(agent: DetectedAgent, label: String, directory: String, prompt: String, readOnly: Bool = false) async throws -> URL {
         var isDirectory: ObjCBool = false
         guard directory.hasPrefix("/"), FileManager.default.fileExists(atPath: directory, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw RuntimeError.failed("\(directory) isn't a folder on this Mac. Map the repository again in Settings › Repositories.")
         }
         let command = try HandoffCommandBuilder.promptCommand(
-            for: agent, label: label, directory: URL(filePath: directory, directoryHint: .isDirectory), prompt: prompt
+            for: agent, label: label, directory: URL(filePath: directory, directoryHint: .isDirectory), prompt: prompt, readOnly: readOnly
         )
         return try await AgentLauncher().openInTerminal(prompt: command, handoffDir: dataPaths.handoff)
     }

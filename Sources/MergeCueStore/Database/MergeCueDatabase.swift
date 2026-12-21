@@ -18,6 +18,13 @@ public actor MergeCueDatabase {
     /// The database file, or nil for an in-memory database.
     public nonisolated let path: String?
 
+    /// The actor's own serial queue: SQLite calls block (I/O, `busy_timeout`, `VACUUM`), so they run on GCD and
+    /// never hold a thread of Swift's cooperative pool.
+    private nonisolated let queue = DispatchSerialQueue(label: "dev.mergecue.store")
+
+    /// Runs the actor on `queue` instead of the cooperative pool.
+    public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
     var connection: SQLiteConnection
     private let location: SQLiteConnection.Location
     private let migrations: [Migration]
@@ -149,6 +156,29 @@ public actor MergeCueDatabase {
         }
     }
 
+    /// Decodes a JSON column of one row of a list query: a row that no longer decodes (a downgrade, an incompatible
+    /// model change) is skipped and logged instead of failing the whole list. Nothing of the row's content is logged.
+    func decodeListRow<T: Decodable>(_ type: T.Type, from row: SQLiteRow, column: Int) -> T? {
+        do {
+            return try decoder.decode(T.self, from: row.data(column))
+        } catch {
+            let path = (error as? DecodingError).map(Self.codingPath) ?? ""
+            MCLog.core.error("A stored \(T.self) row no longer decodes and is skipped\(path).")
+            return nil
+        }
+    }
+
+    /// The coding path of a decoding error (keys and indexes only, never values).
+    private static func codingPath(_ error: DecodingError) -> String {
+        let context: DecodingError.Context? = switch error {
+        case .typeMismatch(_, let context), .valueNotFound(_, let context), .keyNotFound(_, let context),
+             .dataCorrupted(let context): context
+        @unknown default: nil
+        }
+        guard let keys = context?.codingPath, !keys.isEmpty else { return "" }
+        return " at " + keys.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".")
+    }
+
     /// Whether a row with primary key `id` exists in `table` (a trusted, internal table name).
     func exists(_ table: String, id: String) throws -> Bool {
         try connection.queryFirst("SELECT 1 FROM \(table) WHERE id = ?", [.text(id)]) { _ in true } ?? false
@@ -169,6 +199,11 @@ public actor MergeCueDatabase {
     /// Executes raw SQL (tests only: pragmas, corruption and trigger checks).
     func executeForTesting(_ sql: String) throws {
         try connection.execute(sql)
+    }
+
+    /// The label of the dispatch queue this actor's code runs on (tests only: SQLite stays off the cooperative pool).
+    func currentQueueLabelForTesting() -> String {
+        String(cString: __dispatch_queue_get_label(nil))
     }
 
     /// Runs a single-column text query (tests only).

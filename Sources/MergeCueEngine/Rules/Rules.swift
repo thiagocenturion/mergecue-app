@@ -9,7 +9,7 @@ import MergeCueStore
 // available — task ready to start". Rules never write to a provider.
 
 extension MergeCueEngine {
-    public static let unattendedExecutionNote = "Unattended execution not available — task ready to start"
+    public static let unattendedExecutionNote = "Unattended execution not available. Task ready to start"
 
     // MARK: CRUD
 

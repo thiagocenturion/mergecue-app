@@ -27,6 +27,8 @@ final class FakeRemote: Sendable {
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
+    /// Holds list calls while armed (a slow listing that ignores cancellation, for restart races).
+    let listGate = ListGate()
 
     func put(_ snapshot: ChangeRequestSnapshot) {
         state.withLock {
@@ -131,6 +133,7 @@ struct FakeProvider: ReviewProvider {
     func listNamespaces() async throws -> [Namespace] { [] }
     func listRepositories(namespace: Namespace?) async throws -> [Repository] { [] }
     func listChangeRequests(_ query: ChangeRequestQuery) async throws -> ChangeRequestPage {
+        await remote.listGate.pass()
         await Task.yield()
         return try remote.list(query)
     }
@@ -247,4 +250,56 @@ final class Recorder<Value: Sendable>: Sendable {
     func append(_ value: Value) { storage.withLock { $0.append(value) } }
     var values: [Value] { storage.withLock { $0 } }
     func reset() { storage.withLock { $0.removeAll() } }
+}
+
+/// Parks calls while armed until the test releases them, oldest first. Parked calls ignore cancellation.
+final class ListGate: Sendable {
+    private struct State: Sendable {
+        var isArmed = false
+        var parked: [CheckedContinuation<Void, Never>] = []
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func arm() { state.withLock { $0.isArmed = true } }
+
+    var parkedCount: Int { state.withLock { $0.parked.count } }
+
+    func pass() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let parked = state.withLock { state -> Bool in
+                guard state.isArmed else { return false }
+                state.parked.append(continuation)
+                return true
+            }
+            if !parked { continuation.resume() }
+        }
+    }
+
+    /// Waits (bounded) until at least `count` calls are parked.
+    func waitForParked(_ count: Int) async {
+        for _ in 0..<5_000 where parkedCount < count {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+    }
+
+    /// Releases the oldest `count` parked calls.
+    func release(_ count: Int) {
+        let released = state.withLock { state -> [CheckedContinuation<Void, Never>] in
+            let first = Array(state.parked.prefix(count))
+            state.parked.removeFirst(first.count)
+            return first
+        }
+        released.forEach { $0.resume() }
+    }
+
+    /// Disarms and releases every parked call.
+    func releaseAll() {
+        let released = state.withLock { state -> [CheckedContinuation<Void, Never>] in
+            state.isArmed = false
+            defer { state.parked = [] }
+            return state.parked
+        }
+        released.forEach { $0.resume() }
+    }
 }

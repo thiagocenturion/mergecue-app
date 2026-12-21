@@ -156,7 +156,7 @@ struct OnboardingView: View {
         case .repositories: RepositoriesStep(model: model)
         case .agents:
             StepScaffold(title: "Set up your coding agent",
-                         subtitle: "MergeCue hands tasks to Claude Code or Codex through its local MCP server. Review exactly what changes in your agent's configuration, register, then verify — an agent counts as connected only after a successful read-only round trip.") {
+                         subtitle: "MergeCue hands tasks to Claude Code or Codex through its local MCP server. Review exactly what changes in your agent's configuration, register, then verify. An agent counts as connected only after a successful read-only round trip.") {
                 AgentSetupList(model: model)
             }
         case .notifications: NotificationsStep(model: model)
@@ -302,7 +302,7 @@ struct NotificationsStep: View {
 
     var body: some View {
         StepScaffold(title: "Notifications",
-                     subtitle: "MergeCue sends one grouped notification per PR/MR when something needs you — a blocking comment, a failed check, a reviewer question — or when your agent's result is ready. Your own comments and green re-runs never notify. Quiet hours and pausing are in Settings › Notifications.") {
+                     subtitle: "MergeCue sends one grouped notification per PR/MR when something needs you (a blocking comment, a failed check, a reviewer question) or when your agent's result is ready. Your own comments and green re-runs never notify. Quiet hours and pausing are in Settings › Notifications.") {
             VStack(alignment: .leading, spacing: 12) {
                 Button {
                     Task {
@@ -338,7 +338,7 @@ struct DoneStep: View {
             VStack(alignment: .leading, spacing: 10) {
                 summary("person.crop.circle", accounts == 0 ? "No account connected yet" : "\(accounts) account\(accounts == 1 ? "" : "s") connected", ok: accounts > 0)
                 summary("folder", mapped == 0 ? "No repository mapped yet" : "\(mapped) repositor\(mapped == 1 ? "y" : "ies") mapped", ok: mapped > 0)
-                summary("terminal", agents.isEmpty ? "No agent verified yet — Copy command still works with any MCP-capable agent"
+                summary("terminal", agents.isEmpty ? "No agent verified yet. Copy command still works with any MCP-capable agent"
                                                    : "\(agents.map(\.name).joined(separator: " and ")) connected", ok: !agents.isEmpty)
                 Text("Run this assistant again any time from Settings › General.")
                     .scaledFont(.caption)

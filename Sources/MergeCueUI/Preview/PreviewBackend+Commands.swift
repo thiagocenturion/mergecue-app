@@ -33,7 +33,7 @@ extension PreviewBackend {
             try transition(id, .cancel, .cancelled, "Cancelled by you; the lease was released")
             return AppCommandResult(message: "Task \(id) cancelled")
         case .retryTask(let id):
-            try transition(id, .retry, .retried, "Retry requested — waiting for an agent to claim it again") { $0.lastError = nil }
+            try transition(id, .retry, .retried, "Retry requested. Waiting for an agent to claim it again") { $0.lastError = nil }
             return AppCommandResult(message: "Task \(id) is waiting for an agent again")
         case .reopenTask(let id):
             try transition(id, .reopen, .reopened, "Reopened by you")
@@ -65,7 +65,7 @@ extension PreviewBackend {
                 task.proposedReply = nil
                 task.knownRisks = []
             }
-            return AppCommandResult(message: "Result discarded — task \(id) is waiting for an agent")
+            return AppCommandResult(message: "Result discarded. Task \(id) is waiting for an agent")
 
         case .requestActionPreview(let id, let kind):
             return AppCommandResult(preview: try makePreview(taskID: id, kind: kind))
@@ -75,7 +75,7 @@ extension PreviewBackend {
             try record(preview, decision: .rejected)
             appendActivity(preview.taskID, .user, "mona-dev", .note, "Declined the \(preview.action.displayName) preview; nothing was written")
             previews[preview.id] = nil
-            return AppCommandResult(message: "Declined — nothing was written")
+            return AppCommandResult(message: "Declined. Nothing was written")
 
         case .refresh(let account):
             simulateRefresh(account)
@@ -171,7 +171,7 @@ extension PreviewBackend {
             guard let record = state.tasks.first(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
             guard !record.task.isTerminal else { throw AppBackendError.invalidTransition("Task \(id) is \(record.task.state.displayName.lowercased()); reopen it first.") }
             let target = agent?.displayName ?? "your agent"
-            return AppCommandResult(message: "Command copied — paste it into \(target). The task stays “Waiting for agent” until the agent claims it.",
+            return AppCommandResult(message: "Command copied. Paste it into \(target). The task stays “Waiting for agent” until the agent claims it.",
                                     handoffCommand: prompt ?? HandoffText.command(for: id, handoffCode: record.task.handoffCode))
         case .openInAgent(let id, let agent, let directory, _):
             guard state.tasks.contains(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
@@ -197,7 +197,7 @@ extension PreviewBackend {
             return .none
         case .openURL(let url):
             if Self.isSynthetic(url) {
-                return AppCommandResult(message: "Preview data — \(url.host() ?? "this link") has no such repository, so the link wasn't opened.")
+                return AppCommandResult(message: "Preview data: \(url.host() ?? "this link") has no such repository, so the link wasn't opened.")
             }
             return AppCommandResult(urlToOpen: url)
 
@@ -312,7 +312,7 @@ extension PreviewBackend {
         ]))
         state.attention[itemIndex].linkedTaskID = id
         state.attention[itemIndex].isUnread = false
-        return AppCommandResult(message: "Task \(id) created — awaiting agent connection", createdTaskID: id)
+        return AppCommandResult(message: "Task \(id) created, awaiting agent connection", createdTaskID: id)
     }
 
     func checkout(for item: AttentionItem, type: TaskType, summary: ChangeRequestSummary?) -> TaskCheckout {
@@ -320,13 +320,13 @@ extension PreviewBackend {
         let target = summary?.targetBranch ?? ""
         guard let mapping = state.mappings.first(where: { $0.repo == item.changeRequest.repo }) else {
             return TaskCheckout(policy: .readOnly, sourceBranch: source, targetBranch: target,
-                                blockedReason: type.isCodeTask ? "No checkout mapped — the agent can inspect and draft; code edits need a mapped checkout" : nil)
+                                blockedReason: type.isCodeTask ? "No checkout mapped. The agent can inspect and draft; code edits need a mapped checkout" : nil)
         }
         // The preview's GitHub acme/payments-api checkout is a GitButler workspace: never edited directly.
         if mapping.id == "map_gh_payments" {
             return TaskCheckout(policy: .readOnly, mappedCheckoutPath: mapping.checkoutPath, sourceBranch: source, targetBranch: target,
                                 isGitButlerManaged: true,
-                                blockedReason: type.isCodeTask ? "Code edits need a safe checkout — the mapped checkout is a GitButler workspace" : nil)
+                                blockedReason: type.isCodeTask ? "Code edits need a safe checkout: the mapped checkout is a GitButler workspace" : nil)
         }
         return TaskCheckout(policy: type.isCodeTask ? .isolatedWorktree : .readOnly, mappedCheckoutPath: mapping.checkoutPath,
                             baseSHA: summary?.headSHA, sourceBranch: source, targetBranch: target)
@@ -393,7 +393,7 @@ extension PreviewBackend {
             throw AppBackendError.invalidInput("Paste a token to connect \(request.kind.displayName).")
         }
         if request.method == .bitbucketAPIToken, (request.email ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
-            throw AppBackendError.invalidInput("Atlassian API tokens are used with your account email — enter it too.")
+            throw AppBackendError.invalidInput("Atlassian API tokens are used with your account email, so enter it too.")
         }
         // The token is intentionally dropped here: the preview never stores or sends credentials.
         let now = now

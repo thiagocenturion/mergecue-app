@@ -103,7 +103,7 @@ nonisolated extension PreviewWorld {
              \treturn nil
             """
         ), resolved: false, comments: [
-            comment("2144812001", oscar, "`reconcile(region:)` swallows the error from the ledger client — a failed region will be reported as reconciled.",
+            comment("2144812001", oscar, "`reconcile(region:)` swallows the error from the ledger client, so a failed region will be reported as reconciled.",
                     at: ago(hours: 1)),
             comment("2144813377", mona(.gitlab), "Right, I'll propagate it and mark the region as failed.", at: ago(minutes: 50), replyTo: "2144812001"),
         ])

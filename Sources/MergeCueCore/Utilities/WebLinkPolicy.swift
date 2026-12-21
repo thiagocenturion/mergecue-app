@@ -74,9 +74,26 @@ public enum WebLinkPolicy {
         return knownCIHosts.contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
+    /// Lowercased, without a trailing dot, and in its ASCII (IDNA, `xn--…`) form (L4): a percent-encoded host
+    /// decodes to Unicode, and a look-alike such as `gіthub.com` (Cyrillic і) must be shown, and compared, as the
+    /// host the browser will really open.
     private static func normalizedHost(_ host: String) -> String {
-        var value = host.lowercased()
+        var value = asciiHost(host).lowercased()
         if value.hasSuffix(".") { value.removeLast() }
         return value
+    }
+
+    /// `host` in its ASCII form: itself when it is plain ASCII, else the IDNA (`xn--…`) encoding Foundation gives
+    /// a URL written with it, else its percent-encoded UTF-8.
+    public static func asciiHost(_ host: String) -> String {
+        let plain = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_:[]")
+        if host.unicodeScalars.allSatisfy(plain.contains) { return host }
+        let delimiters = CharacterSet(charactersIn: "/?#@:[]\\%").union(.whitespacesAndNewlines).union(.controlCharacters)
+        if !host.unicodeScalars.contains(where: delimiters.contains),
+           let candidate = URL(string: "https://\(host)/")?.host(percentEncoded: false),
+           !candidate.isEmpty, candidate.unicodeScalars.allSatisfy(plain.contains) {
+            return candidate
+        }
+        return host.addingPercentEncoding(withAllowedCharacters: plain) ?? host
     }
 }

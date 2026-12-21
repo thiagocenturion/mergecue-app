@@ -69,7 +69,7 @@ do {
     fail("could not start the demo runtime: \(error.localizedDescription)")
 }
 let ipc = await runtime.ipcStatus()
-log("demo runtime up (DEMO DATA) — socket \(ipc.socketPath); peers: \(ipc.peerValidation)")
+log("demo runtime up (DEMO DATA); socket \(ipc.socketPath); peers: \(ipc.peerValidation)")
 
 struct Ready: Codable {
     var taskID: String

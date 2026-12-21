@@ -101,7 +101,7 @@ struct ConnectAccountForm: View {
                 .focused($tokenFocused)
                 .accessibilityHint("Stored only in your Keychain")
                 .onSubmit { if canConnect { connect(method: tokenMethod) } }
-            Label("Stored only in your Keychain — never logged, synced or shown again. Remote writes stay off until you turn them on per account.",
+            Label("Stored only in your Keychain. Never logged, synced or shown again. Remote writes stay off until you turn them on per account.",
                   systemImage: "lock.shield")
                 .scaledFont(.caption)
                 .foregroundStyle(Theme.textSecondary)
@@ -255,7 +255,7 @@ nonisolated enum ConnectGuide {
         case .github:
             method == .githubCLIImport
                 ? ["Uses the scopes of your gh session (usually repo, read:org)"]
-                : ["Classic: repo, read:org", "Fine-grained: Pull requests, Checks, Commit statuses, Contents, Metadata — Read"]
+                : ["Classic: repo, read:org", "Fine-grained: read access to Pull requests, Checks, Commit statuses, Contents, Metadata"]
         case .gitlab:
             wantsWrites ? ["api (read + replies and thread resolution)"] : ["read_api"]
         case .bitbucketCloud:
@@ -265,9 +265,9 @@ nonisolated enum ConnectGuide {
 
     static func writeNote(for kind: ProviderKind) -> String {
         switch kind {
-        case .github: "Replies and thread resolution use the same token (fine-grained: Pull requests — Read and write) and stay off until you turn on remote writes for the account."
-        case .gitlab: "Replies and thread resolution need the api scope — request it only if you'll turn on remote writes."
-        case .bitbucketCloud: "Replies need write:pullrequest:bitbucket — only if you'll turn on remote writes."
+        case .github: "Replies and thread resolution use the same token (fine-grained: Pull requests set to Read and write) and stay off until you turn on remote writes for the account."
+        case .gitlab: "Replies and thread resolution need the api scope. Request it only if you'll turn on remote writes."
+        case .bitbucketCloud: "Replies need write:pullrequest:bitbucket. Add it only if you'll turn on remote writes."
         }
     }
 

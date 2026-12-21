@@ -79,7 +79,7 @@ extension MergeCueEngine {
         let by = ruleID == nil ? "you" : "rule \(ruleID ?? "")"
         await recordActivity(
             task.id, actor: ruleID == nil ? .user : .system, kind: .created,
-            message: "\(type.displayName) task created by \(by) from \(reason) on \(origin.changeRequestRef.string). Task ready to start — waiting for an agent to claim it.",
+            message: "\(type.displayName) task created by \(by) from \(reason) on \(origin.changeRequestRef.string). Task ready to start, waiting for an agent to claim it.",
             to: task.state,
             data: ruleID.map { ["rule_id": $0] } ?? [:]
         )

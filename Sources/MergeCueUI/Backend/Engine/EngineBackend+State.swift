@@ -68,13 +68,13 @@ extension EngineBackend {
     nonisolated static func actionPreview(_ preview: ReviewPreview) -> ActionPreview {
         var warnings = preview.warnings
         if preview.isSimulated {
-            warnings.append("Demo data: approving goes through the real review gate, but the provider is a fixture — nothing reaches GitHub, GitLab or Bitbucket.")
+            warnings.append("Demo data: approving goes through the real review gate, but the provider is a fixture, so nothing reaches GitHub, GitLab or Bitbucket.")
         }
         return ActionPreview(
             id: preview.id, taskID: preview.taskID, action: preview.action, title: preview.title, target: preview.target,
             body: preview.body, headSHA: preview.headSHA, fingerprint: preview.fingerprint, warnings: warnings,
             canApprove: preview.canApprove, blockedReason: preview.blockedReason, createdAt: preview.createdAt,
-            isSimulated: preview.isSimulated, claimant: preview.claimant
+            isSimulated: preview.isSimulated, claimant: preview.claimant, files: preview.files
         )
     }
 

@@ -114,7 +114,7 @@ public final class UserNotificationDeliverer: NotificationDelivering {
     public func deliver(_ notification: GroupedNotification) async {
         let title = isDemo ? "Demo · \(notification.title)" : notification.title
         guard Self.isAvailable else {
-            log.notice("notification (not in an app bundle, not delivered): \(title) — \(notification.subtitle)")
+            log.notice("notification (not in an app bundle, not delivered): \(title): \(notification.subtitle)")
             return
         }
         let content = UNMutableNotificationContent()

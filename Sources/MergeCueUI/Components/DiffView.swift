@@ -20,7 +20,8 @@ nonisolated struct DiffFile: Hashable, Identifiable, Sendable {
     var deletions: Int { lines.filter { $0.kind == .removed }.count }
 }
 
-/// Minimal unified-diff parser (file headers, hunks, line numbers).
+/// Minimal unified-diff parser (file headers, hunks, line numbers). Invisible and text-direction characters in
+/// paths and lines are written out as visible escapes (`⟦U+202E⟧`, M1), so the code reads as the compiler sees it.
 nonisolated enum DiffParser {
     static func parse(_ diff: String, defaultPath: String = "") -> [DiffFile] {
         var files: [DiffFile] = []
@@ -30,7 +31,7 @@ nonisolated enum DiffParser {
             if !current.lines.isEmpty { files.append(current) }
         }
         for raw in diff.split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = String(raw)
+            let line = InvisibleText.revealed(String(raw))
             lineID += 1
             if line.hasPrefix("diff --git ") {
                 flush()
@@ -211,7 +212,7 @@ struct LogExcerptView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Label("CI output — untrusted", systemImage: "exclamationmark.shield")
+                Label("CI output (untrusted)", systemImage: "exclamationmark.shield")
                     .scaledFont(.caption.weight(.medium))
                     .foregroundStyle(Theme.textSecondary)
                 if excerpt.truncated {

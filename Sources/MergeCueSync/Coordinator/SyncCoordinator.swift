@@ -20,6 +20,9 @@ public actor SyncCoordinator: SyncControlling {
     private let environment: SyncEnvironment
     private var syncers: [AccountKey: AccountSyncer] = [:]
     private var isStarted = false
+    /// The latest account reload; each reload waits for the previous one, so overlapping calls never both replace
+    /// the same syncer (an orphaned syncer would keep polling unseen).
+    private var reloadTail: Task<Void, Never>?
     private var networkTask: Task<Void, Never>?
     private let holidaySource: (any HolidaySource)?
     private var holidayTask: Task<Void, Never>?
@@ -318,6 +321,16 @@ public actor SyncCoordinator: SyncControlling {
     /// `launch`: the coordinator is starting (app launch); accounts then skip their first list while automatic sync
     /// is paused. Accounts added or reconnected later always list once.
     private func reloadAccounts(launch: Bool = false) async {
+        let previous = reloadTail
+        let reload = Task {
+            await previous?.value
+            await self.performReloadAccounts(launch: launch)
+        }
+        reloadTail = reload
+        await reload.value
+    }
+
+    private func performReloadAccounts(launch: Bool) async {
         let accounts: [Account]
         let mappings: [RepoMapping]
         do {

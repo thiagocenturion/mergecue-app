@@ -11,6 +11,8 @@ public struct PromptHandoffCommand: Sendable, Hashable {
     /// The exact prompt, passed as one single-quoted argument.
     public var prompt: String
     public var executable: String
+    /// The agent starts read-only (`readOnlyArguments`): for prompts that carry someone else's pull request (M3).
+    public var readOnly: Bool
     public var shellCommand: String
 }
 
@@ -18,14 +20,24 @@ extension HandoffCommandBuilder {
     /// Largest prompt accepted on the command line.
     public static let maxPromptBytes = 200_000
 
-    /// `cd '<directory>' && <executable> '<prompt>'`. The prompt is quoted as one argument, so nothing in it
-    /// (review comments, logs) can become shell syntax.
+    /// Options that start `agent` without write or command permissions (M3): Claude Code in plan mode (it reads and
+    /// proposes, and asks before anything else), Codex in its read-only sandbox.
+    public static func readOnlyArguments(for agent: AgentKind) -> [String] {
+        switch agent {
+        case .claudeCode: ["--permission-mode", "plan"]
+        case .codex: ["--sandbox", "read-only"]
+        }
+    }
+
+    /// `cd '<directory>' && <executable> [read-only options] '<prompt>'`. The prompt is quoted as one argument, so
+    /// nothing in it (review comments, logs) can become shell syntax.
     public static func promptCommand(
         agent: AgentKind,
         label: String,
         directory: URL,
         prompt: String,
-        executable: String? = nil
+        executable: String? = nil,
+        readOnly: Bool = false
     ) throws(AgentHandoffError) -> PromptHandoffCommand {
         let path = MergeCuePathsHelper.path(directory)
         guard directory.isFileURL, path.hasPrefix("/") else { throw .invalidPath("directory must be an absolute path") }
@@ -39,19 +51,23 @@ extension HandoffCommandBuilder {
         let executable = executable ?? agent.executableName
         guard !executable.isEmpty, !executable.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
         else { throw .invalidPath("agent executable is empty or contains control characters") }
-        let shell = "cd \(ShellQuoting.quote(path)) && \(ShellQuoting.quoteIfNeeded(executable)) \(ShellQuoting.quote(prompt))"
+        let options = readOnly ? readOnlyArguments(for: agent).map { " " + $0 }.joined() : ""
+        let shell = "cd \(ShellQuoting.quote(path)) && \(ShellQuoting.quoteIfNeeded(executable))\(options) \(ShellQuoting.quote(prompt))"
         return PromptHandoffCommand(
             agent: agent,
             label: label,
             directory: URL(filePath: path, directoryHint: .isDirectory),
             prompt: prompt,
             executable: executable,
+            readOnly: readOnly,
             shellCommand: shell
         )
     }
 
     /// The prompt command for a detected agent (bare name when on the login `PATH`, absolute path otherwise).
-    public static func promptCommand(for agent: DetectedAgent, label: String, directory: URL, prompt: String) throws(AgentHandoffError) -> PromptHandoffCommand {
-        try promptCommand(agent: agent.kind, label: label, directory: directory, prompt: prompt, executable: agent.invocation)
+    public static func promptCommand(
+        for agent: DetectedAgent, label: String, directory: URL, prompt: String, readOnly: Bool = false
+    ) throws(AgentHandoffError) -> PromptHandoffCommand {
+        try promptCommand(agent: agent.kind, label: label, directory: directory, prompt: prompt, executable: agent.invocation, readOnly: readOnly)
     }
 }

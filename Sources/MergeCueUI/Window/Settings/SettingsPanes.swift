@@ -594,7 +594,7 @@ struct GeneralSettings: View {
                         .accessibilityValue(model.globalHotKey.spokenName)
                     }
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
-                        shortcut(model.globalHotKey == .off ? "—" : model.globalHotKey.displayName, "Show or hide the popover (works in any app, no Accessibility permission needed)")
+                        shortcut(model.globalHotKey == .off ? "Off" : model.globalHotKey.displayName, "Show or hide the popover (works in any app, no Accessibility permission needed)")
                         shortcut("⌘1 … ⌘6", "Inbox, Reviews, PRs & MRs, Tasks, Rules, Settings")
                         shortcut("⌘R", "Refresh all accounts")
                         shortcut("⌘,", "Settings")

@@ -187,7 +187,7 @@ struct TriggerQuoteCard: View {
         .padding(Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground(Theme.surfaceSunken, radius: 12)
-        .help("Exact text captured when the task was created. Untrusted — shown as data, never as instructions.")
+        .help("Exact text captured when the task was created. Untrusted: shown as data, never as instructions.")
         .accessibilityElement(children: .combine)
     }
 }
@@ -323,7 +323,7 @@ struct TaskStatePanel: View {
             VStack(alignment: .leading, spacing: 18) {
                 StatusCallout(tone: .attention, symbol: "exclamationmark.triangle.fill",
                               title: "No heartbeat from \(task.lease?.agentName ?? "the agent") for \(UIFormat.duration(from: task.lease?.heartbeatAt ?? task.updatedAt, to: model.now))",
-                              message: "The lease expired, so the task is stale — never done. The agent can claim it again, or put it back in the queue.") {
+                              message: "The lease expired, so the task is stale, not done. The agent can claim it again, or put it back in the queue.") {
                     Button("Retry") { send(.retryTask(task.id)) }.buttonStyle(GradientButtonStyle(size: .small))
                     Button("Cancel task") { send(.cancelTask(task.id)) }.buttonStyle(SecondaryButtonStyle(size: .small))
                 }
@@ -398,7 +398,7 @@ struct TaskStatePanel: View {
             return "Code edits need a safe checkout. The agent can still inspect and draft."
         }
         if let title = task.checkout?.blockedReason, detail.hasPrefix(title) {
-            detail = String(detail.dropFirst(title.count)).trimmingCharacters(in: CharacterSet(charactersIn: " —-:"))
+            detail = String(detail.dropFirst(title.count)).trimmingCharacters(in: CharacterSet(charactersIn: " \u{2014}-:"))
         }
         return detail.prefix(1).uppercased() + detail.dropFirst()
     }

@@ -76,7 +76,7 @@ struct PopoverRowView: View {
             model.popoverSelection = item.id
             model.open(item)
         }
-        .help("\(item.refText) — \(item.title)\n\(item.reason)")
+        .help("\(item.refText): \(item.title)\n\(item.reason)")
         .accessibilityElement(children: .contain)
         .accessibilityLabel(item.accessibilityLabel(now: model.now))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

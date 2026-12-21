@@ -127,7 +127,7 @@ struct AgentSetupCard: View {
                     ThemeDivider()
                     verify(agent)
                 } else {
-                    Text("\(kind.displayName) wasn't found on this Mac (login shell PATH and the usual install locations). Install it, then detect again — or copy the command and run it yourself.")
+                    Text("\(kind.displayName) wasn't found on this Mac (login shell PATH and the usual install locations). Install it, then detect again. Or copy the command and run it yourself.")
                         .scaledFont(.callout)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -179,7 +179,7 @@ struct AgentSetupCard: View {
                     .buttonStyle(GradientButtonStyle(size: .small))
                     .disabled(busy || model.mode == .preview)
                     .help("Runs exactly the command above after backing up the files it touches")
-                    Button("Copy command") { model.copyToPasteboard(plan.displayCommand, confirmation: "Command copied — run it yourself in Terminal") }
+                    Button("Copy command") { model.copyToPasteboard(plan.displayCommand, confirmation: "Command copied. Run it yourself in Terminal") }
                         .buttonStyle(SecondaryButtonStyle(size: .small))
                     Button("Cancel") { self.plan = nil }
                         .buttonStyle(.link)
@@ -210,7 +210,7 @@ struct AgentSetupCard: View {
                         Task {
                             let result = await model.send(.prepareAgentRegistration(kind, .register))
                             if let command = result?.registrationPlan?.displayCommand {
-                                model.copyToPasteboard(command, confirmation: "Command copied — run it yourself in Terminal")
+                                model.copyToPasteboard(command, confirmation: "Command copied. Run it yourself in Terminal")
                             }
                         }
                     }

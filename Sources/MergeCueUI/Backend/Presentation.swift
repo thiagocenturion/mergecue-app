@@ -349,7 +349,7 @@ public nonisolated enum Presentation {
                                status: .unavailable)
         }
         return ContextItem(kind: .instructions, title: "Project instructions",
-                           detail: "\(files.joined(separator: ", ")) in the checkout — your agent reads it", status: .ready)
+                           detail: "\(files.joined(separator: ", ")) in the checkout (your agent reads it)", status: .ready)
     }
 
     static func repositoryContext(_ record: TaskRecord, snapshot: ChangeRequestSnapshot?, mappings: [RepoMapping]) -> ContextItem {
@@ -359,15 +359,15 @@ public nonisolated enum Presentation {
         let branch = task.checkout?.targetBranch ?? snapshot?.summary.targetBranch ?? "main"
         if let checkout = task.checkout, checkout.policy == .blocked {
             return ContextItem(kind: .repository, title: "Mapped local repository",
-                               detail: checkout.isGitButlerManaged ? "GitButler workspace — map a separate clone" : (checkout.blockedReason ?? "Blocked — map a safe checkout"),
+                               detail: checkout.isGitButlerManaged ? "GitButler workspace: map a separate clone" : (checkout.blockedReason ?? "Blocked: map a safe checkout"),
                                status: .warning)
         }
         guard let mapping = mappings.first(where: { $0.repo == repoKey }) else {
-            return ContextItem(kind: .repository, title: "Mapped local repository", detail: "Not mapped — map a checkout", status: .warning)
+            return ContextItem(kind: .repository, title: "Mapped local repository", detail: "Not mapped. Map a checkout", status: .warning)
         }
         if !mapping.isConfirmed {
             return ContextItem(kind: .repository, title: "Mapped local repository",
-                               detail: "\(repoName) — suggested, confirm the mapping", status: .warning)
+                               detail: "\(repoName) (suggested, confirm the mapping)", status: .warning)
         }
         return ContextItem(kind: .repository, title: "Mapped local repository", detail: "\(repoName) (\(branch))", status: .ready)
     }

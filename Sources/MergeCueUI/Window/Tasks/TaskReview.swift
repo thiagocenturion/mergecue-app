@@ -308,7 +308,7 @@ struct ReviewCenterCard: View {
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .cardBackground(Theme.surfaceSunken, radius: 12)
-                    Text("Posting happens only after you approve a preview of exactly this text — use Publish changes below.")
+                    Text("Posting happens only after you approve a preview of exactly this text. Use Publish changes below.")
                         .scaledFont(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -597,7 +597,7 @@ struct HeadCheckCard: View {
             ReviewSideCard(title: "\(noun) head moved", symbol: "arrow.triangle.branch") {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.waiting)
             } content: {
-                Text("The patch was built on \(UIFormat.shortSHA(from)); \(ref) is now at \(UIFormat.shortSHA(to)). Applying may conflict — consider asking the agent to rebase.")
+                Text("The patch was built on \(UIFormat.shortSHA(from)); \(ref) is now at \(UIFormat.shortSHA(to)). Applying may conflict. Consider asking the agent to rebase.")
                     .scaledFont(.system(size: 13.5))
                     .foregroundStyle(Theme.waitingText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -688,7 +688,7 @@ struct ReviewGateBar: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .disabled(!canPublish)
-                .help(canPublish ? "Post the reply or resolve the thread — each with its own preview and approval" : "Apply the patch first")
+                .help(canPublish ? "Post the reply or resolve the thread, each with its own preview and approval" : "Apply the patch first")
                 .accessibilityLabel(canPublish ? "Publish changes" : "Publish changes, available after applying the patch")
                 Text(hasDiff ? "Applies patch first. Publishing comes next." : "Each action shows a preview first.")
                     .scaledFont(.system(size: 11.5))

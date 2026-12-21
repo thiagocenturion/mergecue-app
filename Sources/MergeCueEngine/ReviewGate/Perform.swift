@@ -210,7 +210,7 @@ extension MergeCueEngine {
             }
             let info = try await env.workspace.inspect(path: mapped)
             if info.gitButler.isManaged || info.safety != .safe {
-                return .stale("\(Self.blockedCheckoutPrefix) — \(mapped): \(info.safety.displayName.lowercased()).")
+                return .stale("\(Self.blockedCheckoutPrefix) (\(mapped): \(info.safety.displayName.lowercased())).")
             }
             if let expected = preview.checkoutHeadSHA, info.headSHA != expected {
                 return .stale("Your checkout moved since the preview.")

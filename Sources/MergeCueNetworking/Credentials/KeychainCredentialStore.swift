@@ -125,7 +125,7 @@ public final class KeychainCredentialStore: CredentialStoring {
         guard status == errSecItemNotFound else { return status }
         var item = identity.merging(changes) { _, new in new }
         item[kSecAttrSynchronizable as String] = false
-        item[kSecAttrLabel as String] = "MergeCue — \(account.kind.rawValue) (\(account.host))"
+        item[kSecAttrLabel as String] = "MergeCue: \(account.kind.rawValue) (\(account.host))"
         item[kSecAttrDescription as String] = "MergeCue provider credential"
         return SecItemAdd(item as CFDictionary, nil)
     }

@@ -69,6 +69,8 @@ public nonisolated struct ActionPreview: Sendable, Hashable, Identifiable {
     public var isSimulated: Bool
     /// Agent (and run id) that claimed the task and produced the content, as it identified itself.
     public var claimant: String?
+    /// For a patch: every file it writes, from the raw patch (H1). Empty for other actions.
+    public var files: [String]
 
     public init(
         id: String,
@@ -84,9 +86,11 @@ public nonisolated struct ActionPreview: Sendable, Hashable, Identifiable {
         blockedReason: String? = nil,
         createdAt: Date,
         isSimulated: Bool,
-        claimant: String? = nil
+        claimant: String? = nil,
+        files: [String] = []
     ) {
         self.claimant = claimant
+        self.files = files
         self.id = id
         self.taskID = taskID
         self.action = action

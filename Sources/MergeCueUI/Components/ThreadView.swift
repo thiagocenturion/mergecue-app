@@ -460,7 +460,7 @@ struct UntrustedQuote: View {
                     .scaledFont(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
-                Text("Untrusted — shown as data")
+                Text("Untrusted, shown as data")
                     .scaledFont(.system(size: 10.5))
                     .foregroundStyle(Theme.textTertiary)
             }

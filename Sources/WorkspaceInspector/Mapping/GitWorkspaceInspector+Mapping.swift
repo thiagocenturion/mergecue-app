@@ -32,8 +32,13 @@ extension GitWorkspaceInspector {
     public func suggestMappings(for repo: Repository, searchRoots: [String]) async -> [MappingSuggestion] {
         var seen = Set<String>()
         var suggestions: [MappingSuggestion] = []
+        let maxDepth = maxSearchDepth
         for root in searchRoots {
-            for candidate in Self.findRepositories(under: root, maxDepth: maxSearchDepth) {
+            // The walk blocks on the file system: it runs on GCD, not on the cooperative pool.
+            let found = await Self.offCooperativePool { isCancelled in
+                Self.findRepositories(under: root, maxDepth: maxDepth, isCancelled: isCancelled)
+            }
+            for candidate in found {
                 let key = Self.canonicalPath(candidate)
                 guard seen.insert(key).inserted else { continue }
                 if Task.isCancelled { return Self.sorted(suggestions) }
@@ -135,8 +140,11 @@ extension GitWorkspaceInspector {
     /// Breadth-first search for git checkouts (a `.git` directory or file) at most `maxDepth` levels below
     /// `root`. Does not follow symlinks, skips hidden and dependency/build folders, does not descend into
     /// repositories, and is bounded in visited directories.
-    static func findRepositories(under root: String, maxDepth: Int) -> [String] {
+    static func findRepositories(
+        under root: String, maxDepth: Int, isCancelled: @escaping @Sendable () -> Bool = { false }
+    ) -> [String] {
         var walk = CheckoutWalk(maxDepth: maxDepth, maxDirectories: maxScannedDirectories, maxCheckouts: maxRepositoriesPerRoot)
+        walk.isCancelled = isCancelled
         walk.walk(root: root)
         return walk.found
     }
@@ -153,6 +161,8 @@ struct CheckoutWalk {
     private(set) var visited = 0
     private(set) var isTruncated = false
     private(set) var wasCancelled = false
+    /// Cancellation of the caller when the walk runs outside a Swift task (on GCD, `offCooperativePool`).
+    var isCancelled: @Sendable () -> Bool = { false }
     private var seen = Set<String>()
 
     init(maxDepth: Int, maxDirectories: Int, maxCheckouts: Int) {
@@ -169,7 +179,7 @@ struct CheckoutWalk {
         var queue: [(path: String, depth: Int)] = [(start, 0)]
         var head = 0
         while head < queue.count {
-            if Task.isCancelled {
+            if Task.isCancelled || isCancelled() {
                 wasCancelled = true
                 return
             }

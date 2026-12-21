@@ -41,7 +41,7 @@ public enum ProviderMarkup {
     public static func mentionNames(inHTML html: String?) -> [String: String] {
         guard let html, html.contains("data-"),
               let regex = try? NSRegularExpression(
-                  pattern: #"data-(?:atlassian-id|account-id|mention-id)\s*=\s*["']([^"']+)["'][^>]*>\s*@?([^<]+?)\s*<"#
+                  pattern: #"data-(?:atlassian-id|account-id|mention-id)\s{0,8}=\s{0,8}["']([^"'<>]{1,256})["'][^<>]{0,512}>\s{0,8}@?([^<]{1,256}?)\s{0,8}<"#
               ) else { return [:] }
         let source = html as NSString
         var names: [String: String] = [:]
@@ -57,15 +57,20 @@ public enum ProviderMarkup {
     // MARK: Emoji
 
     /// `:name:{: data-emoji-id='1f914' data-emoji-text='🤔' }` (and the attributes alone) → the emoji.
+    ///
+    /// Every repetition is bounded and an attribute block cannot contain a brace, so hostile text (`{:` repeated
+    /// tens of thousands of times after `data-emoji`) is matched in linear time (M2); whether the block names an
+    /// emoji is checked afterwards.
     static func bitbucketEmoji(_ text: String) -> String {
         guard text.contains("data-emoji"),
-              let regex = try? NSRegularExpression(pattern: #"(?::([a-z0-9_+\-]+):\s*)?\{:\s*([^}]*data-emoji[^}]*)\}"#,
+              let regex = try? NSRegularExpression(pattern: #"(?::([a-z0-9_+\-]{1,64}):[ \t]{0,8})?\{:([^{}]{0,512})\}"#,
                                                    options: [.caseInsensitive]) else { return text }
         let source = text as NSString
         var result = ""
         var last = 0
         for match in regex.matches(in: text, range: NSRange(location: 0, length: source.length)) {
             let attributes = source.substring(with: match.range(at: 2))
+            guard attributes.range(of: "data-emoji", options: .caseInsensitive) != nil else { continue }
             let name = match.range(at: 1).location == NSNotFound ? nil : source.substring(with: match.range(at: 1))
             let emoji = drawnEmoji(attributes: attributes, name: name)
             result += source.substring(with: NSRange(location: last, length: match.range.location - last)) + emoji

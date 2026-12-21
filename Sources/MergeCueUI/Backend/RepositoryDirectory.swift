@@ -74,7 +74,7 @@ public nonisolated struct CheckoutScanState: Sendable, Hashable {
     public var summaryText: String? {
         if let errorMessage { return "Checkout search failed: \(errorMessage)" }
         guard finishedAt != nil else { return nil }
-        if wasCancelled { return "Search cancelled — nothing was mapped." }
+        if wasCancelled { return "Search cancelled. Nothing was mapped." }
         let pending = suggestions.values.filter { !$0.isEmpty }.count
         var parts: [String] = []
         parts.append(mappedCount == 0
@@ -82,7 +82,7 @@ public nonisolated struct CheckoutScanState: Sendable, Hashable {
             : "Mapped \(mappedCount) repositor\(mappedCount == 1 ? "y" : "ies") to exact remote matches")
         if pending > 0 { parts.append("\(pending) with candidates to review below") }
         let checked = "(\(directoriesScanned.formatted()) folders, \(checkoutsFound) checkouts)"
-        return parts.joined(separator: "; ") + " \(checked)." + (isTruncated ? " The search stopped at its size limit — add a narrower search folder." : "")
+        return parts.joined(separator: "; ") + " \(checked)." + (isTruncated ? " The search stopped at its size limit. Add a narrower search folder." : "")
     }
 }
 

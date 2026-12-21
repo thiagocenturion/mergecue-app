@@ -644,7 +644,10 @@ public final class AppModel {
     /// Advances the clock for relative times and snooze expiry.
     public func tick() {
         now = environment.now()
-        sections = PopoverDerivation.derive(from: state, now: now)
+        // `@Observable` notifies on every assignment: only replace the sections (popover, status item) when a snooze
+        // expiry or another time-based change actually moved something.
+        let derived = PopoverDerivation.derive(from: state, now: now)
+        if derived != sections { sections = derived }
     }
 
     // MARK: Commands

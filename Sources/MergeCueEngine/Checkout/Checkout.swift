@@ -183,7 +183,7 @@ extension MergeCueEngine {
         func blocked(_ reason: String, mapped: String? = nil, gitButler: Bool = false) -> TaskCheckout {
             TaskCheckout(
                 policy: .blocked, mappedCheckoutPath: mapped, sourceBranch: source, targetBranch: target,
-                isGitButlerManaged: gitButler, blockedReason: "\(Self.blockedCheckoutPrefix) — \(reason)"
+                isGitButlerManaged: gitButler, blockedReason: "\(Self.blockedCheckoutPrefix) because \(reason)"
             )
         }
         let repoPath = task.origin.changeRequestRef.repoFullPath

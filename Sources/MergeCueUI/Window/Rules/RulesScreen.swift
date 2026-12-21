@@ -34,7 +34,7 @@ struct RuleList: View {
                         }
                         section("Your rules", mine)
                         if mine.isEmpty {
-                            Text("No rules yet — start from a template below.")
+                            Text("No rules yet. Start from a template below.")
                                 .scaledFont(.system(size: 12.5))
                                 .foregroundStyle(Theme.textSecondary)
                                 .padding(.horizontal, 6)

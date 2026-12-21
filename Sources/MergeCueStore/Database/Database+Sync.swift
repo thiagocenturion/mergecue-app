@@ -129,11 +129,11 @@ extension MergeCueDatabase {
             return try connection.query(
                 "SELECT data FROM change_requests WHERE account_id = ? ORDER BY updated_at DESC, id",
                 [.text(account.id)]
-            ) { try decode(ChangeRequestSnapshot.self, from: $0, column: 0) }
+            ) { decodeListRow(ChangeRequestSnapshot.self, from: $0, column: 0) }.compactMap { $0 }
         }
         return try connection.query("SELECT data FROM change_requests ORDER BY updated_at DESC, id") {
-            try decode(ChangeRequestSnapshot.self, from: $0, column: 0)
-        }
+            decodeListRow(ChangeRequestSnapshot.self, from: $0, column: 0)
+        }.compactMap { $0 }
     }
 
     // MARK: Sync state
@@ -165,14 +165,14 @@ extension MergeCueDatabase {
     public func events(changeRequest: ChangeRequestKey) throws -> [ChangeEvent] {
         try connection.query(
             "SELECT data FROM events WHERE cr_id = ? ORDER BY occurred_at, seq", [.text(changeRequest.id)]
-        ) { try decode(ChangeEvent.self, from: $0, column: 0) }
+        ) { decodeListRow(ChangeEvent.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     /// The most recently detected events across all accounts, newest first.
     public func recentEvents(limit: Int) throws -> [ChangeEvent] {
         try connection.query(
             "SELECT data FROM events ORDER BY detected_at DESC, seq DESC LIMIT ?", [.int(max(0, limit))]
-        ) { try decode(ChangeEvent.self, from: $0, column: 0) }
+        ) { decodeListRow(ChangeEvent.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     public func event(id: String) throws -> ChangeEvent? {

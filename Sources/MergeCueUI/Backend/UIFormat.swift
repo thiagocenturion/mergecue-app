@@ -154,7 +154,7 @@ public nonisolated enum UIFormat {
 
     /// "a1b2c3d" (7-char SHA).
     public static func shortSHA(_ sha: String?) -> String {
-        guard let sha, !sha.isEmpty else { return "—" }
+        guard let sha, !sha.isEmpty else { return "none" }
         return String(sha.prefix(7))
     }
 

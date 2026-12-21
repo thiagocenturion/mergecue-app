@@ -47,7 +47,7 @@ extension PreviewBackend {
             guard let diff = record.artifact(.diff) else { throw AppBackendError.invalidInput("The agent reported no diff to apply.") }
             let checkout = task.checkout
             title = "Apply patch to \(checkout?.mappedCheckoutPath ?? "the mapped checkout")"
-            target = "\(checkout?.mappedCheckoutPath ?? "—") · branch \(checkout?.sourceBranch ?? "—") · base \(UIFormat.shortSHA(checkout?.baseSHA))"
+            target = "\(checkout?.mappedCheckoutPath ?? "none") · branch \(checkout?.sourceBranch ?? "none") · base \(UIFormat.shortSHA(checkout?.baseSHA))"
             body = diff.content
             if checkout?.isGitButlerManaged == true {
                 blocked = "The target is a GitButler workspace. Apply the patch through GitButler or to a separate clone."
@@ -90,7 +90,8 @@ extension PreviewBackend {
             ?? UUID().uuidString
         let preview = ActionPreview(id: IDGenerator.previewID(), taskID: taskID, action: kind, title: title, target: target, body: body,
                                     headSHA: task.trigger.headSHA, fingerprint: fingerprint, warnings: warnings,
-                                    canApprove: blocked == nil, blockedReason: blocked, createdAt: now, isSimulated: true)
+                                    canApprove: blocked == nil, blockedReason: blocked, createdAt: now, isSimulated: true,
+                                    files: kind == .applyPatch ? DiffParser.parse(body).map(\.path) : [])
         previews[preview.id] = preview
         return preview
     }
@@ -105,7 +106,7 @@ extension PreviewBackend {
 
         try transition(preview.taskID, .approveAction(preview.action), .approved, "Approved \(preview.action.displayName)")
         try record(preview, decision: .approved)
-        appendActivity(preview.taskID, .system, nil, .actionAttempted, "\(preview.action.displayName): preview data — nothing was written")
+        appendActivity(preview.taskID, .system, nil, .actionAttempted, "\(preview.action.displayName): preview data, nothing was written")
 
         completedActions[preview.taskID, default: []].insert(preview.action)
         let remaining = Self.plannedActions(for: state.tasks[index]).filter { !(completedActions[preview.taskID]?.contains($0) ?? false) }
@@ -123,7 +124,7 @@ extension PreviewBackend {
         if next == .done { resolveAttention(forTask: preview.taskID) }
         previews[preview.id] = nil
         let followUp = remaining.first.map { " Next: \($0.displayName)." } ?? ""
-        return AppCommandResult(message: "Approved \(preview.action.displayName) — preview data, nothing was changed or posted.\(followUp)")
+        return AppCommandResult(message: "Approved \(preview.action.displayName). Preview data, nothing was changed or posted.\(followUp)")
     }
 
     func record(_ preview: ActionPreview, decision: ApprovalDecision) throws {

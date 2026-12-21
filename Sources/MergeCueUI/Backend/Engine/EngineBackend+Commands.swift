@@ -210,9 +210,10 @@ extension EngineBackend {
                                         + "Without MCP the task doesn't track the agent: mark it done when it's finished.",
                                     tone: .success)
         case .openReviewInAgent(let key, let kind, let directory, let prompt):
+            // M3: the prompt carries the pull request's own text, so the reviewing agent starts read-only.
             _ = try await runtime.openPromptInAgent(agent: try detected(kind), label: "review-" + key.shortID.lowercased(),
-                                                    directory: directory, prompt: prompt)
-            return AppCommandResult(message: "Opened \(kind.displayName) in a new Terminal window at \(UIFormat.abbreviatedPath(directory)) "
+                                                    directory: directory, prompt: prompt, readOnly: true)
+            return AppCommandResult(message: "Opened \(kind.displayName) read-only in a new Terminal window at \(UIFormat.abbreviatedPath(directory)) "
                                         + "to review \(key.kind.formattedNumber(key.number)).",
                                     tone: .success)
         case .openThreadPromptInAgent(let key, let kind, let directory, let prompt):

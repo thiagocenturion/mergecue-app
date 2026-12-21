@@ -102,9 +102,9 @@ private struct SheenModifier<S: Shape>: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay {
             if active, !reduceMotion {
-                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
-                    let cycle = 4.5
-                    let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: cycle) / 1.2
+                TimelineView(SheenSchedule()) { context in
+                    let phase = context.date.timeIntervalSinceReferenceDate
+                        .truncatingRemainder(dividingBy: SheenSchedule.cycle) / SheenSchedule.sweep
                     GeometryReader { proxy in
                         let width = proxy.size.width
                         LinearGradient(colors: [.clear, .white.opacity(0.28), .clear], startPoint: .leading, endPoint: .trailing)
@@ -118,6 +118,34 @@ private struct SheenModifier<S: Shape>: ViewModifier {
                     .blendMode(.plusLighter)
                 }
             }
+        }
+    }
+}
+
+/// Frames of the periodic sheen: 30 per second during the 1.2 s sweep of each 4.5 s cycle, then one frame at the
+/// next cycle's start. The view stays idle (no redraws, no wake-ups) for the rest of the cycle instead of ticking
+/// 30 times a second for as long as an approval card is shown.
+nonisolated struct SheenSchedule: TimelineSchedule {
+    static let cycle: TimeInterval = 4.5
+    static let sweep: TimeInterval = 1.2
+    static let frame: TimeInterval = 1 / 30
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries {
+        Entries(upcoming: startDate)
+    }
+
+    nonisolated struct Entries: Sequence, IteratorProtocol {
+        var upcoming: Date
+
+        mutating func next() -> Date? {
+            let date = upcoming
+            let time = date.timeIntervalSinceReferenceDate
+            let intoCycle = time.truncatingRemainder(dividingBy: SheenSchedule.cycle)
+            // One more frame just past the sweep's end hides the band; after that, wait for the next cycle.
+            upcoming = intoCycle <= SheenSchedule.sweep
+                ? date.addingTimeInterval(SheenSchedule.frame)
+                : Date(timeIntervalSinceReferenceDate: time - intoCycle + SheenSchedule.cycle)
+            return date
         }
     }
 }

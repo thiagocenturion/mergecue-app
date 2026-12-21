@@ -126,13 +126,23 @@ extension MergeCueEngine {
         var warnings: [String] = []
         var canApprove = true
         var reason: String?
+        // H1: the owner sees `shown` (secret-looking values masked) but the raw patch is applied, so the preview must
+        // still show every line, file and hunk of it; M1: invisible characters are flagged and shown escaped.
+        let shown = SecretRedactor.redact(changes.unifiedDiff)
         if changes.unifiedDiff.isEmpty {
             (canApprove, reason) = (false, "The worktree has no changes to apply.")
         } else if changes.truncated {
             (canApprove, reason) = (false, "The patch is too large to preview completely; apply it manually.")
+        } else if let hidden = PatchPreviewCheck.hiddenStructure(raw: changes.unifiedDiff, shown: shown) {
+            (canApprove, reason) = (false, hidden)
+        } else if shown != changes.unifiedDiff {
+            warnings.append(PatchPreviewCheck.maskedValuesWarning)
+        }
+        if let invisible = PatchPreviewCheck.invisibleCharactersWarning(changes.unifiedDiff) {
+            warnings.append(invisible)
         }
         let latestDiff = try await database.artifacts(task: task.id).last { $0.kind == .diff }
-        if let latestDiff, latestDiff.content != BoundedText.truncate(SecretRedactor.redact(changes.unifiedDiff), maxBytes: Self.maxDiffArtifactBytes).text {
+        if let latestDiff, latestDiff.content != BoundedText.truncate(shown, maxBytes: Self.maxDiffArtifactBytes).text {
             warnings.append("The worktree changed since the agent's last report_changes.")
         }
         var checkoutHead: String?
@@ -140,7 +150,7 @@ extension MergeCueEngine {
             let check = try await env.workspace.checkPatch(changes.unifiedDiff, into: mapped, expectedHeadSHA: nil)
             checkoutHead = check.targetHeadSHA
             if check.targetSafety != .safe {
-                (canApprove, reason) = (false, "\(Self.blockedCheckoutPrefix) — \(mapped): \(check.targetSafety.displayName.lowercased()).")
+                (canApprove, reason) = (false, "\(Self.blockedCheckoutPrefix) (\(mapped): \(check.targetSafety.displayName.lowercased())).")
             } else if !check.canApply {
                 (canApprove, reason) = (false, "The patch does not apply cleanly: \(check.problems.joined(separator: "; "))")
             }
@@ -153,9 +163,10 @@ extension MergeCueEngine {
             task: task, action: .applyPatch,
             title: "Apply patch to \(mapped)",
             target: mapped,
-            body: SecretRedactor.redact(changes.unifiedDiff), rawContent: changes.unifiedDiff,
+            body: shown, rawContent: changes.unifiedDiff,
             headSHA: base, threadVersion: nil, checkoutHeadSHA: checkoutHead,
-            warnings: warnings, canApprove: canApprove, blockedReason: reason
+            warnings: warnings, canApprove: canApprove, blockedReason: reason,
+            files: changes.changedPaths.map { InvisibleText.revealed($0.path) }
         )
     }
 
@@ -186,7 +197,8 @@ extension MergeCueEngine {
         checkoutHeadSHA: String? = nil,
         warnings: [String],
         canApprove: Bool,
-        blockedReason: String?
+        blockedReason: String?,
+        files: [String] = []
     ) throws -> ReviewPreview {
         let contentDigest = ContentDigest.sha256Hex(rawContent)
         let fingerprint = try MergeCueCoding.digest(PreviewFingerprintInput(
@@ -199,7 +211,7 @@ extension MergeCueEngine {
             target: target, body: body, headSHA: headSHA, threadVersion: threadVersion, checkoutHeadSHA: checkoutHeadSHA,
             contentDigest: contentDigest, fingerprint: fingerprint, warnings: warnings, canApprove: canApprove,
             blockedReason: blockedReason, createdAt: createdAt, expiresAt: createdAt.addingTimeInterval(env.previewLifetime),
-            isSimulated: env.isDemo, claimant: Self.claimant(of: task)
+            isSimulated: env.isDemo, claimant: Self.claimant(of: task), files: files
         )
     }
 

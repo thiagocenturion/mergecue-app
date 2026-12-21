@@ -47,8 +47,8 @@ struct PromptLibraryTests {
         let values = PromptTemplate.Values(title: "Fix \u{1B}[31mrefunds", url: "https://github.com/acme/api/pull/42", branch: "feature/x",
                                            number: "#42")
         let placed = PromptTemplate.fill("Look at {{number}} ({{title}}) on {{branch}}.\n\n{{context}}\n\nBe brief.", context: "CONTEXT", values: values)
-        #expect(placed.hasPrefix("Look at #42 (Fix "))
-        #expect(placed.contains("on feature/x."))
+        #expect(placed.hasPrefix("Look at #42 (“Fix "))
+        #expect(placed.contains("on “feature/x”."))
         #expect(placed.contains("CONTEXT\n\nBe brief."))
         #expect(!placed.contains("\u{1B}"))
         // Without {{context}}, the prompt is only the owner's text (D90).

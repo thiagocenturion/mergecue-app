@@ -34,8 +34,8 @@ extension MergeCueDatabase {
     public func tasks(states: Set<TaskState>?) throws -> [MCTask] {
         guard let states else {
             return try connection.query("SELECT data FROM tasks ORDER BY updated_at DESC, id") {
-                try decode(MCTask.self, from: $0, column: 0)
-            }
+                decodeListRow(MCTask.self, from: $0, column: 0)
+            }.compactMap { $0 }
         }
         guard !states.isEmpty else { return [] }
         let sortedStates = states.map(\.rawValue).sorted()
@@ -43,7 +43,7 @@ extension MergeCueDatabase {
         return try connection.query(
             "SELECT data FROM tasks WHERE state IN (\(placeholders)) ORDER BY updated_at DESC, id",
             sortedStates.map(SQLiteValue.text)
-        ) { try decode(MCTask.self, from: $0, column: 0) }
+        ) { decodeListRow(MCTask.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     /// Every stored task id (for `TaskID.generate(avoiding:)`).
@@ -108,7 +108,7 @@ extension MergeCueDatabase {
     public func activities(task: TaskID) throws -> [TaskActivity] {
         try connection.query(
             "SELECT data FROM task_activities WHERE task_id = ? ORDER BY at, seq", [.text(task.rawValue)]
-        ) { try decode(TaskActivity.self, from: $0, column: 0) }
+        ) { decodeListRow(TaskActivity.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     // MARK: Artifacts
@@ -139,7 +139,7 @@ extension MergeCueDatabase {
     public func artifacts(task: TaskID) throws -> [Artifact] {
         try connection.query(
             "SELECT data FROM artifacts WHERE task_id = ? ORDER BY created_at, id", [.text(task.rawValue)]
-        ) { try decode(Artifact.self, from: $0, column: 0) }
+        ) { decodeListRow(Artifact.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     // MARK: Approvals
@@ -168,7 +168,7 @@ extension MergeCueDatabase {
     public func approvals(task: TaskID) throws -> [ApprovalRecord] {
         try connection.query(
             "SELECT data FROM approvals WHERE task_id = ? ORDER BY decided_at, id", [.text(task.rawValue)]
-        ) { try decode(ApprovalRecord.self, from: $0, column: 0) }
+        ) { decodeListRow(ApprovalRecord.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     /// Approval records with this preview fingerprint (idempotency guard for approved actions), oldest first.

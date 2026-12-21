@@ -67,6 +67,9 @@ actor AccountSyncer {
     /// The user came back while no cycle was overdue: the next scheduled cycle retries change requests that failed
     /// terminally a while ago (no extra request now).
     private var retryOldTerminalFailuresNextCycle = false
+    /// Incremented by every cycle: a cycle that a stop and restart superseded (it is still unwinding) leaves the
+    /// state and `cycleInProgress` to the newer one.
+    private var cycleGeneration = 0
 
     init(
         account: Account,
@@ -306,6 +309,8 @@ actor AccountSyncer {
     private func runCycle(_ work: Work) async {
         guard let provider else { return }
         cycleInProgress = true
+        cycleGeneration &+= 1
+        let generation = cycleGeneration
         let finishing = waiters
         waiters = []
         let stateBefore = status.state
@@ -322,6 +327,11 @@ actor AccountSyncer {
         let cycle = SyncCycle(account: account, watched: watched, provider: provider, environment: environment)
         do {
             let outcome = try await cycle.run(mode: work.mode, schedule: schedule, hints: hints(now: startedAt, manual: work.isManual))
+            // Superseded by a restart while unwinding: what it read is stored, the newer cycle owns the state.
+            guard generation == cycleGeneration else {
+                finishing.forEach { $0.resume() }
+                return
+            }
             let finishedAt = environment.clock.now
             schedule = outcome.schedule
             if work.mode == .full {
@@ -341,6 +351,10 @@ actor AccountSyncer {
                 $0.message = nil
             }
         } catch {
+            guard generation == cycleGeneration else {
+                finishing.forEach { $0.resume() }
+                return
+            }
             if let providerError = ProviderError.classify(error), !Task.isCancelled {
                 recordFailure(providerError)
             } else if status.state == .syncing {

@@ -192,7 +192,7 @@ struct ScenarioRunner {
         let submitted = recorder.expectSuccess("submit_result", await session.call("submit_result", [
             "task_id": .string(taskID), "lease_id": .string(lease), "expected_version": .int(current),
             "summary": .string("mergecue-agent-sim appended a line to \(relativePath) and verified it with a test."),
-            "proposed_reply": "Thanks for the review — addressed in the latest changes (simulated).",
+            "proposed_reply": "Thanks for the review. Addressed in the latest changes (simulated).",
             "artifact_ids": [.string(diffArtifact), .string(testArtifact)],
             "known_risks": ["Simulated change produced by mergecue-agent-sim."],
         ]))

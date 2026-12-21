@@ -10,7 +10,7 @@ extension MergeCueDatabase {
         if includeInactive {
             return try connection.query(
                 "SELECT data FROM attention_items ORDER BY priority DESC, updated_at DESC, id"
-            ) { try decode(AttentionItem.self, from: $0, column: 0) }
+            ) { decodeListRow(AttentionItem.self, from: $0, column: 0) }.compactMap { $0 }
         }
         return try connection.query(
             """
@@ -19,14 +19,14 @@ extension MergeCueDatabase {
             ORDER BY priority DESC, updated_at DESC, id
             """,
             [.date(now)]
-        ) { try decode(AttentionItem.self, from: $0, column: 0) }
+        ) { decodeListRow(AttentionItem.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     /// Every attention item of one change request (any disposition), most recent activity first.
     public func attentionItems(changeRequest: ChangeRequestKey) throws -> [AttentionItem] {
         try connection.query(
             "SELECT data FROM attention_items WHERE cr_id = ? ORDER BY updated_at DESC, id", [.text(changeRequest.id)]
-        ) { try decode(AttentionItem.self, from: $0, column: 0) }
+        ) { decodeListRow(AttentionItem.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     public func attentionItem(id: String) throws -> AttentionItem? {

@@ -21,7 +21,7 @@ struct PromptVariablesTests {
         let values = PromptTemplate.Values(title: "Fix {{context}} and {{url}}", url: "https://example.com/pr/1", branch: "b", number: "#1",
                                            commentURLs: ["https://example.com/pr/1#c2", "https://example.com/pr/1#c3"])
         let filled = PromptTemplate.fill("{{title}} | {{comment_url}}\n{{comment_urls}}\n{{unknown}}\n{{context}}", context: "CTX", values: values)
-        #expect(filled == "Fix {{context}} and {{url}} | https://example.com/pr/1#c2\n- https://example.com/pr/1#c2\n- https://example.com/pr/1#c3\n{{unknown}}\nCTX")
+        #expect(filled == "“Fix {{context}} and {{url}}” | https://example.com/pr/1#c2\n- https://example.com/pr/1#c2\n- https://example.com/pr/1#c3\n{{unknown}}\nCTX")
         // No comment links (a review): both are empty.
         #expect(PromptTemplate.fill("[{{comment_url}}][{{comment_urls}}]", context: "", values: .empty) == "[][]")
     }

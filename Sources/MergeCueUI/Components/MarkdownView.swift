@@ -227,24 +227,55 @@ enum MarkdownInline {
 
     /// `<br>` → line break, `<b>`/`<strong>`/`<i>`/`<em>`/`<code>` → Markdown, images → a link named after the alt
     /// text, other common layout tags (`details`, `summary`, `p`, `sub`, …) dropped.
+    ///
+    /// Comment text is untrusted, so every pattern runs in linear time (M2): repetitions are bounded and a tag's
+    /// attributes cannot contain `<`, so a scan stops at the next tag; image attributes are read per tag.
     nonisolated static func prepare(_ text: String) -> String {
+        guard text.contains("<") || text.contains("![") else { return text }
         var result = text
-        let replacements: [(String, String)] = [
-            ("<br\\s*/?>", "\n"),
+        let tags: [(String, String)] = [
+            ("<br\\s{0,16}/?>", "\n"),
             ("</?(b|strong)>", "**"),
             ("</?(i|em)>", "*"),
             ("</?code>", "`"),
-            ("</?(details|summary|p|div|span|sub|sup|kbd|ins|small|center)(\\s[^>]*)?>", ""),
-            ("<img\\s[^>]*alt=\"([^\"]*)\"[^>]*src=\"([^\"]+)\"[^>]*/?>", "![$1]($2)"),
-            ("<img\\s[^>]*src=\"([^\"]+)\"[^>]*alt=\"([^\"]*)\"[^>]*/?>", "![$2]($1)"),
-            ("<img\\s[^>]*src=\"([^\"]+)\"[^>]*/?>", "![]($1)"),
-            ("!\\[\\]\\(", "![Image]("),
-            ("!\\[([^\\]]*)\\]\\(", "[Image: $1]("),
+            ("</?(details|summary|p|div|span|sub|sup|kbd|ins|small|center)(\\s[^<>]{0,1024})?>", ""),
         ]
-        for (pattern, template) in replacements {
+        for (pattern, template) in tags {
+            result = result.replacingOccurrences(of: pattern, with: template, options: [.regularExpression, .caseInsensitive])
+        }
+        result = images(result)
+        let labels: [(String, String)] = [
+            ("!\\[\\]\\(", "![Image]("),
+            ("!\\[([^\\[\\]\\n]{0,1024})\\]\\(", "[Image: $1]("),
+        ]
+        for (pattern, template) in labels {
             result = result.replacingOccurrences(of: pattern, with: template, options: [.regularExpression, .caseInsensitive])
         }
         return result.replacingOccurrences(of: "[Image: Image](", with: "[Image](")
+    }
+
+    /// `<img … src="…" alt="…">` (attributes in any order) → `![alt](src)`; a tag without `src` stays as written.
+    nonisolated private static func images(_ text: String) -> String {
+        guard text.range(of: "<img", options: .caseInsensitive) != nil,
+              let tag = try? NSRegularExpression(pattern: #"<img\s[^<>]{0,2048}>"#, options: [.caseInsensitive]),
+              let src = try? NSRegularExpression(pattern: #"(?<![\w-])src="([^"]{1,4096})""#, options: [.caseInsensitive]),
+              let alt = try? NSRegularExpression(pattern: #"(?<![\w-])alt="([^"]{0,1024})""#, options: [.caseInsensitive])
+        else { return text }
+        let source = text as NSString
+        var result = ""
+        var last = 0
+        for match in tag.matches(in: text, range: NSRange(location: 0, length: source.length)) {
+            let attributes = source.substring(with: match.range)
+            let range = NSRange(location: 0, length: (attributes as NSString).length)
+            guard let srcMatch = src.firstMatch(in: attributes, range: range) else { continue }
+            let link = (attributes as NSString).substring(with: srcMatch.range(at: 1))
+            let label = alt.firstMatch(in: attributes, range: range).map { (attributes as NSString).substring(with: $0.range(at: 1)) } ?? ""
+            result += source.substring(with: NSRange(location: last, length: match.range.location - last))
+            result += "![\(label)](\(link))"
+            last = match.range.location + match.range.length
+        }
+        guard last > 0 else { return text }
+        return result + source.substring(from: last)
     }
 }
 

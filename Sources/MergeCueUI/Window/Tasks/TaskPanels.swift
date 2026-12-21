@@ -1,6 +1,35 @@
 import MergeCueCore
 import SwiftUI
 
+/// Every file a patch writes, read from the raw patch rather than the masked preview below it (H1), so a file
+/// the patch applies can never be missing from what the owner approves.
+private struct PatchFileList: View {
+    let files: [String]
+
+    var body: some View {
+        if !files.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(files.count == 1 ? "Writes 1 file" : "Writes \(files.count) files")
+                    .scaledFont(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(files.enumerated()), id: \.offset) { _, path in
+                            Text(path)
+                                .scaledFont(Theme.monoSmall)
+                                .foregroundStyle(Theme.textPrimary)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+                .frame(height: min(CGFloat(files.count) * 18 + 2, 110))
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
 /// Shows exactly what an approval will do, with warnings and the reason it cannot be approved (if any).
 struct ApprovalSheet: View {
     let model: AppModel
@@ -33,6 +62,7 @@ struct ApprovalSheet: View {
                 }
             }
             if preview.action == .applyPatch {
+                PatchFileList(files: preview.files)
                 ScrollView {
                     VStack(spacing: 10) {
                         ForEach(DiffParser.parse(preview.body)) { DiffFileCard(file: $0) }

@@ -81,7 +81,7 @@ struct PresentationTests {
         items = Presentation.handoffContext(waiting, state: state)
         let repository = try #require(items.first { $0.kind == .repository })
         #expect(repository.status == .warning)
-        #expect(repository.detail == "Not mapped — map a checkout")
+        #expect(repository.detail == "Not mapped. Map a checkout")
 
         state.changeRequests.removeAll()
         items = Presentation.handoffContext(waiting, state: state)

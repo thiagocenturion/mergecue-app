@@ -100,7 +100,8 @@ public struct AgentLauncher: Sendable {
     @discardableResult
     public func openInTerminal(prompt command: PromptHandoffCommand, handoffDir: URL) async throws -> URL {
         guard command.shellCommand == (try? HandoffCommandBuilder.promptCommand(
-            agent: command.agent, label: command.label, directory: command.directory, prompt: command.prompt, executable: command.executable
+            agent: command.agent, label: command.label, directory: command.directory, prompt: command.prompt, executable: command.executable,
+            readOnly: command.readOnly
         ))?.shellCommand else {
             throw AgentLauncherError.invalidCommand("the command was not produced by HandoffCommandBuilder")
         }
