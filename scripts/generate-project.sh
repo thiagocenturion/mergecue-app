@@ -26,4 +26,12 @@ fi
 grep -v "$folder_ref_id" "$pbxproj" > "$pbxproj.tmp"
 mv "$pbxproj.tmp" "$pbxproj"
 grep -q 'isa = XCLocalSwiftPackageReference;' "$pbxproj" || { echo "error: local package reference missing" >&2; exit 1; }
+
+# XcodeGen 2.46 and later write the scheme default `buildArchitectures = "Automatic"`; 2.45 omits it (same meaning).
+# Drop it so a machine with either version (CI installs the newest) produces the same committed scheme.
+for scheme in MergeCue.xcodeproj/xcshareddata/xcschemes/*.xcscheme; do
+    [[ -f "$scheme" ]] || continue
+    grep -v '^[[:space:]]*buildArchitectures = "Automatic"$' "$scheme" > "$scheme.tmp" || true
+    mv "$scheme.tmp" "$scheme"
+done
 echo "Generated MergeCue.xcodeproj"
