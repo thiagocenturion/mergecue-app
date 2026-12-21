@@ -108,10 +108,16 @@ extension AppModel {
         showsOnboarding = true
     }
 
-    /// Closes the setup assistant and remembers that it ran.
-    public func finishOnboarding() {
+    /// Closes the setup assistant and remembers that it ran. `openInbox` (its last step) shows the Inbox with the
+    /// "what next" card when an account is connected (B1).
+    public func finishOnboarding(openInbox: Bool = false) {
         showsOnboarding = false
         onboardingCompletedHandler?()
+        if openInbox {
+            showsFirstRunCoach = !state.accounts.isEmpty
+            showScreen(.inbox)
+        }
+        Task { await askForNotificationsIfNeeded() }
     }
 
     public func showSettings(_ tab: SettingsTab = .accounts) {

@@ -43,15 +43,19 @@ struct ConnectAccountForm: View {
     @State private var instanceURL = "https://gitlab.com"
     @State private var wantsWrites = false
     @State private var isConnecting = false
+    /// GitHub in the setup assistant: the CLI login first, the token form behind "Use a token instead" (B1).
+    @State private var showsTokenForm: Bool
     /// The token field takes keyboard focus when the form appears (it is the one required input).
     @FocusState private var tokenFocused: Bool
 
-    init(model: AppModel, kind: ProviderKind, showsCancel: Bool, onFinished: @escaping () -> Void) {
+    init(model: AppModel, kind: ProviderKind, showsCancel: Bool, collapsesTokenForm: Bool = false,
+         onFinished: @escaping () -> Void) {
         self.model = model
         self.kind = kind
         self.showsCancel = showsCancel
         self.onFinished = onFinished
         _method = State(initialValue: ConnectGuide.methods(for: kind)[0])
+        _showsTokenForm = State(initialValue: !(collapsesTokenForm && kind == .github))
     }
 
     var body: some View {
@@ -77,88 +81,16 @@ struct ConnectAccountForm: View {
             }
             if kind == .github {
                 githubCLI
-                HStack(spacing: 8) {
-                    Rectangle().fill(Theme.divider).frame(height: 1)
-                    Text("or paste a token").scaledFont(.caption).foregroundStyle(Theme.textSecondary).fixedSize()
-                    Rectangle().fill(Theme.divider).frame(height: 1)
-                }
-            } else if ConnectGuide.methods(for: kind).count > 1 {
-                Picker("Method", selection: $method) {
-                    ForEach(ConnectGuide.methods(for: kind), id: \.self) { Text(ConnectGuide.title(for: $0)).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
             }
-            Text(ConnectGuide.explanation(for: kind, method: tokenMethod))
-                .scaledFont(.callout)
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            scopes
-            if kind == .gitlab {
-                TextField("Instance URL", text: $instanceURL)
-                    .textFieldStyle(.roundedBorder)
-                    .help("GitLab.com is tested. The instance URL is part of the account's identity.")
-                Toggle("I want MergeCue to post replies and resolve threads (needs the api scope)", isOn: $wantsWrites)
-                    .scaledFont(.callout)
-            }
-            HStack(spacing: 16) {
-                if let url = ConnectGuide.tokenPage(for: kind, method: tokenMethod, wantsWrites: wantsWrites, instance: gitlabInstance) {
-                    Button {
-                        Task { await model.send(.openURL(url)) }
-                    } label: {
-                        OutsideLinkLabel(title: kind == .github ? "Create token (repo, read:org)" : "Create token")
-                    }
-                    .buttonStyle(.link)
-                    .help(url.absoluteString)
+            if showsTokenForm {
+                tokenForm
+            } else {
+                HStack(spacing: 10) {
+                    Button("Use a token instead") { showsTokenForm = true }
+                        .buttonStyle(.link)
+                        .accessibilityHint("Shows the personal access token form")
+                    if isConnecting { ProgressView().controlSize(.small) }
                 }
-                if kind == .github {
-                    // A company that allows read-only access only: classic `repo` always grants writes.
-                    Button {
-                        Task { await model.send(.openURL(ConnectGuide.githubReadOnlyTokenPage)) }
-                    } label: {
-                        OutsideLinkLabel(title: "Create read-only token (fine-grained)")
-                    }
-                    .buttonStyle(.link)
-                    .help("Pull requests, Checks, Commit statuses, Contents and Metadata set to Read-only. Approvals and replies then open GitHub.")
-                }
-            }
-            if tokenMethod == .bitbucketAPIToken {
-                TextField("Atlassian account email", text: $email)
-                    .textFieldStyle(.roundedBorder)
-                    .textContentType(.username)
-            }
-            SecureField(tokenMethod == .bitbucketAccessToken ? "Access token" : "Token", text: $token)
-                .textFieldStyle(.roundedBorder)
-                .focused($tokenFocused)
-                .accessibilityHint("Stored only in your Keychain")
-                .onSubmit { if canConnect { connect(method: tokenMethod) } }
-            Label("Stored only in your Keychain. Never logged, synced or shown again. Remote writes stay off until you turn them on per account.",
-                  systemImage: "lock.shield")
-                .scaledFont(.caption)
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if model.mode == .preview {
-                Label("Preview data: the connection is simulated and the token is discarded.", systemImage: "info.circle")
-                    .scaledFont(.caption)
-                    .foregroundStyle(Theme.attentionText)
-            } else if model.mode == .demo {
-                Label("Demo mode: real providers are not contacted. Switch off Demo mode in Settings › General to connect your accounts.",
-                      systemImage: "info.circle")
-                    .scaledFont(.caption)
-                    .foregroundStyle(Theme.attentionText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                if isConnecting { ProgressView().controlSize(.small) }
-                Spacer()
-                if showsCancel {
-                    Button("Cancel", role: .cancel) { finish() }
-                        .keyboardShortcut(.cancelAction)
-                }
-                Button("Connect") { connect(method: tokenMethod) }
-                    .buttonStyle(GradientButtonStyle(size: .small))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canConnect || isConnecting)
             }
         }
         .onChange(of: method) { _, _ in token = "" }
@@ -167,7 +99,96 @@ struct ConnectAccountForm: View {
         .task {
             // After the sheet's own first-responder pass.
             try? await Task.sleep(for: .milliseconds(150))
-            tokenFocused = true
+            if showsTokenForm { tokenFocused = true }
+        }
+    }
+
+    /// Everything below the GitHub CLI button: scopes, token links and field, notes, Connect.
+    @ViewBuilder
+    private var tokenForm: some View {
+        if kind == .github {
+            HStack(spacing: 8) {
+                Rectangle().fill(Theme.divider).frame(height: 1)
+                Text("or paste a token").scaledFont(.caption).foregroundStyle(Theme.textSecondary).fixedSize()
+                Rectangle().fill(Theme.divider).frame(height: 1)
+            }
+        } else if ConnectGuide.methods(for: kind).count > 1 {
+            Picker("Method", selection: $method) {
+                ForEach(ConnectGuide.methods(for: kind), id: \.self) { Text(ConnectGuide.title(for: $0)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        }
+        Text(ConnectGuide.explanation(for: kind, method: tokenMethod))
+            .scaledFont(.callout)
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        scopes
+        if kind == .gitlab {
+            TextField("Instance URL", text: $instanceURL)
+                .textFieldStyle(.roundedBorder)
+                .help("GitLab.com is tested. The instance URL is part of the account's identity.")
+            Toggle("I want MergeCue to post replies and resolve threads (needs the api scope)", isOn: $wantsWrites)
+                .scaledFont(.callout)
+        }
+        HStack(spacing: 16) {
+            if let url = ConnectGuide.tokenPage(for: kind, method: tokenMethod, wantsWrites: wantsWrites, instance: gitlabInstance) {
+                Button {
+                    Task { await model.send(.openURL(url)) }
+                } label: {
+                    OutsideLinkLabel(title: kind == .github ? "Create token (repo, read:org)" : "Create token")
+                }
+                .buttonStyle(.link)
+                .help(url.absoluteString)
+            }
+            if kind == .github {
+                // A company that allows read-only access only: classic `repo` always grants writes.
+                Button {
+                    Task { await model.send(.openURL(ConnectGuide.githubReadOnlyTokenPage)) }
+                } label: {
+                    OutsideLinkLabel(title: "Create read-only token (fine-grained)")
+                }
+                .buttonStyle(.link)
+                .help("Pull requests, Checks, Commit statuses, Contents and Metadata set to Read-only. Approvals and replies then open GitHub.")
+            }
+        }
+        if tokenMethod == .bitbucketAPIToken {
+            TextField("Atlassian account email", text: $email)
+                .textFieldStyle(.roundedBorder)
+                .textContentType(.username)
+        }
+        SecureField(tokenMethod == .bitbucketAccessToken ? "Access token" : "Token", text: $token)
+            .textFieldStyle(.roundedBorder)
+            .focused($tokenFocused)
+            .accessibilityHint("Stored only in your Keychain")
+            .onSubmit { if canConnect { connect(method: tokenMethod) } }
+        Label("Stored only in your Keychain. Never logged, synced or shown again. Remote writes stay off until you turn them on per account.",
+              systemImage: "lock.shield")
+            .scaledFont(.caption)
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        if model.mode == .preview {
+            Label("Preview data: the connection is simulated and the token is discarded.", systemImage: "info.circle")
+                .scaledFont(.caption)
+                .foregroundStyle(Theme.attentionText)
+        } else if model.mode == .demo {
+            Label("Demo mode: real providers are not contacted. Switch off Demo mode in Settings › General to connect your accounts.",
+                  systemImage: "info.circle")
+                .scaledFont(.caption)
+                .foregroundStyle(Theme.attentionText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        HStack {
+            if isConnecting { ProgressView().controlSize(.small) }
+            Spacer()
+            if showsCancel {
+                Button("Cancel", role: .cancel) { finish() }
+                    .keyboardShortcut(.cancelAction)
+            }
+            Button("Connect") { connect(method: tokenMethod) }
+                .buttonStyle(GradientButtonStyle(size: .small))
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canConnect || isConnecting)
         }
     }
 

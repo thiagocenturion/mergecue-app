@@ -916,7 +916,13 @@ func renderEngineDemo() -> [String] {
         EngineScene(name: "engine-demo-onboarding-accounts", size: NSSize(width: 900, height: 640),
                     view: { AnyView(MergeCuePreview.onboarding(model: $0, step: 1)) }),
         EngineScene(name: "engine-demo-onboarding-agents", size: NSSize(width: 900, height: 640),
-                    view: { AnyView(MergeCuePreview.onboarding(model: $0, step: 3)) }),
+                    view: { AnyView(MergeCuePreview.onboarding(model: $0, step: 2)) }),
+        EngineScene(name: "engine-demo-onboarding-accounts-github", size: NSSize(width: 900, height: 640),
+                    view: { AnyView(MergeCuePreview.onboarding(model: $0, step: 1, githubForm: true)) }),
+        EngineScene(name: "engine-demo-inbox-first-run-coach", size: windowSize, configure: {
+            $0.screen = .inbox
+            $0.showsFirstRunCoach = true
+        }),
         EngineScene(name: "engine-demo-connect-github", view: { model in
             AnyView(MergeCuePreview.connectAccountSheet(model: model, kind: .github).background(Color(nsColor: .windowBackgroundColor)))
         }),

@@ -14,17 +14,18 @@ struct LifecycleTests {
         #expect(await h.sync.activeChangeRequests == [])
         let created = try await h.engine.createTask(fromAttention: h.threadItemID)
         var forwarded: Set<ChangeRequestKey>?
-        for _ in 0..<2_000 {
+        // Time-based: bare yields can run out before the engine forwards under a loaded parallel test run.
+        for _ in 0..<1_000 {
             forwarded = await h.sync.activeChangeRequests
             if forwarded == [Fixture.cr()] { break }
-            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
         }
         #expect(forwarded == [Fixture.cr()])
         _ = try await h.engine.cancelTask(created.id)
-        for _ in 0..<2_000 {
+        for _ in 0..<1_000 {
             forwarded = await h.sync.activeChangeRequests
             if forwarded == [] { break }
-            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
         }
         #expect(forwarded == [], "cancelled tasks are no longer hot")
         await h.engine.stop()

@@ -608,10 +608,17 @@ struct OnboardingPrompt: View {
                 ForEach(ProviderKind.allCases, id: \.self) { ProviderBadge(kind: $0, size: 34, style: .tile) }
             }
             .padding(.vertical, 6)
-            Button("Connect an Account…") {
-                if model.mode == .live { model.showOnboarding() } else { model.showSettings(.accounts) }
-            }
+            HStack(spacing: 8) {
+                Button("Connect an Account…") {
+                    if model.mode == .live { model.showOnboarding() } else { model.showSettings(.accounts) }
+                }
                 .buttonStyle(GradientButtonStyle())
+                if model.mode == .live, let switchMode = model.switchModeHandler {
+                    Button("Try the Demo") { switchMode(.demo) }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .help("Relaunches MergeCue with sample pull requests. Switch back from Settings › General.")
+                }
+            }
         }
         .padding(24)
         .frame(maxWidth: .infinity)

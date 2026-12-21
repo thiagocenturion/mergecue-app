@@ -54,6 +54,11 @@ struct InboxColumn: View {
         let (result, groups) = model.inboxQueryResult
         VStack(alignment: .leading, spacing: 0) {
             header
+            if model.showsFirstRunCoach {
+                FirstRunCoachCard(model: model)
+                    .padding(.top, 18)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
             HStack(spacing: 10) {
                 FilterChips(options: [(InboxScope.all, "All"), (.mine, "Mine"), (.reviewing, "Reviews")], selection: $model.inboxFilter.scope)
                 Spacer(minLength: 8)

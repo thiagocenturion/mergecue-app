@@ -47,7 +47,7 @@ Rules for whoever picks an item:
 - [ ] AM6 GitHub SAML SSO "Authorize for <org>"; keep loading a PR when GraphQL refuses only the checks fields (change 8)
 - [ ] AM7 Provider x setup test matrix (access-modes.md test matrix)
 - [ ] B3 Plain-language agent registration status + "Fix registration" primary
-- [ ] B1 (include the 3-way agent choice from AM1) Onboarding: Welcome (Connect GitHub / Explore demo) → Accounts → live Inbox; repos, agent, notifications just in time
+- [x] B1 (D105) (include the 3-way agent choice from AM1) Onboarding: Welcome (Connect GitHub / Explore demo) → Accounts → live Inbox; repos, agent, notifications just in time
 - [ ] (needs the licensing core committed first) Wire licensing into the app: Settings › License pane (state, Upgrade button to the Paddle checkout, Restore), gates on connecting a 2nd account, MCP task loop, rules, Fix all; trial banner. Off unless configured.
 - [ ] B7 Clipped content in tabs, empty inbox, AI panels, narrow board, task review
 - [ ] B8 shadowRoom/shadowRail on the 12 scroll views; 2× crop review on macOS 26

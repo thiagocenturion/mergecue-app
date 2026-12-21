@@ -122,8 +122,9 @@ struct AccessModeMatrixTests {
     func copyWithoutMCP() {
         for integration in [AgentIntegration.promptsOnly, .off] {
             let texts = [
-                OnboardingCopy.agentStepSubtitle(integration), OnboardingCopy.agentStepNote(integration),
-                OnboardingCopy.welcomeSecondPoint(integration), OnboardingCopy.doneAgentLine(integration, verifiedAgents: []).text,
+                OnboardingCopy.agentStepSubtitle(integration),
+                OnboardingCopy.welcomeSecondPoint(integration), OnboardingCopy.agentStatusLine(integration, verifiedAgents: []).text,
+                FirstRunCoachCopy.title(integration), FirstRunCoachCopy.body(integration),
             ]
             #expect(texts.allSatisfy { !$0.contains("MCP") }, "\(integration)")
         }
@@ -131,9 +132,9 @@ struct AccessModeMatrixTests {
             #expect(!integration.explanation.contains("\u{2014}"))
             #expect(!integration.displayName.isEmpty)
         }
-        #expect(OnboardingCopy.doneAgentLine(.promptsOnly, verifiedAgents: []).ok)
-        #expect(OnboardingCopy.doneAgentLine(.mcp, verifiedAgents: []).ok == false)
-        #expect(OnboardingCopy.doneAgentLine(.mcp, verifiedAgents: ["Claude Code"]).text == "Claude Code connected")
+        #expect(OnboardingCopy.agentStatusLine(.promptsOnly, verifiedAgents: []).ok)
+        #expect(OnboardingCopy.agentStatusLine(.mcp, verifiedAgents: []).ok == false)
+        #expect(OnboardingCopy.agentStatusLine(.mcp, verifiedAgents: ["Claude Code"]).text == "Claude Code connected")
         #expect(OnboardingCopy.welcomeSecondPoint(.off).contains("pull request"))
     }
 }

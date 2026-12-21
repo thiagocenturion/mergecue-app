@@ -432,6 +432,12 @@ public final class AppModel {
     public var collapsedPopoverGroups: Set<String> = []
     /// Presents the setup assistant (first live launch without accounts, or Settings › General).
     public var showsOnboarding = false
+    /// The Inbox's "what next" card after the setup assistant connected an account (B1); dismissible, this launch only.
+    public var showsFirstRunCoach = false
+    /// The just-in-time notification question was answered or can't be asked; not asked again this launch.
+    var notificationAskSettled = false
+    /// A notification question is being asked (several reloads may try at once).
+    var notificationAskInFlight = false
     /// Settings › General › Text size (persisted; applied at the window and popover roots).
     public var textSize: TextSizePreference = .standard {
         didSet { environment.preferences.save(UIPreferenceKeys.textSize, textSize.rawValue) }
@@ -587,16 +593,6 @@ public final class AppModel {
         await askForNotificationsIfNeeded()
     }
 
-    /// Live app with a connected account and macOS has never asked: ask now, so notifications can't stay
-    /// silently off when the setup assistant was skipped.
-    func askForNotificationsIfNeeded() async {
-        guard mode == .live, !state.accounts.isEmpty, environment.notificationPermission != nil else { return }
-        await refreshNotificationPermission()
-        guard notificationPermission == .notDetermined else { return }
-        _ = await send(.requestNotificationPermission)
-        await refreshNotificationPermission()
-    }
-
     /// Stops observing the backend.
     public func stop() {
         changeTask?.cancel()
@@ -677,6 +673,7 @@ public final class AppModel {
     /// moved on are dropped.
     private func finishApply() {
         isLoaded = true
+        if needsNotificationAsk { Task { await askForNotificationsIfNeeded() } }
         baselineApprovalsIfNeeded()
         pruneReviewMarks()
         pruneFinishedPullRequests()
