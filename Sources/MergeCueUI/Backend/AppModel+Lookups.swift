@@ -9,6 +9,17 @@ import SwiftUI
 extension AppModel {
     // MARK: Lookups
 
+    /// The count on a Settings tab: accounts with problems, unconfirmed mappings, agents whose MCP registration
+    /// isn't verified (only while the agent integration is MCP: prompts only and No AI need no registration).
+    func settingsBadge(_ tab: SettingsTab) -> Int {
+        switch tab {
+        case .accounts: accountsWithProblems.count
+        case .repositories: state.mappings.filter { !$0.isConfirmed }.count
+        case .agents: mcpEnabled ? state.agents.filter { !$0.mcpRegistration.isVerified }.count : 0
+        default: 0
+        }
+    }
+
     public func attentionItem(_ id: String?) -> AttentionItem? {
         id.flatMap { indexes.attention[$0] }
     }

@@ -215,10 +215,11 @@ nonisolated extension PreviewWorld {
             }
             entries[.requestChanges] = .partial(note: "GitLab has no request-changes review; MergeCue posts a blocking thread")
         case .bitbucketCloud:
-            entries[.createReply] = .requiresWriteAccess(scope: "write:pullrequest:bitbucket")
-            entries[.merge] = .requiresWriteAccess(scope: "write:pullrequest:bitbucket")
-            entries[.approve] = .requiresWriteAccess(scope: "write:pullrequest:bitbucket")
-            entries[.resolveThread] = .partial(note: "Only inline comments can be resolved")
+            // The preview's Bitbucket API token is read-only, so every pull request write needs the write scope
+            // (resolving included, as with a real read-only token; AM7 matrix).
+            for capability in [Capability.createReply, .resolveThread, .merge, .approve] {
+                entries[capability] = .requiresWriteAccess(scope: "write:pullrequest:bitbucket")
+            }
         }
         return CapabilityManifest(provider: kind, entries: entries)
     }

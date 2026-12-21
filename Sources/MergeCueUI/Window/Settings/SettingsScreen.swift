@@ -50,12 +50,7 @@ struct SettingsList: View {
     }
 
     private func badge(_ tab: SettingsTab) -> Int {
-        switch tab {
-        case .accounts: model.accountsWithProblems.count
-        case .repositories: model.state.mappings.filter { !$0.isConfirmed }.count
-        case .agents: model.mcpEnabled ? model.state.agents.filter { !$0.mcpRegistration.isVerified }.count : 0
-        default: 0
-        }
+        model.settingsBadge(tab)
     }
 }
 

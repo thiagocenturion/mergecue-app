@@ -159,6 +159,24 @@ struct AgentIntegrationTests {
         #expect(await h.engine.canApproveInApp(Fixture.cr()))
     }
 
+    @Test("A token-level 403 on a reply is learned too: the next reply preview can't be approved in the app")
+    func replyDenialBlocksTheNextPreview() async throws {
+        let h = try await Harness.make(.init(writesEnabled: true))
+        let task = try await h.submittedTask()
+        h.world.state.update { $0.writeError = .forbidden(missingScope: nil, message: "Resource not accessible by personal access token") }
+        let preview = try await h.engine.previewAction(task.id, .postReply)
+        #expect(preview.canApprove)
+        _ = try await h.engine.perform(previewID: preview.id, approval: PreviewApproval(fingerprint: preview.fingerprint))
+        let account = try #require(try await h.db.account(Fixture.github))
+        #expect(account.deniedWrites?[.createReply] != nil)
+        #expect(account.deniedWrites?[.approve] == nil, "only the refused write is learned")
+        h.world.state.update { $0.writeError = nil }
+        let next = try await h.engine.previewAction(task.id, .postReply)
+        #expect(next.canApprove == false)
+        #expect(next.blockedReason?.isEmpty == false)
+        #expect(h.world.writes.isEmpty)
+    }
+
     @Test("A missing-scope 403 names the scope")
     func missingScopeIsLearned() async throws {
         let h = try await Harness.make(.init(writesEnabled: true))
