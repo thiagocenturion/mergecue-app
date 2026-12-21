@@ -54,7 +54,9 @@ jobs:
         # their own pass after the rest.
         run: |
           swift test --skip-build --skip '^(AgentHandoffTests|WorkspaceInspectorTests)\.'
-          swift test --skip-build --filter '^(AgentHandoffTests|WorkspaceInspectorTests)\.'
+          swift test --skip-build --filter '^(AgentHandoffTests|WorkspaceInspectorTests)\.' --skip '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests)/'
+          # The wall-clock timeout tests themselves, one at a time.
+          swift test --skip-build --no-parallel --filter '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests)/'
 
       - name: Install XcodeGen
         run: brew install xcodegen
