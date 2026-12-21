@@ -8,6 +8,8 @@ import MergeCueRuntime
 
 extension EngineBackend {
     public func perform(_ command: AppCommand) async throws -> AppCommandResult {
+        // The model reloads right after a command, possibly before the engine's change signal arrives.
+        pendingReload = .full
         do {
             return try await execute(command)
         } catch {

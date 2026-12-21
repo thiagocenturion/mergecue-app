@@ -59,7 +59,11 @@ public actor EngineBackend: AppBackend {
     private let broadcaster = ChangeBroadcaster()
 
     /// Last good state (returned again if a snapshot read fails, so the UI never blanks).
-    private var lastState: AppState?
+    var lastState: AppState?
+    /// What changed since the last `loadState()` (BP-M7 c): sync-status-only bursts re-read just the statuses.
+    var pendingReload = PendingReload.full
+    /// Reload counters (tests and the opt-in bench check which path ran).
+    var reloadCounts = ReloadCounts()
     // Agent setup (slow to query: cached, refreshed on start and on demand).
     var detectedAgents: [DetectedAgent] = []
     var registrations: [AgentKind: AgentRegistrationStatus] = [:]
@@ -103,6 +107,12 @@ public actor EngineBackend: AppBackend {
     // MARK: AppBackend
 
     public func loadState() async -> AppState {
+        let pending = pendingReload
+        pendingReload = .none
+        if pending == .statusOnly, let lastState, let state = await loadStatusOnly(from: lastState) {
+            return state
+        }
+        reloadCounts.full += 1
         do {
             let snapshot = try await runtime.engine.snapshot()
             var state = await Self.makeState(
@@ -126,10 +136,14 @@ public actor EngineBackend: AppBackend {
         let (stream, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let local = broadcaster.stream()
         let engine = runtime.engine
-        let forwarder = Task {
+        let forwarder = Task { [weak self] in
             await withTaskGroup(of: Void.self) { group in
-                group.addTask {
-                    for await _ in await engine.changes() { continuation.yield() }
+                group.addTask { [weak self] in
+                    for await change in await engine.changes() {
+                        // Recorded before the signal, so the reload it triggers sees the kind.
+                        await self?.noteEngineChange(change)
+                        continuation.yield()
+                    }
                 }
                 group.addTask {
                     for await _ in local { continuation.yield() }
@@ -142,6 +156,7 @@ public actor EngineBackend: AppBackend {
     }
 
     public func refresh() async {
+        pendingReload = .full // "Last refreshed" is only read by a full snapshot
         await runtime.refresh(account: nil)
     }
 
@@ -162,6 +177,7 @@ public actor EngineBackend: AppBackend {
 
     /// Tells observers that backend-local state (agents) changed.
     func notifyLocalChange() {
+        pendingReload = .full
         broadcaster.notify()
     }
 
