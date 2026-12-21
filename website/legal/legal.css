@@ -1,0 +1,74 @@
+/* Legal pages: small additions on top of ../styles.css (which already styles .legal, .callout, tables).
+   Static, no external requests. Owned by the Legal lane (website/legal/). */
+
+/* Placeholders the owner must fill before publishing. Visible on purpose so none ships unnoticed. */
+.legal .ph {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: color-mix(in srgb, var(--waiting) 14%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--waiting) 55%, transparent);
+  border-radius: 6px;
+  padding: 0 5px;
+  color: var(--waiting-text);
+  white-space: nowrap;
+}
+
+/* Links between the legal pages, under the title. */
+.legal-nav { margin: 20px 0 8px; }
+.legal-nav ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.legal-nav a {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 0.9rem;
+  background: var(--surface);
+}
+.legal-nav a:hover { color: var(--text); border-color: var(--border-strong); }
+.legal-nav a[aria-current="page"] { color: var(--accent-text); border-color: var(--accent); background: var(--surface-selected); }
+
+/* "Summary in plain words" box. */
+.legal .callout.summary { border-left-color: var(--accent); }
+.legal .callout.summary h2 { font-size: 1.05rem; margin: 0 0 8px; letter-spacing: 0; }
+.legal .callout.summary ul { margin: 0; padding-left: 20px; }
+.legal .callout.summary li { margin: 4px 0; }
+
+.legal h3 { font-size: 1.08rem; margin: 26px 0 8px; }
+.legal .toc { margin: 8px 0 0; padding-left: 20px; columns: 2 220px; column-gap: 32px; }
+.legal .toc li { margin: 3px 0; break-inside: avoid; }
+
+/* Legal hub cards. */
+.legal-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 24px 0; padding: 0; list-style: none; }
+.legal-cards a {
+  display: block;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.legal-cards a:hover { border-color: var(--border-strong); }
+.legal-cards strong { display: block; margin-bottom: 4px; }
+.legal-cards span { color: var(--text-2); font-size: 0.93rem; }
+
+/* Open-source license texts. */
+.legal pre.license-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-2);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px 18px;
+  max-height: 420px;
+  overflow: auto;
+}
+.legal dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 12px 0; }
+.legal dl.facts dt { color: var(--text); font-weight: 600; }
+.legal dl.facts dd { margin: 0; color: var(--text-2); }

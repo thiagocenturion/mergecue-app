@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy | MergeCue</title>
+  <meta name="description" content="MergeCue has no telemetry and no analytics. Tokens stay in your macOS Keychain and your pull request data stays on your Mac.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+  <!-- SITE_URL: https://example.com is the placeholder the website uses; replace it with the real domain. -->
+  <link rel="canonical" href="https://example.com/legal/privacy.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MergeCue">
+  <meta property="og:title" content="MergeCue privacy policy">
+  <meta property="og:description" content="MergeCue has no telemetry and no analytics. Tokens stay in your macOS Keychain and your pull request data stays on your Mac.">
+  <meta property="og:url" content="https://example.com/legal/privacy.html">
+  <meta property="og:image" content="https://example.com/assets/og-image.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="legal.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div class="nav-bar">
+        <a class="brand" href="../index.html" aria-label="MergeCue home">
+          <img src="../assets/icon-256.png" alt="" width="26" height="26">
+          <span>MergeCue</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="../index.html#how">How it works</a></li>
+            <li><a href="../index.html#features">Features</a></li>
+            <li><a href="../index.html#agents">Agents</a></li>
+            <li><a href="../index.html#privacy">Privacy</a></li>
+            <li><a href="../index.html#pricing">Pricing</a></li>
+          </ul>
+        </nav>
+        <a class="btn btn-primary btn-small" href="../download/MergeCue.dmg">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="legal">
+    <div class="wrap">
+      <h1>Privacy policy</h1>
+      <p class="meta">Effective date: <span class="ph">[EFFECTIVE DATE]</span>. Last updated: <span class="ph">[EFFECTIVE DATE]</span>.</p>
+      <nav class="legal-nav" aria-label="Legal pages">
+        <ul>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="privacy.html" aria-current="page">Privacy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="refund.html">Refunds</a></li>
+          <li><a href="eula.html">License (EULA)</a></li>
+          <li><a href="acknowledgements.html">Acknowledgements</a></li>
+        </ul>
+      </nav>
+
+      <div class="callout summary">
+        <h2>Summary in plain words</h2>
+        <ul>
+          <li>MergeCue has no telemetry, no analytics, no crash reporting and no ads. We don't know which features you use or which repositories you work on.</li>
+          <li>Your access tokens stay in the macOS Keychain. Your pull requests, comments, CI results and tasks stay in a folder on your Mac. We never receive them.</li>
+          <li>The app talks directly to GitHub, GitLab and Bitbucket Cloud for the accounts you connect. There is no MergeCue server in between.</li>
+          <li>To check whether you have Pro, the app sends a random license code (made on your Mac, not linked to your name or accounts) to our license service, RevenueCat.</li>
+          <li>If you buy Pro, Paddle (our reseller) handles the payment and we receive what we need to deliver and support your license: mainly your email address, country and order details.</li>
+          <li>This website sets no cookies and loads nothing from other sites.</li>
+        </ul>
+      </div>
+
+      <h2 id="who">1. Who we are</h2>
+      <p>MergeCue is a macOS app made by <span class="ph">[COMPANY LEGAL NAME]</span> (&ldquo;MergeCue&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;), registered in Brazil under <span class="ph">[CNPJ]</span>, with its address at <span class="ph">[ADDRESS]</span>, Brazil.</p>
+      <p>For the personal data described in section 4 (purchases, license checks, support and this website), we are the <strong>controller</strong> under the EU and UK GDPR and the Brazilian LGPD (&ldquo;controlador&rdquo;). For the data that stays on your Mac (section 2), we are not a controller or a processor: we never receive it.</p>
+      <p>Privacy contact: <a href="mailto:privacy@example.com"><span class="ph">[PRIVACY EMAIL]</span></a>. This address also serves as the communication channel for data subjects required by the LGPD.</p>
+      <!-- EU_REPRESENTATIVE: if a lawyer advises appointing an EU or UK representative (GDPR Article 27), name it here. -->
+
+      <h2 id="on-your-mac">2. What stays on your Mac</h2>
+      <p>MergeCue is a local app. Everything below is stored on your Mac, under your macOS user account, and is never sent to us.</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">Why</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Access tokens for GitHub, GitLab and Bitbucket Cloud</td><td>macOS Keychain only</td><td>To read your pull requests and, if you allow it, to post replies you approved.</td></tr>
+            <tr><td>Pull requests, review threads, CI results, tasks, rules, settings and a log of the actions you approved</td><td>A local database in <code>~/Library/Application Support/MergeCue/</code></td><td>To show your inbox and boards, and to keep a record of what was approved.</td></tr>
+            <tr><td>Agent worktrees and handoff files</td><td>The same folder</td><td>So a coding agent works on an isolated copy, not in your own checkout.</td></tr>
+            <tr><td>Profile pictures of people in your pull requests</td><td>A cache in <code>~/Library/Caches/</code> (capped at 25 MB)</td><td>To show avatars without downloading them again.</td></tr>
+            <tr><td>Logs</td><td><code>~/Library/Logs/MergeCue/</code></td><td>For troubleshooting on your Mac. Tokens are never written to logs.</td></tr>
+            <tr><td>Your license code, trial start date and the last license answer</td><td>macOS Keychain</td><td>To know whether you are on Free, the trial or Pro, also when you are offline.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>History older than 90 days is pruned automatically. In Settings you can export the database (without tokens) or reset all local data, which also deletes the stored tokens. Disconnecting an account deletes its token and its local data. Uninstalling the app and deleting the folders above removes everything.</p>
+      <p><strong>Files you choose to share with the app.</strong> If you use &ldquo;Use my GitHub CLI login&rdquo;, the app asks the GitHub CLI for its token once and keeps a copy in the Keychain. If you allow it, MergeCue reads the skill files of your coding agents (for example in <code>~/.claude/skills</code>, <code>~/.codex/skills</code> or a repository's own skill folders) to offer them in the prompt editor, and it changes a skill file only when you save an edit you reviewed. Setting up an agent changes that agent's configuration file only after you approve the exact change, and a backup is made first. All of this stays on your Mac.</p>
+
+      <h2 id="connections">3. Network connections the app makes</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th scope="col">To</th><th scope="col">What is sent</th><th scope="col">When</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>GitHub.com, GitLab.com and Bitbucket Cloud</td><td>API requests with the token you gave, for the accounts you connected. Replies and other changes only after you approve a preview.</td><td>While syncing, and when you approve an action</td></tr>
+            <tr><td>Image hosts named by those providers (for example <code>avatars.githubusercontent.com</code>, Gravatar or Atlassian's avatar service)</td><td>A request for a profile picture, at the address the provider gave. No token is sent.</td><td>When an avatar is first shown, then rarely</td></tr>
+            <tr><td>RevenueCat (<code>api.revenuecat.com</code>), our license service</td><td>Your random license code and the app's public key. Nothing about your code, repositories, accounts or usage.</td><td>At launch, about once a day, and when you press &ldquo;I've Paid&rdquo; or paste a license code</td></tr>
+            <!-- UPDATE_CHECK: confirm this row once "Check for Updates" ships (backlog B11). -->
+            <tr><td>This website (<span class="ph">[DOMAIN]</span>)</td><td>A request for a small file with the latest version number. It contains no identifier.</td><td>When the app checks for updates</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Like any internet request, each of these lets the receiving server see your IP address and basic technical details such as the app's network library. There are no other network connections. The bundled MCP server talks to the running app over a private connection on your Mac and opens no network port. Notifications are created on your Mac by macOS; no push server is involved.</p>
+      <p><strong>Coding agents.</strong> When you hand a task to Claude Code, Codex or another agent, that agent reads the task (a review thread, the relevant diff, a CI failure) from MergeCue on your Mac. What the agent then sends to its own AI provider is governed by that provider's terms and privacy policy, not by this policy. MergeCue has no AI model of its own and sends nothing to any AI service.</p>
+
+      <h2 id="what-we-receive">4. Personal data we receive, why, and for how long</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th scope="col">Data</th><th scope="col">Purpose</th><th scope="col">Legal basis</th><th scope="col">Kept for</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Purchase data</strong>, shared with us by Paddle and RevenueCat: email address, name if given, country and postal code (for tax), product, price, tax, currency, order and subscription identifiers, subscription status, and the license code the purchase is linked to. Never your card or bank details.</td>
+              <td>Deliver and renew your Pro license, process refunds, answer questions about orders, keep accounting and tax records.</td>
+              <td>Performance of a contract; compliance with legal obligations (accounting and tax).</td>
+              <td>While your license is active, then as long as tax and accounting law requires (in Brazil, generally 5 years). <span class="ph">[CONFIRM WITH ACCOUNTANT]</span></td>
+            </tr>
+            <tr>
+              <td><strong>License checks</strong>: the random license code, the time of each check and the IP address it came from, held by RevenueCat for us.</td>
+              <td>Tell the app whether the license code has Pro; prevent abuse of the license service.</td>
+              <td>Performance of a contract; our legitimate interest in a working, secure license service.</td>
+              <td>Under RevenueCat's retention practices. A license code that never bought Pro carries no information about you.</td>
+            </tr>
+            <tr>
+              <td><strong>Support messages</strong>: your email address and whatever you write to us, including any attachments.</td>
+              <td>Answer you and fix problems.</td>
+              <td>Performance of a contract; our legitimate interest in supporting users.</td>
+              <td>Up to 24 months after the conversation ends, unless needed longer for a legal claim.</td>
+            </tr>
+            <tr>
+              <td><strong>Website requests</strong>: IP address, browser type, page requested and time, in our host's standard server logs.</td>
+              <td>Deliver the website, keep it secure, stop abuse.</td>
+              <td>Our legitimate interest in running a secure website.</td>
+              <td>As set by our host, usually no more than <span class="ph">[HOST LOG RETENTION]</span>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>We do not use your data for advertising, we do not build profiles, and we make no automated decisions that have legal or similar effects on you. We do not sell your personal information and we do not &ldquo;share&rdquo; it for cross-context behavioral advertising, as those terms are used in California law.</p>
+
+      <h2 id="recipients">5. Who receives personal data</h2>
+      <ul>
+        <li><strong>Paddle</strong> (Paddle.com Market Limited and its affiliates) is our reseller and the merchant of record for every order. Paddle collects your payment and billing details at checkout, handles tax, invoices and refunds, and acts as an independent controller for that data under <a href="https://www.paddle.com/legal/privacy">Paddle's privacy policy</a>.</li>
+        <li><strong>RevenueCat</strong> (RevenueCat, Inc., United States) stores license codes and purchase status for us and answers the app's license checks, as our processor under a data processing agreement. See <a href="https://www.revenuecat.com/privacy">RevenueCat's privacy policy</a>.</li>
+        <li><strong>Our website host</strong>, <span class="ph">[HOSTING PROVIDER]</span>, which serves this site and keeps standard server logs.</li>
+        <li><strong>Our email provider</strong>, <span class="ph">[EMAIL PROVIDER]</span>, which carries and stores support email.</li>
+        <li><strong>Professional advisers</strong> such as accountants and lawyers, when they need it to advise us.</li>
+        <li><strong>Authorities</strong>, only when the law requires it.</li>
+      </ul>
+      <p>Your Git providers and your coding agents' AI providers are not our recipients: the app connects to them on your behalf with your own accounts, and nothing passes through us.</p>
+
+      <h2 id="cookies">6. Cookies and tracking</h2>
+      <p>This website sets no cookies, uses no analytics and loads no third-party scripts, fonts or trackers. The app contains no analytics or advertising code. The checkout page opened by &ldquo;Buy Pro&rdquo; is run by Paddle and RevenueCat on their own websites and may use cookies needed for payment and fraud prevention, under their own policies.</p>
+
+      <h2 id="transfers">7. International transfers</h2>
+      <p>We are based in Brazil and our service providers operate in other countries, including the United States, the United Kingdom and the European Union. When personal data moves between countries we rely on the safeguards the law provides: for transfers from the European Union to Brazil, the European Commission's adequacy decision for Brazil (Implementing Decision (EU) 2026/179); for other transfers, our providers' standard contractual clauses (including the clauses approved by Brazil's ANPD and the UK addendum) or other lawful mechanisms. You can ask us for a copy of the relevant safeguards.</p>
+
+      <h2 id="rights">8. Your rights</h2>
+      <p>The data on your Mac is already in your hands: you can view, export and delete it at any time from the app's Settings, or by deleting the folders listed in section 2.</p>
+      <p>For the data we hold (section 4), and depending on where you live, you can ask us to:</p>
+      <ul>
+        <li>confirm whether we process your data and give you a copy (access);</li>
+        <li>correct data that is wrong or incomplete;</li>
+        <li>delete it, or anonymize or block data that is unnecessary or excessive;</li>
+        <li>restrict how we use it, or object to processing based on our legitimate interests;</li>
+        <li>send it to you or another provider in a portable format;</li>
+        <li>tell you who we shared it with;</li>
+        <li>withdraw a consent you gave (we do not currently rely on consent for anything).</li>
+      </ul>
+      <p>Write to <a href="mailto:privacy@example.com"><span class="ph">[PRIVACY EMAIL]</span></a>. We may need to confirm it is really you, usually by replying from the email address used for the purchase. We answer within one month (GDPR and UK GDPR), within 15 days for a full statement under the LGPD, and within 45 days under California law. Some data we must keep for tax reasons even if you ask us to delete it; we will tell you when that applies. Using your rights is free and never affects your license or price.</p>
+      <p>You can also complain to a data protection authority: in the EU, the authority of your country; in the UK, the Information Commissioner's Office; in Brazil, the Autoridade Nacional de Prote&ccedil;&atilde;o de Dados (ANPD). We would appreciate the chance to fix the problem first.</p>
+
+      <h2 id="security">9. Security</h2>
+      <p>We keep as little data as possible, which is the best protection. Tokens are stored only in the macOS Keychain and are never written to the database, logs or exports. All connections use HTTPS. Text that may contain secrets is masked before it is shown, copied or handed to an agent. Nothing is posted, pushed or applied without your approval of an exact preview. Our providers protect the data they hold for us under their own security programs. If a breach affecting your personal data occurs, we will notify you and the authorities as the law requires.</p>
+
+      <h2 id="children">10. Children</h2>
+      <p>MergeCue is a tool for software developers and is not directed at children. We do not knowingly collect personal data from anyone under 16. If you believe a child has sent us personal data, contact us and we will delete it.</p>
+
+      <h2 id="changes">11. Changes to this policy</h2>
+      <p>If this policy changes, we will update this page and its date, and for important changes we will also say so in the app's release notes or by email to customers. If we ever wanted to collect usage data, we would say so here first and it would only ever be turned on with your explicit consent.</p>
+
+      <h2 id="contact">12. Contact</h2>
+      <p><span class="ph">[COMPANY LEGAL NAME]</span>, <span class="ph">[ADDRESS]</span>, Brazil. Privacy questions: <a href="mailto:privacy@example.com"><span class="ph">[PRIVACY EMAIL]</span></a>. Everything else: <a href="mailto:support@example.com"><span class="ph">[SUPPORT EMAIL]</span></a>.</p>
+
+      <p><a href="index.html">All legal pages</a> &middot; <a href="../index.html">Back to the home page</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="brand" href="../index.html">
+          <img src="../assets/icon-256.png" alt="" width="22" height="22" loading="lazy">
+          <span>MergeCue</span>
+        </a>
+        <p>A Mac menu bar app for pull requests, and for the agent that fixes them.</p>
+        <p>MergeCue is made by <span class="ph">[COMPANY LEGAL NAME]</span>, Brazil. Orders are processed by our reseller Paddle.com, the merchant of record.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="index.html">Legal</a></li>
+          <li><a href="privacy.html" aria-current="page">Privacy policy</a></li>
+          <li><a href="terms.html">Terms</a></li>
+          <li><a href="refund.html">Refund policy</a></li>
+          <li><a href="eula.html">License (EULA)</a></li>
+          <li><a href="acknowledgements.html">Acknowledgements</a></li>
+          <li><a href="mailto:support@example.com">Contact</a></li>
+        </ul>
+        <p>GitHub, GitLab and Bitbucket are trademarks of their respective owners. MergeCue is not affiliated with them.</p>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
