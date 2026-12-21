@@ -87,8 +87,10 @@ Rules for whoever picks an item:
 - [x] Website: approval button labels match the app (Post Reply, Post Comment / Post N Comments, Apply Patch, Post N Replies) — c5d5d8d
 
 ## In progress
+- lead (2026-12-21 23:30): App wave 5: AutoSync test flake, status-only reload, morning digest, N3..N14 top picks — Sources/ (App lane busy)
 
 ## Next: app (one at a time, in order)
+- [ ] Test flake: `AutoSyncPauseTests.pauseUntilResumedStopsTheLoopUntilTheUserResumes` relies on yields/sleepers and hung once under load; make it deterministic (time-based wait or injected clock)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 - [ ] BP-M7 (c) follow-up: a sync-status-only change still reloads everything (the app's change stream carries no kind); fine at 1.0 costs
 - [ ] M feature 5: morning digest notification + global hotkey polish
