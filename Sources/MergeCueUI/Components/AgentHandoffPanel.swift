@@ -53,6 +53,19 @@ struct HandoffStepView: View {
     private var detected: AgentStatus? { model.state.agents.first { $0.kind == agentKind } }
     private var mode: AgentPromptMode { model.agentPromptMode }
 
+    /// The repository and what the handoff is about, for the prompt editor's skills (D106). Stays on this Mac.
+    private var skillContext: SkillEditorContext {
+        let text = switch target {
+        case .task(let record):
+            ([record.task.type.rawValue, record.task.origin.title] + record.task.trigger.quoted.prefix(3).map { String($0.text.prefix(500)) })
+                .joined(separator: " ")
+        case .review(let snapshot, let focus): "\(focus.rawValue) \(snapshot.summary.title)"
+        case .thread(let snapshot, let thread, let goal):
+            "\(goal.rawValue) \(snapshot.summary.title) " + (thread.comments.last.map { String($0.body.prefix(500)) } ?? "")
+        }
+        return SkillEditorContext(repositoryPath: directory, taskText: text)
+    }
+
     /// The repository's folder on this Mac, where Open starts the agent (D61); nil when it isn't mapped.
     private var directory: String? {
         switch target {
@@ -92,8 +105,11 @@ struct HandoffStepView: View {
         case .thread(let snapshot, let thread, let goal): "thread:\(snapshot.key.id):\(thread.key.id):\(goal.rawValue)"
         }
         // Picking another prompt (D77) also shows the generated text again.
-        let prompt = model.promptLibrary.selected(for: scenario)?.id ?? PromptLibrary.defaultID
-        return "\(subject)|\(mode.rawValue)|\(model.agentPromptIncludesDetails)|\(prompt)"
+        let selected = model.promptLibrary.selected(for: scenario)
+        let prompt = selected?.id ?? PromptLibrary.defaultID
+        // A prompt with skills (D106) is written in the chosen agent's syntax, so switching agents rebuilds it.
+        let agent = selected.map { PromptTemplate.skillTokens(in: $0.body).isEmpty } == false ? "|\(agentKind.rawValue)" : ""
+        return "\(subject)|\(mode.rawValue)|\(model.agentPromptIncludesDetails)|\(prompt)\(agent)"
     }
 
     /// The exact text Copy puts on the clipboard and Open hands to the agent: the owner's edit, else the generated
@@ -310,7 +326,7 @@ struct HandoffStepView: View {
                     .fixedSize()
                     .accessibilityAddTraits(.isHeader)
                 HStack(alignment: .center, spacing: 8) {
-                    PromptPicker(model: model, scenario: scenario)
+                    PromptPicker(model: model, scenario: scenario, skillContext: skillContext)
                     Spacer(minLength: 8)
                     if mode == .standalone { detailsToggle }
                 }

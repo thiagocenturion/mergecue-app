@@ -79,7 +79,9 @@ public nonisolated enum PromptTemplate {
     /// Unknown `{{names}}` stay as written. The context appears only where the text says `{{context}}` (D90).
     /// Free text someone else wrote (the title, the branch name) is filled in quotes, so it reads as a quoted value
     /// inside the owner's sentence, never as part of the instruction (M3).
-    public static func fill(_ body: String, context: String, values: Values) -> String {
+    /// `{{skill:name}}` becomes `skill(name)`, the agent's own instruction to use that skill (D106); without a
+    /// renderer it says to use the skill by name.
+    public static func fill(_ body: String, context: String, values: Values, skill: ((String) -> String)? = nil) -> String {
         let safe: (String, Int) -> String = { value, limit in
             let clean = UIFormat.untrustedDisplay(value).replacingOccurrences(of: "\n", with: " ")
             return clean.count > limit ? String(clean.prefix(limit - 1)) + "…" : clean
@@ -98,10 +100,14 @@ public nonisolated enum PromptTemplate {
             "comment_urls": links.map { "- " + $0 }.joined(separator: "\n"),
         ]
         let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        let renderSkill = skill ?? { "Use the “\($0)” skill." }
+        // Variables and skills in one pass, in order: a filled value is never read again.
+        let replacements: [(range: NSRange, value: String?)] = (tokens(in: trimmed).map { ($0.range, filled[$0.name]) }
+            + skillTokens(in: trimmed).map { ($0.range, renderSkill($0.name)) }).sorted { $0.range.location < $1.range.location }
         var output = ""
         var cursor = trimmed.startIndex
-        for token in tokens(in: trimmed) {
-            guard let range = Range(token.range, in: trimmed), let value = filled[token.name] else { continue }
+        for replacement in replacements {
+            guard let range = Range(replacement.range, in: trimmed), let value = replacement.value, range.lowerBound >= cursor else { continue }
             output += trimmed[cursor..<range.lowerBound]
             output += value
             cursor = range.upperBound

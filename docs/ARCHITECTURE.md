@@ -20,7 +20,7 @@ Product requirements live in `docs/PLAN.md` (sections referenced as §N).
 | `GitHubAdapter` / `GitLabAdapter` / `BitbucketCloudAdapter` | library | Core, Networking | `ReviewProvider` implementations. No cross-adapter imports. |
 | `MergeCueFixtures` | library + resources | Core, Networking, the 3 adapters | Provider-native JSON fixtures, stub routes, demo scenario, agent-simulator helpers. |
 | `WorkspaceInspector` | library | Core | `git`-backed implementation of `WorkspaceInspecting` (checkout inspection, GitButler detection, isolated worktrees, diffs, patch import). |
-| `AgentHandoff` | library | Core, IPC, MCP | Agent detection (Claude Code, Codex), MCP registration plans (consent + backup), verification client, handoff command/launch. |
+| `AgentHandoff` | library | Core, IPC, MCP | Agent detection (Claude Code, Codex), MCP registration plans (consent + backup), verification client, handoff command/launch, read-only skill discovery and guarded SKILL.md edits (D106). |
 | `MergeCueSync` | library | Core, Store | `SyncCoordinator` (implements `SyncControlling`): per-account list polling + per-change-request progressive detail refresh (D35), event derivation, attention derivation, notification grouping. |
 | `MergeCueEngine` | library | Core, Store, IPC | `MergeCueEngine` facade: tasks + leases + state machine persistence, MCP/IPC method handlers, rules, approvals/write gate, repo mappings, audit. Uses Sync/Workspace/providers only via Core protocols. |
 | `MergeCueMCPServer` | library | Core, IPC, MCP | MCP tool/resource definitions + bridge to IPC. |

@@ -1,3 +1,4 @@
+import AgentHandoff
 import SwiftUI
 
 /// The prompt field of the prompt editor (D88): the text with its `{{variables}}` highlighted, the suggestions that
@@ -8,7 +9,21 @@ struct PromptTemplateEditor: View {
     var minHeight: CGFloat = 220
     /// Snapshots only: typed at the end of the text once the field appears.
     var simulatedTyping: String?
-    @State private var controller = PromptEditorController()
+    /// The owner's skills (D106): `/` suggests them, a chip's click shows its details.
+    var skills: [AgentSkill] = []
+    var skillActions: SkillActions?
+    @State private var controller: PromptEditorController
+
+    init(text: Binding<String>, scenario: PromptScenario, minHeight: CGFloat = 220, simulatedTyping: String? = nil,
+         skills: [AgentSkill] = [], skillActions: SkillActions? = nil, controller: PromptEditorController? = nil) {
+        _text = text
+        self.scenario = scenario
+        self.minHeight = minHeight
+        self.simulatedTyping = simulatedTyping
+        self.skills = skills
+        self.skillActions = skillActions
+        _controller = State(initialValue: controller ?? PromptEditorController())
+    }
 
     private static let listWidth: CGFloat = 330
     private static let rowHeight: CGFloat = 28
@@ -16,9 +31,11 @@ struct PromptTemplateEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GeometryReader { proxy in
-                PromptTemplateTextView(text: $text, scenario: scenario, controller: controller)
+                PromptTemplateTextView(text: $text, scenario: scenario, controller: controller, skills: skills)
                     .overlay(alignment: .topLeading) { suggestions(in: proxy.size) }
+                    .overlay(alignment: .topLeading) { skillSuggestions(in: proxy.size) }
                     .overlay(alignment: .topLeading) { detailAnchor }
+                    .overlay(alignment: .topLeading) { skillDetailAnchor }
             }
             .padding(8)
             .frame(minHeight: minHeight)
@@ -89,12 +106,52 @@ struct PromptTemplateEditor: View {
         }
     }
 
+    @ViewBuilder
+    private func skillSuggestions(in size: CGSize) -> some View {
+        if let completion = controller.skillCompletion {
+            let height = CGFloat(completion.suggestions.count) * 40 + 12
+            let below = completion.anchor.maxY + 4
+            let y = below + height > size.height + 140 ? max(0, completion.anchor.minY - 4 - height) : below
+            let x = min(max(0, completion.anchor.minX - 6), max(0, size.width - Self.listWidth))
+            SkillSuggestionList(completion: completion, onPick: controller.insertSkill, onHover: { index in
+                controller.skillCompletion?.selection = index
+            })
+            .frame(width: Self.listWidth)
+            .offset(x: x, y: y)
+            .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+        }
+    }
+
+    /// An invisible view over the clicked skill chip, which the skill's details point at (D106).
+    @ViewBuilder
+    private var skillDetailAnchor: some View {
+        if let detail = controller.skillDetail {
+            Color.clear
+                .frame(width: max(detail.anchor.width, 1), height: max(detail.anchor.height, 1))
+                .allowsHitTesting(false)
+                .popover(isPresented: Binding(get: { controller.skillDetail != nil }, set: { if !$0 { controller.skillDetail = nil } }),
+                         arrowEdge: .bottom) {
+                    if let skill = skills.first(where: { $0.name == detail.name }) {
+                        SkillDetailView(skill: skill, actions: skillActions.map { actions in
+                            SkillActions(edit: { controller.skillDetail = nil; actions.edit($0) },
+                                         reveal: { controller.skillDetail = nil; actions.reveal($0) })
+                        })
+                    } else {
+                        MissingSkillDetail(name: detail.name)
+                    }
+                }
+                .padding(.leading, max(0, detail.anchor.minX))
+                .padding(.top, max(0, detail.anchor.minY))
+        }
+    }
+
     // MARK: Variables under the field
 
     /// Every variable MergeCue fills for this scenario, as chips that write it at the caret.
     private var variableChips: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Type { to add a variable, or click one. MergeCue fills them in.")
+            Text(skills.isEmpty ? "Type { to add a variable, or click one. MergeCue fills them in."
+                 : "Type { to add a variable, or click one. MergeCue fills them in. Type / to add one of your skills.")
                 .scaledFont(.system(size: 11.5))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

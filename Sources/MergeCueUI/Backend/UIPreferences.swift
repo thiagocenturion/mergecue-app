@@ -62,6 +62,8 @@ public nonisolated enum UIPreferenceKeys {
     public static let boardLayouts = "MergeCueBoardLayouts"
     /// JSON `PromptLibrary`: the owner's own prompts per scenario and which one each starts with (D77).
     public static let promptLibrary = "MergeCuePromptLibrary"
+    /// JSON `SkillAccess`: which skill folders the owner allowed MergeCue to read (D106); absent until asked.
+    public static let skillAccess = "MergeCueSkillAccess"
     /// JSON `{changeRequestID: [approverRemoteID]}` of approvals already seen (D47).
     public static let seenApprovals = "MergeCueSeenApprovals"
 }

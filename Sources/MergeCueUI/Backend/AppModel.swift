@@ -1,3 +1,4 @@
+import AgentHandoff
 import AppKit
 import Foundation
 import MergeCueCore
@@ -167,6 +168,11 @@ public struct AppEnvironment {
     /// Licensing (D96). nil in tests and snapshots (licensing off, no Keychain); `withSystemServices()` uses
     /// `LicenseService.live()`, which is itself off unless the build's Info.plist configures it.
     public var licenseService: LicenseService?
+    /// Reads the owner's Claude Code and Codex skills once they allow it (D106). nil in tests and snapshots unless
+    /// injected (temporary folders), so the real home is never read there.
+    public var skillDiscovery: SkillDiscovery?
+    /// Shows a file in Finder (a skill's "Reveal in Finder"). Inert unless `withSystemServices()`.
+    public var revealInFinder: (URL) -> Void = { _ in }
 
     public init(now: @escaping () -> Date, copyToPasteboard: @escaping (String) -> Void, openURL: @escaping (URL) -> Void,
                 autoDismissBanners: Bool, tickInterval: Duration?, userFullName: String? = nil) {
@@ -219,6 +225,8 @@ extension AppEnvironment {
         environment.notificationPermission = { await NotificationPermission.current() }
         environment.openNotificationSettings = { NotificationPermission.openSystemSettings() }
         environment.licenseService = LicenseService.live()
+        environment.skillDiscovery = SkillDiscovery(configuration: .live())
+        environment.revealInFinder = { url in NSWorkspace.shared.activateFileViewerSelecting([url]) }
         environment.desktopAppURL = { scheme in
             URL(string: scheme + "://").flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
         }
@@ -418,6 +426,17 @@ public final class AppModel {
             environment.preferences.save(UIPreferenceKeys.promptLibrary, promptLibrary == PromptLibrary() ? nil : encoded)
         }
     }
+    /// Which skill folders the owner allowed MergeCue to read (D106, persisted); nil until they answered.
+    public var skillAccess: SkillAccess? {
+        didSet {
+            let encoded = skillAccess.flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) }
+            environment.preferences.save(UIPreferenceKeys.skillAccess, encoded)
+        }
+    }
+    /// The skills found the last time they were read (D106); only scopes the owner allows.
+    public internal(set) var skillCatalog = SkillCatalog.empty
+    /// Snapshots: show the skills UI with a synthetic catalog, without reading any folder.
+    @ObservationIgnored var showsPreviewSkills = false
     /// Collapsed sections of the Pull requests board (`BoardSection.id`); Reviews uses `collapsedReviewLanes`.
     public var collapsedBoardSections: Set<String> = []
     /// A pending "scroll to this thread / to the approvals" for the detail panel (D51).
@@ -559,6 +578,8 @@ public final class AppModel {
            let decoded = try? JSONDecoder().decode(PromptLibrary.self, from: stored) {
             self.promptLibrary = decoded
         }
+        self.skillAccess = environment.preferences.load(UIPreferenceKeys.skillAccess)?.data(using: .utf8)
+            .flatMap { try? JSONDecoder().decode(SkillAccess.self, from: $0) }
         self.reviewMarks = Self.loadReviewMarks(environment.preferences)
         self.finishedPullRequests = Self.loadFinishedPullRequests(environment.preferences)
         if let stored = environment.preferences.load(UIPreferenceKeys.seenApprovals)?.data(using: .utf8),

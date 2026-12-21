@@ -164,7 +164,8 @@ extension AppModel {
     func composed(_ scenario: PromptScenario, values: PromptTemplate.Values?, build: (String?) -> String) -> String {
         guard let custom = promptLibrary.selected(for: scenario) else { return build(nil) }
         let context = build("").trimmingCharacters(in: .whitespacesAndNewlines)
-        return PromptTemplate.fill(custom.body, context: context, values: values ?? .empty)
+        // Skills (D106) read as the chosen agent's own instruction: `/name` for Claude Code, `$name` for Codex.
+        return PromptTemplate.fill(custom.body, context: context, values: values ?? .empty, skill: { [self] in skillInstruction($0) })
     }
 
     func promptValues(_ snapshot: ChangeRequestSnapshot?, fallbackTitle: String = "", url: URL? = nil,

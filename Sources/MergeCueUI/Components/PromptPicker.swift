@@ -1,3 +1,4 @@
+import AgentHandoff
 import MergeCueCore
 import SwiftUI
 
@@ -7,6 +8,8 @@ import SwiftUI
 struct PromptPicker: View {
     @Bindable var model: AppModel
     let scenario: PromptScenario
+    /// The repository and task the handoff is about, for the editor's skills (D106).
+    var skillContext: SkillEditorContext = .none
     @State private var editing: PromptEditorItem?
 
     var body: some View {
@@ -68,7 +71,7 @@ struct PromptPicker: View {
         .help("Which prompt to send: MergeCue's or one of yours for \(scenario.title.lowercased())")
         .accessibilityLabel("Prompt: \(selected?.name ?? "MergeCue default")")
         .sheet(item: $editing) { item in
-            PromptEditorSheet(model: model, prompt: item.prompt, isNew: item.isNew)
+            PromptEditorSheet(model: model, prompt: item.prompt, isNew: item.isNew, skillContext: skillContext)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
         }
     }
@@ -96,12 +99,44 @@ struct PromptEditorSheet: View {
     @Bindable var model: AppModel
     @State var prompt: SavedPrompt
     var isNew: Bool
+    /// Where the editor was opened from: that repository's skills first, and matching skills suggested (D106).
+    var skillContext: SkillEditorContext = .none
     /// Snapshots only: text typed at the end of the prompt once it appears.
     var simulatedTyping: String?
     @Environment(\.dismiss) private var dismiss
     @FocusState private var nameFocused: Bool
+    @State private var editor = PromptEditorController()
+    @State private var editingSkill: AgentSkill?
 
     var body: some View {
+        if model.skillsAvailable {
+            HStack(alignment: .top, spacing: 0) {
+                form
+                    .frame(width: 520)
+                Rectangle().fill(Theme.divider).frame(width: 1)
+                    .padding(.vertical, 24)
+                SkillPanel(model: model, scenario: prompt.scenario, context: skillContext,
+                           onInsert: { editor.insertSkill($0) }, actions: skillActions)
+                    .padding(20)
+                    .frame(width: 330)
+            }
+            .frame(height: 700)
+            .task { await model.refreshSkills(repositoryPath: skillContext.repositoryPath) }
+            .sheet(item: $editingSkill) { skill in
+                SkillEditSheet(model: model, skill: skill)
+                    .dynamicTypeSize(model.textSize.dynamicTypeSize)
+            }
+        } else {
+            form
+                .frame(width: 560)
+        }
+    }
+
+    private var skillActions: SkillActions {
+        SkillActions(edit: { editingSkill = $0 }, reveal: { model.revealSkill($0) })
+    }
+
+    private var form: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(isNew ? "New prompt" : "Edit prompt")
                 .scaledFont(.system(size: 19, weight: .semibold))
@@ -126,8 +161,10 @@ struct PromptEditorSheet: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Prompt").scaledFont(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.textSecondary)
-                PromptTemplateEditor(text: $prompt.body, scenario: prompt.scenario, simulatedTyping: simulatedTyping)
+                PromptTemplateEditor(text: $prompt.body, scenario: prompt.scenario, simulatedTyping: simulatedTyping,
+                                     skills: model.visibleSkills.skills, skillActions: skillActions, controller: editor)
             }
+            if model.skillsAvailable { Spacer(minLength: 0) }
             HStack(spacing: 10) {
                 if !isNew {
                     Button("Delete", role: .destructive) {
@@ -151,7 +188,6 @@ struct PromptEditorSheet: View {
             }
         }
         .padding(24)
-        .frame(width: 560)
         .onAppear { if isNew { nameFocused = true } }
     }
 }

@@ -61,11 +61,11 @@ Rules for whoever picks an item:
 - [x] Website redesign, Harborline marketing data, renders and hero clips — 7cad2d4
 - [x] AM1-AM6 access modes, token-aware writes, SSO, bot warnings (D103); licensing wired in (D104) — fcd7100
 - [x] B1 setup assistant in three steps (D105) — 7297ae3
+- [x] Skills in custom prompts: Claude Code and Codex skills after consent, `/` suggestions, details, guarded SKILL.md edits (D106)
 
 
 ## In progress
 - lead (2026-12-21 21:40): website sections wave (hero, features 1-10, day, agents, behind) — website/
-- lead (2026-12-21 21:40): skills in custom prompts (app agent) — Sources/ (App lane busy)
 - lead (2026-12-21 21:40): Legal pages and docs — website/legal/, docs/legal/
 - lead (2026-12-21 21:40): Release & payments plan, Paddle checkout links, update-check JSON — docs/launch/release/
 - lead (2026-12-21 21:40): Go-to-market launch kit — docs/launch/gtm/

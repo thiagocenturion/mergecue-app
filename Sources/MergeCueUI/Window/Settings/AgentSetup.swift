@@ -25,6 +25,7 @@ struct AgentsSettings: View {
             if model.aiEnabled {
                 CustomInstructionsCard(model: model)
                 PromptLibraryCard(model: model)
+                if model.skillsAvailable { SkillsSettingsCard(model: model) }
             }
             if model.mcpEnabled {
                 AgentBackupsCard(model: model)

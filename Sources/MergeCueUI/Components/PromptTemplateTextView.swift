@@ -1,3 +1,4 @@
+import AgentHandoff
 import AppKit
 import SwiftUI
 
@@ -18,9 +19,27 @@ final class PromptEditorController {
         var anchor: CGRect
     }
 
+    /// Skills matching what follows a typed `/` (D106).
+    struct SkillCompletionState: Equatable {
+        var query: PromptCompletion.Query
+        var suggestions: [AgentSkill]
+        var selection: Int
+        var anchor: CGRect
+    }
+
+    /// A clicked `{{skill:name}}`.
+    struct SkillDetail: Equatable {
+        var name: String
+        var anchor: CGRect
+    }
+
     var completion: Completion?
     var detail: TokenDetail?
+    var skillCompletion: SkillCompletionState?
+    var skillDetail: SkillDetail?
     var scenario: PromptScenario = .address
+    /// The owner's skills offered after `/` (empty: `/` is plain text).
+    var skills: [AgentSkill] = []
     @ObservationIgnored weak var textView: PromptTokenTextView?
 
     /// Writes `variable` in place of what is being typed (or at the caret, from the list under the editor).
@@ -50,6 +69,39 @@ final class PromptEditorController {
         }
     }
 
+    /// Writes `skill`'s chip (and its inputs, pre-filled) in place of the typed `/name`, or at the caret.
+    func insertSkill(_ skill: AgentSkill) {
+        guard let textView else { return }
+        let caret = textView.selectedRange()
+        let insertion = PromptTemplate.skillInsertion(skill, scenario: scenario)
+        let edit: (range: NSRange, insertion: String, caret: Int)
+        if let query = skillCompletion?.query {
+            edit = SkillCompletion.apply(insertion, to: textView.string, replacing: query)
+        } else {
+            let text = textView.string as NSString
+            // A space before the chip when it would touch a word.
+            let needsSpace = caret.location > 0 && !CharacterSet.whitespacesAndNewlines
+                .contains(UnicodeScalar(text.character(at: caret.location - 1)) ?? " ")
+            let written = (needsSpace ? " " : "") + insertion
+            edit = (caret, written, caret.location + (written as NSString).length)
+        }
+        skillCompletion = nil
+        completion = nil
+        textView.window?.makeFirstResponder(textView)
+        if textView.shouldChangeText(in: edit.range, replacementString: edit.insertion) {
+            textView.replaceCharacters(in: edit.range, with: edit.insertion)
+            textView.didChangeText()
+        }
+        textView.setSelectedRange(NSRange(location: edit.caret, length: 0))
+    }
+
+    func moveSkillSelection(by step: Int) {
+        guard var skillCompletion, !skillCompletion.suggestions.isEmpty else { return }
+        let count = skillCompletion.suggestions.count
+        skillCompletion.selection = (skillCompletion.selection + step + count) % count
+        self.skillCompletion = skillCompletion
+    }
+
     func moveSelection(by step: Int) {
         guard var completion, !completion.suggestions.isEmpty else { return }
         let count = completion.suggestions.count
@@ -64,6 +116,8 @@ struct PromptTemplateTextView: NSViewRepresentable {
     @Binding var text: String
     var scenario: PromptScenario
     var controller: PromptEditorController
+    /// The owner's skills (D106): offered after `/`, and their chips tinted.
+    var skills: [AgentSkill] = []
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -112,6 +166,7 @@ struct PromptTemplateTextView: NSViewRepresentable {
         context.coordinator.root = root
         controller.textView = textView
         controller.scenario = scenario
+        controller.skills = skills
         context.coordinator.highlight(textView)
         return root
     }
@@ -126,6 +181,10 @@ struct PromptTemplateTextView: NSViewRepresentable {
         }
         if controller.scenario != scenario {
             controller.scenario = scenario
+            changed = true
+        }
+        if controller.skills != skills {
+            controller.skills = skills
             changed = true
         }
         if changed { context.coordinator.highlight(textView) }
@@ -162,14 +221,42 @@ struct PromptTemplateTextView: NSViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
-            guard let textView = notification.object as? PromptTokenTextView, let completion = controller.completion else { return }
-            // Moving the caret out of the variable being typed closes the list.
+            guard let textView = notification.object as? PromptTokenTextView else { return }
+            // Moving the caret out of the variable or skill being typed closes the list.
             let caret = textView.selectedRange()
-            let end = completion.query.range.location + completion.query.range.length
-            if caret.length > 0 || caret.location != end { controller.completion = nil }
+            if let completion = controller.completion {
+                let end = completion.query.range.location + completion.query.range.length
+                if caret.length > 0 || caret.location != end { controller.completion = nil }
+            }
+            if let completion = controller.skillCompletion {
+                let end = completion.query.range.location + completion.query.range.length
+                if caret.length > 0 || caret.location != end { controller.skillCompletion = nil }
+            }
         }
 
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            if let completion = controller.skillCompletion {
+                switch selector {
+                case #selector(NSResponder.moveUp(_:)):
+                    controller.moveSkillSelection(by: -1)
+                    return true
+                case #selector(NSResponder.moveDown(_:)):
+                    controller.moveSkillSelection(by: 1)
+                    return true
+                case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertTab(_:)):
+                    controller.insertSkill(completion.suggestions[completion.selection])
+                    return true
+                case #selector(NSResponder.cancelOperation(_:)):
+                    controller.skillCompletion = nil
+                    return true
+                default:
+                    break
+                }
+            }
+            if selector == #selector(NSResponder.cancelOperation(_:)), controller.skillDetail != nil {
+                controller.skillDetail = nil
+                return true
+            }
             if let completion = controller.completion {
                 switch selector {
                 case #selector(NSResponder.moveUp(_:)):
@@ -195,10 +282,11 @@ struct PromptTemplateTextView: NSViewRepresentable {
             // Backspace right after a variable removes all of it.
             if selector == #selector(NSResponder.deleteBackward(_:)) {
                 let caret = textView.selectedRange()
-                if caret.length == 0,
-                   let token = PromptTemplate.tokens(in: textView.string).first(where: { NSMaxRange($0.range) == caret.location && $0.variable != nil }),
-                   textView.shouldChangeText(in: token.range, replacementString: "") {
-                    textView.replaceCharacters(in: token.range, with: "")
+                let whole = PromptTemplate.tokens(in: textView.string).filter { $0.variable != nil }.map(\.range)
+                    + PromptTemplate.skillTokens(in: textView.string).map(\.range)
+                if caret.length == 0, let range = whole.first(where: { NSMaxRange($0) == caret.location }),
+                   textView.shouldChangeText(in: range, replacementString: "") {
+                    textView.replaceCharacters(in: range, with: "")
                     textView.didChangeText()
                     return true
                 }
@@ -209,6 +297,7 @@ struct PromptTemplateTextView: NSViewRepresentable {
         /// Opens, filters or closes the suggestions after an edit.
         func updateCompletion(_ textView: PromptTokenTextView) {
             let caret = textView.selectedRange()
+            updateSkillCompletion(textView, caret: caret)
             guard caret.length == 0, let query = PromptCompletion.query(in: textView.string, caret: caret.location) else {
                 controller.completion = nil
                 return
@@ -228,8 +317,38 @@ struct PromptTemplateTextView: NSViewRepresentable {
             controller.detail = nil
         }
 
-        /// A click inside a variable shows what it is.
+        /// Opens, filters or closes the skill suggestions after an edit (D106).
+        private func updateSkillCompletion(_ textView: PromptTokenTextView, caret: NSRange) {
+            guard caret.length == 0, !controller.skills.isEmpty,
+                  let query = SkillCompletion.query(in: textView.string, caret: caret.location) else {
+                controller.skillCompletion = nil
+                return
+            }
+            let suggestions = SkillCompletion.suggestions(for: query.text, in: controller.skills)
+            guard !suggestions.isEmpty else {
+                controller.skillCompletion = nil
+                return
+            }
+            let previous = controller.skillCompletion
+            let kept = previous.flatMap { old in suggestions.firstIndex { $0 == old.suggestions[safe: old.selection] } }
+            controller.skillCompletion = PromptEditorController.SkillCompletionState(
+                query: query, suggestions: suggestions, selection: kept ?? 0,
+                anchor: rect(of: NSRange(location: query.range.location, length: 1), in: textView)
+            )
+            controller.detail = nil
+            controller.skillDetail = nil
+        }
+
+        /// A click inside a variable shows what it is; inside a skill chip, the skill's details.
         func clicked(at location: Int, in textView: PromptTokenTextView) {
+            if let skill = PromptTemplate.skillTokens(in: textView.string).first(where: { $0.range.location < location && location < NSMaxRange($0.range) }) {
+                controller.completion = nil
+                controller.skillCompletion = nil
+                controller.detail = nil
+                controller.skillDetail = PromptEditorController.SkillDetail(name: skill.name, anchor: rect(of: skill.range, in: textView))
+                return
+            }
+            controller.skillDetail = nil
             guard let token = PromptTemplate.tokens(in: textView.string).first(where: { $0.range.location < location && location < NSMaxRange($0.range) })
             else {
                 controller.detail = nil
@@ -251,6 +370,16 @@ struct PromptTemplateTextView: NSViewRepresentable {
                 storage.addAttributes([
                     .backgroundColor: (known ? Palette.accent : Palette.waiting).nsColor.withAlphaComponent(0.16),
                     .foregroundColor: (known ? Palette.accentText : Palette.waitingText).nsColor,
+                    .promptToken: token.name,
+                ], range: token.range)
+            }
+            // Skill chips (D106): violet when the skill was found, amber when it wasn't.
+            let names = Set(controller.skills.map(\.name))
+            for token in PromptTemplate.skillTokens(in: storage.string) {
+                let known = names.contains(token.name)
+                storage.addAttributes([
+                    .backgroundColor: (known ? Palette.violet : Palette.waiting).nsColor.withAlphaComponent(0.18),
+                    .foregroundColor: (known ? Palette.violetText : Palette.waitingText).nsColor,
                     .promptToken: token.name,
                 ], range: token.range)
             }
