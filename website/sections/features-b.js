@@ -1,5 +1,6 @@
 /* Owned by the features-b section agent: the animated stages of feature rows 5-7.
-   5 "Read the patch, then decide"  the result review (ReviewCenterCard, WhatChangedCard, TestsCard, HeadCheckCard)
+   5 "Read the patch, then decide"  the result review (ReviewCenterCard, WhatChangedCard, TestsCard, HeadCheckCard), and
+                                    Send Back with Notes (ReviewGateBar, SendBackSheet, the handoff's "Sent back" callout)
    6 "Nothing posts without you"    Publish changes menu, ApprovalSheet for replies / resolve, BannerView
    7 "Your checkout stays yours"    ReviewMilestonesColumn, the owner's terminal, the Apply patch sheet
    Copy and behaviour follow the app (Sources/MergeCueUI/Window/Tasks/TaskReview.swift, TaskPanels.swift,
@@ -38,7 +39,12 @@
     warnFill: '<svg viewBox="0 0 24 24"><path d="M10.2 3.9c.8-1.4 2.8-1.4 3.6 0l7.6 13.3c.8 1.4-.2 3.1-1.8 3.1H4.4c-1.6 0-2.6-1.7-1.8-3.1z" fill="currentColor"/><path d="M12 8.4v5.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.9" r="1.3" fill="#fff"/></svg>',
     hand: F('<path d="M8.2 11.4V5.6a1.4 1.4 0 0 1 2.8 0v5.2V4.4a1.4 1.4 0 0 1 2.8 0v6.4V5.4a1.4 1.4 0 0 1 2.8 0v6.8-3.4a1.4 1.4 0 0 1 2.8 0v6.4c0 3.6-2.6 6.4-6.2 6.4h-.8c-2 0-3.4-.8-4.6-2.4l-3.4-4.6a1.5 1.5 0 0 1 2.2-2l1.6 1.6z"/>'),
     refresh: S('<path d="M18.6 12.6a6.7 6.7 0 1 1-2-5.4"/><path d="M15 3.6l2.8 3.6-3.6 2.6"/>', 2.1),
-    minus: S('<circle cx="12" cy="12" r="8.8"/><path d="M8 12h8"/>', 1.6)
+    minus: S('<circle cx="12" cy="12" r="8.8"/><path d="M8 12h8"/>', 1.6),
+    uturn: S('<path d="M9.2 5.4 4.6 10l4.6 4.6"/><path d="M5 10h9.4a5 5 0 0 1 0 10h-2.6"/>', 1.9),
+    lockShield: S('<path d="M12 3.4 5.2 6v5.4c0 4.3 2.9 7.8 6.8 9.4 3.9-1.6 6.8-5.1 6.8-9.4V6z"/><rect x="9.2" y="11" width="5.6" height="4.4" rx="1" fill="currentColor" stroke="none"/><path d="M10.4 11V9.6a1.6 1.6 0 0 1 3.2 0V11"/>', 1.5),
+    clock: S('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2v5h3.6"/>', 1.8),
+    spark: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 2.6h2l-.2 7 4.9-5 1.4 1.4-5 4.9 7-.2v2l-7-.2 5 4.9-1.4 1.4-4.9-5 .2 7h-2l.2-7-4.9 5-1.4-1.4 5-4.9-7 .2v-2l7 .2-5-4.9 1.4-1.4 4.9 5z"/></svg>',
+    arrowR: S('<path d="M5 12h13.4M13.4 6.8 18.6 12l-5.2 5.2"/>', 2.2)
   };
   const BRANDS = /* Simple Icons path data, CC0 (as in BrandMarks.swift). */ {"github": "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", "gitlab": "m23.6004 9.5927-.0337-.0862L20.3.9814a.851.851 0 0 0-.3362-.405.8748.8748 0 0 0-.9997.0539.8748.8748 0 0 0-.29.4399l-2.2055 6.748H7.5375l-2.2057-6.748a.8573.8573 0 0 0-.29-.4412.8748.8748 0 0 0-.9997-.0537.8585.8585 0 0 0-.3362.4049L.4332 9.5015l-.0325.0862a6.0657 6.0657 0 0 0 2.0119 7.0105l.0113.0087.03.0213 4.976 3.7264 2.462 1.8633 1.4995 1.1321a1.0085 1.0085 0 0 0 1.2197 0l1.4995-1.1321 2.4619-1.8633 5.006-3.7489.0125-.01a6.0682 6.0682 0 0 0 2.0094-7.003z", "bitbucket": "M.778 1.213a.768.768 0 00-.768.892l3.263 19.81c.084.5.515.868 1.022.873H19.95a.772.772 0 00.77-.646l3.27-20.03a.768.768 0 00-.768-.891zM14.52 15.53H9.522L8.17 8.466h7.561z"};
   const GL = '<linearGradient id="fb-g-gl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FCA326"/><stop offset=".5" stop-color="#FC6D26"/><stop offset="1" stop-color="#E24329"/></linearGradient>';
@@ -324,8 +330,26 @@
       risks: [],
       tests: { ok: true, n: 58, cmd: "go test ./internal/httpclient/..." },
       moved: ["4be19c2", "9d03f7a"]
+    },
+    {
+      cap: ["Not quite? Send it back.", "Say what to change. Claude Code gets your notes with the task and comes back with a better patch. Nothing is written or posted."],
+      p: "gh", ref: "harborline/checkout-api #1287", why: "Tomás's requested change", agent: "Claude Code",
+      files: [
+        { name: "discount.go", path: "internal/pricing/discount.go", a: 6, d: 3, hunk: "", lines: [] },
+        { name: "discount_test.go", path: "internal/pricing/discount_test.go", a: 31, d: 0,
+          hunk: "@@ -105,0 +106,13 @@ func TestQuote_SplitShipmentPromo(t *testing.T) {",
+          lines: [[106, "+", "func TestQuote_ThreeItemOrder(t *testing.T) {"], [107, "+", "\tcart := fixtures.Cart(3, fixtures.Shipments(1), fixtures.Promo(\"SPRING10\"))"],
+            [108, "+", "\tq, err := pricer.Quote(ctx, cart)"], [109, "+", "\trequire.NoError(t, err)"],
+            [110, "+", "\t// Each line is discounted and rounded on its own."], [111, "+", "\tassert.Equal(t, money.EUR(2997), q.Shipments[0].Total)"],
+            [112, "+", "\tassert.Equal(t, q.Total, q.Invoice().Total)"], [113, "+", "}"]] }
+      ],
+      what: ["Kept the per-line rounding.", "Added TestQuote_ThreeItemOrder for a 3-item order, as you asked."],
+      risks: [],
+      tests: { ok: true, n: 64, cmd: "go test ./internal/pricing/..." }
     }
   ];
+  PATCH_CASES[5].files[0] = { ...PATCH_CASES[0].files[0] };
+  const SEND_BACK_NOTE = "Keep the rounding per line, and add a test for a 3-item order.";
 
   function patchHTML(c) {
     const add = c.files.reduce((s, f) => s + f.a, 0), del = c.files.reduce((s, f) => s + f.d, 0);
@@ -422,6 +446,116 @@
     st.q(".fb-head").classList.add("on");
     await ctx.wait(500);
     await cur.moveTo({ el: st.q(".fb-head .d"), x: 0.5, y: 0.4 });
+    await st.hold(ctx, 3400);
+
+    // 6. Send Back with Notes (D108): the notes go back with the task; the agent returns a better patch.
+    await sendBackCase(ctx, st);
+  }
+
+  /** The task review footer (ReviewGateBar): Apply reviewed patch, Discard, Send Back with Notes…. */
+  const gateBar = () => `<div class="fb-card fb-gate fb-sbg" style="top:516px">
+      <span class="fb-btn grad" data-k="apply">${ico("checkCircle")}Apply reviewed patch</span>
+      <span class="fb-btn pl" data-k="discard">${ico("trash")}Discard</span>
+      <span class="fb-btn pl" data-k="sendback">${ico("uturn")}Send Back with Notes…</span></div>`;
+
+  /** SendBackSheet at its 560 pt width (SendBackCopy.explanation with MCP, the fix-review placeholder). */
+  const sendBackSheet = () => `<div class="fb-sheet fb-sbs">
+      <b class="ttl">Send back to the agent</b>
+      <p class="ex">Say what to change. The result is set aside (nothing is written or posted) and the task waits for your agent again. Your agent reads your notes with the task over MergeCue MCP, and they are in the prompt when you hand it over again.</p>
+      <div class="ed"><span class="ph">For example: Keep the old function for one release and add a test for the empty cart.</span><span class="tx"></span></div>
+      <div class="ft">${ico("lockShield")}<span>Secrets in your notes are redacted. Your notes never let the agent publish anything.</span><em class="cnt">0 / 4,000</em></div>
+      <div class="bt"><span class="fb-btn sec sm" data-k="cancel">Cancel</span><span class="fb-btn grad sm dis" data-k="send">Send Back</span></div></div>`;
+
+  /** The task's handoff card while it waits for the agent again (TaskHandoff.swift, HandoffTracker). */
+  const STEPS = ["Task created", "Waiting for agent", "In progress", "Ready for review"];
+  const handoffCard = () => `<div class="fb-card fb-hand">
+      <div class="st"><span class="fb-spill p-wait">${ico("clock")}<b>Waiting for agent</b></span></div>
+      <div class="fb-callout">${ico("uturn")}<div><b>Sent back with your notes</b><span>${esc(SEND_BACK_NOTE)}</span></div></div>
+      <div class="step"><i class="num">1</i><div><b>Open in your coding agent</b><span>MergeCue has prepared the context for your agent to work on this task.</span></div></div>
+      <div class="open"><span class="fb-btn grad" data-k="open">${ico("spark")}Open in Claude Code${ico("arrowR")}</span><span class="note">Your notes are in the prompt.</span></div>
+      <div class="work"><span class="sp">${ico("refresh")}</span><div><b>Claude Code is working</b><span class="meta">Claimed just now · last heartbeat just now · lease until 10:42</span>
+        <span class="msg">Adding TestQuote_ThreeItemOrder, per your notes<em>just now</em></span></div></div>
+      <div class="fb-track" data-at="1">${STEPS.map((t, k) => `<div class="s${k}"><span class="nd"><i>${I.check}</i></span><em>${t}</em></div>`).join("")}</div></div>`;
+
+  function setStep(st, k, label) {
+    const tr = st.q(".fb-track");
+    tr.dataset.at = String(k);
+    tr.querySelectorAll(":scope > div").forEach((d, j) => { d.className = `s${j}${j < k ? " done" : j === k ? " cur" : ""}`; });
+    st.q(".fb-hand").classList.toggle("working", k >= 2);
+    const pill = st.q(".fb-spill");
+    pill.className = `fb-spill ${k === 1 ? "p-wait" : "p-work"}`;
+    pill.querySelector("b").textContent = label;
+  }
+
+  async function sendBackCase(ctx, st) {
+    const cur = ctx.cursor;
+    const first = PATCH_CASES[0];
+    await st.begin(ctx, 5, `${ctxLine(first.p, first.ref, first.why)}${patchHTML(first).replace(/^[\s\S]*?(<div class="fb-card fb-rc">)/, "$1").replace(/<div class="fb-card fb-side[\s\S]*$/, "")}${gateBar()}`);
+    selectFile(st, first, 1);
+    await st.hold(ctx, 1600);
+
+    // The owner wants one more test: Send Back with Notes…
+    await cur.press(st.q('[data-k="sendback"]'));
+    st.scene.insertAdjacentHTML("beforeend", sendBackSheet());
+    const sh = st.scene.lastElementChild;
+    sh.offsetWidth;
+    sh.classList.add("on");
+    await ctx.wait(500);
+    const ed = sh.querySelector(".ed"), tx = sh.querySelector(".tx"), cnt = sh.querySelector(".cnt"), send = sh.querySelector('[data-k="send"]');
+    await cur.moveTo({ el: ed, x: 0.18, y: 0.2 });
+    await ctx.cursor.click();
+    ed.classList.add("focus");
+    await ctx.wait(350);
+    if (ctx.instant) { tx.textContent = SEND_BACK_NOTE; }
+    else {
+      for (const ch of SEND_BACK_NOTE) {
+        tx.textContent += ch;
+        if (tx.textContent.length === 1) { ed.classList.add("typed"); send.classList.remove("dis"); }
+        cnt.textContent = `${tx.textContent.length} / 4,000`;
+        await ctx.wait(1000 / 14 * (0.6 + Math.random() * 0.8) + (/[,.]/.test(ch) ? 240 : 0));
+      }
+    }
+    ed.classList.add("typed");
+    send.classList.remove("dis");
+    cnt.textContent = `${SEND_BACK_NOTE.length} / 4,000`;
+    await st.hold(ctx, 1800);
+    await cur.press(send);
+    await closeSheet(ctx, sh);
+
+    // The task waits for the agent again, and shows what the agent will be told.
+    st.qa(".fb-rc, .fb-sbg").forEach((el) => el.classList.add("fb-gone"));
+    st.scene.insertAdjacentHTML("beforeend", handoffCard());
+    const hand = st.scene.lastElementChild;
+    setStep(st, 1, "Waiting for agent");
+    hand.offsetWidth;
+    hand.classList.add("on");
+    st.scene.insertAdjacentHTML("beforeend", banner("ok", "Sent back with your notes. Task tsk_8f2c41 is waiting for your agent."));
+    const b = st.scene.lastElementChild;
+    b.offsetWidth;
+    b.classList.add("on");
+    await cur.moveTo({ el: hand.querySelector(".fb-callout span"), x: 0.55, y: 0.5 });
+    await st.hold(ctx, 2600);
+    b.classList.remove("on");
+
+    // Hand it over again: Claude Code reads the notes, works, and reports back.
+    await cur.press(hand.querySelector('[data-k="open"]'));
+    await ctx.wait(700);
+    setStep(st, 2, "In progress");
+    await st.hold(ctx, 1800);
+    setStep(st, 3, "Ready");
+    await ctx.wait(900);
+
+    // The new result: the 3-item test, as asked.
+    const c = PATCH_CASES[5];
+    st.scene.classList.add("out");
+    await ctx.wait(340);
+    st.scene.innerHTML = patchHTML(c);
+    selectFile(st, c, 1);
+    st.scene.offsetWidth;
+    st.scene.classList.remove("out");
+    await ctx.wait(420);
+    st.qa(".fb-rc .fb-ln").slice(0, 1).forEach((l) => l.classList.add("fb-glow"));
+    await cur.moveTo({ el: st.qa(".fb-what .b")[1], x: 0.5, y: 0.5 });
     await st.hold(ctx, 3400);
   }
 
@@ -688,7 +822,7 @@
   const boot = () => {
     if (!window.MC) return;
     // Holds per case (for "freeze at the last pause" in seek and the reduced-motion still).
-    run(document.querySelector('[data-feat="patch"]'), { name: "patch", h: 670, cases: PATCH_CASES.map((c) => c.cap), holds: [4, 4, 2, 2, 2], still: { caseNo: 2, hold: 4 } }, patchScene);
+    run(document.querySelector('[data-feat="patch"]'), { name: "patch", h: 670, cases: PATCH_CASES.map((c) => c.cap), holds: [4, 4, 2, 2, 2, 5], still: { caseNo: 2, hold: 4 } }, patchScene);
     run(document.querySelector('[data-feat="approve"]'), { name: "approve", h: 490, cases: APPROVE_CASES, holds: [3, 3, 4, 3, 2], still: { caseNo: 1, hold: 2 } }, approveScene);
     run(document.querySelector('[data-feat="checkout"]'), { name: "checkout", h: 560, cases: CHECKOUT_CASES, holds: [1, 3, 3, 3, 2], still: { caseNo: 3, hold: 3 } }, checkoutScene);
   };

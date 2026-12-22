@@ -92,7 +92,6 @@ Rules for whoever picks an item:
 
 ## In progress
 - lead (2026-12-22 00:15): App wave 6: OAuth device flow sign-in (GitHub, GitLab) behind config — Sources/ (App lane busy)
-- lead (2026-12-22 00:15): Website: Send Back with Notes + morning digest on the page — website/sections/features-b.*, website/sections/day.*
 
 ## Next: app (one at a time, in order)
 - [ ] **S2-H1 (High, launch blocker)** security-audit-2.md: the diff the owner approves hides lines `git apply` writes. `DiffParser` (DiffView.swift:33,42) drops `+++ `/`--- ` lines inside hunks and doesn't split CRLF lines; an added line `++ 0; payload` is invisible in the Apply patch sheet, task review diff and pasted-patch preview. Fix: hunk-count state machine like `UnifiedDiffIndex`, split on the `\n` byte (also in `UnifiedDiffIndex`), show `\r` and mode/symlink lines, and block approval when `git apply --numstat` counts differ from the shown counts; tests for `+++ x`, `--- y`, CRLF, symlink
@@ -103,7 +102,7 @@ Rules for whoever picks an item:
 - [ ] M feature 2: browser sign-in (OAuth device flow) for GitHub and GitLab, behind config (needs owner OAuth apps to ship)
 
 ## Next: other lanes
-- [ ] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard
+- [x] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard. Done: row 5 loop case 6 (footer, sheet, "Sent back with your notes" handoff, improved result), plus the morning digest card in the day sequence (D116)
 - [x] (lead) Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
 - [x] (lead) Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
 - [ ] Website (Jan 12): Product Hunt badge on the site; "Compare" footer link once the seo.md comparison pages exist

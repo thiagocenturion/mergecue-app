@@ -272,3 +272,81 @@
 }
 
 .fb-gate.short { width: auto; padding: 0 16px; }
+
+/* ---------- Send Back with Notes (ReviewGateBar footer, SendBackSheet, the "Sent back" handoff, D108) ---------- */
+.fb-btn.pl { background: transparent; color: var(--fb-t1); padding: 0 12px; }
+.fb-btn .fb-i { width: 16px; height: 16px; }
+.fb-btn.sm { height: 32px; padding: 0 16px; border-radius: 16px; font-size: 13.5px; }
+.fb-sbg { height: 68px; gap: 4px; padding: 0 10px 0 12px; border-radius: 34px; transition: opacity 0.3s ease, transform 0.4s var(--spring); }
+.fb-sbg .fb-btn { font-size: 14px; }
+.fb-sbg .fb-btn.grad { height: 44px; border-radius: 22px; padding: 0 18px; }
+.fb-sbg .fb-btn.grad .fb-i { width: 18px; height: 18px; }
+.fb-rc { transition: opacity 0.3s ease, transform 0.4s var(--spring); }
+.fb-gone { opacity: 0 !important; transform: scale(0.98) translateY(8px); }
+
+.fb-sbs { gap: 14px; }
+.fb-sbs .ttl { font-size: 18px; line-height: 22px; font-weight: 600; }
+.fb-sbs .ex { font-size: 13px; line-height: 1.38; color: var(--fb-t2); }
+.fb-sbs .ed { position: relative; min-height: 128px; padding: 14px 16px; border-radius: 22px; background: var(--fb-sunk); box-shadow: inset 0 0 0 1px var(--fb-line);
+  font-size: 13px; line-height: 1.4; transition: box-shadow 0.2s ease; }
+.fb-sbs .ed.focus { box-shadow: inset 0 0 0 1px var(--fb-line), 0 0 0 3px color-mix(in srgb, var(--fb-acc) 35%, transparent); }
+.fb-sbs .ed .ph { position: absolute; left: 16px; right: 16px; top: 14px; color: var(--fb-t3); }
+.fb-sbs .ed.typed .ph { display: none; }
+.fb-sbs .ed.focus .tx::after { content: ""; display: inline-block; width: 1.5px; height: 15px; margin-left: 1px; vertical-align: -3px; background: var(--fb-acc); animation: mc-caret 1s steps(1) infinite; }
+.fb-sbs .ft { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.35; color: var(--fb-t2); }
+.fb-sbs .ft .fb-i { width: 14px; height: 14px; margin-top: 1px; }
+.fb-sbs .ft span { flex: 1; max-width: 360px; }
+.fb-sbs .ft .cnt { margin-left: auto; font-style: normal; color: var(--fb-t3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fb-sbs .bt { display: flex; justify-content: flex-end; gap: 10px; }
+
+.fb-hand { left: 0; top: 40px; width: 560px; padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 16px; z-index: 6;
+  opacity: 0; transform: translateY(14px) scale(0.985); transition: opacity 0.35s ease, transform 0.5s var(--spring); }
+.fb-hand.on { opacity: 1; transform: none; }
+.fb-spill { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 14px; font-size: 13.5px; transition: color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease; }
+.fb-spill b { font-weight: 600; }
+.fb-spill .fb-i { width: 15px; height: 15px; }
+.fb-spill.p-wait { color: var(--fb-waitT); background: color-mix(in srgb, var(--fb-wait) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fb-wait) 55%, transparent); }
+.fb-spill.p-work { color: var(--violet-text); background: color-mix(in srgb, var(--violet) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--violet) 45%, transparent); }
+.fb-callout { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 26px;
+  background: color-mix(in srgb, var(--violet) 8%, var(--fb-surf)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--violet) 32%, transparent); }
+.fb-callout > .fb-i { width: 20px; height: 20px; color: var(--violet-text); margin-top: 1px; }
+.fb-callout b { display: block; font-size: 15px; font-weight: 600; }
+.fb-callout span { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.38; color: var(--fb-t2); }
+.fb-hand .step { display: flex; gap: 14px; align-items: flex-start; }
+.fb-hand .num { font-style: normal; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; font-size: 17px; font-weight: 600;
+  background: linear-gradient(160deg, #2f7cf6, #2a5fe0); box-shadow: 0 6px 14px -8px rgba(27, 109, 245, 0.8); }
+.fb-hand .step b { display: block; font-size: 19px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.fb-hand .step span { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.35; color: var(--fb-t2); }
+.fb-hand .open { display: flex; align-items: center; gap: 14px; padding-left: 54px; }
+.fb-hand .open .fb-btn { height: 40px; border-radius: 20px; padding: 0 18px; }
+.fb-hand .open .fb-i { width: 15px; height: 15px; }
+.fb-hand .open .note { font-size: 12.5px; color: var(--fb-t3); }
+.fb-track { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 6px; padding-top: 18px; box-shadow: inset 0 1px 0 var(--fb-div); }
+.fb-track > div { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.fb-track > div::before { content: ""; position: absolute; top: 12px; right: 50%; width: 100%; height: 2px; background: var(--fb-div); transition: background 0.4s ease; }
+.fb-track > div.s0::before { display: none; }
+.fb-track > div.done::before, .fb-track > div.cur::before { background: linear-gradient(90deg, var(--fb-t3), var(--fb-mint)); }
+.fb-track .nd { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--fb-surf);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fb-t3) 80%, transparent); transition: box-shadow 0.3s ease, background 0.3s ease; }
+.fb-track .nd i { width: 10px; height: 10px; color: var(--fb-t2); opacity: 0; transition: opacity 0.25s ease; }
+.fb-track .nd i svg { width: 100%; height: 100%; }
+.fb-track .done .nd { background: var(--fb-raised); box-shadow: inset 0 0 0 1.5px var(--fb-t3); }
+.fb-track .done .nd i { opacity: 1; }
+.fb-track .cur .nd { box-shadow: inset 0 0 0 2px var(--fb-mint), 0 0 10px color-mix(in srgb, var(--fb-mint) 60%, transparent); }
+.fb-track .cur .nd::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--fb-mint); animation: fb-pulse 1.4s ease-in-out infinite; }
+.fb-track .cur .nd i { display: none; }
+@keyframes fb-pulse { 50% { transform: scale(0.8); opacity: 0.75; } }
+.fb-track em { font-style: normal; font-size: 12.5px; color: var(--fb-t2); text-align: center; }
+.fb-track .cur em { color: var(--fb-t1); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .fb-track .cur .nd::after, .fb-sbs .ed.focus .tx::after { animation: none; } }
+.fb-hand .work { display: none; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 26px;
+  background: color-mix(in srgb, var(--violet) 6%, var(--fb-surf)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--violet) 26%, transparent); }
+.fb-hand.working .work { display: flex; }
+.fb-hand.working .fb-callout, .fb-hand.working .step, .fb-hand.working .open { display: none; }
+.fb-hand .work .sp .fb-i { width: 20px; height: 20px; color: var(--violet-text); animation: fb-spin 1.1s linear infinite; }
+.fb-hand .work b { display: block; font-size: 15px; font-weight: 600; }
+.fb-hand .work .meta { display: block; margin-top: 4px; font-size: 12px; color: var(--fb-t3); }
+.fb-hand .work .msg { display: flex; gap: 10px; margin-top: 10px; font-size: 13.5px; color: var(--fb-t1); }
+.fb-hand .work .msg em { font-style: normal; color: var(--fb-t3); font-size: 12px; margin-left: auto; white-space: nowrap; }
+@keyframes fb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fb-hand .work .sp .fb-i { animation: none; } }

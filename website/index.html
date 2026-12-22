@@ -264,7 +264,7 @@
             <span class="step-num" aria-hidden="true">5</span>
             <h3>Read the patch, then decide</h3>
             <p>The agent's work comes back as a result you can judge in a minute: the diff, recomputed by MergeCue from the agent's worktree, the tests it says it ran, a summary that names the risks, and a draft reply.</p>
-            <p>Failed tests stay red. Hidden characters are written out. If the pull request moved on, you know before anything is applied.</p>
+            <p>Failed tests stay red. Hidden characters are written out. If the pull request moved on, you know before anything is applied. Not quite right? Send it back with your notes, and the agent tries again.</p>
             <p class="saves">Saves you: digging through a terminal to find out what the agent actually did.</p>
           </div>
           <div class="feat-stage" data-feat="patch" aria-hidden="true"></div>
@@ -337,9 +337,14 @@
         </div>
         <div class="day-world">
           <div class="day-core">
-            <article class="dcard dc-wide" data-viz="providers">
+            <article class="dcard" data-viz="digest">
+              <div class="dc-copy"><h3>A morning digest</h3>
+                <p>One quiet notification at 9:00 with what needs you. Nothing does? It stays silent.</p></div>
+              <div class="dv" aria-hidden="true"></div>
+            </article>
+            <article class="dcard" data-viz="providers">
               <div class="dc-copy"><h3>Three providers, never confused</h3>
-                <p>Bitbucket at work, GitHub on the side, GitLab for a client: one list. The same number on two services stays two items.</p></div>
+                <p>One list for all three. The same number on two services stays two items.</p></div>
               <div class="dv" aria-hidden="true"></div>
             </article>
             <article class="dcard" data-viz="keys">

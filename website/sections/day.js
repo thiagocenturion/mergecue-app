@@ -2,7 +2,7 @@
 
    Desktop with motion (.is-scroll): the section is tall and its stage is pinned. Progress p (0..1 through the pinned
    range) drives everything, so scrolling back up plays it backwards:
-     1. the seven core cards arrive one by one, each with its own entrance, then run a small loop of the real thing;
+     1. the eight core cards arrive one by one, each with its own entrance, then run a small loop of the real thing;
      2. the camera zooms out twice while two rings of more cards (real capabilities only) arrive around them;
      3. the grid blurs behind a veil and one sentence with the page's two CTAs takes the centre.
    Phones (<= 760 px) and reduced motion (.is-flow): a plain grid; cards fade in as they enter (phones) and loops run
@@ -58,6 +58,7 @@
     clock: S('<circle cx="12" cy="12" r="8.6"/><path d="M12 6.8v5.4h4"/>', 1.8),
     contrast: S('<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4a8.6 8.6 0 0 1 0 17.2z" fill="currentColor"/>', 1.6),
     tray: S('<path d="M3.6 13.2 6.1 6.3a2 2 0 0 1 1.9-1.4h8a2 2 0 0 1 1.9 1.4l2.5 6.9v4.6a2.6 2.6 0 0 1-2.6 2.6H6.2a2.6 2.6 0 0 1-2.6-2.6z"/><path d="M3.8 13.1h4.6c.6 0 .9.4 1.1.9.4 1 1.3 1.6 2.5 1.6s2.1-.6 2.5-1.6c.2-.5.5-.9 1.1-.9h4.6"/>', 1.6),
+    sun: S('<path d="M3.2 18.2h17.6M7.2 18a4.8 4.8 0 0 1 9.6 0"/><path d="M12 6.2v2.6M5.4 9.4l1.7 1.7M18.6 9.4l-1.7 1.7M3.4 14.4h2M18.6 14.4h2"/>', 1.6),
     keyboard: S('<rect x="2.6" y="6" width="18.8" height="12" rx="2.4"/><path d="M6.4 9.6h.01M9.8 9.6h.01M13.2 9.6h.01M16.6 9.6h.01M7.6 14.4h8.8" stroke-width="2"/>', 1.6),
   };
   const PV = { gh: "demo/img/github.png", gl: "demo/img/gitlab.png", bb: "demo/img/bitbucket.png" };
@@ -78,13 +79,45 @@
   }
   const setOn = (v, sel, on) => v.querySelectorAll(sel).forEach((e) => e.classList.toggle("on", !!on));
 
-  /* ---------- The seven core loops ---------- */
+  /* ---------- The eight core loops ---------- */
   const VIZ = {
+    // The morning digest (D116, AppModel+MorningDigest.swift): one calm notification at 9:00 with the popover's
+    // counts; clicking it opens the Inbox.
+    digest: {
+      build: () => `<div class="vg">
+        <div class="vg-top"><span class="vg-clock mono">08:59</span><span class="vg-at">${I.sun}Morning digest</span></div>
+        <div class="vg-ban"><img src="assets/icon-256.png" alt="" width="26" height="26"><div><b>Your morning in MergeCue</b><em>Oldest waiting 26 h</em>
+          <span class="vg-line"><i>3 need you</i> · <i>2 ready to review</i> · <i>1 ready to merge</i> · <i>1 red build</i></span></div><time>now</time></div>
+        <div class="vg-inbox"><div class="vg-ih"><b>Inbox</b><span class="vg-n">3</span></div>
+          <div class="vg-row">${pv("gh")}<span><b>Tomás requested changes</b> #1287</span><span class="d-btn">Fix now</span></div>
+          <div class="vg-row">${pv("gl")}<span><b>CI failed</b> ledger !214</span><span class="d-btn">Fix now</span></div></div>
+        </div>`,
+      reset(v) { nt(v, () => { v.firstElementChild.className = "vg"; v.querySelector(".vg-clock").textContent = "08:59"; setOn(v, ".vg-line i", false); }); },
+      still(v) { v.firstElementChild.classList.add("ban"); v.querySelector(".vg-clock").textContent = "09:00"; },
+      async run(v, wait) {
+        const box = v.firstElementChild, clock = v.querySelector(".vg-clock"), parts = v.querySelectorAll(".vg-line i");
+        await wait(1100);
+        clock.textContent = "09:00";
+        box.classList.add("tick");
+        await wait(500);
+        box.classList.add("ban");
+        await wait(1300);
+        // Read it part by part, as a person would.
+        for (const p of parts) { p.classList.add("on"); await wait(650); p.classList.remove("on"); }
+        await wait(900);
+        box.classList.add("press");
+        await wait(200);
+        box.classList.remove("press");
+        box.classList.add("open");
+        await wait(3600);
+      },
+    },
+
     providers: {
       build: () => `<div class="vp">
-        <div class="vp-row" style="--i:0">${pv("gh")}<div class="vp-tx"><span class="vp-ref">GitHub · harborline/ledger <b>#214</b></span><span class="vp-t">Retry webhook deliveries with backoff</span></div>${pill("acc", "Review requested")}</div>
-        <div class="vp-row" style="--i:1">${pv("gl")}<div class="vp-tx"><span class="vp-ref">GitLab · harborline/ledger <b>!214</b></span><span class="vp-t">Batch multi-currency payouts</span></div>${pill("crit", "CI failed")}</div>
-        <div class="vp-row" style="--i:2">${pv("bb")}<div class="vp-tx"><span class="vp-ref">Bitbucket · harborline/ledger <b>#214</b></span><span class="vp-t">Reconcile nightly ledger exports</span></div>${pill("needs", "Changes requested")}</div>
+        <div class="vp-row" style="--i:0">${pv("gh")}<div class="vp-tx"><span class="vp-ref">GitHub · ledger <b>#214</b></span><span class="vp-t">Retry webhooks</span></div>${pill("acc", "Review requested")}</div>
+        <div class="vp-row" style="--i:1">${pv("gl")}<div class="vp-tx"><span class="vp-ref">GitLab · ledger <b>!214</b></span><span class="vp-t">Batch payouts</span></div>${pill("crit", "CI failed")}</div>
+        <div class="vp-row" style="--i:2">${pv("bb")}<div class="vp-tx"><span class="vp-ref">Bitbucket · ledger <b>#214</b></span><span class="vp-t">Nightly exports</span></div>${pill("needs", "Changes requested")}</div>
         <span class="vp-tag mono">#214</span></div>`,
       reset: (v) => nt(v, () => v.firstElementChild.classList.remove("split")),
       still: (v) => v.firstElementChild.classList.add("split"),
@@ -366,10 +399,11 @@ so VAT is charged on the full price :thinking:
   }
   core.forEach((c) => { c._run = runner(c); });
 
-  /* ---------- Geometry: a 7 x 7 grid of 360 x 230 cells, the core in the middle 3 x 3 ---------- */
+  /* ---------- Geometry: a 7 x 7 grid of 360 x 230 cells, the core in the middle 3 x 3 (one wide card) ---------- */
   const CW = 360, CH = 230, G = 20, W = 7 * CW + 6 * G, H = 7 * CH + 6 * G;
   const CORE_W = 3 * CW + 2 * G, CORE_H = 3 * CH + 2 * G;
-  const corePos = [[-1, -1, 2], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1, 2], [1, 1]];
+  // digest, providers, keys / quiet, rate, rules / thread (wide), demo
+  const corePos = [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1, 2], [1, 1]];
   const ringCells = (d) => {
     const cells = [];
     for (let r = -d; r <= d; r++) for (let c = -d; c <= d; c++) {
@@ -398,9 +432,10 @@ so VAT is charged on the full price :thinking:
   const eo = (t) => 1 - Math.pow(1 - t, 3);
   const eio = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const mix = (a, b, t) => a + (b - a) * t;
-  const T = { core0: 0.03, coreStep: 0.052, coreDur: 0.07, zoomA: [0.43, 0.6], ring1: [0.45, 0.58], zoomB: [0.62, 0.77], ring2: [0.63, 0.75], veil: [0.79, 0.87], claim: [0.82, 0.91] };
+  const T = { core0: 0.03, coreStep: 0.045, coreDur: 0.07, zoomA: [0.43, 0.6], ring1: [0.45, 0.58], zoomB: [0.62, 0.77], ring2: [0.63, 0.75], veil: [0.79, 0.87], claim: [0.82, 0.91] };
   // A unique arrival for each core card (transform / opacity / filter of t in 0..1).
   const ENTER = [
+    (e) => `translate3d(${(1 - e) * 110}px,${(1 - e) * -26}px,0) scale(${0.92 + 0.08 * e})`,
     (e) => `translate3d(${(1 - e) * -90}px,0,0)`,
     (e) => `translate3d(0,${(1 - e) * -46}px,0) scale(${0.94 + 0.06 * e})`,
     () => "none",
@@ -461,7 +496,7 @@ so VAT is charged on the full price :thinking:
       const t = lin(p, a, a + T.coreDur), e = eo(t);
       write(card, "opacity", t >= 1 ? "1" : Math.min(1, t * 1.7).toFixed(3));
       write(card, "transform", t >= 1 ? "none" : ENTER[i](e));
-      if (i === 2) write(card, "filter", t >= 1 ? "none" : `blur(${((1 - e) * 10).toFixed(1)}px)`);
+      if (card.dataset.viz === "quiet") write(card, "filter", t >= 1 ? "none" : `blur(${((1 - e) * 10).toFixed(1)}px)`);
       if (t > 0.55 && vv < 0.5) card._run.start();
       else if (t < 0.3) card._run.stop(true);
       else if (vv >= 0.5) card._run.stop(false);
