@@ -49,14 +49,14 @@ jobs:
         env:
           # Tests must never touch the real ~/Library/Application Support/MergeCue (CLAUDE.md).
           MERGECUE_HOME: ${{ runner.temp }}/mergecue-home
-        # Process-timing tests (agent detection, process runner, MCP verifier, git command timeouts) measure
+        # Timing tests (agent detection, process runner, MCP verifier, git command timeouts, board speed) measure
         # wall-clock bounds; on a 3-core runner they starve while ~1,500 tests start at once, so they run in
         # their own pass after the rest.
         run: |
-          swift test --skip-build --skip '^(AgentHandoffTests|WorkspaceInspectorTests)\.'
+          swift test --skip-build --skip '^(AgentHandoffTests|WorkspaceInspectorTests)\.|\.BoardPerformanceTests/'
           swift test --skip-build --filter '^(AgentHandoffTests|WorkspaceInspectorTests)\.' --skip '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests)/'
           # The wall-clock timeout tests themselves, one at a time.
-          swift test --skip-build --no-parallel --filter '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests)/'
+          swift test --skip-build --no-parallel --filter '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests|BoardPerformanceTests)/'
 
       - name: Install XcodeGen
         run: brew install xcodegen
