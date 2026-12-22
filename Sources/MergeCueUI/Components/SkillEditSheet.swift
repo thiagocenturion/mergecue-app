@@ -1,4 +1,5 @@
 import AgentHandoff
+import MergeCueCore
 import SwiftUI
 
 /// Edits one `SKILL.md` inside MergeCue (D106). Save first shows the exact change, line by line; the file is
@@ -61,7 +62,7 @@ struct SkillEditSheet: View {
                     .foregroundStyle(Theme.violetText)
                 SkillSourceBadge(skill: skill)
             }
-            Text((skill.fileURL.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath)
+            Text(InvisibleText.revealed((skill.fileURL.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath))
                 .font(.system(size: 11.5, design: .monospaced))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)

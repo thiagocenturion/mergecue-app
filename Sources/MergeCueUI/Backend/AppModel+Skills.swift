@@ -81,9 +81,11 @@ extension AppModel {
     }
 
     /// How `{{skill:name}}` reads in a prompt for the chosen agent (`/name` for Claude Code, `$name` for Codex).
-    func skillInstruction(_ name: String) -> String {
+    /// Repository skills resolve only from `repositoryPath`, the checkout being handed off (S2-M1).
+    func skillInstruction(_ name: String, repositoryPath: String?) -> String {
         let agent = effectiveAgentKind
-        return SkillInvocation.instruction(name: name, skill: visibleSkills.skill(named: name, for: agent), target: agent)
+        let skill = visibleSkills.skill(named: name, for: agent, repositoryPath: repositoryPath)
+        return SkillInvocation.instruction(name: name, skill: skill, target: agent)
     }
 
     /// What a handoff is about, in words, for skill suggestions (never leaves the Mac).

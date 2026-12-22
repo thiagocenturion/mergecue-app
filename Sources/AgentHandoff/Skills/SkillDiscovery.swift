@@ -182,6 +182,12 @@ public struct SkillDiscovery: Sendable {
                 continue
             }
             let text = String(decoding: data, as: UTF8.self)
+            // S2-M1: the folder name is part of the path a prompt may quote, so it must be a plain name too
+            // (as written and as resolved), whatever name the file declares.
+            guard Self.isValidName(entry.lastPathComponent), Self.isValidName(directory.lastPathComponent) else {
+                catalog.skipped.append(SkippedSkill(path: file.path(percentEncoded: false), reason: .invalidName))
+                continue
+            }
             guard let skill = makeSkill(folder, root: root, file: resolvedFile, directoryName: entry.lastPathComponent, text: text) else {
                 catalog.skipped.append(SkippedSkill(path: file.path(percentEncoded: false), reason: .invalidName))
                 continue

@@ -131,11 +131,16 @@ public struct SkillCatalog: Sendable, Hashable, Codable {
 
     public static let empty = SkillCatalog()
 
-    /// The skill `name` resolves to for `agent`: its own first (repository before global, like the agents), then
-    /// the other agent's.
-    public func skill(named name: String, for agent: AgentKind) -> AgentSkill? {
-        let matching = skills.filter { $0.name == name }
-        func best(_ list: [AgentSkill]) -> AgentSkill? { list.first { $0.scope == .repository } ?? list.first }
+    /// The skill `name` resolves to for `agent` (S2-M1): the owner's global skills before a repository's (Claude
+    /// Code's own order is personal before project), and repository skills only from `repositoryPath`, the checkout
+    /// being handed off (none when nil). The agent's own skills before the other agent's.
+    public func skill(named name: String, for agent: AgentKind, repositoryPath: String? = nil) -> AgentSkill? {
+        let matching = skills.filter { skill in
+            guard skill.name == name else { return false }
+            guard skill.scope == .repository else { return true }
+            return repositoryPath != nil && skill.repository?.path == repositoryPath
+        }
+        func best(_ list: [AgentSkill]) -> AgentSkill? { list.first { $0.scope == .global } ?? list.first }
         return best(matching.filter { $0.agent == agent }) ?? best(matching)
     }
 

@@ -113,7 +113,7 @@ extension AppModel {
     func threadPrompt(_ snapshot: ChangeRequestSnapshot, thread: ReviewThread, goal: ThreadAIGoal, mode: AgentPromptMode) -> String {
         let link = Self.handedOffComment(in: thread, cutoff: nil).flatMap { $0.webURL ?? thread.webURL } ?? thread.webURL
         let values = promptValues(snapshot, commentURLs: link.map { [$0.absoluteString] } ?? [])
-        let prompt = composed(Self.scenario(for: goal), values: values) { instruction in
+        let prompt = composed(Self.scenario(for: goal), values: values, repositoryPath: localCheckout(for: snapshot.key)) { instruction in
             switch mode {
             case .mcp: AgentPrompts.threadWithMCP(snapshot, thread: thread, goal: goal, instruction: instruction)
             case .standalone: AgentPrompts.thread(snapshot, thread: thread, goal: goal, includesDetails: agentPromptIncludesDetails,
@@ -145,7 +145,8 @@ extension AppModel {
         if record.task.type == .review, let snapshot { return reviewPrompt(snapshot, focus: .full, mode: mode) }
         let values = promptValues(snapshot, fallbackTitle: record.task.origin.title, url: record.task.origin.webURL,
                                   commentURLs: commentURLs(of: record.task, snapshot: snapshot))
-        let prompt = composed(.address, values: values) { instruction in
+        let prompt = composed(.address, values: values,
+                              repositoryPath: localCheckout(for: record.task.origin.changeRequest, task: record)) { instruction in
             switch mode {
             // MergeCue's MCP command is the context: the agent's protocol (task, handoff code, checkout) stays.
             case .mcp: HandoffText.command(for: record.id, handoffCode: record.task.handoffCode)
@@ -163,11 +164,13 @@ extension AppModel {
 
     /// The handoff prompt for `scenario`: MergeCue's own (`build(nil)`), or the owner's selected prompt filled with
     /// MergeCue's context (`build("")`, the prompt without its instruction) and the change request's values.
-    func composed(_ scenario: PromptScenario, values: PromptTemplate.Values?, build: (String?) -> String) -> String {
+    func composed(_ scenario: PromptScenario, values: PromptTemplate.Values?, repositoryPath: String? = nil,
+                  build: (String?) -> String) -> String {
         guard let custom = promptLibrary.selected(for: scenario) else { return build(nil) }
         let context = build("").trimmingCharacters(in: .whitespacesAndNewlines)
         // Skills (D106) read as the chosen agent's own instruction: `/name` for Claude Code, `$name` for Codex.
-        return PromptTemplate.fill(custom.body, context: context, values: values ?? .empty, skill: { [self] in skillInstruction($0) })
+        return PromptTemplate.fill(custom.body, context: context, values: values ?? .empty,
+                                   skill: { [self] in skillInstruction($0, repositoryPath: repositoryPath) })
     }
 
     func promptValues(_ snapshot: ChangeRequestSnapshot?, fallbackTitle: String = "", url: URL? = nil,
@@ -240,7 +243,7 @@ extension AppModel {
     /// The prompt "Review with AI" copies or opens in `mode` (Without MCP: with or without the pull request's
     /// details, per `agentPromptIncludesDetails`, D69), ending with the owner's custom instructions (D70).
     func reviewPrompt(_ snapshot: ChangeRequestSnapshot, focus: ReviewFocus, mode: AgentPromptMode) -> String {
-        let prompt = composed(.review, values: promptValues(snapshot)) { instruction in
+        let prompt = composed(.review, values: promptValues(snapshot), repositoryPath: localCheckout(for: snapshot.key)) { instruction in
             switch (mode, reviewTask(for: snapshot.key)) {
             // The review task's command: the agent claims it and hands its findings back (D101).
             case (.mcp, let record?): AgentPrompts.reviewTaskWithMCP(record, snapshot: snapshot, focus: focus, instruction: instruction)

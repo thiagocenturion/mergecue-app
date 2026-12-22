@@ -119,7 +119,7 @@ struct SkillDetailView: View {
                 }
                 row("Agent", skill.agent.skillsProductName + (skill.agent == .claudeCode ? " (/\(skill.name))" : " ($\(skill.name))"))
                 row("Scope", skill.scope == .global ? "Global, your own skills" : "Repository \(skill.repository?.name ?? "")")
-                row("File", (skill.fileURL.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath, monospaced: true)
+                row("File", InvisibleText.revealed((skill.fileURL.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath), monospaced: true)
                 if let modified = skill.modifiedAt {
                     row("Modified", modified.formatted(date: .abbreviated, time: .shortened))
                 }
