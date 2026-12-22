@@ -73,6 +73,9 @@ section "Generating MergeCue.xcodeproj from project.yml"
 scripts/generate-project.sh
 
 section "Building MergeCue ($configuration, signing: $signing)"
+# A build where only resources changed copies them into the old app without signing it again, so it starts fresh.
+built_app="build/DerivedData/Build/Products/$configuration/MergeCue.app"
+rm -rf "$built_app"
 xcodebuild \
     -project MergeCue.xcodeproj \
     -scheme MergeCue \
@@ -85,7 +88,6 @@ xcodebuild \
     ${release_args[@]+"${release_args[@]}"} \
     build
 
-built_app="build/DerivedData/Build/Products/$configuration/MergeCue.app"
 [[ -d "$built_app" ]] || fail "build finished but $built_app is missing"
 
 section "Copying to dist/MergeCue.app"
