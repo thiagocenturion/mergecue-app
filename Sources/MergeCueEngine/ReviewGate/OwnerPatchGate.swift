@@ -25,7 +25,7 @@ extension MergeCueEngine {
                 let check = try await env.workspace.checkPatch(patch, into: mapped, expectedHeadSHA: nil)
                 checkoutHead = check.targetHeadSHA
                 if check.targetSafety != .safe {
-                    (canApprove, reason) = (false, "\(Self.blockedCheckoutPrefix) (\(mapped): \(check.targetSafety.displayName.lowercased())).")
+                    (canApprove, reason) = (false, Self.applyRefusal(check.targetSafety, path: mapped, problems: check.problems))
                 } else if !check.canApply {
                     (canApprove, reason) = (false, "The patch does not apply cleanly: \(check.problems.joined(separator: "; "))")
                 } else if let mismatch = PatchPreviewCheck.countMismatch(patch: patch, numstat: check.numstat) {
@@ -56,9 +56,9 @@ extension MergeCueEngine {
         }
         let info = try await env.workspace.inspect(path: mapped)
         if info.gitButler.isManaged || info.safety != .safe {
-            return .stale("\(Self.blockedCheckoutPrefix) (\(mapped): \(info.safety.displayName.lowercased())).")
+            return .stale(Self.applyRefusal(info.safety, path: mapped))
         }
-        if let expected = preview.checkoutHeadSHA, info.headSHA != expected {
+        if let expected = preview.checkoutHeadSHA, !CommitID.same(info.headSHA, expected) {
             return .stale("Your checkout moved since the preview.")
         }
         let applied = try await env.workspace.applyPatch(artifact.content, into: mapped, expectedHeadSHA: preview.checkoutHeadSHA)
@@ -66,7 +66,7 @@ extension MergeCueEngine {
             return .stale("The patch no longer applies cleanly: \(applied.problems.joined(separator: "; "))")
         }
         let count = UnifiedDiffIndex(artifact.content).files.count
-        return .written("Patch applied to \(mapped) (\(count) file(s)). Nothing was committed or pushed.")
+        return .written("\(count) file\(count == 1 ? "" : "s") changed in \(mapped). Nothing was committed or pushed.")
     }
 
     /// The task's mapped checkout, else the repository's confirmed mapping.

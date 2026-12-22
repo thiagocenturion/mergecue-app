@@ -13,12 +13,13 @@ extension PreviewBackend {
 
     func executeFindings(_ command: AppCommand) throws -> AppCommandResult {
         switch command {
-        case .submitOwnerResult(let id, let reply, let patch):
+        case .submitOwnerResult(let id, let reply, let patch, let replies):
             let trimmed = reply?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let patchText = patch?.trimmingCharacters(in: .newlines) ?? ""
-            guard !trimmed.isEmpty || !patchText.isEmpty else { throw AppBackendError.invalidInput("Paste the agent's reply, its patch, or both.") }
+            guard !trimmed.isEmpty || !patchText.isEmpty || replies.contains(where: { $0.postableReply != nil }) else { throw AppBackendError.invalidInput("Paste the agent's reply, its patch, or both.") }
             try transition(id, .submitResult, .resultSubmitted, "You pasted the agent's answer; ready for your review. Nothing was posted.") { task in
                 task.proposedReply = trimmed.isEmpty ? nil : SecretRedactor.redact(trimmed)
+                task.threadReplies = replies
                 task.resultSummary = "Answer pasted by you."
                 task.lease = nil
             }

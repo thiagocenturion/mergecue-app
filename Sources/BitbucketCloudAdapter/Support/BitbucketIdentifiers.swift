@@ -87,10 +87,7 @@ public enum BitbucketIdentifiers {
 
     /// Whether two (possibly abbreviated) commit hashes refer to the same commit.
     static func sameCommit(_ lhs: String?, _ rhs: String?) -> Bool {
-        guard let lhs = lhs?.lowercased(), let rhs = rhs?.lowercased(), lhs.count >= 7, rhs.count >= 7 else {
-            return false
-        }
-        return lhs.hasPrefix(rhs) || rhs.hasPrefix(lhs)
+        CommitID.same(lhs, rhs)
     }
 }
 

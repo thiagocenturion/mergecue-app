@@ -196,7 +196,7 @@ struct AccountsInboxDataTests {
         #expect(h.world.writes.isEmpty)
     }
 
-    @Test("A failed write returns the task to review with the error; a conflict blocks it")
+    @Test("A failed write or a conflict returns the task to review with the error")
     func writeFailures() async throws {
         let h = try await Harness.make(.init(writesEnabled: true))
         let task = try await h.submittedTask()
@@ -219,7 +219,7 @@ struct AccountsInboxDataTests {
             Issue.record("expected blocked, got \(conflict)")
             return
         }
-        #expect(try await h.task(task.id).state == .blocked)
+        #expect(try await h.task(task.id).state == .readyForReview)
     }
 
     // MARK: Redaction

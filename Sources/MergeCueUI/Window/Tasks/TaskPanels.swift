@@ -110,6 +110,13 @@ struct ApprovalSheet: View {
                 .padding(Theme.cardPadding)
                 .glassCard(tint: Theme.critical)
             }
+            if preview.canApprove {
+                Text(preview.action == .applyPatch
+                    ? "MergeCue re-checks the head and your checkout right before applying."
+                    : "MergeCue re-checks the thread and head right before posting.")
+                    .scaledFont(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+            }
             HStack(spacing: 10) {
                 Text("Fingerprint \(String(preview.fingerprint.prefix(12)))…")
                     .scaledFont(Theme.monoSmall)

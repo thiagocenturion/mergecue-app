@@ -225,7 +225,7 @@ struct ReviewFindingsEngineTests {
         guard case .blocked(let reason) = outcome else { Issue.record("expected a block, got \(outcome)"); return }
         #expect(reason.contains("head moved"))
         #expect(h.world.writes.isEmpty)
-        #expect(try await h.task(task.id).state == .blocked)
+        #expect(try await h.task(task.id).state == .readyForReview)
     }
 
     @Test func aSyncedHeadNewerThanTheReviewBlocksThePreview() async throws {

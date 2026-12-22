@@ -52,8 +52,8 @@ extension PreviewBackend {
             return try detach(attentionID, from: id)
         case .mergeTask(let source, let target):
             return try merge(source, into: target)
-        case .fixAllFeedback(let key):
-            return try createFixAllTask(key)
+        case .fixAllFeedback(let key, let selection):
+            return try createFixAllTask(key, only: selection)
         case .startTaskManually(let id):
             try transition(id, .startManually, .startedManually, "Marked in progress by you") { $0.lastError = nil }
             return AppCommandResult(message: "Task \(id) is in progress")

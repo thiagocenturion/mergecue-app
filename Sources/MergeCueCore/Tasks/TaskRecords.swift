@@ -178,3 +178,12 @@ public struct TaskActivity: Codable, Sendable, Hashable, Identifiable {
         self.data = data
     }
 }
+
+extension TaskActivity {
+    /// What happened since the agent (or the owner's paste) last submitted a result; everything when none was. After a
+    /// send-back, what was done with the earlier result no longer counts.
+    public static func sinceLatestResult(_ activities: [TaskActivity]) -> [TaskActivity] {
+        guard let index = activities.lastIndex(where: { $0.kind == .resultSubmitted }) else { return activities }
+        return Array(activities[index...])
+    }
+}

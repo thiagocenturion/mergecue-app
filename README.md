@@ -17,8 +17,8 @@ Decisions: `DECISIONS.md`.
 - **Pull requests and Reviews** as a board or a list, with the detail beside it (optionally in tabs): conversation
   with code context, files, checks with log excerpts, timeline; Approve and review marks.
 - **Fix with AI / Review with AI** hands work to the coding agent you already use (Claude Code, Codex), through
-  MergeCue's MCP server or as a prompt you paste. **Fix all feedback** covers every open thread of a pull request in
-  one task; a review comes back as draft inline comments you edit and post.
+  MergeCue's MCP server or as a prompt you paste. **Fix all feedback** lists every open thread and failing check of a
+  pull request, all checked; what you leave checked becomes one task, with a reply per thread, with or without MCP; a review comes back as draft inline comments you edit and post.
 - **Custom prompts** with variables and, after you allow it, your Claude Code and Codex skills (`/` suggestions).
 - **The owner approves every remote write**: replies, resolutions, patches and review comments each show an exact
   preview; nothing is posted, pushed or merged on its own. Send Back with Notes returns a result to the agent.

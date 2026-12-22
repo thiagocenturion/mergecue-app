@@ -90,19 +90,39 @@ extension MergeCueEngine {
             canApprove = false
             reason = "The review thread is no longer in the latest sync."
         }
+        let head = await previewHead(task.origin.changeRequest, synced: snapshot?.summary.headSHA, live: canApprove)
         return try makePreview(
             task: task, action: .postReply,
             title: "Post reply on \(task.origin.changeRequestRef.shortLabel)",
             target: Self.threadTarget(threadKey, thread: thread, ref: task.origin.changeRequestRef),
             body: reply, rawContent: reply,
-            headSHA: snapshot?.summary.headSHA ?? task.trigger.headSHA,
+            headSHA: head.sha ?? task.trigger.headSHA,
             threadVersion: thread.map(Self.threadVersion),
             warnings: (thread?.isOutdated == true ? ["The comment's diff position is outdated (the code moved since it was written)."] : [])
                 + (sanitized.removedSummary.map {
                     ["MergeCue removed \(sanitized.removedCount) invisible or text-direction character(s) from the agent's reply (\($0)). The reply is posted exactly as shown."]
-                } ?? []),
+                } ?? []) + head.warnings,
             canApprove: canApprove, blockedReason: reason, thread: threadKey
         )
+    }
+
+    /// The head a reply or resolution preview is pinned to: the provider's current one, so replies can go out right
+    /// after the owner pushed the fix instead of waiting for the next sync (D127). The synced head when nothing can
+    /// be posted anyway or the provider can't be reached. Reads are shared for a few seconds: a Fix all sheet previews
+    /// many replies at once, and every write re-reads the head itself.
+    func previewHead(_ key: ChangeRequestKey, synced: String?, live: Bool) async -> (sha: String?, warnings: [String]) {
+        guard live else { return (synced, []) }
+        let current: String
+        if let known = liveHeads[key], now.timeIntervalSince(known.readAt) < 10 {
+            current = known.sha
+        } else if let sha = try? await provider(for: key.account).headInfo(for: key).headSHA {
+            liveHeads[key] = (sha, now)
+            current = sha
+        } else {
+            return (synced, [])
+        }
+        guard let synced, !CommitID.same(synced, current) else { return (synced ?? current, []) }
+        return (current, ["New commits were pushed since the last sync (\(synced.prefix(12)) → \(current.prefix(12))). Check that the reply still fits them."])
     }
 
     private func previewResolveThread(_ task: MCTask, thread requested: ThreadKey?) async throws -> ReviewPreview {
@@ -121,15 +141,16 @@ extension MergeCueEngine {
                 (canApprove, reason) = (false, "The thread is already resolved.")
             }
         }
+        let head = await previewHead(task.origin.changeRequest, synced: snapshot?.summary.headSHA, live: canApprove)
         let body = "Mark the thread as resolved."
         return try makePreview(
             task: task, action: .resolveThread,
             title: "Resolve thread on \(task.origin.changeRequestRef.shortLabel)",
             target: Self.threadTarget(threadKey, thread: thread, ref: task.origin.changeRequestRef),
             body: body, rawContent: "resolve:\(threadKey.id)",
-            headSHA: snapshot?.summary.headSHA ?? task.trigger.headSHA,
+            headSHA: head.sha ?? task.trigger.headSHA,
             threadVersion: thread.map(Self.threadVersion),
-            warnings: [], canApprove: canApprove, blockedReason: reason, thread: threadKey
+            warnings: head.warnings, canApprove: canApprove, blockedReason: reason, thread: threadKey
         )
     }
 
@@ -169,7 +190,7 @@ extension MergeCueEngine {
             let check = try await env.workspace.checkPatch(changes.unifiedDiff, into: mapped, expectedHeadSHA: nil)
             checkoutHead = check.targetHeadSHA
             if check.targetSafety != .safe {
-                (canApprove, reason) = (false, "\(Self.blockedCheckoutPrefix) (\(mapped): \(check.targetSafety.displayName.lowercased())).")
+                (canApprove, reason) = (false, Self.applyRefusal(check.targetSafety, path: mapped, problems: check.problems))
             } else if !check.canApply {
                 (canApprove, reason) = (false, "The patch does not apply cleanly: \(check.problems.joined(separator: "; "))")
             } else if let mismatch = PatchPreviewCheck.countMismatch(patch: changes.unifiedDiff, numstat: check.numstat) {
@@ -177,8 +198,13 @@ extension MergeCueEngine {
             }
         }
         let snapshot = try await database.snapshot(task.origin.changeRequest)
-        if let head = snapshot?.summary.headSHA, head.caseInsensitiveCompare(base) != .orderedSame {
-            warnings.append("The \(task.origin.providerKind.changeRequestAbbreviation) head moved since the worktree was prepared (\(base.prefix(12)) → \(head.prefix(12))).")
+        // The write is refused once the head moved, so the preview says so instead of offering an approval that fails.
+        if let head = await previewHead(task.origin.changeRequest, synced: snapshot?.summary.headSHA, live: canApprove).sha, !CommitID.same(head, base) {
+            let noun = task.origin.providerKind.changeRequestAbbreviation
+            warnings.append("The \(noun) head moved since the worktree was prepared (\(base.prefix(12)) → \(head.prefix(12))).")
+            if canApprove {
+                (canApprove, reason) = (false, "The \(noun) has new commits since the agent started. Send the result back and the agent starts again from the newest commit.")
+            }
         }
         return try makePreview(
             task: task, action: .applyPatch,

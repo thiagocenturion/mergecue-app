@@ -52,11 +52,20 @@ struct LaunchBlockerFixTests {
         #expect(!LogLineClassifier.isFailure("0 errors, 0 warnings"))
         #expect(!LogLineClassifier.isFailure("✔ Test run with 48 tests in 3 suites passed after 0.4 seconds."))
         #expect(!LogLineClassifier.isFailure("Build complete!"))
+        #expect(!LogLineClassifier.isFailure("100% tests passed, 0 tests failed out of 12"))
+        #expect(!LogLineClassifier.isFailure("# fail 0"))
+        #expect(!LogLineClassifier.isFailure("ℹ fail 0"))
+        #expect(!LogLineClassifier.isFailure("0 test failures"))
+        #expect(!LogLineClassifier.isFailure("No errors found"))
+        #expect(!LogLineClassifier.isFailure("✓ src/errors.test.ts (4 tests) 12ms"))
     }
 
     @Test func nonZeroCountsAndFailureMarkersAre() {
         #expect(LogLineClassifier.isFailure("Executed 48 tests, with 2 failures (0 unexpected)"))
         #expect(LogLineClassifier.isFailure("failed: 1"))
+        #expect(LogLineClassifier.isFailure("# fail 2"))
+        #expect(LogLineClassifier.isFailure("92% tests passed, 1 tests failed out of 12"))
+        #expect(LogLineClassifier.isFailure("npm error code 0"))
         #expect(LogLineClassifier.isFailure("Test Case '-[RetryTests testBackoff]' failed (0.002 seconds)."))
         #expect(LogLineClassifier.isFailure("error: cannot find 'x' in scope"))
         #expect(LogLineClassifier.isFailure("✘ Test backoff() recorded an issue"))

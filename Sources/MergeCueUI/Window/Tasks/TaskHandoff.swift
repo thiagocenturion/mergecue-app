@@ -300,6 +300,16 @@ struct TaskStatePanel: View {
         .animation(Motion.smooth, value: task.state)
     }
 
+    /// Without MCP the agent can't report back: the owner pastes its answer (D102), also after marking the task in
+    /// progress by hand.
+    @ViewBuilder
+    private var pasteAnswerButton: some View {
+        if model.agentPromptMode == .standalone, model.offersPastedAnswer(record) {
+            PasteResultButton(model: model, record: record)
+                .padding(.top, 14)
+        }
+    }
+
     @ViewBuilder
     private var content: some View {
         switch task.state {
@@ -313,11 +323,7 @@ struct TaskStatePanel: View {
             }
             HandoffStepView(model: model, record: record, wide: wide, number: "1", title: "Open in your coding agent",
                             message: "MergeCue has prepared the context for your agent to work on this task.")
-            // Without MCP the agent can't report back: the owner pastes its answer (D102).
-            if model.agentPromptMode == .standalone, model.offersPastedAnswer(record) {
-                PasteResultButton(model: model, record: record)
-                    .padding(.top, 14)
-            }
+            pasteAnswerButton
         case .working:
             if record.hasRealClaim {
                 WorkingView(model: model, record: record)
@@ -327,9 +333,11 @@ struct TaskStatePanel: View {
                     Button("Mark Done") { send(.markTaskDone(task.id)) }.buttonStyle(GradientButtonStyle(size: .small))
                     Button("Hand to an Agent") { send(.retryTask(task.id)) }.buttonStyle(SecondaryButtonStyle(size: .small))
                 }
+                pasteAnswerButton
             } else {
                 HandoffStepView(model: model, record: record, wide: wide, number: "1", title: "Open in your coding agent",
                                 message: "No agent holds this task yet.")
+                pasteAnswerButton
             }
         case .stale:
             VStack(alignment: .leading, spacing: 18) {
@@ -406,7 +414,7 @@ struct TaskStatePanel: View {
     }
 
     private var blockedMessage: String {
-        guard var detail = record.activities.last(where: { $0.kind == .blocked })?.message else {
+        guard var detail = record.activities.last(where: { $0.kind == .blocked || $0.kind == .actionBlocked })?.message else {
             return "Code edits need a safe checkout. The agent can still inspect and draft."
         }
         if let title = task.checkout?.blockedReason, detail.hasPrefix(title) {

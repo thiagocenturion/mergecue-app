@@ -81,7 +81,7 @@ public nonisolated enum AgentPrompts {
             }
             lines.append("")
             lines.append(readItYourself(kind, what: "its comments, code and CI results"))
-            lines.append(replyMarkerNote)
+            lines.append(replyNote(task))
             lines.append(instruction ?? investigateInstruction)
             return lines.joined(separator: "\n")
         }
@@ -94,7 +94,7 @@ public nonisolated enum AgentPrompts {
             lines += describe(item, number: index + 1, task: task, snapshot: snapshot)
         }
         lines.append("")
-        lines.append(replyMarkerNote)
+        lines.append(replyNote(task))
         lines.append(instruction ?? investigateInstruction)
         return lines.joined(separator: "\n")
     }

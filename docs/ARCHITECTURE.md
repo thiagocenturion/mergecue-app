@@ -345,8 +345,8 @@ Required table (anything not listed is illegal):
 | ready_for_review | markDone (user) | done (no remote action) |
 | approved_action | actionSucceeded (system) | ready_for_review (the approved action succeeded and **more approved actions remain**) |
 | approved_action | markDone (system) | done (the **final** approved action succeeded) |
-| approved_action | actionBlocked (system) | blocked (fresh SHA / thread state changed, conflict) |
-| approved_action | actionFailed (system) | ready_for_review (error recorded, user may retry the action) |
+| approved_action | actionBlocked (system) | blocked (a patch whose head moved or that conflicts) |
+| approved_action | actionFailed (system) | ready_for_review (error recorded, user may retry the action; also a reply, resolution or review comment whose head or thread moved since its preview: the result is kept and previewed again, D127) |
 | waiting_for_agent, working, ready_for_review, approved_action, blocked, failed, stale | cancel (user) | cancelled (lease released) |
 | any non-terminal | dismiss (user) | dismissed |
 | failed, blocked, stale | retry (user) | waiting_for_agent (lease cleared) |
@@ -506,6 +506,7 @@ public protocol NotificationDelivering: Sendable {
     func withdraw(changeRequest: ChangeRequestKey, keepingActionable: Set<String>) async   // default: no-op (D57)
 }
 // GroupedNotification.topics: news it carries besides items ("event:approval", "event:merged", "task:<id>").
+// One alert per change request (D129): a new one replaces every older alert of the same PR/MR except `task:` ones.
 // NotificationHygiene.superseded(by:delivered:) / .stale(changeRequestID:actionable:delivered:) decide what leaves
 // Notification Center; Sync withdraws after every cycle, the Engine after acknowledge / snooze / dismiss.
 public protocol MCClock: Sendable { var now: Date { get }; func sleep(for seconds: TimeInterval) async throws }
@@ -976,7 +977,8 @@ Public API groups (UI contract, exact names chosen by the implementer and docume
 - tasks: create from attention item (type inferred from reason, overridable), list/detail (activities, artifacts),
   cancel, dismiss, retry, reopen, mark done; stale-lease monitor; handoff metadata;
 - checkout: repo mapping CRUD + suggestions; `prepareCheckout(task)` (isolated worktree at fetched PR head, record
-  base SHA; GitButler/dirty/unsafe → `blocked` with **"Blocked: map a safe checkout"**, read-only inspection still
+  base SHA; uncommitted changes or a detached HEAD in the mapped checkout don't matter, the worktree is separate, D129;
+  retry, unblock and send back rebuild it from the newest commit when the head moved; GitButler/unmapped/unsafe → `blocked` with **"Blocked: map a safe checkout"**, read-only inspection still
   allowed);
 - review gate: `review changes` = diff recomputed from the task worktree; action previews for apply patch / post
   reply / resolve thread / request changes / merge; `perform(preview)` re-fetches fresh remote state (`headInfo`,

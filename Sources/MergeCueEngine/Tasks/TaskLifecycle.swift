@@ -83,7 +83,8 @@ extension MergeCueEngine {
     /// `failed` / `blocked` / `stale` / `working` → `waiting_for_agent` (lease cleared).
     @discardableResult
     public func retryTask(_ id: TaskID) async throws(EngineError) -> MCTask {
-        try await userTransition(id, .retry, message: "Retry requested; task ready to start again.") {
+        await renewCheckout(id, replacingOutdated: false)
+        return try await userTransition(id, .retry, message: "Retry requested; task ready to start again.") {
             $0.lease = nil
             $0.lastError = nil
         }
@@ -92,7 +93,8 @@ extension MergeCueEngine {
     /// `blocked` → `waiting_for_agent`.
     @discardableResult
     public func unblockTask(_ id: TaskID) async throws(EngineError) -> MCTask {
-        try await userTransition(id, .unblock, message: "Unblocked by you; task ready to start again.") { $0.lease = nil }
+        await renewCheckout(id, replacingOutdated: true)
+        return try await userTransition(id, .unblock, message: "Unblocked by you; task ready to start again.") { $0.lease = nil }
     }
 
     /// → `done` without any remote action: from `ready_for_review`, or set by hand from `waiting_for_agent`,
@@ -122,6 +124,7 @@ extension MergeCueEngine {
     /// send-back without a note clears an older one.
     @discardableResult
     public func rejectResult(_ id: TaskID, note: String? = nil) async throws(EngineError) -> MCTask {
+        if (try? await requireTask(id))?.state == .readyForReview { await renewCheckout(id, replacingOutdated: true) }
         let at = now
         let preview = OwnerFeedback.make(note: note, createdAt: at, previousSummary: nil)
         let message = preview == nil

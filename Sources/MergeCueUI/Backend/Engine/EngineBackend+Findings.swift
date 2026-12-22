@@ -8,8 +8,8 @@ extension EngineBackend {
     func executeFindings(_ command: AppCommand) async throws -> AppCommandResult {
         let engine = runtime.engine
         switch command {
-        case .submitOwnerResult(let id, let reply, let patch):
-            let task = try await engine.submitOwnerResult(id, reply: reply, patch: patch)
+        case .submitOwnerResult(let id, let reply, let patch, let replies):
+            let task = try await engine.submitOwnerResult(id, reply: reply, patch: patch, threadReplies: replies)
             return AppCommandResult(message: "Answer added to task \(task.id). Review it, then post or apply it from the task.", tone: .success)
         case .startReviewTask(let key):
             _ = try await engine.createReviewTask(for: key)

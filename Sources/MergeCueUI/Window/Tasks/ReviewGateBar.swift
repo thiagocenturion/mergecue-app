@@ -11,8 +11,8 @@ struct ReviewGateBar: View {
     var body: some View {
         let task = record.task
         let hasDiff = record.artifact(.diff) != nil
-        let approved = Set(task.approvals.filter { $0.decision == .approved }.map(\.action))
-        let applied = approved.contains(.applyPatch)
+        let performed = record.performedActions
+        let applied = performed.contains(.applyPatch)
         let canPublish = !hasDiff || applied
         let canReply = task.proposedReply != nil && task.origin.thread != nil
         HStack(spacing: 16) {
@@ -66,7 +66,7 @@ struct ReviewGateBar: View {
                 Menu {
                     if task.threadReplies.isEmpty {
                         Button("Post reply…") { Task { await model.send(.requestActionPreview(task.id, .postReply)) } }
-                            .disabled(!canReply || approved.contains(.postReply))
+                            .disabled(!canReply || performed.contains(.postReply))
                     } else {
                         // A Fix all result (D99): every reply in one sheet, each still approved through its own preview.
                         let count = task.threadReplies.filter { $0.postableReply != nil }.count
@@ -74,7 +74,7 @@ struct ReviewGateBar: View {
                             .disabled(count == 0)
                     }
                     Button("Resolve thread…") { Task { await model.send(.requestActionPreview(task.id, .resolveThread)) } }
-                        .disabled(task.origin.thread == nil || approved.contains(.resolveThread))
+                        .disabled(task.origin.thread == nil || performed.contains(.resolveThread))
                     Divider()
                     Button("Mark done") { Task { await model.send(.markTaskDone(task.id)) } }
                 } label: {

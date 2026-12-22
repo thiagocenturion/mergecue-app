@@ -26,6 +26,12 @@ func fixAllScenes() -> [Scene] {
         Scene(name: "sheet-fixall-replies", size: NSSize(width: 720, height: 820), kind: .view { model in
             AnyView(MergeCuePreview.replyBatchSheet(model: model))
         }, prepare: { MergeCuePreview.addFixAllResult(&$0, now: now) }),
+        Scene(name: "sheet-fixall-choose", kind: .view { model in
+            AnyView(MergeCuePreview.feedbackSelectionSheet(model: model))
+        }, prepare: { MergeCuePreview.addReviewThreads(&$0, now: now) }),
+        Scene(name: "sheet-fixall-paste", kind: .view { model in
+            AnyView(MergeCuePreview.pasteRepliesSheet(model: model))
+        }, prepare: { MergeCuePreview.addFixAllResult(&$0, now: now) }),
         Scene(name: "sheet-triage-shortcuts", kind: .view { _ in
             AnyView(MergeCuePreview.triageCheatSheet())
         }),

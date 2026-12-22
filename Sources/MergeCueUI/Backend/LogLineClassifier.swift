@@ -33,11 +33,16 @@ public nonisolated enum LogSource: Sendable, Hashable {
 public nonisolated enum LogLineClassifier {
     /// "0 failures", "2 failed", "1 error", "3 failing".
     private static let countFirst = try? NSRegularExpression(
-        pattern: #"\b(\d+)\s+(?:unexpected\s+)?(failures?|failed|failing|errors?|issues?)\b"#, options: [.caseInsensitive])
+        pattern: #"\b(\d+)\s+(?:(?:unexpected|tests?|test\s+cases?|suites?|checks?)\s+){0,2}(failures?|failed|failing|errors?|issues?)\b"#, options: [.caseInsensitive])
     /// "failures: 0", "Failed=2", "errors: 1".
     private static let countLast = try? NSRegularExpression(
-        pattern: #"\b(failures?|failed|failing|errors?)\s*[:=]\s*(\d+)\b"#, options: [.caseInsensitive])
+        pattern: #"\b(failures?|failed|failing|errors?|fail)\s*(?:[:=]\s*|\s)(\d+)\b"#, options: [.caseInsensitive])
     private static let markers = ["error", "fail", "panic", "fatal", "exception", "traceback", "✘", "✗", "❌"]
+
+    /// "No errors found", "no failures", "without errors".
+    private static let noneFound = try? NSRegularExpression(
+        pattern: #"\b(?:no|without|zero)\s+(?:\w+\s+)?(failures?|errors?|issues?)\b"#, options: [.caseInsensitive])
+    private static let passMarks = ["✓", "✔", "√", "✅"]
 
     public static func isFailure(_ line: String) -> Bool {
         let source = line as NSString
@@ -50,6 +55,9 @@ public nonisolated enum LogLineClassifier {
             if let count = Int(source.substring(with: match.range(at: 2))) { counted.append((count, match.range)) }
         }
         if counted.contains(where: { $0.count > 0 }) { return true }
+        // A passing test whose name mentions errors ("✓ src/errors.test.ts") is still a pass.
+        if passMarks.contains(where: line.trimmingCharacters(in: .whitespaces).hasPrefix) { return false }
+        for match in noneFound?.matches(in: line, range: range) ?? [] { counted.append((0, match.range)) }
         // Blank out every zero count (same length, so ranges stay valid), then look for a failure marker in the rest.
         let remainder = NSMutableString(string: source)
         for item in counted {

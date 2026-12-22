@@ -22,13 +22,16 @@ struct NotificationHygieneTests {
         let other = shown(sent("n3", items: ["ci"]))
         let elsewhere = shown(sent("n4", items: ["reapproval"]), changeRequestID: "another")
         let replaced = NotificationHygiene.superseded(by: sent("n5", items: ["reapproval"]), delivered: [first, both, other, elsewhere])
-        #expect(replaced == ["n1"], "only alerts fully repeated by the new one, on the same PR")
+        #expect(replaced == ["n1", "n2", "n3"], "one alert per PR (D129): news replaces whatever the older ones said")
     }
 
-    @Test func newsIsReplacedOnlyByTheSameNews() {
+    @Test func anAgentResultKeepsItsOwnAlert() {
         let approved = shown(sent("a1", topics: ["event:approval"]))
         #expect(NotificationHygiene.superseded(by: sent("a2", topics: ["event:approval"]), delivered: [approved]) == ["a1"])
-        #expect(NotificationHygiene.superseded(by: sent("c1", items: ["thread"]), delivered: [approved]).isEmpty)
+        #expect(NotificationHygiene.superseded(by: sent("c1", items: ["thread"]), delivered: [approved]) == ["a1"])
+        let result = shown(sent("t1", items: ["thread"], topics: ["task:mc_1"]))
+        #expect(NotificationHygiene.superseded(by: sent("c1", items: ["thread"]), delivered: [result]).isEmpty)
+        #expect(NotificationHygiene.superseded(by: sent("t2", items: ["thread"], topics: ["task:mc_1"]), delivered: [approved, result]) == ["t1"])
     }
 
     @Test func alertsLeaveOnceNothingInThemNeedsYou() {

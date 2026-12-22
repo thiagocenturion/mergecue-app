@@ -69,6 +69,10 @@ public struct MainWindowView: View {
             AcknowledgementsSheet(model: model)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
         }
+        .sheet(item: $model.feedbackSelection) { _ in
+            FeedbackSelectionSheet(model: model)
+                .dynamicTypeSize(model.textSize.dynamicTypeSize)
+        }
         .sheet(item: $model.replyBatch) { batch in
             ReplyBatchSheet(model: model, batch: batch)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)

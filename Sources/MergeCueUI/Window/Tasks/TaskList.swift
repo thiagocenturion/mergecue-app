@@ -108,8 +108,8 @@ struct TaskCard: View {
                 }
                 Spacer(minLength: 8)
                 if !task.attachments.isEmpty {
-                    Chip(text: "\(task.coveredAttentionIDs.count) items", symbol: "link")
-                        .help("This task covers \(task.coveredAttentionIDs.count) inbox items from this \(task.origin.providerKind.changeRequestNoun)")
+                    Chip(text: "\(task.coveredItemCount) items", symbol: "link")
+                        .help("This task covers \(task.coveredItemCount) items from this \(task.origin.providerKind.changeRequestNoun)")
                 }
                 if record.hasRealClaim { WorkingSpinner(size: 22) }
                 StatusPill(text: TaskStateStyle.label(record), color: color, textColor: TaskStateStyle.textColor(record), showsDot: true, size: 11.5, cueSymbol: TaskStateStyle.symbol(record))

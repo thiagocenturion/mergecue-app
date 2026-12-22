@@ -148,7 +148,8 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
     case mergeTask(TaskID, into: TaskID)
     /// "Fix all feedback" (D99): one task for every unresolved review thread and failing check of your own open
     /// change request (or its active Fix all task). Creates `waiting_for_agent` only.
-    case fixAllFeedback(ChangeRequestKey)
+    /// `only`: the chosen feedback (`FixAllFeedback.attachmentID`), nil for all of it.
+    case fixAllFeedback(ChangeRequestKey, only: Set<String>? = nil)
     /// "Discard and retry": rejects the submitted result and returns the task to `waiting_for_agent`.
     case rejectResult(TaskID, note: String?)
     /// Builds the exact preview of an action for the review gate.
@@ -157,7 +158,7 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
     case requestThreadActionPreview(TaskID, RemoteActionKind, thread: ThreadKey)
     /// "Paste the agent's answer" (D102): a task handed over Without MCP gets the agent's reply (and optionally its
     /// patch) from the owner and moves to `ready_for_review`; the review gate works as for an agent's result.
-    case submitOwnerResult(TaskID, reply: String?, patch: String?)
+    case submitOwnerResult(TaskID, reply: String?, patch: String?, threadReplies: [ThreadReplyProposal] = [])
 
     // MARK: Review with AI (D101)
     /// The review task of an open change request: the active one, or a new one in `waiting_for_agent`.
@@ -315,7 +316,7 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
         case .rejectResult: "rejectResult"
         case .requestActionPreview(_, let kind): "requestActionPreview(\(kind.rawValue))"
         case .approvePreview: "approvePreview"
-        case .submitOwnerResult(_, let reply, let patch): "submitOwnerResult(reply: \(reply != nil), patch: \(patch != nil))"
+        case .submitOwnerResult(_, let reply, let patch, let replies): "submitOwnerResult(reply: \(reply != nil), patch: \(patch != nil), replies: \(replies.count))"
         case .startReviewTask: "startReviewTask"
         case .submitPastedFindings: "submitPastedFindings"
         case .editFinding: "editFinding"
@@ -378,6 +379,9 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
 public nonisolated struct AppCommandResult: Sendable {
     /// Short confirmation shown as a banner.
     public var message: String?
+    /// An approved action the gate stopped because its thread or the head changed: nothing was written, and other
+    /// replies may still be posted.
+    public var stoppedBeforeWriting = false
     /// Set by `.requestActionPreview`; the UI shows it in the approval sheet.
     public var preview: ActionPreview?
     /// Set by `.copyHandoffCommand`; the UI copies it to the pasteboard.

@@ -32,7 +32,7 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
     private var windowController: MainWindowController?
     private var wakeObserver: NSObjectProtocol?
     private var activeObserver: NSObjectProtocol?
-    private var pendingNotification: (changeRequestID: String?, attentionIDs: [String])?
+    private var pendingNotification: (changeRequestID: String?, attentionIDs: [String], topics: [String])?
     private var isTerminating = false
     private var backendStopped = false
     /// SIGTERM/SIGINT (`kill`, `pkill`, logout scripts) quit through `applicationShouldTerminate`, so the runtime
@@ -135,7 +135,7 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         }
         if let pending = pendingNotification {
             pendingNotification = nil
-            model.openNotification(changeRequestID: pending.changeRequestID, attentionIDs: pending.attentionIDs)
+            model.openNotification(changeRequestID: pending.changeRequestID, attentionIDs: pending.attentionIDs, topics: pending.topics)
         }
     }
 
@@ -258,8 +258,9 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         let changeRequestID = info[UserNotificationDeliverer.Keys.changeRequestID] as? String
             ?? (info[UserNotificationDeliverer.Keys.deepLink] as? String).flatMap(Self.changeRequestID(fromDeepLink:))
         let attentionIDs = info[UserNotificationDeliverer.Keys.attentionItemIDs] as? [String] ?? []
+        let topics = info[UserNotificationDeliverer.Keys.topics] as? [String] ?? []
         await MainActor.run {
-            self.openNotification(changeRequestID: changeRequestID, attentionIDs: attentionIDs)
+            self.openNotification(changeRequestID: changeRequestID, attentionIDs: attentionIDs, topics: topics)
         }
     }
 
@@ -275,12 +276,12 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         return id.isEmpty ? nil : id
     }
 
-    private func openNotification(changeRequestID: String?, attentionIDs: [String]) {
+    private func openNotification(changeRequestID: String?, attentionIDs: [String], topics: [String]) {
         guard let model else {
-            pendingNotification = (changeRequestID, attentionIDs)
+            pendingNotification = (changeRequestID, attentionIDs, topics)
             return
         }
-        model.openNotification(changeRequestID: changeRequestID, attentionIDs: attentionIDs)
+        model.openNotification(changeRequestID: changeRequestID, attentionIDs: attentionIDs, topics: topics)
     }
 }
 
@@ -344,6 +345,7 @@ enum MainMenuBuilder {
             view.addItem(MenuItemFactory.item(title: screen.title, key: String(screen.shortcutDigit)) { model.showScreen(screen) })
         }
         view.addItem(.separator())
+        view.addItem(MenuItemFactory.item(title: "Search Inbox", key: "k") { model.searchInbox() })
         view.addItem(MenuItemFactory.item(title: "Refresh", key: "r") { Task { await model.refresh() } })
         viewItem.submenu = view
         main.addItem(viewItem)

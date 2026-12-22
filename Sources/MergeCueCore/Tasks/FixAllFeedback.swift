@@ -52,11 +52,12 @@ public enum FixAllFeedback {
 
     /// The feedback a Fix all task covers: unresolved, current threads with a comment by someone other than the
     /// owner (`viewerRemoteID`), then the failing checks of the current head (newest run per check name). Bounded
-    /// to `maxItems`, threads first.
-    public static func targets(_ snapshot: ChangeRequestSnapshot, viewerRemoteID: String?) -> (threads: [ReviewThread], checks: [CheckRun]) {
+    /// to `maxItems`, threads first. `includesOutdated` adds open threads on code that changed since: offered when the
+    /// owner chooses the feedback, never picked for them.
+    public static func targets(_ snapshot: ChangeRequestSnapshot, viewerRemoteID: String?, includesOutdated: Bool = false) -> (threads: [ReviewThread], checks: [CheckRun]) {
         let threads = snapshot.threads
             .filter { thread in
-                thread.isUnresolved && !thread.isOutdated
+                thread.isUnresolved && (includesOutdated || !thread.isOutdated)
                     && thread.comments.contains { viewerRemoteID == nil || $0.author.remoteID != viewerRemoteID }
             }
             .sorted { ($0.lastActivityAt, $0.key.id) < ($1.lastActivityAt, $1.key.id) }
@@ -79,6 +80,23 @@ extension MCTask {
     public var coveredThreads: [ThreadKey] {
         var seen = Set<String>()
         return ([origin.thread] + attachments.map(\.thread)).compactMap { $0 }.filter { seen.insert($0.id).inserted }
+    }
+
+    /// Whether the task already works on this thread or check (by key, so feedback without an inbox item counts too).
+    public func covers(thread: ThreadKey? = nil, check: CheckKey? = nil) -> Bool {
+        if let thread { return coveredThreads.contains(thread) }
+        if let check { return origin.check?.id == check.id || attachments.contains { $0.check?.id == check.id } }
+        return false
+    }
+
+    /// The threads a prompt numbers (`AgentPrompts`): item 1 is the main one, then the attachments in order. Checks
+    /// keep their number and have no thread.
+    public var numberedThreads: [(number: Int, thread: ThreadKey)] {
+        var seen = Set<String>()
+        return ([origin.thread] + attachments.map(\.thread)).enumerated().compactMap { index, thread in
+            guard let thread, seen.insert(thread.id).inserted else { return nil }
+            return (index + 1, thread)
+        }
     }
 
     /// The reply the agent proposed for `thread`: its `threadReplies` entry, else `proposedReply` for the main thread.

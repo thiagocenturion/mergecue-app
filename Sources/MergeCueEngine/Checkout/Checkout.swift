@@ -45,6 +45,7 @@ extension MergeCueEngine {
             try await database.upsertMapping(mapping)
             emit(.mappings)
             if existing == nil { try await watchMappedRepository(repo) }
+            if mapping.isConfirmed { await prepareWaitingCheckouts(for: repo) }
             return mapping
         }
     }
@@ -101,6 +102,7 @@ extension MergeCueEngine {
             mapping.confirmedAt = now
             try await database.upsertMapping(mapping)
             emit(.mappings)
+            await prepareWaitingCheckouts(for: mapping.repo)
             return mapping
         }
     }
@@ -154,6 +156,55 @@ extension MergeCueEngine {
         } catch {
             log.info("checkout not prepared for \(taskID): \(error)")
         }
+    }
+
+    /// Gives a task the worktree it could not get before, or (`replacingOutdated`) a new one from the newest commit
+    /// when the change request moved on: a patch from the old commit can never be applied (D129). A worktree with
+    /// edits the agent never reported is kept.
+    func renewCheckout(_ taskID: TaskID, replacingOutdated: Bool) async {
+        guard let task = try? await requireTask(taskID), !task.isTerminal, task.type.isCodeTask else { return }
+        guard let checkout = task.checkout, checkout.policy == .isolatedWorktree, let path = checkout.worktreePath,
+              let base = checkout.baseSHA, let mapped = checkout.mappedCheckoutPath
+        else { return await prepareCheckoutQuietly(taskID) }
+        guard replacingOutdated else { return }
+        let key = task.origin.changeRequest
+        var synced = try? await database.snapshot(key)?.summary.headSHA
+        guard let live = await previewHead(key, synced: synced, live: true).sha, !CommitID.same(live, base) else { return }
+        if synced.map({ !CommitID.same($0, live) }) ?? true {
+            await env.sync.refresh(account: key.account)
+            synced = try? await database.snapshot(key)?.summary.headSHA
+        }
+        guard let synced, !CommitID.same(synced, base) else { return }
+        do {
+            let changes = try await worktreeChanges(checkout, worktree: path, base: base, maxBytes: Self.maxPatchBytes)
+            let reported = try await database.artifacts(task: taskID).last { $0.kind == .diff }?.content
+            let current = BoundedText.truncate(SecretRedactor.redact(changes.unifiedDiff), maxBytes: Self.maxDiffArtifactBytes).text
+            guard changes.unifiedDiff.isEmpty || current == reported else {
+                await recordActivity(taskID, actor: .system, kind: .note, message: "New commits were pushed, but the worktree has edits the agent never reported, so it was kept as it is.")
+                return
+            }
+            try await env.workspace.removeWorktree(path: path, checkoutPath: mapped)
+        } catch {
+            log.info("outdated worktree kept for \(taskID): \(error)")
+            return
+        }
+        await prepareCheckoutQuietly(taskID)
+    }
+
+    /// Tasks created before their repository was mapped get their worktree as soon as it is (D129).
+    private func prepareWaitingCheckouts(for repo: RepoKey) async {
+        let active = (try? await database.tasks(states: TaskState.active)) ?? []
+        for task in active where task.origin.changeRequest.repo == repo && task.type.isCodeTask && task.checkout?.policy != .isolatedWorktree {
+            await prepareCheckoutQuietly(task.id)
+        }
+    }
+
+    /// Why a checkout can't take a patch, for the owner: which files are in the way, or what kind of folder it is.
+    static func applyRefusal(_ safety: CheckoutSafety, path: String, problems: [String] = []) -> String {
+        if safety == .dirty {
+            return problems.first ?? "Your checkout at \(path) has uncommitted changes. Commit or stash them, then try again."
+        }
+        return "\(blockedCheckoutPrefix) (\(path): \(safety.displayName.lowercased()))."
     }
 
     private func prepareCheckoutRecorded(_ taskID: TaskID) async throws -> TaskCheckout {
@@ -215,7 +266,9 @@ extension MergeCueEngine {
                     mapped: mapping.checkoutPath, gitButler: true
                 )
         }
-        guard info.safety == .safe else {
+        // The worktree is a separate folder at the PR head: uncommitted work or a detached HEAD in the owner's checkout
+        // doesn't stop the agent (D129). Applying the patch there later still needs a clean checkout.
+        guard [.safe, .dirty, .detached].contains(info.safety) else {
             return !task.type.isCodeTask
                 ? TaskCheckout(policy: .readOnly, sourceBranch: source, targetBranch: target)
                 : blocked("\(mapping.checkoutPath): \(info.safety.displayName.lowercased()).", mapped: mapping.checkoutPath)

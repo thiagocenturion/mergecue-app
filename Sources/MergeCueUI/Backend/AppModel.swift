@@ -80,6 +80,10 @@ public final class AppModel {
     public var settingsTab: SettingsTab = .accounts
     /// Keyboard selection in the popover (`PopoverItem.id`).
     public var popoverSelection: String?
+    /// The popover row under the mouse: E, S and the other keys act on it until the arrow keys move the selection.
+    public var popoverHover: String?
+    /// Set by ⌘K; the Inbox focuses its search field and clears it.
+    public var wantsInboxSearch = false
 
     // MARK: Filters
     public var inboxFilter = InboxFilter()
@@ -99,6 +103,8 @@ public final class AppModel {
     public var pendingPreview: ActionPreview?
     /// "Fix all feedback" results: every proposed reply of a task, approved together in one sheet.
     public var replyBatch: ReplyBatch?
+    /// The feedback being chosen for one Fix all task (D128), shown as a sheet.
+    public var feedbackSelection: FeedbackSelection?
     /// The snooze choice (1 h, tomorrow 9:00, Monday 9:00) the S key opened (N2).
     public var snoozeRequest: SnoozeRequest?
     /// Where the `?` key's keyboard shortcut list shows, if anywhere (N2).

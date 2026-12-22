@@ -137,6 +137,7 @@ extension AppModel {
     public static let popoverRowLimit = 3
 
     public func movePopoverSelection(by delta: Int) {
+        popoverHover = nil
         let rows = popoverRows
         guard !rows.isEmpty else { popoverSelection = nil; return }
         guard let current = popoverSelection, let index = rows.firstIndex(where: { $0.id == current }) else {

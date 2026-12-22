@@ -77,6 +77,10 @@ extension MCTask {
         (origin.attentionItemID.map { [$0] } ?? []) + attachments.map(\.attentionItemID)
     }
 
+    /// How many pieces of feedback the task covers: the main item plus the added ones. Unlike `coveredAttentionIDs`,
+    /// it counts a main item that has no inbox item (a Fix all thread already cleared from the Inbox).
+    public var coveredItemCount: Int { 1 + attachments.count }
+
     /// The attachment for `attentionID`, if it was added to this task.
     public func attachment(for attentionID: String) -> TaskAttachment? {
         attachments.first { $0.attentionItemID == attentionID }

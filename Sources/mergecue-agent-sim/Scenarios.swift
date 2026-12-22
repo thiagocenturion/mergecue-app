@@ -5,6 +5,8 @@ import MergeCueCore
 /// Simulator scenarios (PLAN §11 agent rows).
 enum Scenario: String, CaseIterable, Sendable {
     case happy
+    /// Like `happy` on a "Fix all feedback" task: one `thread_replies` entry per covered thread.
+    case fixAll = "fix-all"
     case crashAfterClaim = "crash-after-claim"
     case doubleClaim = "double-claim"
     case hostile
@@ -48,6 +50,7 @@ struct ScenarioRunner {
             let session = try await open(label: "agent")
             switch options.scenario {
             case .happy: try await happy(session)
+            case .fixAll: try await happy(session, repliesPerThread: true)
             case .crashAfterClaim: try await crashAfterClaim(session)
             case .doubleClaim: try await doubleClaim(session)
             case .hostile: try await hostile(session)
@@ -128,8 +131,8 @@ struct ScenarioRunner {
     // MARK: Scenarios
 
     /// get_task → claim → update → edit a file in the worktree → report_changes → run a test → report_tests →
-    /// submit_result with a proposed reply.
-    func happy(_ session: MCPSession) async throws {
+    /// submit_result with a proposed reply, or with one reply per covered thread (`fix-all`).
+    func happy(_ session: MCPSession, repliesPerThread: Bool = false) async throws {
         let tools = try await session.toolNames()
         recorder.record("tools/list", ok: tools.count == 17, detail: tools.sorted().joined(separator: ", "))
 
@@ -189,13 +192,23 @@ struct ScenarioRunner {
         else { throw ScenarioAbort(reason: "report_tests failed") }
         current = afterTests
 
-        let submitted = recorder.expectSuccess("submit_result", await session.call("submit_result", [
+        var result: [String: Value] = [
             "task_id": .string(taskID), "lease_id": .string(lease), "expected_version": .int(current),
             "summary": .string("mergecue-agent-sim appended a line to \(relativePath) and verified it with a test."),
-            "proposed_reply": "Thanks for the review. Addressed in the latest changes (simulated).",
             "artifact_ids": [.string(diffArtifact), .string(testArtifact)],
             "known_risks": ["Simulated change produced by mergecue-agent-sim."],
-        ]))
+        ]
+        if repliesPerThread {
+            let threads = ([task["source"]?["thread_id"]?.stringValue]
+                + (task["attached_items"]?.arrayValue ?? []).map { $0["thread_id"]?.stringValue }).compactMap(\.self)
+            recorder.record("covers several threads", ok: threads.count > 1, detail: threads.joined(separator: ", "))
+            result["thread_replies"] = .array(threads.map { thread in
+                ["thread_id": .string(thread), "outcome": "addressed", "reply": .string("Addressed \(thread) in the latest changes (simulated).")]
+            })
+        } else {
+            result["proposed_reply"] = "Thanks for the review. Addressed in the latest changes (simulated)."
+        }
+        let submitted = recorder.expectSuccess("submit_result", await session.call("submit_result", result))
         let state = submitted?["state"]?.stringValue
         recorder.record("state is ready_for_review", ok: state == "ready_for_review", expected: "ready_for_review", detail: "state: \(state ?? "none")")
     }

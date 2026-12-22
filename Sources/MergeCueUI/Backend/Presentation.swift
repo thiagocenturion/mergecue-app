@@ -68,7 +68,17 @@ public nonisolated enum Presentation {
         var subtitle = location ?? prTitle
         switch item.reason {
         case .changesRequested:
-            headline = rootAuthor.map { "\($0) requested changes" } ?? "Changes requested"
+            if let rootAuthor {
+                headline = "\(rootAuthor) requested changes"
+            } else {
+                // The review itself has no thread: name the reviewer and show the comment they are waiting on.
+                let reviews = snapshot.map { Self.waitingReviewers($0) } ?? []
+                headline = reviews.first.map { "\(shortName($0.person)) requested changes" }
+                    ?? (item.summary.isEmpty ? "Changes requested" : UIFormat.untrustedDisplay(item.summary))
+                if let open = reviews.lazy.compactMap(\.thread).first, let body = open.rootComment?.body {
+                    subtitle = [open.anchor.map(Self.location), firstLine(body, limit: 70)].compactMap(\.self).joined(separator: " · ")
+                }
+            }
         case .reviewComment:
             headline = rootAuthor.map { "New comment from \($0)" } ?? "New review comment"
         case .reviewerQuestion:
@@ -99,6 +109,14 @@ public nonisolated enum Presentation {
         }
         return AttentionText(headline: headline, subtitle: subtitle, symbol: statusSymbol(item.reason), tone: item.reason.tone,
                              commentCount: comments)
+    }
+
+    /// The reviewers still asking for changes, each with their newest open thread.
+    static func waitingReviewers(_ snapshot: ChangeRequestSnapshot) -> [(person: Person, thread: ReviewThread?)] {
+        snapshot.reviewers.filter { $0.state == .changesRequested && $0.person.remoteID != snapshot.key.account.remoteUserID }.map { reviewer in
+            let open = snapshot.threads.filter { $0.isUnresolved && $0.rootComment?.author.remoteID == reviewer.person.remoteID }
+            return (reviewer.person, open.max { $0.lastActivityAt ?? .distantPast < $1.lastActivityAt ?? .distantPast })
+        }
     }
 
     /// "RefundController.swift:88": the file name and line a thread's anchor points at.

@@ -28,6 +28,8 @@ public actor MergeCueEngine: IPCRequestHandling {
     var proposalAttempts: [Date] = []
     /// Action previews awaiting a decision (ephemeral: a restart requires a new preview).
     var previews: [String: ReviewPreview] = [:]
+    /// Heads read from the provider for reply previews, shared for a few seconds (`previewHead`).
+    var liveHeads: [ChangeRequestKey: (sha: String, readAt: Date)] = [:]
     /// Fingerprints whose write is running right now (reentrancy guard for idempotency).
     var inFlightFingerprints: Set<String> = []
     /// In-flight task creations per attention item (one active task per item, also under reentrancy).

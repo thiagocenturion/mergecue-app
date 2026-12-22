@@ -4,24 +4,31 @@ import MergeCueCore
 // Preview version of "Fix all feedback" (D99) with the engine's rules: your own open change request, one task for
 // every unresolved thread and failing check, items another active task holds are left out.
 extension PreviewBackend {
-    func createFixAllTask(_ key: ChangeRequestKey) throws -> AppCommandResult {
+    func createFixAllTask(_ key: ChangeRequestKey, only selection: Set<String>? = nil) throws -> AppCommandResult {
         guard let snapshot = state.changeRequests.first(where: { $0.key == key }) else { throw AppBackendError.notFound("The pull request") }
         let noun = key.kind.changeRequestNoun
         guard snapshot.summary.state == .open else { throw AppBackendError.invalidInput("Fix all feedback works on open \(noun)s only.") }
         guard snapshot.summary.involvement.contains(.authored) else {
             throw AppBackendError.invalidInput("Fix all feedback works on your own \(noun)s only.")
         }
-        if let existing = state.tasks.first(where: { !$0.task.isTerminal && $0.task.origin.changeRequest == key && $0.task.coversAllFeedback }) {
+        if selection == nil, let existing = state.tasks.first(where: { !$0.task.isTerminal && $0.task.origin.changeRequest == key && $0.task.coversAllFeedback }) {
             return AppCommandResult(message: FixAllFeedbackText.created(existing.task), createdTaskID: existing.id)
         }
-        let targets = FixAllFeedback.targets(snapshot, viewerRemoteID: key.account.remoteUserID)
+        let all = FixAllFeedback.targets(snapshot, viewerRemoteID: key.account.remoteUserID)
+        var targets = all
+        if let selection {
+            targets = FixAllFeedback.targets(snapshot, viewerRemoteID: key.account.remoteUserID, includesOutdated: true)
+            targets.threads.removeAll { !selection.contains(FixAllFeedback.attachmentID(thread: $0.key)) }
+            targets.checks.removeAll { !selection.contains(FixAllFeedback.attachmentID(check: $0.key)) }
+        }
         let items = state.attention.filter { $0.changeRequest == key && $0.disposition != .dismissed }
+        let active = state.tasks.map(\.task).filter { !$0.isTerminal && $0.origin.changeRequest == key }
         let taken = Set(state.tasks.filter { !$0.task.isTerminal }.flatMap(\.task.coveredAttentionIDs))
 
         var attachments: [TaskAttachment] = []
         for thread in targets.threads {
             let item = items.filter { $0.thread == thread.key }.max { $0.updatedAt < $1.updatedAt }
-            if let item, taken.contains(item.id) { continue }
+            if item.map({ taken.contains($0.id) }) == true || active.contains(where: { $0.covers(thread: thread.key) }) { continue }
             let quoted = thread.comments.filter { $0.kind != .system }.suffix(10).map {
                 UntrustedText.bounded(source: UntrustedText.Source.reviewComment, author: $0.author.username, createdAt: $0.createdAt, text: $0.body, maxBytes: 4_096)
             }
@@ -31,7 +38,7 @@ extension PreviewBackend {
         }
         for check in targets.checks {
             let item = items.filter { $0.check == check.key }.max { $0.updatedAt < $1.updatedAt }
-            if let item, taken.contains(item.id) { continue }
+            if item.map({ taken.contains($0.id) }) == true || active.contains(where: { $0.covers(check: check.key) }) { continue }
             let text = logs[check.key.id]?.text ?? check.summary ?? ""
             attachments.append(TaskAttachment(attentionItemID: item?.id ?? FixAllFeedback.attachmentID(check: check.key), reason: .ciFailed,
                                               check: check.key, attachedAt: now, headSHA: snapshot.summary.headSHA,
@@ -53,7 +60,13 @@ extension PreviewBackend {
             checkout: (mainItem ?? items.first).map { checkout(for: $0, type: type, summary: summary) }
                 ?? TaskCheckout(policy: .readOnly, sourceBranch: summary.sourceBranch, targetBranch: summary.targetBranch),
             attachments: Array(attachments.dropFirst()),
-            coversAllFeedback: true
+            coversAllFeedback: selection.map { chosen in
+                all.threads.allSatisfy { thread in
+                    chosen.contains(FixAllFeedback.attachmentID(thread: thread.key)) || active.contains { $0.covers(thread: thread.key) }
+                } && all.checks.allSatisfy { check in
+                    chosen.contains(FixAllFeedback.attachmentID(check: check.key)) || active.contains { $0.covers(check: check.key) }
+                }
+            } ?? true
         )
         let threads = attachments.filter { $0.thread != nil }.count
         state.tasks.append(TaskRecord(task: task, activities: [
@@ -69,6 +82,9 @@ extension PreviewBackend {
         }
         return AppCommandResult(message: FixAllFeedbackText.created(task), createdTaskID: id)
     }
+
+    /// Changes the preview data (tests).
+    func editState(_ change: @Sendable (inout AppState) -> Void) { change(&state) }
 
     /// Preview of an agent's Fix all result: the task becomes ready for review with these per-thread replies
     /// (tests and snapshot scenes; preview data only).

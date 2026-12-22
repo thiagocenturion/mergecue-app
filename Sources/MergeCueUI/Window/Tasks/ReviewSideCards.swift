@@ -218,7 +218,7 @@ struct HeadCheckCard: View {
             ReviewSideCard(title: "\(noun) head moved", symbol: "arrow.triangle.branch") {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.waiting)
             } content: {
-                Text("The patch was built on \(UIFormat.shortSHA(from)); \(ref) is now at \(UIFormat.shortSHA(to)). Applying may conflict. Consider asking the agent to rebase.")
+                Text("The patch was built on \(UIFormat.shortSHA(from)); \(ref) is now at \(UIFormat.shortSHA(to)). Send it back and the agent starts again from the newest commit.")
                     .scaledFont(.system(size: 13.5))
                     .foregroundStyle(Theme.waitingText)
                     .fixedSize(horizontal: false, vertical: true)

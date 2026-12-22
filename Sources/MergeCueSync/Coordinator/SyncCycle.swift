@@ -276,7 +276,11 @@ struct SyncCycle {
             let actionable = try await database.attentionItems(changeRequest: key).filter { $0.isActionable(now: now) }
             await environment.notifier.withdraw(changeRequest: key, keepingActionable: Set(actionable.map(\.id)))
         }
-        for notification in notifications {
+        for var notification in notifications {
+            // It replaces the change request's older alert, so it says how much else is still waiting there.
+            let waiting = try await database.attentionItems(changeRequest: notification.changeRequest)
+                .filter { $0.isActionable(now: now) && !notification.attentionItemIDs.contains($0.id) }.count
+            if waiting > 0 { notification.body += "\n+\(waiting) more waiting in MergeCue" }
             await environment.notifier.deliver(notification)
         }
         let forHandler = inserted.filter { !$0.isBaseline }

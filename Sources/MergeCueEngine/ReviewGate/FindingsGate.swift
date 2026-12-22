@@ -48,7 +48,7 @@ extension MergeCueEngine {
         var (canApprove, reason) = try await remoteGate(task, capability: .createReviewComment)
         let reviewedHead = chosen.compactMap(\.headSHA).first
         let currentHead = snapshot?.summary.headSHA
-        if canApprove, let reviewedHead, let currentHead, reviewedHead.caseInsensitiveCompare(currentHead) != .orderedSame {
+        if canApprove, let reviewedHead, let currentHead, !CommitID.same(reviewedHead, currentHead) {
             canApprove = false
             reason = "The \(abbreviation) changed since the agent reviewed it (\(reviewedHead.prefix(12)) → \(currentHead.prefix(12))), "
                 + "so the line numbers may have moved. Copy the comments and post them on \(task.origin.providerKind.displayName), or review it again."
@@ -96,7 +96,7 @@ extension MergeCueEngine {
         guard let expected = preview.headSHA else {
             return .stale("MergeCue doesn't know which commit the findings were checked against.")
         }
-        if let current = head.headSHA, expected.caseInsensitiveCompare(current) != .orderedSame {
+        if let current = head.headSHA, !CommitID.same(expected, current) {
             return .stale("The head moved from \(expected.prefix(12)) to \(current.prefix(12)) since the review; the line numbers may no longer match.")
         }
         let chosen = preview.findingIDs.compactMap { id in task.findings.first { $0.id == id } }

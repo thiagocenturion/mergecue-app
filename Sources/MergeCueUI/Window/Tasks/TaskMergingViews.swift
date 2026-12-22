@@ -67,7 +67,7 @@ struct CoveredItemsCard: View {
         if !(hidesWhenAlone && task.attachments.isEmpty && addable.isEmpty) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
-                    Text("Covers \(task.coveredAttentionIDs.count) item\(task.coveredAttentionIDs.count == 1 ? "" : "s")")
+                    Text("Covers \(task.coveredItemCount) item\(task.coveredItemCount == 1 ? "" : "s")")
                         .scaledFont(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary.opacity(0.9))
                     Spacer()

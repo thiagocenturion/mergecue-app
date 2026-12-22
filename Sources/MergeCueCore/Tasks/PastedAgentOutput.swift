@@ -179,10 +179,26 @@ public enum ReviewFindingsBlock {
 public struct PastedAgentAnswer: Sendable, Hashable {
     public var reply: String
     public var patch: String?
+    /// For a task covering several review comments (D128): one `Reply N:` section per numbered item.
+    public var replies: [NumberedReply]
 
-    public init(reply: String, patch: String?) {
+    /// "Reply 3 (needs you): …": the prompt's item number, what the agent says it did, and the text.
+    public struct NumberedReply: Sendable, Hashable {
+        public var number: Int
+        public var outcome: ThreadReplyOutcome
+        public var text: String
+
+        public init(number: Int, outcome: ThreadReplyOutcome = .addressed, text: String) {
+            self.number = number
+            self.outcome = outcome
+            self.text = text
+        }
+    }
+
+    public init(reply: String, patch: String?, replies: [NumberedReply] = []) {
         self.reply = reply
         self.patch = patch
+        self.replies = replies
     }
 
     /// The line Without MCP prompts ask the agent to start its reply with.
@@ -229,14 +245,39 @@ public struct PastedAgentAnswer: Sendable, Hashable {
             patch = String(replyText[range.lowerBound...])
             replyText = String(replyText[..<range.lowerBound])
         }
+        let numbered = numberedReplies(in: replyText)
         if let marker = replyText.range(of: "(?m)^\\s*\\**Reply:\\**", options: [.regularExpression, .caseInsensitive]) {
             replyText = String(replyText[marker.upperBound...])
         }
         let trimmedPatch = patch?.trimmingCharacters(in: .newlines)
         return PastedAgentAnswer(
             reply: replyText.trimmingCharacters(in: .whitespacesAndNewlines),
-            patch: (trimmedPatch?.isEmpty ?? true) ? nil : trimmedPatch.map { $0 + "\n" }
+            patch: (trimmedPatch?.isEmpty ?? true) ? nil : trimmedPatch.map { $0 + "\n" },
+            replies: numbered
         )
+    }
+
+    /// Every `Reply N:` section, in number order. Lenient about markdown around the marker (`**Reply 2:**`,
+    /// `### Reply 2 (declined):`, `- Reply 2:`); a repeated number keeps its last non-empty text.
+    static func numberedReplies(in text: String) -> [NumberedReply] {
+        guard let marker = try? NSRegularExpression(
+            pattern: #"^[ \t>#*_\-]*Reply[ \t]+#?(\d{1,3})[ \t*_]*(?:\(([^)\n]{0,40})\))?[ \t*_]*:[*_]*"#,
+            options: [.anchorsMatchLines, .caseInsensitive]
+        ) else { return [] }
+        let source = text as NSString
+        let matches = marker.matches(in: text, range: NSRange(location: 0, length: source.length))
+        var byNumber: [Int: NumberedReply] = [:]
+        for (index, match) in matches.enumerated() {
+            guard let number = Int(source.substring(with: match.range(at: 1))), number > 0 else { continue }
+            let start = match.range.location + match.range.length
+            let end = index + 1 < matches.count ? matches[index + 1].range.location : source.length
+            let body = source.substring(with: NSRange(location: start, length: end - start)).trimmingCharacters(in: .whitespacesAndNewlines)
+            let note = match.range(at: 2).location == NSNotFound ? "" : source.substring(with: match.range(at: 2)).lowercased()
+            let outcome: ThreadReplyOutcome = note.contains("need") ? .needsHuman : note.contains("declin") ? .declined : .addressed
+            guard !body.isEmpty || byNumber[number] == nil else { continue }
+            byNumber[number] = NumberedReply(number: number, outcome: outcome, text: body)
+        }
+        return byNumber.values.sorted { $0.number < $1.number }
     }
 
     /// Whether `text` reads as a unified diff (a file header and a hunk).

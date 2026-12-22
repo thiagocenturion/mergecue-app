@@ -63,15 +63,15 @@ extension EngineBackend {
             return AppCommandResult(message: "Task \(id) unblocked")
         case .attachToTask(let id, let attentionIDs):
             let task = try await engine.attachToTask(id, attentionIDs: attentionIDs)
-            return AppCommandResult(message: "Added to task \(task.id). It now covers \(task.coveredAttentionIDs.count) items.")
+            return AppCommandResult(message: "Added to task \(task.id). It now covers \(task.coveredItemCount) items.")
         case .detachFromTask(let id, let attentionID):
             _ = try await engine.detachFromTask(id, attentionID: attentionID)
             return AppCommandResult(message: "Removed from task \(id)")
         case .mergeTask(let source, let target):
             let task = try await engine.mergeTask(source, into: target)
             return AppCommandResult(message: "Task \(source) merged into \(task.id)")
-        case .fixAllFeedback(let key):
-            let task = try await engine.createFixAllTask(key)
+        case .fixAllFeedback(let key, let selection):
+            let task = try await engine.createFixAllTask(key, only: selection)
             return AppCommandResult(message: FixAllFeedbackText.created(task), createdTaskID: task.id)
         case .markTaskDone(let id):
             _ = try await engine.markTaskDone(id)
@@ -352,13 +352,25 @@ extension EngineBackend {
         switch outcome {
         case .performed(let state, let message):
             let next = state == .done ? "" : " Review the next action when you're ready."
-            return AppCommandResult(message: "\(action.displayName) done\(demo). \(message)\(next)", tone: .success)
+            return AppCommandResult(message: "\(doneTitle(action))\(demo). \(message)\(next)", tone: .success)
         case .alreadyPerformed(let message):
             return AppCommandResult(message: message, tone: .neutral)
         case .blocked(let reason):
-            return AppCommandResult(message: "Nothing was written: \(reason)", tone: .critical)
+            var result = AppCommandResult(message: "Nothing was written: \(reason)", tone: .critical)
+            result.stoppedBeforeWriting = true
+            return result
         case .failed(let error):
             return AppCommandResult(message: "\(action.displayName) failed: \(error.message)", tone: .critical)
+        }
+    }
+
+    nonisolated static func doneTitle(_ action: RemoteActionKind) -> String {
+        switch action {
+        case .postReply: "Reply posted"
+        case .resolveThread: "Thread resolved"
+        case .applyPatch: "Patch applied"
+        case .postReviewComment: "Review comment posted"
+        case .requestChanges, .commitAndPush, .merge: "\(action.displayName) done"
         }
     }
 

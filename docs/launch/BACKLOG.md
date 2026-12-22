@@ -109,6 +109,7 @@ Rules for whoever picks an item:
 - [x] App wave 8: one label per AI action; the CI action is "Investigate with AI" on cards, menus, popover and the board's Failing button; board signals wrap in narrow stack rows (D126) — 38b206e. Website sections/help/demo already matched; homepage screenshot alt text (website/index.html) and the popover/inbox screenshots still show "Investigate" until they are regenerated
 
 ## In progress
+- (lead, 2026-12-22, owner request, exempt from the freeze) App matches the website: Fix all as a list you choose from, everything without MCP, audit fixes (D127 to D129). Holds Sources/, Tests/ and website/
 
 ## Next: app (one at a time, in order)
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have

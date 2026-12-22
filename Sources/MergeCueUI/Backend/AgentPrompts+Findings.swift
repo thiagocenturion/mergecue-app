@@ -28,5 +28,17 @@ nonisolated extension AgentPrompts {
         + ReviewFindingsBlock.example
 
     /// Without MCP fixes and replies: the reply goes last, under a `Reply:` line, so the owner can paste the answer.
+    /// For several review comments (D128): one numbered reply per comment, using the prompt's item numbers.
+    static func replyNote(_ task: MCTask) -> String {
+        let numbers = task.numberedThreads.map(\.number)
+        guard numbers.count > 1 else { return replyMarkerNote }
+        let list = numbers.dropLast().map(String.init).joined(separator: ", ") + " and \(numbers[numbers.count - 1])"
+        return "End your answer with one reply per review comment (items \(list)), so I can paste them into MergeCue. Start each one on "
+            + "its own line with the item's number, exactly like this:\n"
+            + "Reply \(numbers[0]): what you changed, or your answer\n"
+            + "Reply \(numbers[1]) (declined): why you disagree\n"
+            + "Write (needs you) instead of (declined) when only I can answer, and say what you need from me."
+    }
+
     static let replyMarkerNote = "If you write a reply to a reviewer, put it last, under a line that says \(PastedAgentAnswer.replyMarker)"
 }

@@ -111,6 +111,12 @@ public enum NotificationHygiene {
     public static func superseded(by new: GroupedNotification, delivered: [DeliveredNotification]) -> [String] {
         let items = Set(new.attentionItemIDs)
         let topics = Set(new.topics)
+        // One alert per change request (D129): news replaces the older alert. An agent's result keeps its own, which
+        // opens the patch.
+        let isTask = { (topics: any Sequence<String>) in topics.contains { $0.hasPrefix("task:") } }
+        if !isTask(new.topics) {
+            return delivered.filter { $0.id != new.id && $0.changeRequestID == new.changeRequest.id && !isTask($0.topics) }.map(\.id)
+        }
         return delivered.filter { old in
             old.id != new.id && old.changeRequestID == new.changeRequest.id
                 && !(old.attentionItemIDs.isEmpty && old.topics.isEmpty)

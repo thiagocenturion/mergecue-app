@@ -9,7 +9,7 @@ let usage = """
     Usage: mergecue-agent-sim [--mcp PATH] [--scenario NAME] [--task TASK_ID] [--agent-name NAME] [--timeout SECONDS]
 
       --mcp PATH         mergecue-mcp binary to spawn (default: next to this executable).
-      --scenario NAME    happy | crash-after-claim | double-claim | hostile | invalid (default: happy).
+      --scenario NAME    happy | fix-all | crash-after-claim | double-claim | hostile | invalid (default: happy).
       --task TASK_ID     Task to work on (default: the first task waiting for an agent).
       --agent-name NAME  Agent name used for claims (default: mergecue-agent-sim).
       --timeout SECONDS  Abort the scenario after this long (default: 120).

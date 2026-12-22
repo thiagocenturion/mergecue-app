@@ -106,6 +106,55 @@ struct TriageAndFixAllTests {
 
     // MARK: Fix all feedback
 
+    /// Fix all with everything left checked.
+    private func fixAll(_ model: AppModel, _ key: ChangeRequestKey) async {
+        await model.fixAllFeedback(key)
+        if model.feedbackSelection != nil { await model.startSelectedFeedback() }
+    }
+
+    @Test func fixAllListsTheFeedbackAndStartsWithWhatStaysChecked() async throws {
+        let model = await makeModel()
+        await (try #require(model.backend as? PreviewBackend)).editState { MergeCuePreview.addReviewThreads(&$0, now: testNow) }
+        await model.reload()
+        let own = try fixAllCandidate(model)
+        await model.fixAllFeedback(own.key)
+        let selection = try #require(model.feedbackSelection)
+        #expect(model.state.tasks.allSatisfy { !$0.task.coversAllFeedback }, "nothing starts before you confirm")
+        #expect(selection.selected == Set(selection.available.filter { !$0.isOutdated }.map(\.id)))
+        let keep = try #require(selection.rows.first { !$0.isCheck && $0.task == nil })
+        let before = Set(model.state.tasks.map(\.id))
+        model.feedbackSelection?.selected = [keep.id]
+        #expect(model.feedbackSelection?.actionTitle == "Fix 1 Comment")
+        await model.startSelectedFeedback()
+        #expect(model.feedbackSelection == nil)
+        let created = try #require(model.state.tasks.first { !before.contains($0.id) })
+        #expect(created.task.coveredItemCount == 1)
+        #expect(!created.task.coversAllFeedback)
+        #expect(model.selectedTaskID == created.id)
+        // Its comment can't be chosen twice.
+        await model.fixAllFeedback(own.key)
+        #expect(model.feedbackSelection?.rows.first { $0.id == keep.id }?.task == created.id)
+    }
+
+    @Test func aFailedApprovalIsNotShownAsDone() throws {
+        let key = ChangeRequestKey(repo: RepoKey(account: AccountKey(kind: .github, host: "github.com", remoteUserID: "1"), remoteRepoID: "r"), remoteID: "7", number: 7)
+        let ref = ChangeRequestRef(kind: .github, host: "github.com", repoFullPath: "acme/api", number: 7)
+        let id = TaskID.generate(avoiding: [])
+        var task = MCTask(id: id, type: .fixReview, createdAt: testNow,
+                          origin: TaskOrigin(changeRequest: key, changeRequestRef: ref, title: "T", webURL: URL(string: "https://github.com/acme/api/pull/7")!),
+                          trigger: TaskTriggerSnapshot(capturedAt: testNow, sourceBranch: "f", targetBranch: "main", quoted: []))
+        task.approvals = [ApprovalRecord(id: "a", taskID: id, action: .applyPatch, decision: .approved, decidedAt: testNow, previewFingerprint: "f")]
+        func activity(_ kind: ActivityKind, _ data: [String: String] = [:]) -> TaskActivity {
+            TaskActivity(id: UUID().uuidString, taskID: id, at: testNow, actor: .system, kind: kind, message: "", data: data)
+        }
+        var record = TaskRecord(task: task, activities: [activity(.resultSubmitted), activity(.approved), activity(.actionFailed)])
+        #expect(record.performedActions.isEmpty)
+        record.activities.append(activity(.actionSucceeded, ["performed_action": "apply_patch"]))
+        #expect(record.performedActions == [.applyPatch])
+        record.activities.append(activity(.resultSubmitted))
+        #expect(record.performedActions.isEmpty, "a new result starts over")
+    }
+
     /// Your own open pull request in the preview with two or more pieces of open feedback.
     private func fixAllCandidate(_ model: AppModel) throws -> ChangeRequestSnapshot {
         try #require(model.state.changeRequests.first { model.fixAllFeedbackOffer($0.key) != nil })
@@ -132,7 +181,7 @@ struct TriageAndFixAllTests {
         let model = await makeModel()
         let own = try fixAllCandidate(model)
         let expected = try #require(model.fixAllFeedbackSummary(own.key))
-        await model.fixAllFeedback(own.key)
+        await fixAll(model, own.key)
         let record = try #require(model.state.tasks.first { $0.task.coversAllFeedback })
         #expect(model.screen == .tasks)
         #expect(model.selectedTaskID == record.id)
@@ -140,14 +189,14 @@ struct TriageAndFixAllTests {
         #expect(record.task.state == .waitingForAgent)
         // Asking again opens the same task.
         #expect(model.fixAllFeedbackSummary(own.key)?.activeTask == record.id)
-        await model.fixAllFeedback(own.key)
+        await fixAll(model, own.key)
         #expect(model.state.tasks.filter(\.task.coversAllFeedback).count == 1)
     }
 
     /// A Fix all task on the preview's own pull request with the agent's result: one reply on its thread.
     private func readyFixAll(_ model: AppModel, outcome: ThreadReplyOutcome = .addressed) async throws -> TaskRecord {
         let own = try fixAllCandidate(model)
-        await model.fixAllFeedback(own.key)
+        await fixAll(model, own.key)
         let record = try #require(model.state.tasks.first { $0.task.coversAllFeedback })
         let thread = try #require(record.task.coveredThreads.first)
         // The write policy is part of the gate: posting needs writes on for the account.
@@ -218,5 +267,16 @@ struct TriageAndFixAllTests {
         #expect(!batch.entries[0].isIncluded)
         #expect(batch.entries[1].isIncluded)
         #expect(batch.entries[1].reason == "Out of scope")
+
+        // Without MCP, the prompt asks for one numbered reply per comment, and the sheet reads them back.
+        let note = AgentPrompts.replyNote(task)
+        #expect(note.contains("items 1 and 2") && note.contains("Reply 1: ") && note.contains("Reply 2 (declined): "))
+        #expect(PastedAgentAnswer.split(note).replies.map(\.number) == task.numberedThreads.map(\.number))
+
+        // A reply posted before the sheet was closed is shown as posted and not offered again.
+        let posted = TaskActivity(id: "p", taskID: task.id, at: testNow, actor: .system, kind: .actionSucceeded, message: "", data: ["performed_target": "post_reply:\(b.id)"])
+        let reopened = ReplyBatch.make(TaskRecord(task: task, activities: [posted]), snapshot: nil)
+        #expect(reopened.entries[1].status == .posted("Posted"))
+        #expect(!reopened.entries[1].canPost && reopened.includedCount == 0)
     }
 }

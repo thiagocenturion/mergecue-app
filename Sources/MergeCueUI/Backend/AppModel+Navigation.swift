@@ -66,6 +66,12 @@ extension AppModel {
         openMainWindow()
     }
 
+    /// ⌘K and ⌘F from anywhere: the Inbox with its search field focused.
+    public func searchInbox() {
+        showScreen(.inbox)
+        wantsInboxSearch = true
+    }
+
     public func showTask(_ id: TaskID) {
         screen = .tasks
         selectedTaskID = id
@@ -81,7 +87,11 @@ extension AppModel {
     }
 
     /// Opens what a notification points at: its attention item when it still exists, else the change request.
-    public func openNotification(changeRequestID: String?, attentionIDs: [String]) {
+    /// An agent's result opens its task (the patch and replies).
+    public func openNotification(changeRequestID: String?, attentionIDs: [String], topics: [String] = []) {
+        if let topic = topics.first(where: { $0.hasPrefix("task:") }), let id = TaskID(rawValue: String(topic.dropFirst(5))), task(id) != nil {
+            return showTask(id)
+        }
         if let id = attentionIDs.first(where: { attentionItem($0) != nil }) {
             showAttention(id)
         } else if let snapshot = snapshot(id: changeRequestID) {

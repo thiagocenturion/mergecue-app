@@ -92,6 +92,7 @@ extension MergeCueEngine {
         let active = ((try? await database.rules()) ?? []).filter(\.isActive)
         guard !active.isEmpty else { return }
         var fired = false
+        var alerts: [ChangeRequestKey: [(rule: Rule, event: ChangeEvent)]] = [:]
         for event in events {
             let snapshot = try? await database.snapshot(event.changeRequest)
             let involvement = snapshot?.summary.involvement ?? []
@@ -106,10 +107,40 @@ extension MergeCueEngine {
                     continue
                 }
                 fired = true
+                if rule.action == .notify { alerts[event.changeRequest, default: []].append((rule, event)) }
                 await applyRuleAction(rule, event: event)
             }
         }
+        for (key, matches) in alerts { await notifyRules(matches, on: key) }
         if fired { emit(.rules) }
+    }
+
+    /// The alert of "Notify me" rules (D129): one per change request, whatever its category switch says (the owner asked
+    /// for it with the rule), but never while alerts are paused or in quiet hours.
+    private func notifyRules(_ matches: [(rule: Rule, event: ChangeEvent)], on key: ChangeRequestKey) async {
+        guard let notifier = env.notifier, let first = matches.first, await notificationsPausedUntil() == nil else { return }
+        if let quiet = await quietHours(), quiet.contains(now) { return }
+        var names: [String] = []
+        var lines: [String] = []
+        var items: [String] = []
+        for match in matches {
+            if !names.contains(match.rule.name) { names.append(match.rule.name) }
+            if !lines.contains(match.event.summary) { lines.append(match.event.summary) }
+            if let item = try? await attentionItem(for: match.event), !items.contains(item.id) { items.append(item.id) }
+        }
+        let shown = lines.prefix(4).joined(separator: "\n") + (lines.count > 4 ? "\n+\(lines.count - 4) more" : "")
+        let fingerprint = ([key.id] + matches.map { "\($0.rule.id)|\($0.event.id)" }.sorted()).joined(separator: "\n")
+        await notifier.deliver(GroupedNotification(
+            id: "ntf_rule_" + ContentDigest.sha256Hex(fingerprint).prefix(24),
+            threadIdentifier: key.id,
+            title: "\(first.event.repoFullPath) \(key.kind.formattedNumber(key.number))",
+            subtitle: "Rule: \(names.joined(separator: ", "))",
+            body: SecretRedactor.redact(shown),
+            changeRequest: key,
+            attentionItemIDs: items,
+            topics: items.isEmpty ? Array(Set(matches.map { "event:" + $0.event.type.rawValue })).sorted() : [],
+            isUrgent: false
+        ))
     }
 
     private func applyRuleAction(_ rule: Rule, event: ChangeEvent) async {

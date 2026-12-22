@@ -149,9 +149,10 @@ extension AppModel {
     /// The selected card of a board (Reviews, Pull requests) as a triage target.
     public var boardTriageTarget: TriageTarget? { selectedChangeRequestID.map(TriageTarget.changeRequest) }
 
-    /// The selected popover row as a triage target.
+    /// The popover row under the mouse, else the selected one, as a triage target.
     public var popoverTriageTarget: TriageTarget? {
-        guard let id = popoverSelection, let row = popoverRows.first(where: { $0.id == id }) else { return nil }
+        let row = [popoverHover, popoverSelection].lazy.compactMap(\.self).compactMap { id in self.popoverRows.first { $0.id == id } }.first
+        guard let row else { return nil }
         switch row.source {
         case .attention(let id): return .attention(id)
         case .task(let id): return .task(id)

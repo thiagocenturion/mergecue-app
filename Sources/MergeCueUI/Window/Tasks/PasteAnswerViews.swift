@@ -118,13 +118,28 @@ struct PasteAnswerSheet: View {
     let model: AppModel
     let record: TaskRecord
     var dismiss: () -> Void
+    /// An answer to start with (snapshots).
+    var prefill: String?
     @State private var reply = ""
     @State private var patch = ""
+    /// One reply per review comment, for a task that covers several (D128).
+    @State private var replies: [ThreadKey: String] = [:]
+    @State private var outcomes: [ThreadKey: ThreadReplyOutcome] = [:]
+    @State private var notice: String?
     @State private var isSubmitting = false
 
     private var task: MCTask { record.task }
+    private var threads: [(number: Int, thread: ThreadKey)] { task.numberedThreads }
+    private var hasSeveral: Bool { threads.count > 1 }
+    private var threadReplies: [ThreadReplyProposal] {
+        guard hasSeveral else { return [] }
+        return threads.compactMap { entry in
+            let text = (replies[entry.thread] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : ThreadReplyProposal(thread: entry.thread, outcome: outcomes[entry.thread] ?? .addressed, reply: text)
+        }
+    }
     private var hasContent: Bool {
-        !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !patch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !threadReplies.isEmpty || !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !patch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -137,32 +152,32 @@ struct PasteAnswerSheet: View {
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Text("Reply to the reviewer")
+                Text(hasSeveral ? "One reply per review comment" : "Reply to the reviewer")
                     .scaledFont(.system(size: 13, weight: .medium))
                 Spacer()
                 Button("Paste from Clipboard") {
                     guard let pasted = Clipboard.text() else { return }
-                    let split = PastedAgentAnswer.split(pasted)
-                    reply = split.reply
-                    if let found = split.patch { patch = found }
+                    fill(PastedAgentAnswer.split(pasted))
                 }
                 .buttonStyle(SecondaryButtonStyle(size: .small))
-                .help("Splits the answer into the reply (after a line that says Reply:) and a patch, if it has one")
+                .help(hasSeveral ? "Finds each \"Reply 1:\", \"Reply 2:\"… in the answer and a patch, if it has one"
+                      : "Splits the answer into the reply (after a line that says Reply:) and a patch, if it has one")
             }
-            TextEditor(text: $reply)
-                .scrollContentBackground(.hidden)
-                .scaledFont(.system(size: 13))
-                .frame(minHeight: 120)
-                .padding(6)
-                .cardBackground(Theme.surfaceSunken, radius: 8)
-                .accessibilityLabel("Reply to the reviewer")
+            if let notice {
+                Label(notice, systemImage: "exclamationmark.triangle")
+                    .scaledFont(.system(size: 12.5))
+                    .foregroundStyle(Theme.waitingText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if hasSeveral { threadEditors } else { replyEditor }
             Text("Patch (optional)")
                 .scaledFont(.system(size: 13, weight: .medium))
             TextEditor(text: $patch)
                 .scrollContentBackground(.hidden)
                 .scaledFont(.system(size: 12, design: .monospaced))
-                .frame(minHeight: 90)
-                .padding(6)
+                .frame(minHeight: hasSeveral ? 64 : 90, maxHeight: hasSeveral ? 64 : .infinity)
+                .padding(.horizontal, hasSeveral ? 12 : 6)
+                .padding(.vertical, hasSeveral ? 10 : 6)
                 .cardBackground(Theme.surfaceSunken, radius: 8)
                 .accessibilityLabel("Patch")
             HStack(spacing: 10) {
@@ -186,21 +201,97 @@ struct PasteAnswerSheet: View {
         }
         .padding(24)
         .frame(width: 620)
+        .onAppear { if let prefill { fill(PastedAgentAnswer.split(prefill)) } }
         .background(Theme.panel)
+    }
+
+    private var replyEditor: some View {
+        TextEditor(text: $reply)
+            .scrollContentBackground(.hidden)
+            .scaledFont(.system(size: 13))
+            .frame(minHeight: 120)
+            .padding(6)
+            .cardBackground(Theme.surfaceSunken, radius: 8)
+            .accessibilityLabel("Reply to the reviewer")
+    }
+
+    private var threadEditors: some View {
+        let snapshot = model.snapshot(task.origin.changeRequest)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(threads, id: \.thread) { entry in
+                    let thread = snapshot?.thread(entry.thread)
+                    let location = Presentation.threadLocation(thread)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text("\(entry.number). \(location)")
+                                .scaledFont(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Spacer()
+                            if let outcome = outcomes[entry.thread], outcome != .addressed {
+                                Chip(text: outcome.displayName, symbol: outcome == .needsHuman ? "person.fill.questionmark" : "xmark")
+                            }
+                        }
+                        if let quote = thread?.rootComment.map({ Presentation.firstLine($0.body, limit: 140) }) {
+                            Text(UIFormat.untrustedDisplay(quote))
+                                .scaledFont(.system(size: 12))
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(2)
+                        }
+                        TextEditor(text: Binding(get: { replies[entry.thread] ?? "" }, set: { replies[entry.thread] = $0 }))
+                            .scrollContentBackground(.hidden)
+                            .scaledFont(.system(size: 13))
+                            .frame(minHeight: 48)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .cardBackground(Theme.surfaceSunken, radius: 8)
+                            .accessibilityLabel("Reply \(entry.number), \(location)")
+                    }
+                }
+            }
+            .padding(.bottom, 16)
+        }
+        .scrollEdgeFade()
+        .frame(height: min(CGFloat(threads.count) * 132, 420))
+    }
+
+    /// Puts each numbered reply on its review comment; says so when the answer doesn't tell which is which.
+    private func fill(_ answer: PastedAgentAnswer) {
+        if let found = answer.patch { patch = found }
+        guard hasSeveral else {
+            reply = answer.reply
+            return
+        }
+        var filled = 0
+        for entry in threads {
+            guard let found = answer.replies.first(where: { $0.number == entry.number }) else { continue }
+            outcomes[entry.thread] = found.outcome
+            guard !found.text.isEmpty else { continue }
+            replies[entry.thread] = found.text
+            filled += 1
+        }
+        notice = switch filled {
+        case threads.count: nil
+        case 0: "No numbered replies were found. Ask your agent to repeat them as \"Reply \(threads[0].number):\", \"Reply \(threads[1].number):\", or paste each one below."
+        default: "Found \(filled) of \(threads.count) replies. Fill in the rest, or leave them empty to answer them yourself."
+        }
     }
 
     private func submit() {
         isSubmitting = true
+        let perThread = threadReplies
         let replyText = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         let patchText = patch.trimmingCharacters(in: .whitespacesAndNewlines)
         Task {
             let result = await model.send(.submitOwnerResult(task.id, reply: replyText.isEmpty ? nil : replyText,
-                                                             patch: patchText.isEmpty ? nil : patch))
+                                                             patch: patchText.isEmpty ? nil : patch, threadReplies: perThread))
             isSubmitting = false
             guard result != nil else { return }
             dismiss()
             // The next step of the review gate: the reply's preview (or the patch's when there is no reply).
-            if !replyText.isEmpty, task.origin.thread != nil {
+            if !perThread.isEmpty {
+                await model.openReplyBatch(task.id)
+            } else if !replyText.isEmpty, task.origin.thread != nil {
                 await model.send(.requestActionPreview(task.id, .postReply))
             } else if !patchText.isEmpty {
                 await model.send(.requestActionPreview(task.id, .applyPatch))

@@ -361,14 +361,13 @@ struct LifecycleTests {
         #expect(IPCMethod.allCases.allSatisfy { !["post_reply", "resolve_thread", "merge", "apply_patch"].contains($0.rawValue) })
     }
 
-    @Test("Wrong / dirty / GitButler checkouts are blocked; read-only inspection still works", arguments: [
-        "unmapped", "dirty", "gitbutler", "unconfirmed", "unfetchable",
+    @Test("Unmapped / GitButler checkouts are blocked; read-only inspection still works", arguments: [
+        "unmapped", "gitbutler", "unconfirmed", "unfetchable",
     ])
     func unsafeCheckoutIsBlocked(_ scenario: String) async throws {
         var options = Harness.Options()
         switch scenario {
         case "unmapped": options.mapCheckout = false
-        case "dirty": options.checkoutSafety = .dirty
         case "gitbutler": options.checkoutSafety = .gitButlerWorkspace
             options.gitButler = true
         default: break
@@ -463,9 +462,11 @@ struct LifecycleTests {
         #expect(reason.contains("head moved"))
         #expect(h.world.writes.isEmpty)
         let stored = try await h.task(task.id)
-        #expect(stored.state == .blocked)
+        // The agent's reply is kept: the owner looks again and posts it from a new preview (D127).
+        #expect(stored.state == .readyForReview)
+        #expect(stored.proposedReply != nil)
         #expect(stored.lastError?.code == "stale_state")
-        #expect(try await h.activities(task.id).contains { $0.kind == .actionBlocked })
+        #expect(try await h.activities(task.id).contains { $0.kind == .actionFailed && $0.message.contains("Blocked before writing") })
         let audit = try await h.db.auditEntries(limit: 50, taskID: task.id)
         #expect(audit.contains { $0.outcome == .attempted })
         #expect(audit.contains { $0.outcome == .rejected && $0.detail.contains("blocked") })
@@ -486,7 +487,7 @@ struct LifecycleTests {
             return
         }
         #expect(h.world.writes.isEmpty)
-        #expect(try await h.task(task.id).state == .blocked)
+        #expect(try await h.task(task.id).state == .readyForReview)
     }
 
     @Test("Stale head also blocks applying the patch to the user's checkout")

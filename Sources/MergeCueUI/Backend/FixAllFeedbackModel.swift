@@ -54,6 +54,81 @@ public nonisolated struct FixAllSummary: Sendable, Hashable {
     }
 }
 
+// MARK: - Choosing the feedback
+
+/// Every open review comment and failing check of your pull request, each with a checkbox (D128): the checked ones
+/// become one task. Starts with everything "Fix all" covers; comments on outdated code are listed unchecked.
+public nonisolated struct FeedbackSelection: Sendable, Hashable, Identifiable {
+    public struct Row: Sendable, Hashable, Identifiable {
+        /// `FixAllFeedback.attachmentID`.
+        public var id: String
+        public var isCheck: Bool
+        /// "RefundController.swift:88", "Conversation", or the check's name.
+        public var title: String
+        public var reviewer: String?
+        /// The first line of the comment, or the check's summary.
+        public var quote: String?
+        public var isOutdated = false
+        /// The active task already working on it; it can't be chosen again.
+        public var task: TaskID?
+    }
+
+    public var changeRequest: ChangeRequestKey
+    public var title: String
+    public var rows: [Row]
+    public var selected: Set<String>
+
+    public var id: String { changeRequest.id }
+    public var available: [Row] { rows.filter { $0.task == nil } }
+
+    /// "4 open comments from 2 reviewers · 1 failing check".
+    public var overview: String {
+        let comments = rows.filter { !$0.isCheck }
+        let checks = rows.count - comments.count
+        let reviewers = Set(comments.compactMap(\.reviewer)).count
+        let from = reviewers > 0 ? " from \(reviewers) reviewer\(reviewers == 1 ? "" : "s")" : ""
+        return [comments.isEmpty ? nil : "\(comments.count) open comment\(comments.count == 1 ? "" : "s")\(from)",
+                checks == 0 ? nil : "\(checks) failing check\(checks == 1 ? "" : "s")"].compactMap(\.self).joined(separator: " · ")
+    }
+
+    /// "Fix 3 Comments", "Fix 2 Comments and 1 Check", "Fix 1 Check".
+    public var actionTitle: String {
+        let chosen = rows.filter { selected.contains($0.id) }
+        let checks = chosen.filter(\.isCheck).count
+        let comments = chosen.count - checks
+        let parts = [comments > 0 ? "\(comments) Comment\(comments == 1 ? "" : "s")" : nil, checks > 0 ? "\(checks) Check\(checks == 1 ? "" : "s")" : nil]
+        let what = parts.compactMap(\.self).joined(separator: " and ")
+        return what.isEmpty ? "Fix" : "Fix \(what)"
+    }
+
+    public static func make(_ snapshot: ChangeRequestSnapshot, tasks: [TaskRecord]) -> FeedbackSelection {
+        let viewer = snapshot.key.account.remoteUserID
+        let targets = FixAllFeedback.targets(snapshot, viewerRemoteID: viewer, includesOutdated: true)
+        let active = tasks.filter { !$0.task.isTerminal && $0.task.type != .review }
+        let threads = targets.threads.map { thread in
+            Row(id: FixAllFeedback.attachmentID(thread: thread.key), isCheck: false, title: Presentation.threadLocation(thread),
+                reviewer: thread.comments.first { $0.author.remoteID != viewer }.map { Presentation.shortName($0.author) },
+                quote: thread.rootComment.map { Presentation.firstLine($0.body, limit: 160) }, isOutdated: thread.isOutdated,
+                task: active.first { $0.task.covers(thread: thread.key) }?.id)
+        }
+        let checks = targets.checks.map { check in
+            Row(id: FixAllFeedback.attachmentID(check: check.key), isCheck: true, title: UIFormat.untrustedDisplay(check.name),
+                quote: check.summary.map { Presentation.firstLine($0, limit: 160) },
+                task: active.first { $0.task.covers(check: check.key) }?.id)
+        }
+        let rows = threads + checks
+        return FeedbackSelection(changeRequest: snapshot.key, title: "Fix feedback on \(snapshot.summary.ref.shortLabel)", rows: rows,
+                                 selected: Set(rows.filter { $0.task == nil && !$0.isOutdated }.map(\.id)))
+    }
+}
+
+extension Presentation {
+    /// "RefundController.swift:88", or "Conversation" for a comment outside the diff.
+    nonisolated static func threadLocation(_ thread: ReviewThread?) -> String {
+        thread?.anchor.map { "\(($0.path as NSString).lastPathComponent)\($0.line.map { ":\($0)" } ?? "")" } ?? "Conversation"
+    }
+}
+
 // MARK: - Reply batch
 
 /// The one-sheet approval of a Fix all result (D99): every proposed reply with a checkbox. Each checked reply is still
@@ -77,18 +152,25 @@ public nonisolated struct ReplyBatch: Sendable, Hashable, Identifiable {
     /// marked `needs_human` start unchecked.
     public static func make(_ record: TaskRecord, snapshot: ChangeRequestSnapshot?) -> ReplyBatch {
         let task = record.task
+        let posted = record.settledTargets("performed_target")
         let entries = task.coveredThreads.map { key -> ReplyBatchEntry in
             let proposal = task.threadReplies.first { $0.thread == key }
             let reply = task.proposedReply(for: key)
             let thread = snapshot?.thread(key)
-            let location = thread?.anchor.map { "\(($0.path as NSString).lastPathComponent)\($0.line.map { ":\($0)" } ?? "")" } ?? "Conversation"
+            let location = Presentation.threadLocation(thread)
             let reviewer = thread?.comments.first { $0.author.remoteID != key.changeRequest.account.remoteUserID }?.author
-            return ReplyBatchEntry(
+            var entry = ReplyBatchEntry(
                 thread: key, outcome: proposal?.outcome ?? (reply == nil ? .needsHuman : .addressed), reply: reply,
                 reason: proposal?.reason, location: location, reviewer: reviewer.map(Presentation.shortName),
                 quote: thread?.rootComment.map { Presentation.firstLine($0.body, limit: 140) },
                 isIncluded: reply != nil && proposal?.outcome != .needsHuman
             )
+            // Posted when this sheet was open before: shown, never posted again.
+            if posted.contains("\(RemoteActionKind.postReply.rawValue):\(key.id)") {
+                entry.status = .posted("Posted")
+                entry.isIncluded = false
+            }
+            return entry
         }
         return ReplyBatch(taskID: task.id, title: "Approve replies on \(task.origin.changeRequestRef.shortLabel)", entries: entries)
     }
@@ -113,10 +195,15 @@ public nonisolated struct ReplyBatchEntry: Sendable, Hashable, Identifiable {
     /// From the gate's preview: why this reply cannot be posted (writes off, thread gone), nil when it can.
     public var blockedReason: String?
     public var warnings: [String] = []
+    /// The head the reply was reviewed against; posting stops when it moved since.
+    public var headSHA: String?
     public var status: Status = .pending
 
     public var id: String { thread.id }
-    public var canPost: Bool { reply != nil && blockedReason == nil }
+    public var canPost: Bool {
+        if case .posted = status { return false }
+        return reply != nil && blockedReason == nil
+    }
 }
 
 extension AppModel {
@@ -137,7 +224,8 @@ extension AppModel {
         return summary
     }
 
-    /// Runs "Fix all feedback": opens the active Fix all task, or creates one and opens its handoff screen.
+    /// Runs "Fix all feedback": opens the active Fix all task, or lets you choose what goes into a new one, with
+    /// everything checked (D128). A single piece of feedback has nothing to choose and starts right away.
     public func fixAllFeedback(_ key: ChangeRequestKey) async {
         guard let summary = fixAllFeedbackSummary(key) else { return }
         if let task = summary.activeTask {
@@ -148,7 +236,26 @@ extension AppModel {
             showBanner(.attention, "Fix all feedback is part of MergeCue Pro. You can still hand each comment to your agent one by one.")
             return
         }
-        guard let result = await send(.fixAllFeedback(key)), let taskID = result.createdTaskID else { return }
+        if let snapshot = snapshot(key) {
+            let selection = FeedbackSelection.make(snapshot, tasks: tasks(for: key))
+            if selection.rows.count > 1 {
+                feedbackSelection = selection
+                openMainWindow()
+                return
+            }
+        }
+        await startFixAll(key, only: nil)
+    }
+
+    /// Hands the checked feedback over as one task and opens its handoff screen.
+    public func startSelectedFeedback() async {
+        guard let selection = feedbackSelection, !selection.selected.isEmpty else { return }
+        feedbackSelection = nil
+        await startFixAll(selection.changeRequest, only: selection.selected)
+    }
+
+    private func startFixAll(_ key: ChangeRequestKey, only selection: Set<String>?) async {
+        guard let result = await send(.fixAllFeedback(key, only: selection)), let taskID = result.createdTaskID else { return }
         if handoffOffer?.taskID == taskID { handoffOffer = nil }
         showTask(taskID)
     }
@@ -159,13 +266,14 @@ extension AppModel {
     public func openReplyBatch(_ taskID: TaskID) async {
         guard let record = task(taskID) else { return }
         var batch = ReplyBatch.make(record, snapshot: snapshot(record.task.origin.changeRequest))
-        for index in batch.entries.indices where batch.entries[index].reply != nil {
+        for index in batch.entries.indices where batch.entries[index].reply != nil && batch.entries[index].status == .pending {
             do {
                 let result = try await backend.perform(.requestThreadActionPreview(taskID, .postReply, thread: batch.entries[index].thread))
                 if let preview = result.preview {
                     batch.entries[index].reply = preview.body
                     batch.entries[index].blockedReason = preview.canApprove ? nil : (preview.blockedReason ?? "This reply can't be posted.")
                     batch.entries[index].warnings = preview.warnings
+                    batch.entries[index].headSHA = preview.headSHA
                 }
             } catch {
                 batch.entries[index].blockedReason = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -176,14 +284,14 @@ extension AppModel {
     }
 
     /// Posts the checked replies one by one, each through a fresh preview and approval (the engine re-reads the head
-    /// and the thread right before writing), and declines the unchecked ones so the task can finish. Stops at the
-    /// first reply the gate refuses (stale head, changed thread, write error); nothing after it is written.
+    /// and the thread right before writing), and declines the unchecked ones so the task can finish. A
+    /// changed thread skips that reply; a moved head or a write error stops, and nothing after it is written.
     public func postReplyBatch() async {
         guard var batch = replyBatch, batch.phase == .reviewing else { return }
         batch.phase = .posting
         replyBatch = batch
         // Declines first: they don't change the task's state, and the last posted reply can then finish it.
-        for index in batch.entries.indices where batch.entries[index].reply != nil && !(batch.entries[index].isIncluded && batch.entries[index].canPost) {
+        for index in batch.entries.indices where batch.entries[index].reply != nil && batch.entries[index].status == .pending && !(batch.entries[index].isIncluded && batch.entries[index].canPost) {
             if let preview = try? await backend.perform(.requestThreadActionPreview(batch.taskID, .postReply, thread: batch.entries[index].thread)).preview,
                (try? await backend.perform(.declinePreview(preview))) != nil {
                 batch.entries[index].status = .declined
@@ -198,13 +306,26 @@ extension AppModel {
                 guard let preview = try await backend.perform(.requestThreadActionPreview(batch.taskID, .postReply, thread: entry.thread)).preview else {
                     throw AppBackendError.failed("No preview was returned.")
                 }
-                guard preview.canApprove else { throw AppBackendError.invalidInput(preview.blockedReason ?? "This reply can't be posted.") }
+                guard preview.canApprove else {
+                    // This thread only (resolved, gone): the other replies can still be posted.
+                    batch.entries[index].status = .failed(preview.blockedReason ?? "This reply can't be posted.")
+                    replyBatch = batch
+                    continue
+                }
                 guard preview.body == entry.reply else {
                     throw AppBackendError.invalidInput("The reply changed since you reviewed it. Open the batch again to review it.")
+                }
+                if let reviewed = entry.headSHA, let current = preview.headSHA, !CommitID.same(reviewed, current) {
+                    throw AppBackendError.invalidInput("New commits were pushed since you opened these replies. Open them again to check they still fit.")
                 }
                 let result = try await backend.perform(.approvePreview(preview))
                 if result.tone == .critical {
                     batch.entries[index].status = .failed(result.message ?? "Not posted.")
+                    // One changed thread doesn't hold back the rest. A moved head does: the next preview shows it.
+                    if result.stoppedBeforeWriting {
+                        replyBatch = batch
+                        continue
+                    }
                     batch.stopReason = result.message
                     replyBatch = batch
                     break
@@ -223,8 +344,10 @@ extension AppModel {
         replyBatch = batch
         await reload()
         let posted = batch.entries.filter { if case .posted = $0.status { true } else { false } }.count
+        let failed = batch.entries.filter { if case .failed = $0.status { true } else { false } }.count
         if batch.stopReason == nil {
-            showBanner(.success, posted == 1 ? "1 reply posted." : "\(posted) replies posted.")
+            let text = posted == 1 ? "1 reply posted." : "\(posted) replies posted."
+            showBanner(failed == 0 ? .success : .attention, failed == 0 ? text : text + " \(failed) not posted: open the replies again to see why.")
         }
     }
 }

@@ -40,6 +40,16 @@ public nonisolated struct TaskRecord: Sendable, Hashable, Identifiable {
         artifacts.last { $0.kind == kind }
     }
 
+    /// What was really done with the latest result (never just approved): a failed or stopped write can be tried again.
+    public var performedActions: Set<RemoteActionKind> {
+        Set(TaskActivity.sinceLatestResult(activities).compactMap { $0.data["performed_action"].flatMap(RemoteActionKind.init(rawValue:)) })
+    }
+
+    /// "post_reply:<thread id>" of the latest result's replies already posted (`performed`) or declined.
+    public func settledTargets(_ key: String) -> Set<String> {
+        Set(TaskActivity.sinceLatestResult(activities).compactMap { $0.data[key] })
+    }
+
     /// The most recent agent-reported progress entry.
     public var latestProgress: TaskActivity? {
         activities.last { $0.kind == .progress }

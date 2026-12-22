@@ -20,8 +20,26 @@ struct ReplyBatchSheet: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .scrollEdgeFade()
             .shadowRoom()
             .frame(minHeight: 200, maxHeight: 460)
+            if batch.phase == .reviewing, let reason = batch.entries.compactMap(\.blockedReason).first(where: { $0.contains("Settings") }) {
+                HStack(spacing: 10) {
+                    Image(systemName: "hand.raised.fill").foregroundStyle(Theme.critical)
+                    Text(reason)
+                        .scaledFont(.system(size: 13))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Open Settings") {
+                        close()
+                        model.showSettings(.accounts)
+                    }
+                    .buttonStyle(SecondaryButtonStyle(size: .small))
+                }
+                .padding(Theme.cardPadding)
+                .glassCard(tint: Theme.critical)
+            }
             if let reason = batch.stopReason {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "hand.raised.fill").foregroundStyle(Theme.critical)
@@ -53,7 +71,7 @@ struct ReplyBatchSheet: View {
                     .scaledFont(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-                Text("Only checked replies are posted, one at a time. MergeCue re-reads the head and each thread right before posting and stops if anything moved.")
+                Text("Only checked replies are posted, one at a time. MergeCue re-reads each thread right before posting, skips one that changed, and stops if new commits were pushed.")
                     .scaledFont(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -94,8 +112,13 @@ struct ReplyBatchSheet: View {
     private var summary: String {
         let withReply = batch.entries.filter { $0.reply != nil }.count
         let needsYou = batch.entries.filter { $0.outcome == .needsHuman }.count
+        if batch.phase == .finished {
+            let posted = batch.entries.filter { if case .posted = $0.status { true } else { false } }.count
+            let left = batch.entries.count - posted
+            return "\(posted) posted" + (left > 0 ? " · \(left) left for you to answer" : "")
+        }
         var text = "\(batch.includedCount) of \(withReply) replies checked"
-        if needsYou > 0 { text += " · \(needsYou) need\(needsYou == 1 ? "s" : "") your answer" }
+        if needsYou > 0 { text += " · \(needsYou) left for you to answer" }
         return text
     }
 

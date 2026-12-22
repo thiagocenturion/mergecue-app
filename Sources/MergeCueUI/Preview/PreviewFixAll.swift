@@ -4,13 +4,14 @@ import SwiftUI
 
 /// Snapshot entry points for "Fix all feedback" (D99) and the triage keys (N2). Preview data only.
 extension MergeCuePreview {
-    /// Adds a ready-for-review Fix all task to the first of your open pull requests with an unresolved reviewer
-    /// thread, plus two more reviewer threads on it, so the result has one reply per thread and one left for you.
-    public nonisolated static func addFixAllResult(_ state: inout AppState, now: Date) {
+    /// Adds two more reviewer threads to the first of your open pull requests with an unresolved one, and returns its
+    /// index: several comments to choose from.
+    @discardableResult
+    public nonisolated static func addReviewThreads(_ state: inout AppState, now: Date) -> Int? {
         guard let index = state.changeRequests.firstIndex(where: {
             $0.summary.state == .open && $0.summary.involvement.contains(.authored)
                 && !FixAllFeedback.targets($0, viewerRemoteID: $0.key.account.remoteUserID).threads.isEmpty
-        }) else { return }
+        }) else { return nil }
         let base = state.changeRequests[index]
         let reviewer = FixAllFeedback.targets(base, viewerRemoteID: base.key.account.remoteUserID).threads[0].comments[0].author
         let extra: [(String, String, Int, String)] = [
@@ -26,6 +27,13 @@ extension MergeCuePreview {
                 lastActivityAt: at
             ))
         }
+        return index
+    }
+
+    /// Adds a ready-for-review Fix all task to the first of your open pull requests with an unresolved reviewer
+    /// thread, plus two more reviewer threads on it, so the result has one reply per thread and one left for you.
+    public nonisolated static func addFixAllResult(_ state: inout AppState, now: Date) {
+        guard let index = addReviewThreads(&state, now: now) else { return }
         let snapshot = state.changeRequests[index]
         let targets = FixAllFeedback.targets(snapshot, viewerRemoteID: snapshot.key.account.remoteUserID)
         let threads = targets.threads.map(\.key)
@@ -75,6 +83,25 @@ extension MergeCuePreview {
             ?? ReplyBatch(taskID: TaskID.generate(), title: "Approve replies", entries: [])
         model.replyBatch = batch
         return ReplyBatchSheet(model: model, batch: batch)
+    }
+
+    /// Choosing the feedback of the first of your pull requests with several open comments (D128).
+    public static func feedbackSelectionSheet(model: AppModel) -> some View {
+        if let snapshot = model.state.changeRequests.first(where: { model.fixAllFeedbackOffer($0.key) != nil }) {
+            var selection = FeedbackSelection.make(snapshot, tasks: model.tasks(for: snapshot.key))
+            if let last = selection.rows.last(where: { !$0.isCheck && $0.task == nil }) { selection.selected.remove(last.id) }
+            model.feedbackSelection = selection
+        }
+        return FeedbackSelectionSheet(model: model)
+    }
+
+    /// The paste sheet of a task covering several comments, with an answer filled in (D128).
+    public static func pasteRepliesSheet(model: AppModel) -> some View {
+        let record = model.state.tasks.first { $0.task.coversAllFeedback } ?? model.state.tasks[0]
+        let texts = ["Reply 1: Renamed to `maxAttempts` everywhere, including the config key.",
+                     "Reply 2 (needs you): 200 or 409? Both work with the stored response.",
+                     "Reply 3: The key is checked before the refund now, so a retry returns the stored response."]
+        return PasteAnswerSheet(model: model, record: record, dismiss: {}, prefill: texts.joined(separator: "\n"))
     }
 
     /// The `?` keyboard shortcut list.

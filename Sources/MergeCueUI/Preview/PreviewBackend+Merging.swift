@@ -28,7 +28,7 @@ extension PreviewBackend {
         state.tasks[index].task.version += 1
         state.tasks[index].task.updatedAt = now
         for attachment in added { link(attachment.attentionItemID, to: taskID) }
-        let count = state.tasks[index].task.coveredAttentionIDs.count
+        let count = state.tasks[index].task.coveredItemCount
         appendActivity(taskID, .user, "mona-dev", .note, "Added \(added.count) item\(added.count == 1 ? "" : "s") to this task. It now covers \(count) items.")
         return AppCommandResult(message: "Added to task \(taskID). It now covers \(count) items.")
     }

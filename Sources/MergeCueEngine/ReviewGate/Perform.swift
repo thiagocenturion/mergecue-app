@@ -138,12 +138,18 @@ extension MergeCueEngine {
         case .stale(let reason):
             let message = "Blocked before writing: \(reason) Nothing was written; review the change request again."
             let latest = try await requireTask(task.id)
-            try await transition(latest, on: .actionBlocked, by: .system, message: message, data: ["action": preview.action.rawValue]) {
+            try await transition(latest, on: Self.staleTrigger(preview.action), by: .system, message: message, data: ["action": preview.action.rawValue]) {
                 $0.lastError = TaskErrorInfo(code: "stale_state", message: reason, retryable: false, at: now)
             }
+            // Read the new state right away, so the next preview shows what the owner has to look at.
+            liveHeads[task.origin.changeRequest] = nil
+            let sync = env.sync
+            Task { await sync.refresh(account: account.id) }
             await appendAudit(actor: "system", action: preview.action.rawValue, target: preview.target, outcome: .rejected, detail: "blocked: \(reason)", taskID: task.id)
             return .blocked(reason: reason)
         case .written(let detail), .alreadyPresent(let detail):
+            // The owner often pushes right after applying: the next preview reads the head again.
+            if preview.action == .applyPatch { liveHeads[task.origin.changeRequest] = nil }
             try? await database.setSetting(markerKey, PerformedActionRecord(taskID: task.id, action: preview.action, at: now))
             let latest = try await requireTask(task.id)
             let performedTarget = preview.thread.map { Self.actionTarget(preview.action, thread: $0) }
@@ -166,6 +172,15 @@ extension MergeCueEngine {
         }
     }
 
+    /// A stale patch needs new work, so its task is blocked. A stale reply, resolution or comment leaves the agent's
+    /// result as it is: the task stays ready for review and the owner looks again (D127).
+    static func staleTrigger(_ action: RemoteActionKind) -> TaskTrigger {
+        switch action {
+        case .postReply, .resolveThread, .postReviewComment: .actionFailed
+        default: .actionBlocked
+        }
+    }
+
     // MARK: Fresh state + writes
 
     private func freshCheckAndWrite(_ preview: ReviewPreview, task: MCTask, account: Account) async throws -> GateWriteResult {
@@ -177,7 +192,7 @@ extension MergeCueEngine {
             if head.state != .open {
                 return .stale("The \(task.origin.providerKind.changeRequestAbbreviation) is \(head.state.rawValue).")
             }
-            if let expected = preview.headSHA, let current = head.headSHA, expected.caseInsensitiveCompare(current) != .orderedSame {
+            if let expected = preview.headSHA, let current = head.headSHA, !CommitID.same(expected, current) {
                 return .stale("The head moved from \(expected.prefix(12)) to \(current.prefix(12)) since the preview.")
             }
             let fresh = try await provider.thread(threadKey)
@@ -195,7 +210,7 @@ extension MergeCueEngine {
                     return .stale("The thread changed since the preview (new reply, edit or resolution).")
                 }
                 let comment = try await provider.createReply(to: threadKey, body: postable)
-                return .written("Reply posted on \(threadKey.shortID) (comment \(comment.id)).")
+                return .written("It is on the thread now (comment \(comment.id)).")
             } else {
                 if fresh.isResolved == true {
                     return .alreadyPresent("The thread is already resolved; nothing was changed.")
@@ -204,7 +219,7 @@ extension MergeCueEngine {
                     return .stale("The thread changed since the preview (new reply, edit or resolution).")
                 }
                 try await provider.resolveThread(threadKey, resolved: true)
-                return .written("Thread \(threadKey.shortID) resolved.")
+                return .written("It is marked resolved on \(task.origin.providerKind.displayName).")
             }
         case .postReviewComment:
             return try await writeFindings(preview, task: task, account: account)
@@ -215,14 +230,14 @@ extension MergeCueEngine {
             else { return .stale("The task no longer has an isolated worktree.") }
             let provider = try await provider(for: account.id)
             let head = try await provider.headInfo(for: task.origin.changeRequest)
-            if let current = head.headSHA, current.caseInsensitiveCompare(base) != .orderedSame {
+            if let current = head.headSHA, !CommitID.same(current, base) {
                 return .stale("The \(task.origin.providerKind.changeRequestAbbreviation) head moved from \(base.prefix(12)) to \(current.prefix(12)) since the worktree was prepared; the patch may be outdated.")
             }
             let info = try await env.workspace.inspect(path: mapped)
             if info.gitButler.isManaged || info.safety != .safe {
-                return .stale("\(Self.blockedCheckoutPrefix) (\(mapped): \(info.safety.displayName.lowercased())).")
+                return .stale(Self.applyRefusal(info.safety, path: mapped))
             }
-            if let expected = preview.checkoutHeadSHA, info.headSHA != expected {
+            if let expected = preview.checkoutHeadSHA, !CommitID.same(info.headSHA, expected) {
                 return .stale("Your checkout moved since the preview.")
             }
             let changes = try await worktreeChanges(checkout, worktree: worktree, base: base, maxBytes: Self.maxPatchBytes)
@@ -233,7 +248,8 @@ extension MergeCueEngine {
             guard applied.canApply else {
                 return .stale("The patch no longer applies cleanly: \(applied.problems.joined(separator: "; "))")
             }
-            return .written("Patch applied to \(mapped) (\(changes.changedPaths.count) file(s)). Nothing was committed or pushed.")
+            let count = changes.changedPaths.count
+            return .written("\(count) file\(count == 1 ? "" : "s") changed in \(mapped). Nothing was committed or pushed.")
         case .requestChanges, .commitAndPush, .merge:
             throw EngineError.disabledByPolicy(preview.action)
         }
@@ -256,7 +272,7 @@ extension MergeCueEngine {
             info = TaskErrorInfo(code: "cancelled", message: "The action was cancelled; its outcome is unknown. Check the provider before retrying.", retryable: true, at: now)
         }
         let latest = (try? await requireTask(task.id)) ?? task
-        let trigger: TaskTrigger = isConflict ? .actionBlocked : .actionFailed
+        let trigger: TaskTrigger = isConflict ? Self.staleTrigger(preview.action) : .actionFailed
         _ = try? await transition(
             latest, on: trigger, by: .system,
             message: "\(preview.action.displayName) \(isConflict ? "blocked" : "failed"): \(info.message)",
@@ -288,7 +304,8 @@ extension MergeCueEngine {
         } else if task.proposedReply != nil, task.origin.thread != nil {
             plan.append((.postReply, nil))
         }
-        let activities = try await database.activities(task: task.id)
+        // Only what happened to this result counts: after a send-back, the next patch and replies start over (D129).
+        let activities = TaskActivity.sinceLatestResult(try await database.activities(task: task.id))
         let doneActions = Set(activities.compactMap { $0.data["performed_action"].flatMap(RemoteActionKind.init(rawValue:)) })
         let settledTargets = Set(activities.compactMap { $0.data["performed_target"] } + activities.compactMap { $0.data["declined_target"] })
             .union(performedTarget.map { [$0] } ?? [])

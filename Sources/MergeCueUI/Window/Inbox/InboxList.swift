@@ -156,11 +156,13 @@ struct InboxColumn: View {
         }
         .padding(.horizontal, 26)
         .padding(.top, MainWindowMetrics.contentTopInset)
+        // ⌘K is in the View menu, so it works from every screen; the screen may only just have opened.
+        .onChange(of: model.wantsInboxSearch, initial: true) { _, wanted in
+            guard wanted else { return }
+            model.wantsInboxSearch = false
+            searchFocused = true
+        }
         .background {
-            Button("") { searchFocused = true }
-                .keyboardShortcut("k", modifiers: .command)
-                .hidden()
-                .accessibilityHidden(true)
             // ⌘F too (N12): the search shortcut most Mac apps use.
             Button("") { searchFocused = true }
                 .keyboardShortcut("f", modifiers: .command)

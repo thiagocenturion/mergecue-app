@@ -144,6 +144,10 @@ extension PreviewBackend {
         appendActivity(preview.taskID, .system, nil, next == .done ? .completed : .actionSucceeded,
                        next == .done ? "All approved actions finished (simulated)" : "\(preview.action.displayName) finished (simulated)",
                        from: from, to: next)
+        if let index = state.tasks.firstIndex(where: { $0.id == preview.taskID }), let last = state.tasks[index].activities.indices.last {
+            state.tasks[index].activities[last].data["performed_action"] = preview.action.rawValue
+            if let thread = preview.thread { state.tasks[index].activities[last].data["performed_target"] = Self.target(preview.action, thread) }
+        }
         if next == .done { resolveAttention(forTask: preview.taskID) }
         previews[preview.id] = nil
         let followUp = remaining.first.map { " Next: \($0.displayName)." } ?? ""

@@ -15,7 +15,10 @@ extension MergeCueEngine {
     /// reply: invisible characters are removed at preview time, secrets redacted now) and an optional `patch`
     /// (stored as a diff artifact reported by the owner). At least one of them is required.
     @discardableResult
-    public func submitOwnerResult(_ id: TaskID, reply: String?, patch: String? = nil) async throws(EngineError) -> MCTask {
+    ///
+    /// A task covering several review comments takes `threadReplies` instead (D128): one per thread, posted from the
+    /// same sheet as an agent's.
+    public func submitOwnerResult(_ id: TaskID, reply: String?, patch: String? = nil, threadReplies: [ThreadReplyProposal] = []) async throws(EngineError) -> MCTask {
         try await uiCall {
             let task = try await requireTask(id)
             guard task.type != .review else {
@@ -26,10 +29,22 @@ extension MergeCueEngine {
             }
             let trimmedReply = reply?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let trimmedPatch = patch?.trimmingCharacters(in: .newlines) ?? ""
-            guard !trimmedReply.isEmpty || !trimmedPatch.isEmpty else {
+            let covered = task.coveredThreads
+            guard threadReplies.allSatisfy({ covered.contains($0.thread) }), Set(threadReplies.map(\.thread)).count == threadReplies.count else {
+                throw EngineError.invalidInput("Each reply must belong to one of the task's review comments.")
+            }
+            let perThread = threadReplies.map { entry in
+                ThreadReplyProposal(
+                    thread: entry.thread, outcome: entry.outcome,
+                    reply: entry.postableReply.map { SecretRedactor.redact($0.trimmingCharacters(in: .whitespacesAndNewlines)) },
+                    reason: entry.reason.map(SecretRedactor.redact)
+                )
+            }
+            let answered = perThread.filter { $0.postableReply != nil }
+            guard !trimmedReply.isEmpty || !trimmedPatch.isEmpty || !answered.isEmpty else {
                 throw EngineError.invalidInput("Paste the agent's reply, its patch, or both.")
             }
-            if trimmedReply.unicodeScalars.count > 65_536 {
+            if ([trimmedReply] + answered.compactMap(\.reply)).contains(where: { $0.unicodeScalars.count > 65_536 }) {
                 throw EngineError.invalidInput("The reply is too long (at most 65,536 characters).")
             }
             if task.type == .draftReply, trimmedReply.isEmpty {
@@ -43,6 +58,13 @@ extension MergeCueEngine {
                 artifacts.append(Artifact(
                     id: ids.artifactID(), taskID: id, kind: .proposedReply, createdAt: now, title: "Reply (pasted by you, not posted)",
                     content: redacted, metadata: ["thread_id": task.origin.thread?.shortID ?? "", "source": "owner_paste"], reportedBy: .user
+                ))
+            }
+            for entry in answered {
+                artifacts.append(Artifact(
+                    id: ids.artifactID(), taskID: id, kind: .proposedReply, createdAt: now, title: "Reply (pasted by you, not posted)",
+                    content: entry.reply ?? "", metadata: ["thread_id": entry.thread.shortID, "outcome": entry.outcome.rawValue, "source": "owner_paste"],
+                    reportedBy: .user
                 ))
             }
             if !trimmedPatch.isEmpty {
@@ -69,14 +91,15 @@ extension MergeCueEngine {
             for artifact in artifacts {
                 try await database.insertArtifact(artifact)
             }
-            let parts = [redactedReply == nil ? nil : "a reply", trimmedPatch.isEmpty ? nil : "a patch"].compactMap { $0 }
+            let parts = [redactedReply == nil ? nil : "a reply", answered.isEmpty ? nil : "\(answered.count) repl\(answered.count == 1 ? "y" : "ies")", trimmedPatch.isEmpty ? nil : "a patch"].compactMap { $0 }
             let updated = try await transition(
                 task, on: .submitResult, by: .user,
                 message: "You pasted the agent's answer (\(parts.joined(separator: " and "))); ready for your review. Nothing was posted.",
                 data: ["artifact_ids": artifacts.map(\.id).joined(separator: ","), "source": "owner_paste"]
             ) {
                 $0.proposedReply = redactedReply
-                $0.resultSummary = redactedReply == nil ? "Patch pasted by you." : "Answer pasted by you."
+                $0.threadReplies = perThread
+                $0.resultSummary = redactedReply == nil && answered.isEmpty ? "Patch pasted by you." : "Answer pasted by you."
                 $0.artifactIDs.append(contentsOf: artifacts.map(\.id))
                 $0.lease = nil
                 $0.lastError = nil

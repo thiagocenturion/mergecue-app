@@ -56,7 +56,7 @@ enum TaskContextBuilder {
                     + "nothing is posted unless the owner approves it."
             )
         case .investigateCI:
-            lines.append("Investigate the failing check (get_ci_failure with the task's check_id). Fix it in the worktree when possible, then report_changes, report_tests and submit_result (or submit_result with no_changes_reason).")
+            lines.append("Investigate the failing check (get_ci_failure with the task's check_id; get_diff with change_ref \(origin.changeRequestRef.string) shows what the \(kind.changeRequestAbbreviation) changes). Fix it in the worktree when possible, then report_changes, report_tests and submit_result (or submit_result with no_changes_reason).")
         }
         if task.coversAllFeedback {
             lines.append(

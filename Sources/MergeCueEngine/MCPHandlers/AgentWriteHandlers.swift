@@ -102,7 +102,7 @@ extension MergeCueEngine {
                 message: "worktree_path must be the task's isolated worktree (\(worktree)); edits elsewhere are not accepted."
             )
         }
-        guard let base = checkout.baseSHA, base.caseInsensitiveCompare(params.baseSHA) == .orderedSame else {
+        guard let base = checkout.baseSHA, CommitID.same(base, params.baseSHA) else {
             throw IPCError.validationFailed(
                 "base_sha \(params.baseSHA.prefix(64)) does not match the recorded base \(checkout.baseSHA ?? "(none)") of the worktree."
             )
@@ -161,7 +161,7 @@ extension MergeCueEngine {
         let renewedLease = renewed(lease)
         var message = "Changes reported by \(lease.agentName): \(actual.count) file(s) in the recomputed diff "
             + "(\(verified.count) verified, \(unexpected.count) unexpected, \(missing.count) missing)."
-        if let agentHead = params.headSHA, let head = changes.headSHA, agentHead.caseInsensitiveCompare(head) != .orderedSame {
+        if let agentHead = params.headSHA, let head = changes.headSHA, !CommitID.same(agentHead, head) {
             message += " Reported head \(agentHead.prefix(12)) differs from the worktree head \(head.prefix(12))."
         }
         let updated = try await transition(
