@@ -113,6 +113,7 @@ Rules for whoever picks an item:
 - [x] QA: security review of D118 to D139 (docs/launch/qa/security-review-d118-d139.md): no blocker, three Low findings queued — 526aab9
 
 ## In progress
+- routine (2026-12-22 20:40): CI red on main, screen guide video test never passes on GitHub's runner — App (Tests/MergeCueUITests, .github/workflows)
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
