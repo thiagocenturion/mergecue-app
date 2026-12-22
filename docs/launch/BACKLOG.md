@@ -103,18 +103,18 @@ Rules for whoever picks an item:
 - [x] Bundle audit F7: http:// instance URLs refused in the connect form and the engine, no ATS exceptions (D125) — 500c807
 - [x] Bundle audit F8: the two literal force unwraps use URL(staticString:) — f4f27e8; F9: the 7 release-build warnings fixed (Developer ID Release build: 0 warnings) — f4fe831
 - [x] Help center at website/help/ (index, getting started, GitHub, GitLab, Bitbucket, agents, notifications, license and billing, privacy and security, troubleshooting), linked from the homepage nav and footer, in sitemap.xml and rename.sh (see the commit "Website: help center")
+- [x] App wave 8: MergeCue Help opens `<site>/help/`, hidden without a site URL — 92ef11e
+- [x] App wave 8: bot-token warning in each provider's words (GitHub bot or machine account, GitLab group or project access token, Bitbucket workspace or repository token) — a1b53f5
+- [x] App wave 8: one label per AI action; the CI action is "Investigate with AI" on cards, menus, popover and the board's Failing button; board signals wrap in narrow stack rows (D126) — 38b206e. Website sections/help/demo already matched; homepage screenshot alt text (website/index.html) and the popover/inbox screenshots still show "Investigate" until they are regenerated
 
 ## In progress
-- lead (2026-12-22 02:40): App wave 8: Help menu to /help/, bot warning per provider, Investigate naming — Sources/ (App lane busy), website/help/ + sections copy if labels change
 
 ## Next: app (one at a time, in order)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
-- [ ] Help menu: "MergeCue Help" opens `<site>/#faq` (`AppConfiguration.helpURL`); point it at `<site>/help/` now that the help center exists (website/help/, linked from the FAQ footer and nav)
-- [ ] Bot-token warning copy: `AccountBotWarning.text` says "a group or project token" for every non-Bitbucket provider, so a GitHub bot account reads as a GitLab term; say "a bot account" (or similar) for GitHub
-- [ ] Naming: the CI action is "Investigate" on cards, "Investigate with AI" as the action title and "Investigate CI" in the split-button menu; pick one family (e.g. "Investigate" on cards and "Investigate with AI" elsewhere, matching "Fix now"/"Review with AI") and use it everywhere, including the website loops and help pages
 
 ## Next: other lanes
+- [ ] Website: D126 renamed the CI action to "Investigate with AI" (cards, popover, board Failing button). website/index.html alt text of the inbox and popover screenshots still says "with Investigate" (lines ~143, ~153), and assets/popover-*.webp and the inbox screenshot show the old label; regenerate them (`swift run mergecue-snapshots`) and update the alt text
 - [x] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard. Done: row 5 loop case 6 (footer, sheet, "Sent back with your notes" handoff, improved result), plus the morning digest card in the day sequence (D116)
 - [x] (lead) Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
 - [x] (lead) Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
