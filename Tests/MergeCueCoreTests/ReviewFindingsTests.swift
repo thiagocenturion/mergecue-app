@@ -77,11 +77,20 @@ struct ReviewFindingsTests {
         let index = UnifiedDiffIndex(Self.diff)
         let excerpt = try #require(index.hunkExcerpt(path: "Sources/Retry.swift", line: 13, before: 2))
         let lines = excerpt.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        #expect(lines.first == "@@ -12 +12 @@")
+        // Counts match the rows (S2-H1), so a reader that follows hunk counts reads every row.
+        #expect(lines.first == "@@ -12,1 +12,2 @@")
         #expect(lines.last == "+    let cap: Double")
-        // Re-reading the excerpt puts line 13 on the last row.
-        #expect(UnifiedDiffIndex("--- a/x\n+++ b/x\n" + excerpt.replacingOccurrences(of: "@@ -12 +12 @@", with: "@@ -12,1 +12,2 @@")).contains(path: "x", line: 13))
+        // Re-reading the excerpt as it is puts line 13 on the last row.
+        #expect(UnifiedDiffIndex("--- a/x\n+++ b/x\n" + excerpt).contains(path: "x", line: 13))
         #expect(index.hunkExcerpt(path: "Gone.swift", line: 1) == nil)
+    }
+
+    @Test func crlfDiffSplitsPerLine() {
+        let index = UnifiedDiffIndex("--- a/w.txt\r\n+++ b/w.txt\r\n@@ -1,2 +1,2 @@\r\n one\r\n-two\r\n+TWO\r\n")
+        #expect(index.paths == ["w.txt"])
+        #expect(index.files.first?.additions == 1)
+        #expect(index.files.first?.deletions == 1)
+        #expect(index.row(path: "w.txt", line: 2)?.text == "TWO")
     }
 
     @Test func plainDiffWithoutGitHeaders() {

@@ -172,6 +172,8 @@ extension MergeCueEngine {
                 (canApprove, reason) = (false, "\(Self.blockedCheckoutPrefix) (\(mapped): \(check.targetSafety.displayName.lowercased())).")
             } else if !check.canApply {
                 (canApprove, reason) = (false, "The patch does not apply cleanly: \(check.problems.joined(separator: "; "))")
+            } else if let mismatch = PatchPreviewCheck.countMismatch(patch: changes.unifiedDiff, numstat: check.numstat) {
+                (canApprove, reason) = (false, mismatch)
             }
         }
         let snapshot = try await database.snapshot(task.origin.changeRequest)

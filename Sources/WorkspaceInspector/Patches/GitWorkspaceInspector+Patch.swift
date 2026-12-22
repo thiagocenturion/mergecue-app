@@ -70,9 +70,18 @@ extension GitWorkspaceInspector {
         if !check.succeeded {
             problems.append(contentsOf: Self.applyProblems(check.stderr))
         }
+        // What git itself will write, per file (S2-H1): the preview's shown rows are compared with it.
+        var numstat: [PatchFileCount]?
+        let counted = try await git(["apply", "--numstat", "-"], in: context.topLevel, stdin: patchData)
+        if counted.succeeded, !counted.stdoutTruncated {
+            numstat = PatchFileCount.parse(numstat: counted.stdout)
+        } else if check.succeeded {
+            problems.append("git couldn't count the patch's lines, so the preview can't be checked against it.")
+        }
         guard problems.isEmpty, apply else {
             return PatchApplyCheck(
-                canApply: problems.isEmpty, problems: problems, targetHeadSHA: info.headSHA, targetSafety: info.safety
+                canApply: problems.isEmpty, problems: problems, targetHeadSHA: info.headSHA, targetSafety: info.safety,
+                numstat: numstat
             )
         }
 
@@ -81,7 +90,8 @@ extension GitWorkspaceInspector {
             problems.append(contentsOf: Self.applyProblems(applied.stderr))
         }
         return PatchApplyCheck(
-            canApply: problems.isEmpty, problems: problems, targetHeadSHA: info.headSHA, targetSafety: info.safety
+            canApply: problems.isEmpty, problems: problems, targetHeadSHA: info.headSHA, targetSafety: info.safety,
+            numstat: numstat
         )
     }
 

@@ -15,7 +15,8 @@ nonisolated enum CodeContext {
     /// diff, only used when the anchor is not outdated: an outdated anchor's lines belong to an older revision).
     static func lines(for anchor: DiffAnchor, diffFiles: [DiffFile]?) -> [DiffLine] {
         if let hunk = anchor.diffHunk, !hunk.isEmpty {
-            let file = DiffParser.parse(hunk, defaultPath: anchor.path).first
+            // Excerpts (GitHub's `diff_hunk`, stored findings) may end before their header's counts: read leniently.
+            let file = DiffParser.parse(hunk, defaultPath: anchor.path, followsCounts: false).first
             let rows = file?.lines ?? []
             // GitHub hunks end at the commented line; keep the tail when the line can't be found.
             return window(rows, anchor: anchor) ?? Array(rows.filter(\.isCode).suffix(before + 1))

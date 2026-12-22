@@ -32,6 +32,27 @@ enum PatchPreviewCheck {
             + "They are shown as ⟦U+…⟧ and are applied as written."
     }
 
+    /// Shown when the rows the preview shows don't add up to what `git apply` writes (S2-H1).
+    static let countMismatchReason = "This patch can't be shown line by line: git counts different added or removed lines "
+        + "than the preview shows. Review the changes in the worktree and apply them yourself."
+    static let binaryReason = "This patch changes a binary file, which the preview can't show. Apply it yourself after checking the file."
+
+    /// Why the preview of `patch` (rows read by hunk counts, as `DiffParser` shows them) doesn't match `git apply
+    /// --numstat`, or nil when every added and removed line git writes is shown. nil `numstat` = not counted (no check).
+    static func countMismatch(patch: String, numstat: [PatchFileCount]?) -> String? {
+        guard let numstat else { return nil }
+        if numstat.contains(where: { $0.added == nil || $0.removed == nil }) { return binaryReason }
+        let index = UnifiedDiffIndex(patch)
+        let shownAdded = index.files.reduce(0) { $0 + $1.additions }
+        let shownRemoved = index.files.reduce(0) { $0 + $1.deletions }
+        let gitAdded = numstat.reduce(0) { $0 + ($1.added ?? 0) }
+        let gitRemoved = numstat.reduce(0) { $0 + ($1.removed ?? 0) }
+        let withRows = index.files.filter { !$0.hunks.isEmpty }.count
+        let gitWithRows = numstat.filter { ($0.added ?? 0) + ($0.removed ?? 0) > 0 }.count
+        guard shownAdded == gitAdded, shownRemoved == gitRemoved, withRows == gitWithRows else { return countMismatchReason }
+        return nil
+    }
+
     /// `diff --git …` and `@@ … @@` lines, in order: the patch's file and hunk structure.
     static func headers(_ lines: [Substring.UTF8View]) -> [String] {
         lines.compactMap { line in

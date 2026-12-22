@@ -20,58 +20,165 @@ nonisolated struct DiffFile: Hashable, Identifiable, Sendable {
     var deletions: Int { lines.filter { $0.kind == .removed }.count }
 }
 
-/// Minimal unified-diff parser (file headers, hunks, line numbers). Invisible and text-direction characters in
-/// paths and lines are written out as visible escapes (`⟦U+202E⟧`, M1), so the code reads as the compiler sees it.
+/// Unified-diff parser (file headers, hunks, line numbers) that shows every line `git apply` would write (S2-H1).
+///
+/// - Hunk line counts decide where a hunk ends, as in `UnifiedDiffIndex` and `git apply`: inside a hunk every line
+///   is a row whatever it starts with (an added `++ x` arrives as `+++ x`, a removed `-- y` as `--- y`); file
+///   headers (`diff --git`, `index`, `---`, `+++`) are only recognised between hunks.
+/// - Lines are split on the `\n` byte, so CRLF files split per line; a line's `\r` is shown as `⟦CR⟧`.
+/// - Mode, type, rename and binary lines are shown as notes ("New symbolic link (mode 120000)"), never dropped.
+/// - Invisible and text-direction characters in paths and lines are written out as visible escapes (`⟦U+202E⟧`,
+///   M1), so the code reads as the compiler sees it.
+/// - `followsCounts: false` keeps the lenient reading for code-context excerpts whose headers may omit counts
+///   (never for anything the owner approves).
 nonisolated enum DiffParser {
-    static func parse(_ diff: String, defaultPath: String = "") -> [DiffFile] {
+    static let carriageReturnMark = "⟦CR⟧"
+
+    static func parse(_ diff: String, defaultPath: String = "", followsCounts: Bool = true) -> [DiffFile] {
         var files: [DiffFile] = []
         var current = DiffFile(id: 0, path: defaultPath, lines: [])
+        var pathFromGitHeader = false
         var oldLine = 0, newLine = 0, lineID = 0
+        var oldLeft = 0, newLeft = 0
+        var inLooseHunk = false
         func flush() {
             if !current.lines.isEmpty { files.append(current) }
         }
-        for raw in diff.split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = InvisibleText.revealed(String(raw))
+        func append(_ kind: DiffLine.Kind, _ text: String, old: Int? = nil, new: Int? = nil) {
+            current.lines.append(DiffLine(id: lineID, kind: kind, text: text, oldNumber: old, newNumber: new))
+        }
+        func row(_ raw: String) {
+            let text = shown(raw.isEmpty ? "" : String(raw.dropFirst()))
+            switch raw.first {
+            case "+":
+                append(.added, text, new: newLine)
+                newLine += 1
+                newLeft -= 1
+            case "-":
+                append(.removed, text, old: oldLine)
+                oldLine += 1
+                oldLeft -= 1
+            default:
+                append(.context, text, old: oldLine, new: newLine)
+                oldLine += 1
+                newLine += 1
+                oldLeft -= 1
+                newLeft -= 1
+            }
+        }
+
+        for raw in UnifiedDiffIndex.lines(diff) {
             lineID += 1
-            if line.hasPrefix("diff --git ") {
-                flush()
-                let path = line.components(separatedBy: " b/").last ?? line
-                current = DiffFile(id: files.count + 1, path: path, lines: [])
+            // Inside a hunk until its counts are used up.
+            if oldLeft > 0 || newLeft > 0 {
+                if raw.hasPrefix("\\") {
+                    append(.meta, shown(raw))
+                } else {
+                    row(raw)
+                }
                 continue
             }
-            if line.hasPrefix("index ") || line.hasPrefix("--- ") || line.hasPrefix("+++ ") || line.hasPrefix("new file mode") {
+            let line = InvisibleText.revealed(raw.hasSuffix("\r") ? String(raw.dropLast()) : raw)
+            if line.hasPrefix("diff --git ") {
+                flush()
+                inLooseHunk = false
+                let path = line.components(separatedBy: " b/").last ?? line
+                current = DiffFile(id: files.count + 1, path: path, lines: [])
+                pathFromGitHeader = true
                 continue
             }
             if line.hasPrefix("@@") {
-                let numbers = Self.hunkStarts(line)
-                oldLine = numbers.old
-                newLine = numbers.new
-                current.lines.append(DiffLine(id: lineID, kind: .hunk, text: line))
+                if let header = UnifiedDiffIndex.hunkHeader(line) {
+                    oldLine = header.oldStart
+                    newLine = header.newStart
+                    if followsCounts {
+                        oldLeft = header.oldCount
+                        newLeft = header.newCount
+                    }
+                } else {
+                    let numbers = Self.hunkStarts(line)
+                    oldLine = numbers.old
+                    newLine = numbers.new
+                }
+                inLooseHunk = !followsCounts
+                append(.hunk, line)
                 continue
             }
-            if line.hasPrefix("+") {
-                current.lines.append(DiffLine(id: lineID, kind: .added, text: String(line.dropFirst()), newNumber: newLine))
-                newLine += 1
-            } else if line.hasPrefix("-") {
-                current.lines.append(DiffLine(id: lineID, kind: .removed, text: String(line.dropFirst()), oldNumber: oldLine))
-                oldLine += 1
-            } else if line.hasPrefix("\\") {
-                current.lines.append(DiffLine(id: lineID, kind: .meta, text: line))
-            } else {
-                if line.isEmpty, current.lines.isEmpty { continue }
-                current.lines.append(DiffLine(id: lineID, kind: .context, text: line.isEmpty ? "" : String(line.dropFirst()),
-                                              oldNumber: oldLine, newNumber: newLine))
-                oldLine += 1
-                newLine += 1
+            if inLooseHunk, let first = raw.first, first == "+" || first == "-" || first == " " || raw.isEmpty {
+                if raw.isEmpty, current.lines.isEmpty { continue }
+                row(raw)
+                continue
             }
+            // Between hunks: headers and metadata.
+            if line.hasPrefix("index ") { continue }
+            if line.hasPrefix("--- ") {
+                // A plain `--- / +++` diff (no `diff --git`) starts its next file here.
+                if !pathFromGitHeader, current.lines.contains(where: { $0.kind == .hunk }) {
+                    flush()
+                    current = DiffFile(id: files.count + 1, path: defaultPath, lines: [])
+                }
+                continue
+            }
+            if line.hasPrefix("+++ ") {
+                if !pathFromGitHeader, let path = Self.headerPath(String(line.dropFirst(4))) { current.path = path }
+                continue
+            }
+            if line.isEmpty { continue }
+            append(.meta, Self.metadataNote(line) ?? line)
         }
         flush()
-        // Drop trailing empty context lines produced by a final newline.
+        // Drop trailing empty context lines produced by a final newline (lenient reading only).
         return files.map { file in
             var file = file
-            while let last = file.lines.last, last.kind == .context, last.text.isEmpty { file.lines.removeLast() }
+            while let last = file.lines.last, last.kind == .context, last.text.isEmpty, !followsCounts { file.lines.removeLast() }
             return file
         }
+    }
+
+    /// A row's text as shown: invisible characters escaped, a trailing `\r` written out.
+    static func shown(_ text: String) -> String {
+        guard text.hasSuffix("\r") else { return InvisibleText.revealed(text) }
+        return InvisibleText.revealed(String(text.dropLast())) + carriageReturnMark
+    }
+
+    /// Readable notes for git's metadata lines; nil for lines shown as they are.
+    static func metadataNote(_ line: String) -> String? {
+        func mode(_ value: Substring) -> String {
+            switch value.trimmingCharacters(in: .whitespaces) {
+            case "120000": "symbolic link"
+            case "100755": "executable file"
+            case "160000": "submodule"
+            default: "file"
+            }
+        }
+        if line.hasPrefix("new file mode ") {
+            let value = line.dropFirst("new file mode ".count)
+            return "New \(mode(value)) (mode \(value))"
+        }
+        if line.hasPrefix("deleted file mode ") {
+            let value = line.dropFirst("deleted file mode ".count)
+            return "Deleted \(mode(value)) (mode \(value))"
+        }
+        if line.hasPrefix("old mode ") { return "Mode was \(line.dropFirst("old mode ".count))" }
+        if line.hasPrefix("new mode ") {
+            let value = line.dropFirst("new mode ".count)
+            return "Mode becomes \(value) (\(mode(value)))"
+        }
+        if line.hasPrefix("rename from ") { return "Renamed from \(line.dropFirst("rename from ".count))" }
+        if line.hasPrefix("rename to ") { return "Renamed to \(line.dropFirst("rename to ".count))" }
+        if line.hasPrefix("Binary files ") || line.hasPrefix("GIT binary patch") { return "Binary change (not shown line by line)" }
+        return nil
+    }
+
+    /// `b/path\t2024-…` → `path`; `/dev/null` → nil.
+    static func headerPath(_ raw: String) -> String? {
+        var value = raw
+        if let tab = value.firstIndex(of: "\t") { value = String(value[..<tab]) }
+        value = value.trimmingCharacters(in: .whitespaces)
+        if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") { value = String(value.dropFirst().dropLast()) }
+        if value == "/dev/null" { return nil }
+        if value.hasPrefix("b/") { value.removeFirst(2) }
+        return value.isEmpty ? nil : value
     }
 
     /// `@@ -80,10 +80,14 @@` → (80, 80).

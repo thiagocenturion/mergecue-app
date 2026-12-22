@@ -28,6 +28,8 @@ extension MergeCueEngine {
                     (canApprove, reason) = (false, "\(Self.blockedCheckoutPrefix) (\(mapped): \(check.targetSafety.displayName.lowercased())).")
                 } else if !check.canApply {
                     (canApprove, reason) = (false, "The patch does not apply cleanly: \(check.problems.joined(separator: "; "))")
+                } else if let mismatch = PatchPreviewCheck.countMismatch(patch: patch, numstat: check.numstat) {
+                    (canApprove, reason) = (false, mismatch)
                 }
             } else {
                 (canApprove, reason) = (false, "Map \(task.origin.changeRequestRef.repoFullPath) to its folder on this Mac (Settings › Repositories) to apply the patch.")

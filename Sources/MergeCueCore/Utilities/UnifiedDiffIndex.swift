@@ -39,6 +39,10 @@ public struct UnifiedDiffIndex: Sendable, Hashable {
             return lines
         }
 
+        /// Added and removed rows across the file's hunks (compared with `git apply --numstat`, S2-H1).
+        public var additions: Int { hunks.reduce(0) { $0 + $1.rows.count { $0.kind == .added } } }
+        public var deletions: Int { hunks.reduce(0) { $0 + $1.rows.count { $0.kind == .removed } } }
+
         /// New-side line ranges of the hunks (for error messages).
         public var hunkRanges: [ClosedRange<Int>] {
             hunks.compactMap { hunk in
@@ -92,7 +96,10 @@ public struct UnifiedDiffIndex: Sendable, Hashable {
             guard let first = rows.first else { return nil }
             let oldStart = first.oldLine
             let newStart = first.newLine
-            var text = "@@ -\(oldStart) +\(newStart) @@"
+            // Counts match the rows, so readers that follow hunk counts (DiffParser, git) read every row (S2-H1).
+            let oldCount = rows.count { $0.kind != .added }
+            let newCount = rows.count { $0.kind != .removed }
+            var text = "@@ -\(oldStart),\(oldCount) +\(newStart),\(newCount) @@"
             for row in rows {
                 let prefix = switch row.kind {
                 case .context: " "
@@ -125,8 +132,8 @@ public struct UnifiedDiffIndex: Sendable, Hashable {
             current = nil
         }
 
-        for raw in diff.split(separator: "\n", omittingEmptySubsequences: false) {
-            var line = String(raw)
+        for raw in Self.lines(diff) {
+            var line = raw
             if line.hasSuffix("\r") { line.removeLast() }
             // Inside a hunk until its counts are used up.
             if hunk != nil, oldLeft > 0 || newLeft > 0 {
@@ -202,6 +209,13 @@ public struct UnifiedDiffIndex: Sendable, Hashable {
         return files
     }
 
+    /// The diff's lines, split on the `\n` byte (S2-H1: a `\r\n` pair is one `Character`, so splitting the `String`
+    /// on `"\n"` would leave CRLF lines joined). Each line keeps a trailing `\r` if it had one.
+    public static func lines(_ diff: String) -> [String] {
+        diff.utf8.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false)
+            .map { String(decoding: $0, as: UTF8.self) }
+    }
+
     /// `diff --git a/x b/y` → `y` (paths without spaces; quoted or spaced paths come from `+++`).
     private static func gitHeaderPath(_ line: String) -> String? {
         let rest = line.dropFirst("diff --git ".count)
@@ -223,7 +237,7 @@ public struct UnifiedDiffIndex: Sendable, Hashable {
     }
 
     /// `@@ -80,10 +82,14 @@ …` → starts and counts (a missing count is 1).
-    static func hunkHeader(_ line: String) -> (oldStart: Int, oldCount: Int, newStart: Int, newCount: Int)? {
+    public static func hunkHeader(_ line: String) -> (oldStart: Int, oldCount: Int, newStart: Int, newCount: Int)? {
         let parts = line.split(separator: " ")
         guard parts.count >= 3, parts[0] == "@@" else { return nil }
         func parse(_ part: Substring, _ sign: Character) -> (Int, Int)? {
