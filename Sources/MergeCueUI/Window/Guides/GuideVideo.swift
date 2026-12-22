@@ -22,12 +22,14 @@ struct GuideVideo: View {
     /// What the video shows, for VoiceOver.
     var label: String
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.guideReduceMotion) private var reduceMotionOverride
     @Environment(\.guideVideosPlay) private var videosPlay
     @State private var playsAnyway = false
 
     var body: some View {
         let dark = colorScheme == .dark
+        let reduceMotion = reduceMotionOverride ?? systemReduceMotion
         ZStack {
             // The colour the clips are drawn on, so nothing flashes before the first frame.
             Color(hex: dark ? 0x0A1020 : 0xF4F5FB)
@@ -55,6 +57,8 @@ struct GuideVideo: View {
 extension EnvironmentValues {
     /// Off in offscreen snapshots, which show the stills.
     @Entry var guideVideosPlay = true
+    /// Replaces the Mac's Reduce Motion setting in tests, which SwiftUI doesn't let them set. Nil in the app.
+    @Entry var guideReduceMotion: Bool?
 }
 
 /// A muted video that starts over without a gap and rests while its window can't be seen.
