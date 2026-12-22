@@ -56,10 +56,10 @@ struct ItemActionsMenuContent: View {
                 Button("View Finished Task") { model.showTask(done.id) }
             }
             if case .createTask(let id, let type) = PopoverDerivation.primaryAction(for: item, aiEnabled: model.aiEnabled) {
-                Button(type.menuTitle) { Task { await model.createTaskAndShow(attentionID: id, type: type) } }
+                Button(type.actionTitle) { Task { await model.createTaskAndShow(attentionID: id, type: type) } }
                 Menu("Start Task") {
                     ForEach(TaskType.itemTaskTypes, id: \.self) { other in
-                        Button(other.menuTitle) { Task { await model.createTaskAndShow(attentionID: id, type: other) } }
+                        Button(other.actionTitle) { Task { await model.createTaskAndShow(attentionID: id, type: other) } }
                     }
                 }
             }

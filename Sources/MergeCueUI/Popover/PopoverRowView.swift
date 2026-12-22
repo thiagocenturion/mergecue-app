@@ -2,7 +2,7 @@ import MergeCueCore
 import SwiftUI
 
 /// One popover card: provider tile, "GitHub · acme/payments-api #42 · 6m", headline and ONE trailing action
-/// (outlined gradient "✦ Fix now", neutral "Investigate", a spinner while an agent really works, mint
+/// (outlined gradient "✦ Fix now", neutral "Investigate with AI", a spinner while an agent really works, mint
 /// "Review patch"). Clicking the card opens its detail in the main window.
 struct PopoverRowView: View {
     let model: AppModel

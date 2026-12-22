@@ -284,6 +284,8 @@ private struct VariableDetail: View {
 /// Lays chips out in rows, wrapping to the next row when one doesn't fit.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
+    /// Centers each item vertically in its row (an HStack's look) instead of aligning tops.
+    var centersRows = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
@@ -295,7 +297,8 @@ struct FlowLayout: Layout {
             var x = bounds.minX
             for index in row.items {
                 let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
+                let y = bounds.minY + row.y + (centersRows ? (row.height - size.height) / 2 : 0)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
         }

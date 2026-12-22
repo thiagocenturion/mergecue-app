@@ -19,7 +19,7 @@ extension AppModel {
     }
 
     /// Runs the failing-checks button (D78): opens the CI task already on it, else creates one from the CI-failed
-    /// item exactly as the Inbox's "Investigate CI" does (the task's handoff screen opens), else shows the checks.
+    /// item exactly as the Inbox's "Investigate with AI" does (the task's handoff screen opens), else shows the checks.
     public func fixFailingChecks(_ key: ChangeRequestKey) async {
         switch failingChecksAction(key) {
         case .openTask(let id)?: showTask(id)
@@ -43,7 +43,7 @@ extension AppModel {
 public nonisolated enum FailingChecksAction: Sendable, Hashable {
     /// A CI task is already on it.
     case openTask(TaskID)
-    /// Create the CI task from this attention item (the Inbox's "Investigate CI").
+    /// Create the CI task from this attention item (the Inbox's "Investigate with AI").
     case createTask(attentionID: String)
     /// No CI item to start from (already handled, or the provider sent none): show the Checks tab.
     case showChecks
@@ -51,7 +51,7 @@ public nonisolated enum FailingChecksAction: Sendable, Hashable {
     public var title: String {
         switch self {
         case .openTask: "View task"
-        case .createTask: "Fix with AI"
+        case .createTask: "Investigate with AI"
         case .showChecks: "See checks"
         }
     }

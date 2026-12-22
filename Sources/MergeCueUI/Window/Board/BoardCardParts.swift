@@ -164,7 +164,9 @@ struct ChangeRequestSignals: View {
     let snapshot: ChangeRequestSnapshot
 
     var body: some View {
-        HStack(spacing: 10) {
+        // One line while it fits; a narrow stack row wraps the rest under the Failing button (D126) instead of
+        // running past the card's edge.
+        FlowLayout(spacing: 10, centersRows: true) {
             // Your own pull request's failing checks are a button to fix them (D78); everyone else's stay a badge.
             if let action = model.failingChecksAction(snapshot.key) {
                 FailingChecksButton(model: model, key: snapshot.key, action: action)
@@ -186,13 +188,13 @@ struct ChangeRequestSignals: View {
         }
         .scaledFont(.system(size: 11.5))
         .labelStyle(.titleAndIcon)
-        // The signals never truncate ("Fa…"); the text beside them gives way instead.
-        .fixedSize()
+        // The signals never truncate ("Fa…"): each keeps its full width and the text beside them gives way instead.
+        .layoutPriority(1)
     }
 }
 
-/// "✕ Failing | ✦ Fix with AI" (D78): your own pull request's failing checks as a red button. It creates the CI
-/// task as the Inbox's "Investigate CI" does (the task's handoff opens), opens the CI task already on it, or shows
+/// "✕ Failing | ✦ Investigate with AI" (D78, D126): your own pull request's failing checks as a red button. It creates the CI
+/// task as the Inbox's "Investigate with AI" does (the task's handoff opens), opens the CI task already on it, or shows
 /// the checks when there is nothing to start from. Red because it blocks the pull request; the stroke, the
 /// divider and the hover say it can be clicked.
 struct FailingChecksButton: View {

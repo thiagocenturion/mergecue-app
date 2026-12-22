@@ -459,8 +459,19 @@ struct RowOrStack: Layout {
             return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
         }
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? sizes.map(\.width).max() ?? 0
-        let height = sizes.reduce(0) { $0 + $1.height } + stackedSpacing * CGFloat(max(0, sizes.count - 1))
+        let stacked = stackedSizes(sizes, width: width, subviews: subviews)
+        let height = stacked.reduce(0) { $0 + $1.height } + stackedSpacing * CGFloat(max(0, stacked.count - 1))
         return CGSize(width: width, height: height)
+    }
+
+    /// Each subview at the width it gets when stacked (its own, at most the row's): one that wraps, like the signals
+    /// (D126), is measured at its wrapped height.
+    private func stackedSizes(_ sizes: [CGSize], width: CGFloat, subviews: Subviews) -> [CGSize] {
+        zip(sizes, subviews).map { size, subview in
+            guard size.width > width else { return size }
+            let height = subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+            return CGSize(width: width, height: height)
+        }
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -472,11 +483,11 @@ struct RowOrStack: Layout {
                 subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(sizes[index]))
             }
         } else {
+            let stacked = stackedSizes(sizes, width: bounds.width, subviews: subviews)
             var y = bounds.minY
             for (index, subview) in subviews.enumerated() {
-                subview.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading,
-                              proposal: ProposedViewSize(width: min(sizes[index].width, bounds.width), height: sizes[index].height))
-                y += sizes[index].height + stackedSpacing
+                subview.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading, proposal: ProposedViewSize(stacked[index]))
+                y += stacked[index].height + stackedSpacing
             }
         }
     }

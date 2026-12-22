@@ -87,7 +87,7 @@ struct AITaskSplitButton: View {
         } menu: {
             Section("Task") {
                 ForEach(TaskType.itemTaskTypes, id: \.self) { type in
-                    Button(type.menuTitle) { start(type) }
+                    Button(type.actionTitle) { start(type) }
                 }
             }
             AgentMenuSection(model: model)
@@ -143,18 +143,5 @@ struct SelfReviewButton: View {
         .fixedSize()
         .help("Hand your \(changeRequest.kind.changeRequestNoun) to your coding agent for a review before asking others")
         .accessibilityHint("Opens the review handoff for your agent")
-    }
-}
-
-extension TaskType {
-    /// Menu wording (Fix now / Address with AI / Draft reply / Investigate CI).
-    var menuTitle: String {
-        switch self {
-        case .fixReview: "Fix now"
-        case .addressSuggestion: "Address with AI"
-        case .draftReply: "Draft reply"
-        case .investigateCI: "Investigate CI"
-        case .review: "Review with AI"
-        }
     }
 }

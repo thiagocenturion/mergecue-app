@@ -53,9 +53,19 @@ struct PresentationTests {
     }
 
     @Test func compactTitlesMatchTheCards() {
-        #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: .investigateCI)) == "Investigate")
+        #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: .investigateCI)) == "Investigate with AI")
         #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: .fixReview)) == "Fix now")
         #expect(Presentation.compactTitle(.openTask(TaskID.generate(), title: "Review"), section: .ready) == "Review patch")
+    }
+
+    @Test("One AI action, one label: cards, menus, titles and the board's Failing button agree (D126)")
+    func aiActionLabelsAreTheSameEverywhere() {
+        #expect(TaskType.investigateCI.actionTitle == "Investigate with AI")
+        for type in [TaskType.fixReview, .addressSuggestion, .draftReply, .investigateCI] {
+            #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: type)) == type.actionTitle)
+            #expect(PrimaryAction.createTask(attentionID: "a", type: type).title == type.actionTitle)
+        }
+        #expect(FailingChecksAction.createTask(attentionID: "a").title == TaskType.investigateCI.actionTitle)
     }
 
     // MARK: Handoff honesty

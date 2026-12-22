@@ -14,5 +14,14 @@ func appWave8Scenes() -> [Scene] {
             model.screen = .settings
             model.settingsTab = .accounts
         }, kind: window, prepare: bots),
+        // No CI task yet anywhere: every failing pull request of yours offers "Investigate with AI" (cards, stack rows).
+        Scene(name: "window-board-prs-investigate", size: NSSize(width: windowSize.width, height: 1_400), configure: { model in
+            model.screen = .changeRequests
+            model.setViewMode(.grid, for: .pullRequests)
+        }, kind: window, prepare: { state in state.tasks.removeAll { $0.task.type == .investigateCI } }),
+        Scene(name: "window-board-prs-investigate-list", size: NSSize(width: windowSize.width, height: 2_400), configure: { model in
+            model.screen = .changeRequests
+            model.setViewMode(.list, for: .pullRequests)
+        }, kind: window, prepare: { state in state.tasks.removeAll { $0.task.type == .investigateCI } }),
     ]
 }

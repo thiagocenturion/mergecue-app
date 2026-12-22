@@ -46,7 +46,7 @@ struct TaskList: View {
             .padding(.top, MainWindowMetrics.contentTopInset)
             if model.state.tasks.isEmpty {
                 NothingSelected(title: "No tasks yet", symbol: "sparkles",
-                                message: "Use Fix now, Investigate, Draft reply or Address with AI on an inbox item to create one.")
+                                message: "Use Fix now, Address with AI, Draft reply or Investigate with AI on an inbox item to create one.")
             } else if !hasOpenTasks {
                 NothingSelected(title: "No open tasks", symbol: "checkmark.circle",
                                 message: "Everything is finished. Finished tasks are under Finished, at the top right.")

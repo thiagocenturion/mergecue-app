@@ -147,10 +147,11 @@ public nonisolated enum Presentation {
         }
     }
 
-    /// Compact button title for list cards ("Investigate" instead of "Investigate with AI", "Review patch").
+    /// Button title for list cards: an AI action keeps its one label everywhere (D126); a ready task's "Review" is
+    /// "Review patch".
     public static func compactTitle(_ action: PrimaryAction, section: PopoverSection? = nil) -> String {
         switch action {
-        case .createTask(_, let type): type == .investigateCI ? "Investigate" : type.actionTitle
+        case .createTask(_, let type): type.actionTitle
         case .openTask(_, let title): section == .ready && title == "Review" ? "Review patch" : title
         default: action.title
         }
