@@ -1,4 +1,5 @@
 import Foundation
+import MergeCueCore
 
 /// How licensing is set up for this build. Licensing is **off** unless a configuration exists: no RevenueCat public
 /// key and checkout URL means every feature stays available (`LicenseState.licensingOff`).
@@ -15,7 +16,7 @@ public struct LicensingConfiguration: Sendable, Hashable {
     /// Placeholder in the checkout URL replaced by the app user ID. Without it the ID is appended as a path component.
     public static let appUserIDPlaceholder = "{app_user_id}"
 
-    public static let defaultAPIBaseURL = URL(string: "https://api.revenuecat.com/v1")!
+    public static let defaultAPIBaseURL = URL(staticString: "https://api.revenuecat.com/v1")
 
     /// RevenueCat public app key (`Authorization: Bearer <key>`).
     public var publicAPIKey: String

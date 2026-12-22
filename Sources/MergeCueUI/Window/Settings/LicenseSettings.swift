@@ -155,7 +155,7 @@ struct LicenseBanner: View {
 /// Legal copy in the app (docs/legal/app-notices.md, final wording). Pure, so tests read it.
 enum LegalCopy {
     /// Paddle's buyer portal: find the order, cancel, update the card, ask for a refund. Fixed, not configurable.
-    static let paddleBuyerPortal = URL(string: "https://paddle.net")!
+    static let paddleBuyerPortal = URL(staticString: "https://paddle.net")
 
     static let licenseCode = "An anonymous code, not linked to your accounts or e-mail. Paste it on another Mac to move Pro there. "
         + "It is the only thing MergeCue sends to check your license."
