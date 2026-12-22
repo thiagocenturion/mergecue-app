@@ -102,13 +102,15 @@ Rules for whoever picks an item:
 - [x] Bundle audit F6: no Command Line Tools → "Install the Command Line Tools" notice (no Apple dialog), git never run then, demo starts without git (D124) — cad8159
 - [x] Bundle audit F7: http:// instance URLs refused in the connect form and the engine, no ATS exceptions (D125) — 500c807
 - [x] Bundle audit F8: the two literal force unwraps use URL(staticString:) — f4f27e8; F9: the 7 release-build warnings fixed (Developer ID Release build: 0 warnings) — f4fe831
+- [x] Help center at website/help/ (index, getting started, GitHub, GitLab, Bitbucket, agents, notifications, license and billing, privacy and security, troubleshooting), linked from the homepage nav and footer, in sitemap.xml and rename.sh (see the commit "Website: help center")
 
 ## In progress
-- lead (2026-12-22 03:20): Help center (website/help/) — website/help/, index.html help links
 
 ## Next: app (one at a time, in order)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
+- [ ] Help menu: "MergeCue Help" opens `<site>/#faq` (`AppConfiguration.helpURL`); point it at `<site>/help/` now that the help center exists (website/help/, linked from the FAQ footer and nav)
+- [ ] Bot-token warning copy: `AccountBotWarning.text` says "a group or project token" for every non-Bitbucket provider, so a GitHub bot account reads as a GitLab term; say "a bot account" (or similar) for GitHub
 
 ## Next: other lanes
 - [x] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard. Done: row 5 loop case 6 (footer, sheet, "Sent back with your notes" handoff, improved result), plus the morning digest card in the day sequence (D116)

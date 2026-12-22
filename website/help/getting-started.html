@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started | MergeCue Help</title>
+  <meta name="description" content="Install MergeCue, move it to Applications, finish the three-step setup, try demo mode and find your way around the menu bar icon and the main window.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+  <!-- SITE_URL: https://example.com is the placeholder the website uses; replace it with the real domain. -->
+  <link rel="canonical" href="https://example.com/help/getting-started">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MergeCue">
+  <meta property="og:title" content="MergeCue Help: Getting started">
+  <meta property="og:description" content="Install MergeCue, move it to Applications, finish the three-step setup, try demo mode and find your way around the menu bar icon and the main window.">
+  <meta property="og:url" content="https://example.com/help/getting-started">
+  <meta property="og:image" content="https://example.com/assets/og-image.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../legal/legal.css">
+  <link rel="stylesheet" href="help.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div class="nav-bar">
+        <a class="brand" href="../index.html" aria-label="MergeCue home">
+          <img src="../assets/icon-256.png" alt="" width="26" height="26">
+          <span>MergeCue</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="../index.html#how">How it works</a></li>
+            <li><a href="../index.html#features">Features</a></li>
+            <li><a href="../index.html#agents">Agents</a></li>
+            <li><a href="../index.html#privacy">Privacy</a></li>
+            <li><a href="../index.html#pricing">Pricing</a></li>
+            <li><a href="index.html">Help</a></li>
+          </ul>
+        </nav>
+        <a class="btn btn-primary btn-small" href="../download/MergeCue.dmg">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="legal help">
+    <div class="wrap">
+      <p class="crumbs"><a href="index.html">Help center</a></p>
+      <h1>Getting started</h1>
+      <p class="lede">From the download to your first pull requests in a few minutes.</p>
+
+      <nav class="on-page" aria-labelledby="on-page-title">
+        <h2 id="on-page-title">On this page</h2>
+        <ul>
+          <li><a href="#install">Install MergeCue</a></li>
+          <li><a href="#move-to-applications">&ldquo;Move MergeCue to Applications&rdquo;</a></li>
+          <li><a href="#first-run">The three-step setup</a></li>
+          <li><a href="#demo">Demo mode</a></li>
+          <li><a href="#menu-bar">The menu bar icon and the window</a></li>
+          <li><a href="#shortcut">Open from any app: &#8963;&#8997;&#8984;M</a></li>
+          <li><a href="#keyboard">Keyboard triage</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="install">Install MergeCue</h2>
+      <p>MergeCue needs macOS 15 or later.</p>
+      <ol class="steps">
+        <li>Download <code>MergeCue.dmg</code> from the <a href="../index.html">home page</a> and open it.</li>
+        <li>Drag <span class="ui">MergeCue</span> onto the <span class="ui">Applications</span> folder in the window that opens.</li>
+        <li>Open MergeCue from Applications, Launchpad or Spotlight. The first time, macOS asks whether to open an app downloaded from the internet. MergeCue is signed and notarized by Apple, so choose <span class="ui">Open</span>.</li>
+        <li>Eject the disk image. You can delete the <code>.dmg</code> file.</li>
+      </ol>
+      <p>MergeCue is a menu bar app: it has no Dock icon unless its window is open. Look for its icon at the top right of your screen.</p>
+      <p>To hand work to a coding agent, MergeCue also needs git, which comes with Apple&rsquo;s Command Line Tools. If they are missing, MergeCue says so and offers to install them (see <a href="troubleshooting.html#git">Troubleshooting</a>). Your inbox and pull requests work without them.</p>
+
+      <h2 id="move-to-applications">Why &ldquo;Move MergeCue to Applications&rdquo; appears</h2>
+      <p>You see this notice when MergeCue runs from somewhere it can&rsquo;t stay:</p>
+      <ul>
+        <li><strong>From the disk image.</strong> You opened MergeCue straight from the mounted <code>.dmg</code>. That copy disappears when the disk image is ejected.</li>
+        <li><strong>From a temporary copy.</strong> You opened it from your Downloads folder and macOS ran it from a hidden, read-only copy (Apple calls this App Translocation).</li>
+      </ul>
+      <p>Your coding agents start MergeCue&rsquo;s helper from wherever the app lives, and <span class="ui">Launch MergeCue at login</span> needs a lasting place too. So while MergeCue isn&rsquo;t in Applications, it won&rsquo;t register itself with an agent, the login switch is unavailable, and the command it gives you to copy already points at <code>/Applications/MergeCue.app</code>.</p>
+      <ol class="steps">
+        <li>Click <span class="ui">Show in Finder</span> on the notice. It opens your Applications folder and, from a disk image, a Finder window with MergeCue selected.</li>
+        <li>Quit MergeCue, then drag it into Applications.</li>
+        <li>Open MergeCue from Applications. The notice doesn&rsquo;t come back.</li>
+      </ol>
+      <p>MergeCue never moves itself: copying into Applications can need an administrator password and could replace another version you have. The close button hides the notice until the next launch.</p>
+
+      <h2 id="first-run">The three-step setup</h2>
+      <p>The setup assistant opens the first time. It has three steps and ends in your live Inbox:</p>
+      <ol class="steps">
+        <li><strong>Welcome.</strong> Click <span class="ui">Connect GitHub</span>, or <span class="ui">GitLab</span> or <span class="ui">Bitbucket Cloud</span> under &ldquo;Using GitLab or Bitbucket Cloud?&rdquo;. Not ready to connect anything? Click <span class="ui">Explore with Demo Data</span>.</li>
+        <li><strong>Connect accounts.</strong> Open a provider with <span class="ui">Connect&hellip;</span> and follow its form (<a href="connect-github.html">GitHub</a>, <a href="connect-gitlab.html">GitLab</a>, <a href="connect-bitbucket.html">Bitbucket</a>). Read access is enough to start. Your Inbox fills in as the first sync finishes. Then click <span class="ui">Continue</span>, or <span class="ui">Skip for Now</span>.</li>
+        <li><strong>How should AI fit in?</strong> Pick what your company allows: <span class="ui">MCP and prompts</span>, <span class="ui">Prompts only</span> or <span class="ui">No AI</span> (<a href="agents.html#modes">what each means</a>). Connecting Claude Code or Codex here is optional. Click <span class="ui">Open Inbox</span>.</li>
+      </ol>
+      <p>A short card at the top of the Inbox suggests a first thing to try; <span class="ui">Got It</span> hides it. Repositories, agent setup and notifications come up when you first need them, not before. For example, MergeCue asks for permission to send notifications only once something needs you.</p>
+      <p>You can close the assistant at any time (<kbd>Esc</kbd>) and run it again from <span class="path">Settings › General</span> with <span class="ui">Run Setup Assistant&hellip;</span>.</p>
+
+      <h2 id="demo">Demo mode</h2>
+      <p>Demo mode runs the real app on bundled sample pull requests from GitHub, GitLab and Bitbucket, including a local agent handoff. Everything it shows is badged <strong>Demo data</strong>.</p>
+      <ul>
+        <li>Start it with <span class="ui">Explore with Demo Data</span> in the setup assistant, <span class="ui">Try the Demo</span> in the empty popover, or the <span class="ui">Demo mode</span> switch in <span class="path">Settings › General</span> (<span class="ui">Relaunch in Demo Mode</span>).</li>
+        <li>MergeCue relaunches. Demo mode contacts no Git provider and loads no profile pictures. Its data lives in its own folder, so your accounts and data are untouched.</li>
+        <li>To leave, switch <span class="ui">Demo mode</span> off and choose <span class="ui">Relaunch with My Accounts</span>.</li>
+      </ul>
+
+      <h2 id="menu-bar">The menu bar icon and the main window</h2>
+      <p><strong>Click the icon</strong> to open the popover: what needs you, what your agent is working on and what&rsquo;s ready, across every account. A dot on the icon means something needs you or is ready. To show the count next to the icon, turn on <span class="ui">Show the &ldquo;Needs you&rdquo; count next to the icon</span> in <span class="path">Settings › General</span>.</p>
+      <p><strong>Control-click the icon</strong> for its menu: <span class="ui">Open MergeCue</span>, <span class="ui">Refresh</span>, <span class="ui">Pause Notifications</span>, <span class="ui">Pause Auto-Sync</span>, <span class="ui">About MergeCue</span>, <span class="ui">Check for Updates&hellip;</span>, <span class="ui">Settings&hellip;</span> and <span class="ui">Quit MergeCue</span>.</p>
+      <p><strong>The main window</strong> opens from <span class="ui">Open MergeCue</span> in the popover. Its sidebar has six screens, also on <kbd>&#8984;1</kbd> to <kbd>&#8984;6</kbd>:</p>
+      <dl class="terms">
+        <dt>Inbox</dt><dd>Everything that needs you, grouped by pull request, with the comment, the diff and the failing log.</dd>
+        <dt>Reviews</dt><dd>Pull requests where your review is requested or that changed since you reviewed.</dd>
+        <dt>Pull requests</dt><dd>Boards of your own and others&rsquo; pull requests, including recently merged and closed ones.</dd>
+        <dt>Tasks</dt><dd>What you handed to your agent and its results. Hidden when AI is off.</dd>
+        <dt>Rules</dt><dd>Automations, such as &ldquo;a failed check on main creates a task&rdquo;.</dd>
+        <dt>Settings</dt><dd>Accounts, Repositories, Agents, Notifications, General, Data, License and About.</dd>
+      </dl>
+      <p>To start MergeCue when you log in, turn on <span class="ui">Launch MergeCue at login</span> in <span class="path">Settings › General</span>.</p>
+
+      <h2 id="shortcut">Open MergeCue from any app: &#8963;&#8997;&#8984;M</h2>
+      <p>Press <kbd>&#8963;</kbd><kbd>&#8997;</kbd><kbd>&#8984;</kbd><kbd>M</kbd> (Control, Option, Command and M) in any app to show or hide the popover. It needs no Accessibility permission.</p>
+      <p>To change it, go to <span class="path">Settings › General</span>, find <span class="ui">Show the popover from any app</span> in the Keyboard card, and pick <kbd>&#8997;&#8984;M</kbd>, <kbd>&#8963;&#8997;M</kbd>, <kbd>&#8679;&#8984;Space</kbd> or <span class="ui">Off</span>. If another app already uses the shortcut, the card says so; pick a different one.</p>
+
+      <h2 id="keyboard">Keyboard triage</h2>
+      <p>In the popover, the Inbox and the boards, select an item and press:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>J</kbd> <kbd>K</kbd></td><td>Next or previous item</td></tr>
+            <tr><td><kbd>E</kbd></td><td>Done</td></tr>
+            <tr><td><kbd>S</kbd></td><td>Snooze: 1 hour, tomorrow 9:00 or Monday 9:00</td></tr>
+            <tr><td><kbd>U</kbd></td><td>Read or unread</td></tr>
+            <tr><td><kbd>F</kbd></td><td>Fix with your agent (on a board card: Fix all feedback on your own pull request, Review with AI on others&rsquo;)</td></tr>
+            <tr><td><kbd>O</kbd></td><td>Open on the provider</td></tr>
+            <tr><td><kbd>&#8617;</kbd></td><td>Open the selected item; <kbd>&#8984;&#8617;</kbd> runs its main action</td></tr>
+            <tr><td><kbd>?</kbd></td><td>List all triage keys</td></tr>
+            <tr><td><kbd>&#8984;K</kbd> or <kbd>&#8984;F</kbd></td><td>Search the inbox</td></tr>
+            <tr><td><kbd>&#8984;R</kbd></td><td>Refresh all accounts</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The full list is in <span class="path">Settings › General</span>, in the Keyboard card.</p>
+
+      <nav class="legal-nav next" aria-label="Help pages">
+        <ul>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="getting-started.html" aria-current="page">Getting started</a></li>
+          <li><a href="connect-github.html">GitHub</a></li>
+          <li><a href="connect-gitlab.html">GitLab</a></li>
+          <li><a href="connect-bitbucket.html">Bitbucket</a></li>
+          <li><a href="agents.html">Agents</a></li>
+          <li><a href="notifications.html">Notifications</a></li>
+          <li><a href="license-and-billing.html">License and billing</a></li>
+          <li><a href="privacy-and-security.html">Privacy and security</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="brand" href="../index.html">
+          <img src="../assets/icon-256.png" alt="" width="22" height="22" loading="lazy">
+          <span>MergeCue</span>
+        </a>
+        <p>A Mac menu bar app for pull requests, and for the agent that fixes them.</p>
+        <p>Still stuck? Write to <a href="mailto:support@example.com"><span class="ph">[SUPPORT EMAIL]</span></a>.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="index.html">Help</a></li>
+          <li><a href="../legal/privacy.html">Privacy</a></li>
+          <li><a href="../legal/terms.html">Terms</a></li>
+          <li><a href="../legal/refund.html">Refunds</a></li>
+          <li><a href="../legal/eula.html">License</a></li>
+          <li><a href="../press/">Press</a></li>
+          <!-- CONTACT: replace with the real support address once it exists. -->
+          <li><a href="mailto:support@example.com">Contact</a></li>
+        </ul>
+        <p>GitHub, GitLab and Bitbucket are trademarks of their respective owners. MergeCue is not affiliated with them.</p>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting | MergeCue Help</title>
+  <meta name="description" content="Fix common MergeCue problems: expired sign-ins, rate limits, single sign-on, missing git, an agent that doesn&#x27;t pick up a task, notifications that don&#x27;t show, update checks, and resetting local data.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+  <!-- SITE_URL: https://example.com is the placeholder the website uses; replace it with the real domain. -->
+  <link rel="canonical" href="https://example.com/help/troubleshooting">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MergeCue">
+  <meta property="og:title" content="MergeCue Help: Troubleshooting">
+  <meta property="og:description" content="Fix common MergeCue problems: expired sign-ins, rate limits, single sign-on, missing git, an agent that doesn&#x27;t pick up a task, notifications that don&#x27;t show, update checks, and resetting local data.">
+  <meta property="og:url" content="https://example.com/help/troubleshooting">
+  <meta property="og:image" content="https://example.com/assets/og-image.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../legal/legal.css">
+  <link rel="stylesheet" href="help.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div class="nav-bar">
+        <a class="brand" href="../index.html" aria-label="MergeCue home">
+          <img src="../assets/icon-256.png" alt="" width="26" height="26">
+          <span>MergeCue</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="../index.html#how">How it works</a></li>
+            <li><a href="../index.html#features">Features</a></li>
+            <li><a href="../index.html#agents">Agents</a></li>
+            <li><a href="../index.html#privacy">Privacy</a></li>
+            <li><a href="../index.html#pricing">Pricing</a></li>
+            <li><a href="index.html">Help</a></li>
+          </ul>
+        </nav>
+        <a class="btn btn-primary btn-small" href="../download/MergeCue.dmg">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="legal help">
+    <div class="wrap">
+      <p class="crumbs"><a href="index.html">Help center</a></p>
+      <h1>Troubleshooting</h1>
+      <p class="lede">The usual problems and how to get past them. Each account syncs on its own, so a problem with one never blocks the others.</p>
+
+      <nav class="on-page" aria-labelledby="on-page-title">
+        <h2 id="on-page-title">On this page</h2>
+        <ul>
+          <li><a href="#sign-in-expired">Credentials expired, Reconnect</a></li>
+          <li><a href="#rate-limits">Rate limited</a></li>
+          <li><a href="#sso">GitHub single sign-on</a></li>
+          <li><a href="#empty-inbox">My inbox is empty</a></li>
+          <li><a href="#git">git or Command Line Tools missing</a></li>
+          <li><a href="#agent-not-picking-up">The agent doesn&rsquo;t pick up the task</a></li>
+          <li><a href="#another-copy">&ldquo;Points to another copy of MergeCue&rdquo;</a></li>
+          <li><a href="#notifications">Notifications don&rsquo;t show</a></li>
+          <li><a href="#updates">Checking for updates</a></li>
+          <li><a href="#reset">Where data lives, and resetting it</a></li>
+          <li><a href="#contact">Contact support</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="sign-in-expired">&ldquo;Credentials expired&rdquo; or &ldquo;Reconnect&rdquo;</h2>
+      <p>The provider stopped accepting the account&rsquo;s token: it expired, was revoked, or a sign-in couldn&rsquo;t be renewed. The popover shows <span class="ui">Reconnect</span> next to the account, and its card in <span class="path">Settings › Accounts</span> says <span class="ui">Credentials expired</span>.</p>
+      <ol class="steps">
+        <li>Click <span class="ui">Reconnect</span> (or <span class="ui">Reconnect&hellip;</span> on the account&rsquo;s card).</li>
+        <li>Connect the same account again, with a new token or by signing in (<a href="connect-github.html">GitHub</a>, <a href="connect-gitlab.html">GitLab</a>, <a href="connect-bitbucket.html">Bitbucket</a>). Your inbox, tasks and settings for the account stay.</li>
+      </ol>
+      <p>If the message says the provider rejected the token, check it was copied completely and hasn&rsquo;t expired.</p>
+
+      <h2 id="rate-limits">&ldquo;Rate limited&rdquo;</h2>
+      <p>The provider asked MergeCue to slow down. The account shows &ldquo;Rate limited. Retrying at&rdquo; and a time; MergeCue waits for the provider&rsquo;s reset and continues on its own. The card also shows how many requests the account made in the last hour.</p>
+      <p>To use fewer requests, on the account&rsquo;s card in <span class="path">Settings › Accounts</span>:</p>
+      <ul>
+        <li>Pick the repositories you work on under <span class="ui">Repositories to watch</span> (<span class="ui">Add Repository&hellip;</span>). Until you do, all repositories are synced.</li>
+        <li>Choose a longer <span class="ui">Check for updates</span> interval, or <span class="ui">Manually only</span>.</li>
+      </ul>
+      <p>Merged and closed pull requests are never read from the provider again, so your history costs nothing.</p>
+
+      <h2 id="sso">GitHub single sign-on</h2>
+      <p>If an organization uses SAML single sign-on, its pull requests fail until the token is authorized for it. Click <span class="ui">Authorize for</span> plus the organization&rsquo;s name (for example <span class="ui">Authorize for harborline</span>) on the account&rsquo;s card, approve on GitHub, then click <span class="ui">Refresh</span>. More in <a href="connect-github.html#sso">Connect GitHub</a>.</p>
+
+      <h2 id="empty-inbox">My inbox is empty</h2>
+      <ul>
+        <li><strong>First sync.</strong> The inbox fills in as the first sync finishes.</li>
+        <li><strong>Only your own pull requests are tracked</strong> by default. To see review requests and pull requests you reviewed or commented on, turn on <span class="ui">Also track PRs/MRs that request my review</span> and <span class="ui">Also track PRs/MRs I&rsquo;ve reviewed or commented on</span> in <span class="path">Settings › General</span>.</li>
+        <li><strong>A bot token.</strong> If the account&rsquo;s card warns that the token is a bot, group, project or workspace token, connect your own account instead.</li>
+        <li><strong>Cleared items.</strong> Items you already cleared are hidden; <span class="ui">Show Cleared Items</span> brings them back.</li>
+        <li><strong>Watched repositories.</strong> Only repositories under <span class="ui">Repositories to watch</span> are synced once you pick some.</li>
+      </ul>
+
+      <h2 id="git">&ldquo;Install the Command Line Tools&rdquo;</h2>
+      <p>MergeCue needs git, which comes with Apple&rsquo;s Command Line Tools, to work in your checkouts and hand tasks to your agent. When they are missing, MergeCue shows this notice instead of letting macOS pop up its own dialog.</p>
+      <ol class="steps">
+        <li>Click <span class="ui">Install&hellip;</span>. Apple&rsquo;s installer opens (the same as running <code>xcode-select --install</code> in Terminal).</li>
+        <li>Follow the installer. The notice disappears by itself once git is there.</li>
+      </ol>
+      <p>Your inbox and pull requests work without git, and demo mode starts without it too.</p>
+
+      <h2 id="agent-not-picking-up">The agent doesn&rsquo;t pick up the task</h2>
+      <p>With MCP, the agent claims the task as soon as it starts with MergeCue&rsquo;s command. If the task keeps waiting, check in this order:</p>
+      <ol class="steps">
+        <li><strong>MergeCue is running.</strong> The agent talks to the app; quit MergeCue and the agent gets no answer.</li>
+        <li><strong>The agent is connected.</strong> In <span class="path">Settings › Agents</span>, the agent&rsquo;s card should say <span class="ui">Connected</span>. If it says <span class="ui">Not set up yet</span>, <span class="ui">Set up, not verified yet</span>, <span class="ui">Points to another copy of MergeCue</span> or <span class="ui">Couldn&rsquo;t check the setup</span>, follow <a href="agents.html#fix-registration">Fix Registration</a>.</li>
+        <li><strong>A new agent session.</strong> Agents load their MCP servers when a session starts. After registering, start a new one.</li>
+        <li><strong>The mode allows MCP.</strong> <span class="ui">Agent integration</span> in <span class="path">Settings › Agents</span> must be <span class="ui">MCP and prompts</span>. With <span class="ui">Prompts only</span>, MergeCue&rsquo;s MCP server refuses every call by design.</li>
+        <li><strong>Pro.</strong> Handing tasks over MCP is part of Pro. On Free, the With MCP tab says so; use <span class="ui">Without MCP</span> instead.</li>
+        <li><strong>The command, not a summary.</strong> Use <span class="ui">Open in Claude Code</span> (or Codex) or <span class="ui">Copy command</span>; the command carries the code the agent needs to claim this task.</li>
+        <li><strong>A mapped checkout.</strong> A task that changes code needs its repository mapped in <span class="path">Settings › Repositories</span>. A blocked task says so and offers <span class="ui">Map a checkout&hellip;</span>.</li>
+      </ol>
+      <p>If the agent stopped halfway, the task shows that no heartbeat came for a while, with <span class="ui">Retry</span> and <span class="ui">Cancel task</span>.</p>
+
+      <h2 id="another-copy">&ldquo;Points to another copy of MergeCue&rdquo;</h2>
+      <p>Your agent&rsquo;s <code>mergecue</code> entry starts a different copy of the app, for example an older download or one that ran from the disk image. In <span class="path">Settings › Agents</span>, click <span class="ui">Fix Registration&hellip;</span> on that agent&rsquo;s card and approve its two steps: remove the old entry, then register this copy. <span class="ui">Details</span> shows which path the entry used. See <a href="agents.html#fix-registration">Fix Registration</a>.</p>
+      <p>To avoid it, keep a single copy of MergeCue, in Applications (<a href="getting-started.html#move-to-applications">why</a>).</p>
+
+      <h2 id="notifications">Notifications don&rsquo;t show</h2>
+      <ol class="steps">
+        <li>Open <span class="path">Settings › Notifications</span>. In the <span class="ui">Permission</span> card, click <span class="ui">Allow Notifications&hellip;</span> if it&rsquo;s there, or <span class="ui">Open System Settings&hellip;</span> and allow notifications for MergeCue in <span class="path">System Settings › Notifications › MergeCue</span>.</li>
+        <li>Click <span class="ui">Send Test Notification</span>. It shows one notification now and tells you if macOS blocked it.</li>
+        <li>Check that notifications aren&rsquo;t paused (the popover says so), that you&rsquo;re not in quiet hours, that the kind you expect is on under <span class="ui">Notify me about</span>, and that a macOS Focus isn&rsquo;t silencing them.</li>
+      </ol>
+      <p>Remember that each pull request has one notification, replaced when there&rsquo;s news, and that some things never notify (<a href="notifications.html#never">the list</a>). MergeCue asks for permission only in live mode, once something needs you.</p>
+
+      <h2 id="updates">Checking for updates</h2>
+      <p>About once a week MergeCue asks this website for the newest version number. When there is one, a small note appears at the bottom right of the window with <span class="ui">Download</span>. To check now, choose <span class="ui">Check for Updates&hellip;</span> in the menu bar icon&rsquo;s menu, or <span class="ui">Check for Updates</span> in <span class="path">Settings › About</span>, which says &ldquo;You&rsquo;re up to date.&rdquo; or offers <span class="ui">Download</span> and <span class="ui">Release Notes</span>.</p>
+      <ul>
+        <li><span class="ui">Download</span> opens the download page in your browser. MergeCue never downloads or installs anything by itself. Quit MergeCue, open the new disk image and drag MergeCue to Applications, replacing the old copy.</li>
+        <li>Turn the weekly check off with <span class="ui">Check for updates automatically</span> in <span class="path">Settings › General</span>.</li>
+        <li>If you don&rsquo;t see any update option, your copy was built without an update check; get new versions from the <a href="../index.html">home page</a>.</li>
+      </ul>
+
+      <h2 id="reset">Where data lives, and resetting it</h2>
+      <p><span class="path">Settings › Data</span> lists every folder MergeCue uses, with <span class="ui">Show in Finder</span>:</p>
+      <dl class="terms">
+        <dt>Data folder</dt><dd><code>~/Library/Application Support/MergeCue/</code>: the database, task worktrees and agent configuration backups. Demo data has its own folder. <span class="path">Settings › Data</span> shows the exact paths.</dd>
+        <dt>Logs</dt><dd><code>~/Library/Logs/MergeCue/</code>. Tokens are never written to logs.</dd>
+        <dt>Tokens and your license</dt><dd>The macOS Keychain.</dd>
+      </dl>
+      <ul>
+        <li><span class="ui">Export Database&hellip;</span> saves a copy of the database, without tokens.</li>
+        <li><span class="ui">Reset Local Data&hellip;</span> then <span class="ui">Delete Tokens and Data</span> deletes every account token from your Keychain and all tasks, inbox items, rules and mappings. It can&rsquo;t be undone, so export first if you want a copy. Your checkouts and your agents&rsquo; configuration are not touched, and your license and trial are kept.</li>
+        <li>Under <span class="ui">Housekeeping</span>, <span class="ui">Clean Up&hellip;</span> removes the worktrees of finished tasks unchanged for 14 days or more.</li>
+        <li>To remove MergeCue completely, reset its data, quit it, then delete the app, the two folders above and its profile picture cache in <code>~/Library/Caches/</code>.</li>
+      </ul>
+
+      <h2 id="contact">Contact support</h2>
+      <p>Write to <a href="mailto:support@example.com"><span class="ph">[SUPPORT EMAIL]</span></a>, or choose <span class="ui">Contact Support&hellip;</span> in the Help menu while the MergeCue window is open (its subject has your MergeCue version and nothing else). Tell us what you did, what you expected and what happened. Please don&rsquo;t send tokens; if you attach logs or screenshots, check them for anything private first.</p>
+      <p>For orders and refunds, see <a href="license-and-billing.html#manage">License and billing</a>.</p>
+
+      <nav class="legal-nav next" aria-label="Help pages">
+        <ul>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="getting-started.html">Getting started</a></li>
+          <li><a href="connect-github.html">GitHub</a></li>
+          <li><a href="connect-gitlab.html">GitLab</a></li>
+          <li><a href="connect-bitbucket.html">Bitbucket</a></li>
+          <li><a href="agents.html">Agents</a></li>
+          <li><a href="notifications.html">Notifications</a></li>
+          <li><a href="license-and-billing.html">License and billing</a></li>
+          <li><a href="privacy-and-security.html">Privacy and security</a></li>
+          <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+        </ul>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="brand" href="../index.html">
+          <img src="../assets/icon-256.png" alt="" width="22" height="22" loading="lazy">
+          <span>MergeCue</span>
+        </a>
+        <p>A Mac menu bar app for pull requests, and for the agent that fixes them.</p>
+        <p>Still stuck? Write to <a href="mailto:support@example.com"><span class="ph">[SUPPORT EMAIL]</span></a>.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="index.html">Help</a></li>
+          <li><a href="../legal/privacy.html">Privacy</a></li>
+          <li><a href="../legal/terms.html">Terms</a></li>
+          <li><a href="../legal/refund.html">Refunds</a></li>
+          <li><a href="../legal/eula.html">License</a></li>
+          <li><a href="../press/">Press</a></li>
+          <!-- CONTACT: replace with the real support address once it exists. -->
+          <li><a href="mailto:support@example.com">Contact</a></li>
+        </ul>
+        <p>GitHub, GitLab and Bitbucket are trademarks of their respective owners. MergeCue is not affiliated with them.</p>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agents | MergeCue Help</title>
+  <meta name="description" content="Hand review comments and CI failures to Claude Code or Codex: the three AI modes, connecting over MCP, Fix now, Fix all feedback, Review with AI, worktrees, sending a result back, working without MCP, custom prompts and skills.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+  <!-- SITE_URL: https://example.com is the placeholder the website uses; replace it with the real domain. -->
+  <link rel="canonical" href="https://example.com/help/agents">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MergeCue">
+  <meta property="og:title" content="MergeCue Help: Agents">
+  <meta property="og:description" content="Hand review comments and CI failures to Claude Code or Codex: the three AI modes, connecting over MCP, Fix now, Fix all feedback, Review with AI, worktrees, sending a result back, working without MCP, custom prompts and skills.">
+  <meta property="og:url" content="https://example.com/help/agents">
+  <meta property="og:image" content="https://example.com/assets/og-image.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../legal/legal.css">
+  <link rel="stylesheet" href="help.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div class="nav-bar">
+        <a class="brand" href="../index.html" aria-label="MergeCue home">
+          <img src="../assets/icon-256.png" alt="" width="26" height="26">
+          <span>MergeCue</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="../index.html#how">How it works</a></li>
+            <li><a href="../index.html#features">Features</a></li>
+            <li><a href="../index.html#agents">Agents</a></li>
+            <li><a href="../index.html#privacy">Privacy</a></li>
+            <li><a href="../index.html#pricing">Pricing</a></li>
+            <li><a href="index.html">Help</a></li>
+          </ul>
+        </nav>
+        <a class="btn btn-primary btn-small" href="../download/MergeCue.dmg">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="legal help">
+    <div class="wrap">
+      <p class="crumbs"><a href="index.html">Help center</a></p>
+      <h1>Work with your coding agent</h1>
+      <p class="lede">MergeCue has no AI model of its own. It hands the work to the agent you already use, under your own subscription, and brings the result back for your approval.</p>
+
+      <nav class="on-page" aria-labelledby="on-page-title">
+        <h2 id="on-page-title">On this page</h2>
+        <ul>
+          <li><a href="#modes">Choose how AI fits in</a></li>
+          <li><a href="#connect">Connect Claude Code or Codex over MCP</a></li>
+          <li><a href="#fix-registration">Fix Registration</a></li>
+          <li><a href="#handoff">Hand off a comment or a failure</a></li>
+          <li><a href="#fix-all">Fix all feedback</a></li>
+          <li><a href="#worktrees">Worktrees and mapped checkouts</a></li>
+          <li><a href="#review">Review the result</a></li>
+          <li><a href="#send-back">Send Back with Notes</a></li>
+          <li><a href="#paste">Without MCP: paste the answer</a></li>
+          <li><a href="#review-with-ai">Review with AI: findings as drafts</a></li>
+          <li><a href="#prompts">Custom prompts and instructions</a></li>
+          <li><a href="#skills">Claude Code and Codex skills</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="modes">Choose how AI fits in</h2>
+      <p>Pick what your company allows in <span class="path">Settings › Agents</span>, in the <span class="ui">Agent integration</span> card (the setup assistant asks the same question). You can change it any time.</p>
+      <dl class="terms">
+        <dt>MCP and prompts</dt>
+        <dd>Your coding agent picks up tasks through MergeCue&rsquo;s local MCP server, or you copy a prompt. With MCP, the agent claims the task, reports progress while it works and hands the result back to MergeCue.</dd>
+        <dt>Prompts only</dt>
+        <dd>You copy or open a self-contained prompt. MergeCue never connects to an agent, and its MCP server refuses every call. Handoffs have no <span class="ui">With MCP</span> tab, and you can <a href="#paste">paste the agent&rsquo;s answer</a> back.</dd>
+        <dt>No AI</dt>
+        <dd>MergeCue is a pull request inbox only. AI buttons, tasks and agent rules are hidden, and the Tasks screen leaves the sidebar. Open tasks from before can be cancelled with <span class="ui">Cancel Tasks&hellip;</span>; nothing is posted to your pull requests.</dd>
+      </dl>
+
+      <h2 id="connect">Connect Claude Code or Codex over MCP</h2>
+      <p>MergeCue finds Claude Code and Codex on your Mac and sets each one up after you review exactly what will change. Make sure MergeCue is in your Applications folder first (<a href="getting-started.html#move-to-applications">why</a>).</p>
+      <ol class="steps">
+        <li>Open <span class="path">Settings › Agents</span>. Each agent has a card. If yours isn&rsquo;t listed, install it and click <span class="ui">Detect agents again</span>.</li>
+        <li>Under <span class="ui">Register MergeCue MCP</span>, click <span class="ui">Review setup&hellip;</span>. MergeCue shows the <span class="ui">Command MergeCue will run</span>, the <span class="ui">Configuration it adds</span>, the <span class="ui">Files it changes</span> and where they are <span class="ui">Backed up first to</span>.</li>
+        <li>Click <span class="ui">Register</span>. MergeCue runs that command with the agent&rsquo;s own CLI, after backing up the files it touches.</li>
+        <li>Under <span class="ui">Verify the connection</span>, click <span class="ui">Verify</span>. MergeCue starts its helper the way your agent will, lists its tools and makes one read-only call. Nothing is written. The card then says <span class="ui">Connected</span>.</li>
+        <li>Start a new session of your agent, so it loads the new MCP server.</li>
+      </ol>
+      <p>Prefer to do it yourself? <span class="ui">Copy command</span> gives you the same command to run in Terminal:</p>
+      <pre class="cmd">claude mcp add --scope user mergecue -- /Applications/MergeCue.app/Contents/MacOS/mergecue-mcp</pre>
+      <pre class="cmd">codex mcp add mergecue -- /Applications/MergeCue.app/Contents/MacOS/mergecue-mcp</pre>
+      <p>Any other agent that supports MCP over stdio can run the same helper, <code>mergecue-mcp</code>. MergeCue keeps the last few backups of each agent&rsquo;s configuration; <span class="ui">Delete Backups&hellip;</span> in <span class="path">Settings › Agents</span> removes them.</p>
+      <p><strong>Agent read access.</strong> By default an agent reads only the pull requests of its own tasks (<span class="ui">Only their tasks</span>). <span class="ui">Review with AI</span> over MCP on a pull request that has no task needs <span class="ui">Whole inbox</span>; the handoff offers <span class="ui">Allow</span> when it does.</p>
+
+      <h3 id="fix-registration">Fix Registration</h3>
+      <p>The agent&rsquo;s card shows its status in plain words:</p>
+      <dl class="terms">
+        <dt>Connected</dt><dd>Registered and verified. Nothing to do.</dd>
+        <dt>Set up, not verified yet</dt><dd>Click <span class="ui">Verify</span>.</dd>
+        <dt>Not set up yet</dt><dd>Follow the steps above.</dd>
+        <dt>Points to another copy of MergeCue</dt><dd>The agent&rsquo;s <code>mergecue</code> entry starts a different copy of the app, such as an older download. Click <span class="ui">Fix Registration&hellip;</span>: step 1 reviews removing the old entry (<span class="ui">Remove Old Entry</span>), step 2 reviews registering this copy (<span class="ui">Register</span>). Each step is its own review, click and backup. <span class="ui">Copy commands</span> gives you both commands, in order, to run yourself.</dd>
+        <dt>Couldn&rsquo;t check the setup</dt><dd>MergeCue couldn&rsquo;t ask the agent&rsquo;s CLI. Open <span class="ui">Details</span> for the message, then <span class="ui">Check Again</span>.</dd>
+      </dl>
+      <p>If you hand off a task while the agent points to another copy, the handoff makes <span class="ui">Fix Registration&hellip;</span> its main button and takes you here.</p>
+
+      <h2 id="handoff">Hand off a comment or a failure</h2>
+      <p>Every item in the Inbox and the popover has one button for your agent. It creates a task with the comment, the code around it and the failing log already captured:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Button</th><th scope="col">On</th><th scope="col">The agent is asked to</th></tr></thead>
+          <tbody>
+            <tr><td><span class="ui">Fix now</span></td><td>A review comment or requested change on your pull request</td><td>Address it in the code</td></tr>
+            <tr><td><span class="ui">Address with AI</span></td><td>A code suggestion</td><td>Apply or adapt the suggestion</td></tr>
+            <tr><td><span class="ui">Draft reply</span></td><td>A reviewer&rsquo;s question</td><td>Write a reply for you to approve</td></tr>
+            <tr><td><span class="ui">Investigate</span></td><td>A failed CI check</td><td>Find the cause from the check and its log, and fix it</td></tr>
+            <tr><td><span class="ui">Review with AI</span></td><td>A review request on someone else&rsquo;s pull request</td><td>Review it read-only (see <a href="#review-with-ai">below</a>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>With an item selected, <kbd>F</kbd> or <kbd>&#8984;&#8617;</kbd> does the same. The task opens with its handoff panel:</p>
+      <ul>
+        <li><strong>The agent</strong>: Claude Code or Codex.</li>
+        <li><strong>With MCP or Without MCP.</strong> With MCP, the agent fetches the context from MergeCue and reports back; the prompt is a short command. Without MCP, everything the agent needs is in one self-contained prompt: every comment with its code, every failing log. MergeCue remembers your choice.</li>
+        <li><strong>The prompt</strong>: MergeCue&rsquo;s or one of <a href="#prompts">yours</a>, and <span class="ui">Include pull request details</span> (title, author, description and comments).</li>
+        <li><span class="ui">Open in Claude Code</span> (or Codex) starts the agent in Terminal, in your mapped checkout, with the prompt filled in. <span class="ui">Copy command</span> or <span class="ui">Copy prompt</span> lets you paste it anywhere.</li>
+      </ul>
+      <p>With MCP, the task moves on by itself: the agent claims it, MergeCue shows its progress, and the task ends up <span class="ui">Waiting for your review</span>. Without MCP, MergeCue doesn&rsquo;t track the agent: mark the task done when it&rsquo;s finished, or <a href="#paste">paste the answer</a>.</p>
+
+      <h2 id="fix-all">Fix all feedback</h2>
+      <p>On your own open pull request, <span class="ui">Fix all feedback</span> creates one task for every open review thread and every failing check (up to 21 items). It&rsquo;s on the pull request&rsquo;s card and menu, its detail header and the Inbox group header; <kbd>F</kbd> on a board card does it too. Asking again opens the task that&rsquo;s already running.</p>
+      <p>The agent answers each thread separately. When it&rsquo;s done, <span class="ui">Review 4 replies&hellip;</span> (with your number) opens one sheet with every reply and a checkbox. Questions the agent couldn&rsquo;t answer come unchecked. <span class="ui">Post 4 Replies</span> posts the checked ones, one at a time: MergeCue reads the pull request and each thread again right before posting and stops at the first one that moved. Fix all feedback is part of <a href="license-and-billing.html#plans">Pro</a>.</p>
+
+      <h2 id="worktrees">Worktrees and mapped checkouts</h2>
+      <p>To work on code, MergeCue needs to know where the repository is on your Mac. Map it in <span class="path">Settings › Repositories</span> with <span class="ui">Choose Folder&hellip;</span> or <span class="ui">Find Checkouts</span>; when a task needs a checkout that isn&rsquo;t mapped, the handoff asks with <span class="ui">Map a checkout&hellip;</span>.</p>
+      <p><strong>With MCP</strong>, when the agent claims a task, MergeCue creates an isolated git worktree from your mapped checkout and tells the agent to edit only there. Your own checkout is never edited directly, even when it has uncommitted changes. The result comes back as a patch, and only <span class="ui">Apply Patch</span>, after you approve it, writes it into your checkout.</p>
+      <p><strong>Without MCP</strong> there is no worktree: MergeCue can&rsquo;t see or steer the agent, so it works wherever you start it (<span class="ui">Open in Claude Code</span> starts it in the mapped checkout).</p>
+      <p>Worktrees of finished tasks stay until you remove them. <span class="path">Settings › Data</span> lists the ones unchanged for 14 days or more, with <span class="ui">Clean Up&hellip;</span>.</p>
+
+      <h2 id="review">Review the result</h2>
+      <p>A finished task shows what the agent did: its summary, the changes as a diff, the tests it ran (marked &ldquo;Test output, reported by the agent (untrusted)&rdquo;) and the reply it proposes. Nothing has been pushed or posted yet. Each action is its own button and its own approval:</p>
+      <ul>
+        <li><span class="ui">Apply Patch</span> writes the agent&rsquo;s changes into your mapped checkout. The sheet lists every file the patch writes. If MergeCue had to hide secret-looking lines in the preview, the patch can&rsquo;t be approved there; review it in the worktree instead.</li>
+        <li><span class="ui">Post Reply</span> and <span class="ui">Resolve Thread</span> show the exact text and the thread. MergeCue checks the remote state again right before writing.</li>
+        <li><span class="ui">Discard</span> throws the result away.</li>
+      </ul>
+      <p>Push and merge are never offered. You push from your own tools, as you always do.</p>
+
+      <h2 id="send-back">Send Back with Notes</h2>
+      <p>Close, but not quite? Click <span class="ui">Send Back with Notes&hellip;</span> in the task review, write what to change under <span class="ui">Notes for the agent</span> and click <span class="ui">Send Back</span>. The task waits for the agent again and shows &ldquo;Sent back with your notes&rdquo;.</p>
+      <ul>
+        <li>With MCP, the agent gets your notes the next time it reads the task.</li>
+        <li>Without MCP, the regenerated prompt ends with your notes. Open or copy it again.</li>
+      </ul>
+      <p>Secrets in your notes are redacted, and notes never let the agent publish anything.</p>
+
+      <h2 id="paste">Without MCP: paste the answer</h2>
+      <p>When your agent ran from a prompt, its answer stays in its own window. Bring it back to post the reply or apply the patch with the usual approval:</p>
+      <ol class="steps">
+        <li>Open the task (it&rsquo;s waiting for the agent, with <span class="ui">Without MCP</span> selected) and click <span class="ui">Paste the Agent&rsquo;s Answer&hellip;</span>.</li>
+        <li>Click <span class="ui">Paste from Clipboard</span>, or paste into the field. MergeCue reads your clipboard only when you click. It splits the answer into the reply (the prompt asks the agent to put it last, after a <code>Reply:</code> line) and an optional patch.</li>
+        <li>Click <span class="ui">Review and Post&hellip;</span>. You get the same preview and approval as an agent&rsquo;s result.</li>
+      </ol>
+      <p>For a review task, the button is <span class="ui">Paste Findings&hellip;</span>, and <span class="ui">Add Findings</span> turns the agent&rsquo;s answer into <a href="#review-with-ai">draft comments</a>.</p>
+
+      <h2 id="review-with-ai">Review with AI: findings as drafts</h2>
+      <p>On someone else&rsquo;s pull request, <span class="ui">Review with AI</span> asks your agent for a review. Its menu has <span class="ui">Full review</span>, <span class="ui">Nits and conventions</span> and <span class="ui">Logic and performance</span>. On your own pull request, <span class="ui">Self-review with AI</span> does the same before you ask others.</p>
+      <ul>
+        <li>The agent runs read-only: Claude Code in plan mode, Codex in its read-only sandbox. It changes no code.</li>
+        <li>Its findings come back as <strong>draft inline comments</strong> on the diff, each with a file, a line and a severity (blocking, suggestion, nit or question). MergeCue checks every file and line against the pull request&rsquo;s diff.</li>
+        <li>For each draft: <span class="ui">Edit</span>, <span class="ui">Discard</span> (and <span class="ui">Restore</span>), or <span class="ui">Post&hellip;</span>. Select several and click <span class="ui">Post 3 Selected</span> to approve them together (<span class="ui">Post 3 Comments</span>). <span class="ui">Run Again</span> discards the findings and asks again.</li>
+        <li>If new commits arrived after the review, posting is blocked so a comment never lands on the wrong line.</li>
+      </ul>
+
+      <h2 id="prompts">Custom prompts and instructions</h2>
+      <p><strong>Your own prompts.</strong> In the handoff panel, the menu next to the prompt has <span class="ui">New Prompt&hellip;</span>, <span class="ui">Always Use This Prompt</span> and <span class="ui">Manage Prompts&hellip;</span>; <span class="path">Settings › Agents</span> lists them all in the <span class="ui">Prompts</span> card. MergeCue still says which pull request, task or thread a prompt is about; your text replaces its instructions.</p>
+      <p><strong>Variables.</strong> Type <code>{</code> in the prompt editor for the list of variables that fit, such as <code>{{url}}</code>, <code>{{branch}}</code> or <code>{{comment_url}}</code>. MergeCue fills them in when it hands off.</p>
+      <p><strong>Custom instructions</strong> (<span class="path">Settings › Agents</span>) are added at the end of every prompt MergeCue gives your agent, for example &ldquo;Follow the repository&rsquo;s CONTRIBUTING.md.&rdquo;</p>
+
+      <h2 id="skills">Claude Code and Codex skills</h2>
+      <p>If you wrote skills for your agent (your test style, a migration checklist, how you like replies), a prompt can say which one to use.</p>
+      <h3>Allow MergeCue to read them</h3>
+      <p>The first time you open the prompt editor, a card asks to <span class="ui">Use your Claude Code and Codex skills in prompts</span>. Nothing is read before you click <span class="ui">Allow</span>. Choose either or both:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Switch</th><th scope="col">Folders MergeCue reads</th></tr></thead>
+          <tbody>
+            <tr><td><span class="ui">Global skills</span></td><td><code>~/.claude/skills</code>, <code>~/.agents/skills</code>, <code>~/.codex/skills</code></td></tr>
+            <tr><td><span class="ui">Skills in your repositories</span></td><td><code>.claude/skills</code> and <code>.agents/skills</code> in your mapped checkouts</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>MergeCue reads only <code>SKILL.md</code> files directly inside those folders (one folder per skill). It never runs them and never sends them anywhere. Turn either switch off again in <span class="path">Settings › Agents</span>, in the <span class="ui">Skills</span> card; MergeCue forgets those skills at once. With No AI, skills are hidden and nothing is read.</p>
+      <h3>Add a skill to a prompt</h3>
+      <ul>
+        <li>Click a skill in <span class="ui">Your skills</span> beside the editor, or type <code>/</code> at the start of a word. <span class="ui">Suggested for this task</span> lists the ones that look relevant; nothing is added on its own.</li>
+        <li>The skill appears as a chip, <code>{{skill:name}}</code>, followed by its inputs, already filled with what fits, such as <code>branch: {{branch}}</code> or <code>comment: {{comment_url}}</code>.</li>
+        <li>When MergeCue hands off, the chip becomes the sentence your agent understands: <strong>Claude Code</strong> gets &ldquo;Use the /name skill.&rdquo;, <strong>Codex</strong> gets &ldquo;Use the $name skill.&rdquo;. If only the other agent has that skill, the prompt points your agent to its <code>SKILL.md</code> file instead.</li>
+        <li>Your global skills win over a repository&rsquo;s skill with the same name, and repository skills come only from the checkout of the pull request you&rsquo;re handing off.</li>
+      </ul>
+      <h3>Details and editing</h3>
+      <p>A skill&rsquo;s details show its description, inputs, agent, scope, file and when it changed, with <span class="ui">Edit Skill&hellip;</span> and <span class="ui">Reveal in Finder</span>. Editing shows <span class="ui">Review Changes&hellip;</span> with the exact lines added and removed before <span class="ui">Save SKILL.md</span> writes that one file. A skill from a repository is marked as written by anyone who can push to it; MergeCue shows it as text and only names it in prompts.</p>
+      <p>Not read today: plugin skills, skills in nested folders and administrator folders.</p>
+
+      <nav class="legal-nav next" aria-label="Help pages">
+        <ul>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="getting-started.html">Getting started</a></li>
+          <li><a href="connect-github.html">GitHub</a></li>
+          <li><a href="connect-gitlab.html">GitLab</a></li>
+          <li><a href="connect-bitbucket.html">Bitbucket</a></li>
+          <li><a href="agents.html" aria-current="page">Agents</a></li>
+          <li><a href="notifications.html">Notifications</a></li>
+          <li><a href="license-and-billing.html">License and billing</a></li>
+          <li><a href="privacy-and-security.html">Privacy and security</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="brand" href="../index.html">
+          <img src="../assets/icon-256.png" alt="" width="22" height="22" loading="lazy">
+          <span>MergeCue</span>
+        </a>
+        <p>A Mac menu bar app for pull requests, and for the agent that fixes them.</p>
+        <p>Still stuck? Write to <a href="mailto:support@example.com"><span class="ph">[SUPPORT EMAIL]</span></a>.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="index.html">Help</a></li>
+          <li><a href="../legal/privacy.html">Privacy</a></li>
+          <li><a href="../legal/terms.html">Terms</a></li>
+          <li><a href="../legal/refund.html">Refunds</a></li>
+          <li><a href="../legal/eula.html">License</a></li>
+          <li><a href="../press/">Press</a></li>
+          <!-- CONTACT: replace with the real support address once it exists. -->
+          <li><a href="mailto:support@example.com">Contact</a></li>
+        </ul>
+        <p>GitHub, GitLab and Bitbucket are trademarks of their respective owners. MergeCue is not affiliated with them.</p>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

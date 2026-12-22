@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notifications | MergeCue Help</title>
+  <meta name="description" content="What MergeCue notifies you about and what it never does, one alert per pull request, quiet hours, pauses, days off, the morning digest and what happens when you click a notification.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+  <!-- SITE_URL: https://example.com is the placeholder the website uses; replace it with the real domain. -->
+  <link rel="canonical" href="https://example.com/help/notifications">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MergeCue">
+  <meta property="og:title" content="MergeCue Help: Notifications">
+  <meta property="og:description" content="What MergeCue notifies you about and what it never does, one alert per pull request, quiet hours, pauses, days off, the morning digest and what happens when you click a notification.">
+  <meta property="og:url" content="https://example.com/help/notifications">
+  <meta property="og:image" content="https://example.com/assets/og-image.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../legal/legal.css">
+  <link rel="stylesheet" href="help.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div class="nav-bar">
+        <a class="brand" href="../index.html" aria-label="MergeCue home">
+          <img src="../assets/icon-256.png" alt="" width="26" height="26">
+          <span>MergeCue</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="../index.html#how">How it works</a></li>
+            <li><a href="../index.html#features">Features</a></li>
+            <li><a href="../index.html#agents">Agents</a></li>
+            <li><a href="../index.html#privacy">Privacy</a></li>
+            <li><a href="../index.html#pricing">Pricing</a></li>
+            <li><a href="index.html">Help</a></li>
+          </ul>
+        </nav>
+        <a class="btn btn-primary btn-small" href="../download/MergeCue.dmg">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="legal help">
+    <div class="wrap">
+      <p class="crumbs"><a href="index.html">Help center</a></p>
+      <h1>Notifications</h1>
+      <p class="lede">MergeCue notifies you about what needs you, once per pull request, and stays quiet about everything else.</p>
+
+      <nav class="on-page" aria-labelledby="on-page-title">
+        <h2 id="on-page-title">On this page</h2>
+        <ul>
+          <li><a href="#what">What notifies you</a></li>
+          <li><a href="#never">What never notifies</a></li>
+          <li><a href="#one-per-pr">One per pull request</a></li>
+          <li><a href="#click">Clicking a notification</a></li>
+          <li><a href="#permission">Turning notifications on</a></li>
+          <li><a href="#quiet">Quiet hours and pauses</a></li>
+          <li><a href="#days-off">Days off</a></li>
+          <li><a href="#digest">The morning digest</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="what">What notifies you</h2>
+      <p>Choose in <span class="path">Settings › Notifications</span>, under <span class="ui">Notify me about</span>. Each kind is a switch:</p>
+      <ul>
+        <li><span class="ui">Blocking review comments, replies and requested changes</span></li>
+        <li><span class="ui">Failed CI checks on my PRs/MRs</span></li>
+        <li><span class="ui">Reviewer questions</span></li>
+        <li><span class="ui">Review requests</span></li>
+        <li><span class="ui">Approvals and ready to merge on my PRs/MRs</span></li>
+        <li><span class="ui">My PRs/MRs get merged or closed</span></li>
+        <li><span class="ui">Agent results ready for review</span> (hidden when AI is off)</li>
+        <li><span class="ui">Re-approval needed and new commits on PRs/MRs I review</span></li>
+        <li><span class="ui">PRs/MRs I reviewed get merged</span></li>
+      </ul>
+      <p>Switching a kind off only silences its alerts. The items still appear in your inbox.</p>
+
+      <h2 id="never">What never notifies</h2>
+      <ul>
+        <li>Your own comments and replies.</li>
+        <li>Green re-runs and checks that recover.</li>
+        <li>A thread being resolved.</li>
+        <li>Anything while notifications are paused or during quiet hours.</li>
+      </ul>
+
+      <h2 id="one-per-pr">One per pull request</h2>
+      <p>Each pull request gets one grouped notification. When there&rsquo;s news, it replaces the old one instead of stacking up, and items you handle in MergeCue take theirs back.</p>
+
+      <h2 id="click">Clicking a notification</h2>
+      <p>It opens the MergeCue window on what the notification is about, so the comment, the diff or the failing log is right there. The morning digest opens the Inbox.</p>
+
+      <h2 id="permission">Turning notifications on</h2>
+      <p>MergeCue asks macOS for permission once, the first time something actually needs you, not at install. If you said no, or nothing shows up, open <span class="path">Settings › Notifications</span>. The <span class="ui">Permission</span> card shows what macOS allows, with <span class="ui">Allow Notifications&hellip;</span> or <span class="ui">Open System Settings&hellip;</span>, and <span class="ui">Send Test Notification</span> to check. More in <a href="troubleshooting.html#notifications">Troubleshooting</a>.</p>
+
+      <h2 id="quiet">Quiet hours and pauses</h2>
+      <ul>
+        <li><strong>Quiet hours.</strong> In <span class="path">Settings › Notifications</span>, turn on <span class="ui">Silence notifications during quiet hours</span> and set <span class="ui">From</span> and <span class="ui">Until</span>. Items still appear in the inbox; only alerts are held back.</li>
+        <li><strong>Pause now.</strong> <span class="ui">Pause for 1 Hour</span> or <span class="ui">Until Tomorrow</span> in the same pane, or <span class="ui">Pause Notifications</span> in the menu bar icon&rsquo;s menu. <span class="ui">Resume</span> ends it early; the popover shows while notifications are paused.</li>
+      </ul>
+
+      <h2 id="days-off">Days off</h2>
+      <p>To rest on weekends and holidays, pause syncing itself. In <span class="path">Settings › Accounts</span>, the <span class="ui">Automatic sync</span> section (it applies to all accounts) has:</p>
+      <ul>
+        <li><span class="ui">Pause on weekends</span>: your region&rsquo;s weekend days, Saturday and Sunday in most places.</li>
+        <li><span class="ui">Pause outside working hours</span>, with the start and end of your day.</li>
+        <li><span class="ui">Pause on holidays and days off</span>: all-day events in the calendars you choose, such as Holidays. MergeCue asks for calendar access for this, and reads it only on your Mac.</li>
+      </ul>
+      <p>Sync resumes on its own when no rule applies. <span class="ui">Refresh</span> always checks right away. For a one-off break, <span class="ui">Pause Auto-Sync</span> in the menu bar icon&rsquo;s menu has <span class="ui">For 1 Hour</span>, <span class="ui">Until Tomorrow 9:00</span>, <span class="ui">Until Monday 9:00</span> and <span class="ui">Until I Resume</span>.</p>
+
+      <h2 id="digest">The morning digest</h2>
+      <p>Once a day, MergeCue sends one quiet notification titled &ldquo;Your morning in MergeCue&rdquo; with what needs you, for example:</p>
+      <div class="callout tip"><p>3 need you &middot; 2 ready to review &middot; 1 ready to merge &middot; 1 red build<br>Oldest waiting 26 h</p></div>
+      <p>It&rsquo;s on by default at 9:00. In <span class="path">Settings › Notifications</span>, the <span class="ui">Morning digest</span> card has <span class="ui">One summary each morning</span> to turn it off, <span class="ui">At</span> to change the time, and <span class="ui">Send Now</span> to see today&rsquo;s.</p>
+      <ul>
+        <li>It stays silent when nothing needs you. There is no &ldquo;all caught up&rdquo; alert.</li>
+        <li>It skips days off: the weekend when <span class="ui">Pause on weekends</span> is on, and days an account is paused for a weekend or holiday.</li>
+        <li>It waits out quiet hours and a notification pause, and waits up to 30 minutes for a fresh sync so the numbers are current.</li>
+        <li>If your Mac wakes more than 4 hours after the digest time, that day&rsquo;s digest is skipped. It never comes twice in a day.</li>
+        <li>Clicking it opens the Inbox. It&rsquo;s made on your Mac; no server is involved.</li>
+      </ul>
+
+      <nav class="legal-nav next" aria-label="Help pages">
+        <ul>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="getting-started.html">Getting started</a></li>
+          <li><a href="connect-github.html">GitHub</a></li>
+          <li><a href="connect-gitlab.html">GitLab</a></li>
+          <li><a href="connect-bitbucket.html">Bitbucket</a></li>
+          <li><a href="agents.html">Agents</a></li>
+          <li><a href="notifications.html" aria-current="page">Notifications</a></li>
+          <li><a href="license-and-billing.html">License and billing</a></li>
+          <li><a href="privacy-and-security.html">Privacy and security</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ul>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="brand" href="../index.html">
+          <img src="../assets/icon-256.png" alt="" width="22" height="22" loading="lazy">
+          <span>MergeCue</span>
+        </a>
+        <p>A Mac menu bar app for pull requests, and for the agent that fixes them.</p>
+        <p>Still stuck? Write to <a href="mailto:support@example.com"><span class="ph">[SUPPORT EMAIL]</span></a>.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="index.html">Help</a></li>
+          <li><a href="../legal/privacy.html">Privacy</a></li>
+          <li><a href="../legal/terms.html">Terms</a></li>
+          <li><a href="../legal/refund.html">Refunds</a></li>
+          <li><a href="../legal/eula.html">License</a></li>
+          <li><a href="../press/">Press</a></li>
+          <!-- CONTACT: replace with the real support address once it exists. -->
+          <li><a href="mailto:support@example.com">Contact</a></li>
+        </ul>
+        <p>GitHub, GitLab and Bitbucket are trademarks of their respective owners. MergeCue is not affiliated with them.</p>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
