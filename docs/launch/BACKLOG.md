@@ -96,7 +96,6 @@ Rules for whoever picks an item:
 - [x] S2-L1 bounded skill diff computed once; S2-L3 no MCP registration from a DMG or translocated copy (D122) — 11d9309; S2-L4 stale MergeCue.app untracked — d120675
 
 ## In progress
-- lead (2026-12-22 01:40): Legal privacy update (update check, RevenueCat) + website /thanks and pricing variants — website/legal/, website/thanks/, website/index.html pricing
 - lead (2026-12-22 01:40): Pre-launch audit of the app bundle (read-only) — docs/launch/qa/
 
 ## Next: app (one at a time, in order)
@@ -109,8 +108,8 @@ Rules for whoever picks an item:
 - [x] (lead) Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
 - [ ] Website (Jan 12): Product Hunt badge on the site; "Compare" footer link once the seo.md comparison pages exist
 - [ ] Release: payments.md P1 is done in the app (1bad20e): keys and URLs via `XCCONFIG=config/<name>.local.xcconfig scripts/build-app.sh`; add `MC_WEBSITE_URL`, `MC_UPDATE_FEED_URL`, `MC_SUPPORT_EMAIL`, `MC_COPYRIGHT_HOLDER` to the release xcconfig once the domain, support address and seller name are final
-- [ ] Website: pricing copy for a paid or a free launch (release/payments.md §7), `/thanks/` page showing `?app_user_id=` as the license code (§6), optional `/buy/` page; Download buttons keep `download/MergeCue.dmg` (redirected by release/site/_redirects)
-- [ ] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare Pages keeps no per-request logs on the free plan (verify)
+- [x] Website: pricing copy for a paid or a free launch (release/payments.md §7; free block in a comment, swap step in release/checklist.md), `/thanks/` page showing `?app_user_id=` as the license code (§6); `/buy/` skipped (optional); Download buttons keep `download/MergeCue.dmg` — 412af0d
+- [x] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare keeps no per-request logs unless retention/Logpush is turned on (owner: keep them off) — 412af0d
 - [ ] Release (after owner keys): sandbox end-to-end purchase test, release/payments.md §5; record in release/sandbox-test.md
 - [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26
 - [ ] Website: fill placeholders (domain, contact, DMG link) once the owner gives them
