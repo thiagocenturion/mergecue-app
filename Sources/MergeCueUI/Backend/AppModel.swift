@@ -27,7 +27,7 @@ public final class AppModel {
 
     // MARK: Navigation and selection
     public var screen: MainScreen = .inbox {
-        didSet { if screen != oldValue { reviewHandoff = nil } }
+        didSet { if screen != oldValue { reviewHandoff = nil; screenGuide = nil } }
     }
     /// The "Review with AI" side panel (D60, D72) on Reviews or Pull requests; cleared when the screen changes.
     public var reviewHandoff: ReviewHandoffRequest?
@@ -236,6 +236,14 @@ public final class AppModel {
     public var showsOnboarding = false
     /// The Inbox's "what next" card after the setup assistant connected an account (B1); dismissible, this launch only.
     public var showsFirstRunCoach = false
+    /// The guide in front of the current screen (D132).
+    var screenGuide: ScreenGuide?
+    /// Screens whose guide was shown; each opens by itself only once.
+    var seenScreenGuides: Set<MainScreen> = [] {
+        didSet { saveSeenScreenGuides() }
+    }
+    /// The installed app offers guides; tests and snapshots ask for them.
+    @ObservationIgnored public var offersScreenGuides = false
     /// Website, update feed, support e-mail and version from the build (Info.plist); settable for snapshots.
     public var configuration: AppConfiguration
     /// The bundled third-party notices sheet (About, Help menu).
@@ -383,6 +391,7 @@ public final class AppModel {
            let decoded = try? JSONDecoder().decode([String: Double].self, from: stored) {
             self.splitWidths = decoded
         }
+        self.seenScreenGuides = Self.loadSeenScreenGuides(environment.preferences)
         self.avatarAccountID = environment.preferences.load(UIPreferenceKeys.avatarAccount)
         (self.pullRequestViewModes, self.boardLayouts) = Self.loadBoardPreferences(environment.preferences)
         if let stored = environment.preferences.load(UIPreferenceKeys.promptLibrary)?.data(using: .utf8),

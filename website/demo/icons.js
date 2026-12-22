@@ -48,6 +48,8 @@
     gear: S('<path d="' + gear(8, 7.3, 9.3) + '"/><circle cx="12" cy="12" r="2.9"/>', 1.6),
     sync: S('<path d="M5.4 12.2a6.8 6.8 0 0 1 12.2-4.1"/><path d="M18.6 11.8a6.8 6.8 0 0 1-12.2 4.1"/>').replace("</svg>", '<path d="m15.6 9.6 4.1.1-.2-4.1zM8.4 14.4l-4.1-.1.2 4.1z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>'),
     eyeWarn: S('<path d="M2.4 11.5S6 5.4 12 5.4c4.2 0 7.2 3 8.6 5"/><path d="M2.4 11.5s3.6 6.1 9.6 6.1c.8 0 1.6-.1 2.3-.3"/><circle cx="11.6" cy="11.5" r="2.6"/>', 1.9).replace("</svg>", '<path d="M18.4 12.6c.4-.7 1.3-.7 1.7 0l3.3 6c.4.7-.1 1.5-.9 1.5h-6.5c-.8 0-1.3-.8-.9-1.5z" fill="currentColor"/><path d="M19.25 15v2" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle cx="19.25" cy="18.6" r=".7" fill="#fff"/></svg>'),
+    sidebar: S('<rect x="2.6" y="4.6" width="18.8" height="14.8" rx="3"/><path d="M9.2 4.8v14.4"/><path d="M5 8.2h1.8M5 10.8h1.8M5 13.4h1.8" stroke-width="1.3"/>', 1.6),
+    help: S('<circle cx="12" cy="12" r="9.1"/><path d="M9.3 9.6c.1-1.5 1.2-2.4 2.8-2.4 1.6 0 2.7.9 2.7 2.2 0 1.9-2.7 2.1-2.7 4.1"/>', 1.6).replace("</svg>", '<circle cx="12.1" cy="16.6" r="1.05" fill="currentColor" stroke="none"/></svg>'),
     search: S('<circle cx="10.4" cy="10.4" r="6.4"/><path d="m15.1 15.1 5 5" stroke-width="2.2"/>'),
     filter: S('<path d="M4 7.3h16M6.9 12h10.2M9.7 16.7h4.6"/>', 1.8),
     chevD: S('<path d="m5.8 9 6.2 6.1L18.2 9"/>', 2),

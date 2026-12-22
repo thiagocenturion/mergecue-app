@@ -8,6 +8,11 @@
 //   node docs/launch/gtm/capture-loops.mjs --out DIR        output folder (default: dist/launch-assets/captures, gitignored)
 //   node docs/launch/gtm/capture-loops.mjs --seconds 4      cap every shot's length (quick test)
 //   node docs/launch/gtm/capture-loops.mjs --no-stills      skip the reduced-motion stills pass
+//   node docs/launch/gtm/capture-loops.mjs --guides [--only NAME] [--scheme dark]   the app's screen guides (below)
+//
+// --guides records the use cases the app's screen guides show (Sources/MergeCueUI/Resources/Guides, D132): one
+// use case of a site scene, cropped to the scene, as a master in dist/launch-assets/guides/<scheme>/. Then
+// scripts/encode-guides.sh trims the masters into the app's resources. Re-run both when a scene changes.
 //
 // How: serves website/ on 127.0.0.1, drives headless Google Chrome over the DevTools protocol (Node's built-in
 // WebSocket, no npm packages) at a 1600x900 viewport and 2x, and records with Page.startScreencast in real time
@@ -64,12 +69,37 @@ const SHOTS = [
   { name: "behind-how", kind: "fixed", frame: ".bh-how", seconds: 39.5, use: "YouTube/PH video, X clip (five tabs)" },
 ];
 
+// The app's screen guides. `run`: which start of the scene's loop to record (each start shows the next use case);
+// `part`: the use case inside a scene that plays them all in one loop; `crop`: what the video shows; `phone`: the
+// phone layout (the day cards only loop there). Each master ends where the next use case begins.
+const GUIDES = [
+  { name: "needs-you", frame: "#feat-needs-you .feat-stage" },
+  { name: "notifications", frame: "#feat-notifications .feat-stage" },
+  { name: "red-ci", frame: "#feat-red-ci .feat-stage" },
+  { name: "handoff", frame: "#feat-handoff .feat-stage" },
+  { name: "prompts", frame: "#feat-prompts .feat-stage" },
+  { name: "review-ai", frame: "#feat-review-ai .feat-stage" },
+  { name: "review-ai-prompt", frame: "#feat-review-ai .feat-stage", run: 4 },
+  { name: "fix-all", frame: "#feat-fix-all .feat-stage" },
+  { name: "patch", frame: "#feat-patch .feat-stage", crop: "#feat-patch .fb-vp", part: 1 },
+  { name: "send-back", frame: "#feat-patch .feat-stage", crop: "#feat-patch .fb-vp", part: 6 },
+  { name: "approve", frame: "#feat-approve .feat-stage", crop: "#feat-approve .fb-vp", part: 1 },
+  { name: "checkout", frame: "#feat-checkout .feat-stage", crop: "#feat-checkout .fb-vp", part: 3 },
+  { name: "handoff-prompt", frame: '.ag-player[data-ag="prompt"]', crop: '.ag-player[data-ag="prompt"] .ax-left' },
+  { name: "rules", frame: '.dcard[data-viz="rules"]', crop: '.dcard[data-viz="rules"] .dv', phone: true },
+  { name: "digest", frame: '.dcard[data-viz="digest"]', crop: '.dcard[data-viz="digest"] .dv', phone: true },
+  { name: "quiet", frame: '.dcard[data-viz="quiet"]', crop: '.dcard[data-viz="quiet"] .dv', phone: true },
+  { name: "thread", frame: '.dcard[data-viz="thread"]', crop: '.dcard[data-viz="thread"] .dv', phone: true },
+  { name: "providers", frame: '.dcard[data-viz="providers"]', crop: '.dcard[data-viz="providers"] .dv', phone: true },
+];
+
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
 const opt = (n, d) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : d);
 const only = opt("--only", "");
 const scheme = opt("--scheme", "light");
-const outDir = resolve(opt("--out", join(repo, "dist/launch-assets/captures")), scheme);
+const guides = flag("--guides");
+const outDir = resolve(opt("--out", join(repo, guides ? "dist/launch-assets/guides" : "dist/launch-assets/captures")), scheme);
 const cap = opt("--seconds", null) ? Number(opt("--seconds")) : null;
 const MAX_SECONDS = 180;
 
@@ -154,12 +184,12 @@ const initScript = (cfg) => `(() => {
   });
 })();`;
 
-async function openTab({ reduced = false, init = {} }) {
+async function openTab({ reduced = false, init = {}, view = VIEW }) {
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   const s = (m, p) => send(m, p, sessionId);
   await s("Page.enable");
-  await s("Emulation.setDeviceMetricsOverride", { width: VIEW.width, height: VIEW.height, deviceScaleFactor: VIEW.scale, mobile: false });
+  await s("Emulation.setDeviceMetricsOverride", { width: view.width, height: view.height, deviceScaleFactor: view.scale, mobile: false });
   await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }, { name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }] });
   await s("Page.addScriptToEvaluateOnNewDocument", { source: initScript(init) });
   const evaluate = async (expression) => {
@@ -178,8 +208,8 @@ const centreExpr = (sel) => `(() => { const el = document.querySelector(${JSON.s
   const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`;
 
 const results = [];
-for (const shot of SHOTS.filter((s) => s.name.includes(only))) {
-  try { results.push(await record(shot)); } catch (e) { console.warn(`! ${shot.name}: ${e.message}`); }
+for (const shot of (guides ? GUIDES : SHOTS).filter((s) => (guides && only ? only.split(",").includes(s.name) : s.name.includes(only)))) {
+  try { results.push(await (guides ? recordGuide(shot) : record(shot))); } catch (e) { console.warn(`! ${shot.name}: ${e.message}`); }
 }
 console.log(`\nDone. ${results.filter(Boolean).length} shot(s) in ${outDir}`);
 cleanup(0);
@@ -308,6 +338,83 @@ async function record(shot) {
   const secs = (b - a).toFixed(1);
   console.log(`✓ ${shot.name}: ${secs} s, ${clip.length} frames, ${fps.toFixed(1)} fps captured (max gap ${(Math.max(...gaps) * 1000).toFixed(0)} ms)`);
   return base;
+}
+
+// One use case of a scene, cropped to it: a high quality master the encode script trims.
+async function recordGuide(shot) {
+  // Phone cards are small, so they are recorded at a higher scale to stay sharp when the app enlarges them.
+  const view = shot.phone ? { width: 390, height: 844, scale: 4 } : { width: 1600, height: 900, scale: 2 };
+  const crop = JSON.stringify(shot.crop ?? shot.frame);
+  const tab = await openTab({ view, init: { hideNav: true, isolate: shot.crop ?? shot.frame } });
+  await tab.go(siteURL);
+  await tab.evaluate("document.fonts.ready.then(() => 1)");
+  await sleep(1200);
+  if (!(await tab.evaluate(`!!document.querySelector(${crop})`))) { await tab.close(); throw new Error(`${crop} not found`); }
+  const dir = join(outDir, shot.name + "-frames");
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const frames = [];
+  const onFrame = (msg) => {
+    if (msg.method !== "Page.screencastFrame" || msg.sessionId !== tab.sessionId) return;
+    const file = join(dir, `f${String(frames.length).padStart(5, "0")}.jpg`);
+    writeFileSync(file, Buffer.from(msg.params.data, "base64"));
+    frames.push({ file, t: msg.params.metadata.timestamp });
+    send("Page.screencastFrameAck", { sessionId: msg.params.sessionId }, tab.sessionId).catch(() => {});
+  };
+  listeners.push(onFrame);
+  await tab.s("Page.startScreencast", { format: "jpeg", quality: 95, everyNthFrame: 1 });
+  // Each time a scene comes back on screen its loop starts over with the next use case.
+  const starts = `window.__mcStarts.filter((s) => { const f = document.querySelector(${JSON.stringify(shot.frame)}); return f.contains(s.el) || s.el.contains(f); }).map((s) => s.t / 1000)`;
+  const startTimes = () => tab.evaluate(starts);
+  if (shot.phone) await tab.evaluate(`(() => { const c = document.querySelector(${JSON.stringify(shot.frame)}), viz = c._viz;
+    c._viz = Object.assign(Object.create(viz), { reset(v) { window.__mcStarts.push({ el: c, t: Date.now() }); return viz.reset(v); } }); })()`);
+  const waitFor = async (check, what, seconds) => {
+    for (const deadline = Date.now() + seconds * 1000; Date.now() < deadline; await sleep(30)) {
+      const value = await check();
+      if (value) return value;
+    }
+    throw new Error(what);
+  };
+  let a = null;
+  for (let run = 1; run <= (shot.run ?? 1); run++) {
+    const before = (await startTimes()).length;
+    await tab.evaluate(centreExpr(shot.frame));
+    a = await waitFor(async () => { const t = await startTimes(); return t.length > before && t.at(-1); }, "the scene never started", 5);
+    if (run < (shot.run ?? 1)) { await sleep(500); await tab.evaluate(`scrollTo({ top: 0, behavior: "instant" })`); await sleep(700); }
+  }
+  const part = () => tab.evaluate(`[...document.querySelectorAll(${JSON.stringify(shot.frame + " .fb-cap .dots i")})].findIndex((d) => d.classList.contains("on")) + 1`);
+  if (shot.part > 1) { await waitFor(async () => (await part()) === shot.part, `use case ${shot.part} never came`, MAX_SECONDS); a = Date.now() / 1000; }
+  // A day card is caught mid-scroll the first time: record its second round.
+  if (shot.phone) a = await waitFor(async () => (await startTimes()).find((t) => t > a + 1), "the card never looped", 30);
+  const begun = Date.now() / 1000;
+  // The use case is over when the scene starts again or moves to its next one (which first fades this one out).
+  let b = await waitFor(async () => {
+    const next = (await startTimes()).find((t) => t > begun);
+    if (next) return next;
+    return shot.part && begun + 1.5 < Date.now() / 1000 && (await part()) !== shot.part ? Date.now() / 1000 : null;
+  }, "the use case never ended", MAX_SECONDS);
+  if (shot.part) b -= 0.4;
+  const r = await tab.evaluate(`(() => { const r = document.querySelector(${crop}).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`);
+  await tab.s("Page.stopScreencast");
+  await sleep(200);
+  listeners.splice(listeners.indexOf(onFrame), 1);
+  await tab.close();
+  const clip = frames.filter((f) => f.t >= a && f.t < b);
+  if (clip.length < 2) throw new Error("no frames captured");
+  writeFileSync(join(dir, "list.txt"), clip.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, (clip[i + 1]?.t ?? b) - (i ? f.t : a)).toFixed(4)}`).join("\n") + `\nfile '${clip.at(-1).file}'\n`);
+  // Room around the scene for its shadows (they fall downward) and for what slides past its edge.
+  const side = shot.phone ? 20 : 44, top = shot.phone ? 20 : 24, bottom = shot.phone ? 20 : 64, px = (v) => Math.round(v * view.scale / 2) * 2;
+  const x = Math.max(0, r.x - side), y = Math.max(0, r.y - top);
+  const w = Math.min(view.width - x, r.w + side * 2), h = Math.min(view.height - y, r.h + top + bottom);
+  const out = join(outDir, `${shot.name}.mp4`);
+  // Chrome may deliver screencast frames below the device scale: bring them back to it before cropping.
+  const ff = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(dir, "list.txt"),
+    "-vf", `fps=60,scale=${view.width * view.scale}:${view.height * view.scale}:flags=lanczos,crop=${px(w)}:${px(h)}:${px(x)}:${px(y)},format=yuv420p`,
+    "-t", (b - a).toFixed(3), "-c:v", "libx264", "-crf", "12", "-preset", "fast", out], { stdio: "inherit" });
+  if (ff.status !== 0) throw new Error("ffmpeg failed");
+  rmSync(dir, { recursive: true, force: true });
+  console.log(`✓ ${shot.name}: ${(b - a).toFixed(1)} s, ${(clip.length / (b - a)).toFixed(0)} fps, ${Math.round(w)}x${Math.round(h)}`);
+  return out;
 }
 
 // The designed still: same framing, prefers-reduced-motion, 2x screenshot.

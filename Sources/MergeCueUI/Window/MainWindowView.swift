@@ -93,6 +93,10 @@ public struct MainWindowView: View {
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
                 .environment(\.avatarImages, model.avatarImages)
         }
+        .sheet(item: $model.screenGuide, onDismiss: { model.closeScreenGuide() }) { guide in
+            ScreenGuideView(model: model, guide: guide)
+                .dynamicTypeSize(model.textSize.dynamicTypeSize)
+        }
         .sheet(isPresented: $model.showsOnboarding) {
             OnboardingView(model: model)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)

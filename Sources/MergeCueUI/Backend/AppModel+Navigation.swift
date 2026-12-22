@@ -68,7 +68,7 @@ extension AppModel {
 
     /// ⌘K and ⌘F from anywhere: the Inbox with its search field focused.
     public func searchInbox() {
-        showScreen(.inbox)
+        showScreen(.inbox, offersGuide: false)
         wantsInboxSearch = true
     }
 
@@ -89,6 +89,7 @@ extension AppModel {
     /// Opens what a notification points at: its attention item when it still exists, else the change request.
     /// An agent's result opens its task (the patch and replies).
     public func openNotification(changeRequestID: String?, attentionIDs: [String], topics: [String] = []) {
+        screenGuide = nil
         if let topic = topics.first(where: { $0.hasPrefix("task:") }), let id = TaskID(rawValue: String(topic.dropFirst(5))), task(id) != nil {
             return showTask(id)
         }
@@ -102,7 +103,7 @@ extension AppModel {
                 showChangeRequest(snapshot.key)
             }
         } else {
-            showScreen(.inbox)
+            showScreen(.inbox, offersGuide: false)
         }
     }
 
@@ -169,9 +170,12 @@ extension AppModel {
         openMainWindow()
     }
 
-    public func showScreen(_ screen: MainScreen) {
+    /// Goes to a screen as such; its guide opens the first time (D132). `offersGuide` is off on the way to something
+    /// specific (a search, a notification).
+    public func showScreen(_ screen: MainScreen, offersGuide: Bool = true) {
         self.screen = visibleScreens.contains(screen) ? screen : .inbox
         openMainWindow()
+        if offersGuide { offerScreenGuide() }
     }
 
     /// Closes the popover and brings the main window forward.

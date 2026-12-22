@@ -181,7 +181,7 @@
         <div class="vq-top"><span class="vq-clock mono">18:58</span><span class="vq-qh">${I.moon}Quiet hours until 07:00</span></div>
         <div class="vq-banner"><img src="assets/icon-256.png" alt="" width="26" height="26"><div><b>harborline/ledger !214</b><span>CI failed: test:unit</span></div><time>now</time></div>
         <div class="vq-ghost"><img src="assets/icon-256.png" alt="" width="26" height="26"><div><b>harborline/checkout-api #1291</b><span>New reply</span></div></div>
-        <div class="vq-held">${I.bellSlash}<span><b class="vq-n">0</b> alerts silenced. Still in your Inbox.</span></div>
+        <div class="vq-held">${I.bellSlash}<span><b class="vq-n">0</b> silenced. Still in your Inbox.</span></div>
         </div>`,
       reset(v) { nt(v, () => { v.firstElementChild.className = "vq"; v.querySelector(".vq-clock").textContent = "18:58"; v.querySelector(".vq-n").textContent = "0"; }); },
       still(v) { v.firstElementChild.classList.add("night", "held"); v.querySelector(".vq-clock").textContent = "19:00"; v.querySelector(".vq-n").textContent = "3"; },

@@ -14,10 +14,14 @@ func previewState(_ variant: PreviewVariant = .standard) -> AppState {
 final class EnvironmentRecorder {
     var copied: [String] = []
     var opened: [URL] = []
+    var preferences = PreferenceStore.inMemory()
 
     var environment: AppEnvironment {
-        AppEnvironment(now: { testNow }, copyToPasteboard: { [weak self] in self?.copied.append($0) },
-                       openURL: { [weak self] in self?.opened.append($0) }, autoDismissBanners: false, tickInterval: nil)
+        var environment = AppEnvironment(now: { testNow }, copyToPasteboard: { [weak self] in self?.copied.append($0) },
+                                         openURL: { [weak self] in self?.opened.append($0) }, autoDismissBanners: false,
+                                         tickInterval: nil)
+        environment.preferences = preferences
+        return environment
     }
 }
 

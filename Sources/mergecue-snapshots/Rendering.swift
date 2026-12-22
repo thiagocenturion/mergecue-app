@@ -77,6 +77,7 @@ func renderWindow(model: AppModel, size: NSSize, appearance: NSAppearance.Name, 
                                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                                 backing: .buffered, defer: false)
     MainWindowMetrics.configure(titled, badge: model.mode.badgeText)
+    MainWindowMetrics.installTitlebarButtons(in: titled)
     titled.setFrameAutosaveName("")
     titled.appearance = NSAppearance(named: appearance)
     titled.isOpaque = false
@@ -99,8 +100,10 @@ func renderWindow(model: AppModel, size: NSSize, appearance: NSAppearance.Name, 
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: output)
     content.draw(in: NSRect(origin: .zero, size: size))
     // Title bar controls only (the rest of the titled window is empty).
-    let buttons = NSRect(x: 0, y: size.height - 32, width: 90, height: 32)
-    chrome.draw(in: buttons, from: buttons, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+    for buttons in [NSRect(x: 0, y: size.height - 32, width: 120, height: 32),
+                    NSRect(x: size.width - 44, y: size.height - 32, width: 44, height: 32)] {
+        chrome.draw(in: buttons, from: buttons, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+    }
     NSGraphicsContext.restoreGraphicsState()
     guard let data = output.representation(using: .png, properties: [:]) else { return false }
     do {

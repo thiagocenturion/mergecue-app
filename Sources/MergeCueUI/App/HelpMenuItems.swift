@@ -7,14 +7,15 @@ enum AppMenuContent {
     enum HelpAction: Hashable {
         case open(URL)
         case acknowledgements
+        case screenGuide
     }
 
     /// nil entries are separators.
     static func helpItems(_ configuration: AppConfiguration) -> [(title: String, action: HelpAction)?] {
-        var items: [(title: String, action: HelpAction)?] = []
+        var items: [(title: String, action: HelpAction)?] = [("How to Use This Screen", .screenGuide)]
         if let help = configuration.helpURL { items.append(("MergeCue Help", .open(help))) }
         if let mail = configuration.supportMailURL { items.append(("Contact Support…", .open(mail))) }
-        if !items.isEmpty { items.append(nil) }
+        items.append(nil)
         if let legal = configuration.legal {
             items.append(("Privacy Policy", .open(legal.privacy)))
             items.append(("Terms and License Agreement", .open(legal.eula)))
@@ -38,6 +39,7 @@ enum AppMenuContent {
             menu.addItem(MenuItemFactory.item(title: entry.title) {
                 switch entry.action {
                 case .open(let url): model.openAppLink(url)
+                case .screenGuide: model.showScreenGuide()
                 case .acknowledgements:
                     model.showSettings(.about)
                     model.showAcknowledgements()

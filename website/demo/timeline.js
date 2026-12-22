@@ -338,7 +338,7 @@
   var applied = 0, cursorPos = { x: 700, y: 520 }, start = { x: 700, y: 520 }, cursorEl;
   function build() {
     space.innerHTML = '<div class="st-sats">' + St.ci() + St.pop() + "</div>" + '<div class="st-front">' + St.notes() + St.term() + "</div>" +
-      '<div class="d-win st-win"><div class="d-aurora"></div><div class="d-lights"><i></i><i></i><i></i></div><div class="d-winbody"></div>' +
+      '<div class="d-win st-win"><div class="d-aurora"></div>' + V.titlebar() + '<div class="d-winbody"></div>' +
       '<div class="d-dim"></div><div class="d-sheetslot"></div><div class="d-bannerslot"></div><div class="d-menuslot"></div></div>' +
       '<div class="d-cursor"><svg viewBox="0 0 28 36"><path d="M4.5 3.2v23.6l5.9-5.6 3.9 9.1 3.9-1.7-3.9-8.9h8.2z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>';
     cursorEl = q(".d-cursor");
@@ -448,7 +448,7 @@
     var wrap = document.createElement("div");
     wrap.className = "demo-screen";
     wrap.style.cssText = "position:fixed;left:0;top:0;z-index:9999;width:1360px;height:860px;transform:none";
-    var win = function (inner) { return '<div class="d-win" style="left:0;top:0;border-radius:0;box-shadow:none"><div class="d-aurora"></div><div class="d-lights"><i></i><i></i><i></i></div><div class="d-winbody">' + inner + "</div></div>"; };
+    var win = function (inner) { return '<div class="d-win" style="left:0;top:0;border-radius:0;box-shadow:none"><div class="d-aurora"></div>' + V.titlebar() + '<div class="d-winbody">' + inner + "</div></div>"; };
     if (name === "popover") { wrap.style.width = "440px"; wrap.style.height = "718px"; wrap.innerHTML = V.popover({ count: 6 }); wrap.firstChild.style.cssText = "left:0;top:0;border-radius:0;box-shadow:none"; wrap.firstChild.classList.add("on"); }
     else if (name === "inbox") wrap.innerHTML = win(V.inboxView({ list: ["promo", "ledger", "mobile"], sel: "promo", detail: "promo" }));
     else if (name === "inbox-ci") wrap.innerHTML = win(V.inboxView({ list: ["promo", "ledger", "mobile"], sel: "ledger", detail: "ledger" }));

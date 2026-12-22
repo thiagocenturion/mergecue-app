@@ -238,9 +238,9 @@ struct UpdateCheckTests {
         #expect(!AppMenuContent.showsCheckForUpdates(.unconfigured))
         #expect(AppMenuContent.showsCheckForUpdates(.preview))
         let bare = AppMenuContent.helpItems(.unconfigured).compactMap { $0?.title }
-        #expect(bare == ["Acknowledgements"], "only the bundled notices without a website")
+        #expect(bare == ["How to Use This Screen", "Acknowledgements"], "only the bundled notices without a website")
         let full = AppMenuContent.helpItems(.preview).map { $0?.title }
-        #expect(full == ["MergeCue Help", "Contact Support…", nil, "Privacy Policy", "Terms and License Agreement", "Acknowledgements"])
+        #expect(full == ["How to Use This Screen", "MergeCue Help", "Contact Support…", nil, "Privacy Policy", "Terms and License Agreement", "Acknowledgements"])
         #expect(AppConfiguration.preview.helpURL?.absoluteString == "https://mergecue.app/help/")
         let slashed = AppConfiguration.fromInfoDictionary(["MCWebsiteURL": "https://example.test/"])
         #expect(slashed.helpURL?.absoluteString == "https://example.test/help/", "the help center, one slash")

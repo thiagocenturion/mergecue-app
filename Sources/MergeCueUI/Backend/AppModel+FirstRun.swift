@@ -8,7 +8,7 @@ extension AppModel {
     /// Whether macOS should be asked for notification permission now: a live app with an account, the setup
     /// assistant closed, and something in the Inbox that needs the owner (the moment a notification is worth it).
     var needsNotificationAsk: Bool {
-        !notificationAskSettled && !notificationAskInFlight && mode == .live && !showsOnboarding
+        !notificationAskSettled && !notificationAskInFlight && mode == .live && !showsOnboarding && screenGuide == nil
             && !state.accounts.isEmpty && needsYouCount > 0 && environment.notificationPermission != nil
     }
 

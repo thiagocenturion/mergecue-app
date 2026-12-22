@@ -25,6 +25,7 @@ model of our own.
 | Keyboard triage (E done, S snooze, U read, F fix, O open, J/K) | Mouse-heavy triage | "Clear your review queue without touching the mouse." | All |
 | Rules (e.g. failed CI creates a task) | Repeating the same handoff by hand | "Teach it once: red CI on your pull request becomes a task for your agent." | Pro |
 | Local-first security (Keychain, no backend, no telemetry, untrusted text fenced, read-only review agents) | Security review blocks third-party AI tools | "Your tokens never leave your Mac. No telemetry, no backend, no AI of ours. Review agents run read-only." | All |
+| Screen guides: each screen's use cases with a video, once, and again from ? | Features spread over six screens that nobody discovers | "Every screen shows you what it can do, once. Then it gets out of the way." | All |
 | One count, honest status, demo mode | Not knowing what's real | "Try it with the built-in demo before connecting anything." | All |
 
 ## Next (highest value first)

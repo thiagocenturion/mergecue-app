@@ -131,6 +131,9 @@ Rules for whoever picks an item:
 - [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size)
 
 ## Later (post-launch, not before 2026-12-28)
+
+- [ ] Press and store videos: the window in the press video was recorded before the title bar showed the sidebar
+  toggle and "?" (D132). Re-record with `capture-loops.mjs` the next time the hero changes.
 - [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 - [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26

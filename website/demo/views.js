@@ -21,9 +21,14 @@
       '<span class="status"><span class="d-mbicon" data-hit="mbicon"><img src="assets/menubar-icon.png" alt=""></span><span class="ctl"></span><span>Mon 21 Dec&nbsp;&nbsp;13:45</span></span></div>';
   }
 
+  // Traffic lights, the sidebar toggle and "?" (the screen's guide), as in the app's title bar.
+  function titlebar() {
+    return '<div class="d-lights"><i></i><i></i><i></i></div><span class="d-tbtn side">' + I.sidebar + '</span><span class="d-tbtn help">' + I.help + "</span>";
+  }
+
   function screen() {
     return '<div class="d-wall"></div>' + menubar() +
-      '<div class="d-win"><div class="d-aurora"></div><div class="d-lights"><i></i><i></i><i></i></div><div class="d-winbody"></div>' +
+      '<div class="d-win"><div class="d-aurora"></div>' + titlebar() + '<div class="d-winbody"></div>' +
       '<div class="d-dim"></div><div class="d-sheetslot"></div><div class="d-bannerslot"></div><div class="d-menuslot"></div></div>' +
       '<div class="d-popslot"></div>' +
       '<div class="d-cursor"><svg viewBox="0 0 28 36"><path d="M4.5 3.2v23.6l5.9-5.6 3.9 9.1 3.9-1.7-3.9-8.9h8.2z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>';
@@ -209,7 +214,7 @@
   }
 
   window.MCDemoViews = {
-    I: I, P: P, Mk: Mk, ic: ic, code: code, sidebar: sidebar, screen: screen, inboxView: inboxView, groupRow: groupRow, itemCard: itemCard,
+    I: I, P: P, Mk: Mk, ic: ic, code: code, sidebar: sidebar, titlebar: titlebar, screen: screen, inboxView: inboxView, groupRow: groupRow, itemCard: itemCard,
     popover: popover, popEntry: popEntry, popItem: popItem, POP: POP, inboxMain: inboxMain, GROUPS: GROUPS
   };
 })();

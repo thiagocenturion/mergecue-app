@@ -124,6 +124,7 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
             Task { await model?.refreshLicenseIfDue() }
         }
 
+        model.offersScreenGuides = true
         await model.start()
         let needsOnboarding = offersOnboarding && backend.mode == .live && model.state.accounts.isEmpty
             && !UserDefaults.standard.bool(forKey: LaunchPreferences.onboardingCompletedKey)
@@ -131,7 +132,7 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
             model.showOnboarding()
         } else if showsWindowOnLaunch || !model.installLocation.isInstalled {
             // Opened from the disk image (F2): show the window, so the move-to-Applications banner is seen at launch.
-            model.showScreen(.inbox)
+            model.showScreen(.inbox, offersGuide: pendingNotification == nil)
         }
         if let pending = pendingNotification {
             pendingNotification = nil

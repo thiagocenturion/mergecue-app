@@ -249,6 +249,13 @@ let scenes: [Scene] = [
         model.screen = .settings
         model.settingsTab = .notifications
     }, kind: window),
+    // D132: each screen's guide (stills; the app plays the videos).
+    Scene(name: "guide-inbox", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .inbox) }),
+    Scene(name: "guide-reviews", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .reviews) }),
+    Scene(name: "guide-prs", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .changeRequests) }),
+    Scene(name: "guide-tasks", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .tasks, index: 1) }),
+    Scene(name: "guide-rules", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .rules, index: 1) }),
+    Scene(name: "guide-settings", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .settings) }),
     Scene(name: "sheet-approve-reply-blocked", kind: .view { model in
         AnyView(MergeCuePreview.approvalSheet(model: model, preview: samplePreview(model, .postReply)))
     }),

@@ -7,6 +7,8 @@ import SwiftUI
 final class MainWindowController: NSWindowController, NSWindowDelegate {
     private let model: AppModel
     private var hasShown = false
+    /// "?" in the title bar; hidden on a screen without a guide.
+    private weak var guideButton: NSButton?
     static let autosaveName = "MergeCueMainWindow.v2"
 
     init(model: AppModel) {
@@ -19,29 +21,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         super.init(window: window)
         window.delegate = self
         Self.pinMinimumSize(hosting.view)
-        installSidebarToggle(in: window)
+        guideButton = TitlebarButtons.install(in: window, target: self, sidebar: #selector(toggleSidebar(_:)), guide: #selector(showGuide(_:)))
         observeTitle()
     }
 
-    /// The native "Hide / Show Sidebar" button right of the traffic lights (D48).
-    private func installSidebarToggle(in window: NSWindow) {
-        let button = NSButton(image: NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: "Toggle Sidebar") ?? NSImage(),
-                              target: self, action: #selector(toggleSidebar(_:)))
-        button.bezelStyle = .accessoryBarAction
-        button.isBordered = false
-        button.contentTintColor = .secondaryLabelColor
-        button.setButtonType(.momentaryPushIn)
-        button.toolTip = "Hide or show the sidebar (⌃⌘S)"
-        button.keyEquivalent = "s"
-        button.keyEquivalentModifierMask = [.control, .command]
-        button.frame = NSRect(x: 0, y: 0, width: 30, height: 28)
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 38, height: 28))
-        button.frame.origin = NSPoint(x: 6, y: 0)
-        container.addSubview(button)
-        let accessory = NSTitlebarAccessoryViewController()
-        accessory.view = container
-        accessory.layoutAttribute = .leading
-        window.addTitlebarAccessoryViewController(accessory)
+    @objc private func showGuide(_ sender: Any?) {
+        model.showScreenGuide()
     }
 
     @objc private func toggleSidebar(_ sender: Any?) {
@@ -89,12 +74,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
     /// Keeps the window's title and subtitle on the current screen (VoiceOver, Mission Control, Window menu).
     private func observeTitle() {
         let title = withObservationTracking {
-            model.windowTitle
+            (window: model.windowTitle, hasGuide: model.currentScreenGuide != nil)
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in self?.observeTitle() }
         }
-        window?.title = title.title
-        window?.subtitle = title.subtitle
+        window?.title = title.window.title
+        window?.subtitle = title.window.subtitle
+        guideButton?.isHidden = !title.hasGuide
     }
 
     @available(*, unavailable)
@@ -168,5 +154,11 @@ public enum MainWindowMetrics {
     @MainActor
     public static func configure(_ window: NSWindow, badge: String?) {
         MainWindowController.configure(window, badge: badge)
+    }
+
+    /// The title bar's two buttons without their actions (used by the snapshot tool).
+    @MainActor
+    public static func installTitlebarButtons(in window: NSWindow) {
+        TitlebarButtons.install(in: window, target: nil, sidebar: nil, guide: nil)
     }
 }
