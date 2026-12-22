@@ -52,10 +52,7 @@ struct ScrollEdgeFade: ViewModifier {
             .environment(\.blurredHeader, axis == .vertical ? nil : blurredHeader)
             .onScrollGeometryChange(for: ScrollHiddenEdges.self) { ScrollHiddenEdges($0, axis: axis) } action: { _, edges in
                 hidden = edges
-                if axis == .vertical { blurredHeader?.coversContent = edges.leading }
             }
-            // A new list under the same header (another tab or pull request) starts at its own place.
-            .onAppear { if axis == .vertical { blurredHeader?.coversContent = hidden.leading } }
             .mask { mask.padding(.top, -headerReach) }
     }
 

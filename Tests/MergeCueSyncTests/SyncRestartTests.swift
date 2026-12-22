@@ -34,11 +34,14 @@ struct SyncRestartTests {
         let coordinator = await h.makeCoordinator(configuration: SyncHarness.fastRecentTier)
         await h.start(coordinator)
 
+        // Every list call of the first cycle must be parked before the restart: one arriving later would never be
+        // released, and the test would wait forever for the refresh (seen once under load).
+        let firstCycleLists = remote.listCalls
+        #expect(firstCycleLists >= 1)
         remote.listGate.arm()
         let refresh = Task { await coordinator.refresh(account: F.github) }
-        await remote.listGate.waitForParked(1)
-        let firstCycleLists = remote.listGate.parkedCount
-        #expect(firstCycleLists >= 1)
+        await remote.listGate.waitForParked(firstCycleLists)
+        try #require(remote.listGate.parkedCount == firstCycleLists)
 
         // Disabled and enabled again while the first cycle waits on its listings.
         await coordinator.setAccountEnabled(F.github, enabled: false)
