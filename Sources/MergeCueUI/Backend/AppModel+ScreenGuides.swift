@@ -15,9 +15,9 @@ extension AppModel {
     var currentScreenGuide: ScreenGuide? { ScreenGuide.make(for: screen, mode: guideMode) }
 
     /// Shows the current screen's guide if it was never shown. Called when the owner goes to a screen as such: the
-    /// sidebar, the View menu, or opening the window.
+    /// sidebar, the View menu, or opening the window. Waits while the move-to-Applications notice is up: that comes first.
     func offerScreenGuide() {
-        guard offersScreenGuides, !seenScreenGuides.contains(screen), !hasSheet, !isInsideItem, let guide = currentScreenGuide else { return }
+        guard offersScreenGuides, !showsMoveToApplications, !seenScreenGuides.contains(screen), !hasSheet, !isInsideItem, let guide = currentScreenGuide else { return }
         presentScreenGuide(guide)
     }
 

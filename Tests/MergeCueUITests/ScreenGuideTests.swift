@@ -42,6 +42,17 @@ import Testing
         #expect(second.screenGuide?.screen == .settings)
     }
 
+    @Test("Opened from the disk image, the move-to-Applications notice isn't covered")
+    func afterMovingToApplications() async {
+        let model = await guided()
+        model.installLocation = .diskImage
+        model.showScreen(.inbox)
+        #expect(model.screenGuide == nil && model.seenScreenGuides.isEmpty)
+        model.installLocation = .installed
+        model.showScreen(.inbox)
+        #expect(model.screenGuide?.screen == .inbox)
+    }
+
     @Test("Going to one item never shows a guide, and the screen's guide still comes on a plain visit")
     func neverOnTheWayToAnItem() async throws {
         let model = await guided()

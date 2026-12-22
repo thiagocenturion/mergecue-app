@@ -128,12 +128,12 @@ Rules for whoever picks an item:
 - [ ] Website: fill placeholders (domain, contact, DMG link) once the owner gives them
 - [ ] QA: fresh-install walkthrough on macOS 15 and 26 (demo, live GitHub, Prompts only, No AI), report in docs/launch/qa/
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
+- [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen
+  guides' videos) and carries the prompt texts; the guide opens on the first launch only. Rest needs a clean Mac or VM:
 - [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size)
 
 ## Later (post-launch, not before 2026-12-28)
 
-- [ ] Press and store videos: the window in the press video was recorded before the title bar showed the sidebar
-  toggle and "?" (D132). Re-record with `capture-loops.mjs` the next time the hero changes.
 - [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 - [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26

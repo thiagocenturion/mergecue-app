@@ -71,6 +71,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         return NSSize(width: max(frameSize.width, minimum.width), height: max(frameSize.height, minimum.height))
     }
 
+    /// macOS refuses to quit (⌘Q, log out, shut down) while a sheet is open. The guide and the setup assistant hold
+    /// nothing to lose, so they don't stand in the way; sheets with something being written still do.
+    func window(_ window: NSWindow, willPositionSheet sheet: NSWindow, using rect: NSRect) -> NSRect {
+        if model.screenGuide != nil || model.showsOnboarding { sheet.preventsApplicationTerminationWhenModal = false }
+        return rect
+    }
+
     /// Keeps the window's title and subtitle on the current screen (VoiceOver, Mission Control, Window menu).
     private func observeTitle() {
         let title = withObservationTracking {
