@@ -103,6 +103,9 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         SKIP_INSTALL: YES
+        # No entitlements at all (bundle audit F4): without this file Xcode signs the helper with
+        # com.apple.application-identifier, which needs a provisioning profile the helper doesn't embed.
+        CODE_SIGN_ENTITLEMENTS: App/mergecue-mcp.entitlements
 
 schemes:
   MergeCue:

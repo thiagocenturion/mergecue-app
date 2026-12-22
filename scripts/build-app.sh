@@ -120,6 +120,15 @@ else
     # (and future Developer ID) builds are expected to carry it.
     echo "  Ad-hoc signature: Hardened Runtime is not checked"
 fi
+# F4: the distributed helper carries no entitlement at all (App/mergecue-mcp.entitlements is empty). Development
+# and ad-hoc builds may get Xcode's injected get-task-allow for debugging, so only Developer ID builds are checked.
+if [[ "$signing" == "developerid" ]]; then
+    helper_entitlements="$(codesign -d --entitlements - --xml "$helper" 2>/dev/null || true)"
+    if grep -q '<key>' <<<"$helper_entitlements"; then
+        fail "mergecue-mcp is signed with entitlements; it must have none: $(grep -o '<key>[^<]*</key>' <<<"$helper_entitlements" | tr '\n' ' ')"
+    fi
+    echo "  mergecue-mcp: no entitlements"
+fi
 
 if [[ "$configuration" == "Release" ]]; then
     section "Checking that release binaries are stripped"

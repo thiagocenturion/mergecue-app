@@ -11,7 +11,7 @@
 # Steps: Release build signed with Developer ID + secure timestamp (scripts/build-app.sh; stripped binaries) -> keep
 # the dSYMs privately as dist/MergeCue-<version>-dSYMs.zip (UUIDs checked against the shipped binaries; never
 # uploaded) -> check the signature is distribution-ready (Developer ID authority, hardened runtime, timestamp, no
-# get-task-allow) for the app and the embedded mergecue-mcp -> zip -> notarytool
+# get-task-allow, no entitlement on mergecue-mcp) for the app and the embedded mergecue-mcp -> zip -> notarytool
 # submit --wait -> staple -> Gatekeeper assessment -> dist/MergeCue-<version>.zip (the stapled app) and
 # dist/MergeCue-<version>.dmg.
 set -euo pipefail
@@ -59,6 +59,10 @@ for binary in "$app" "$helper"; do
     fi
     echo "  ok: $binary"
 done
+# F4: the helper every agent spawns carries no entitlement (no profile-backed ones without a profile).
+if codesign -d --entitlements - --xml "$helper" 2>/dev/null | grep -q '<key>'; then
+    fail "$helper carries entitlements; it must have none"
+fi
 
 section "Submitting to Apple notarization (profile: $profile)"
 submission="$(mktemp -d)/MergeCue-notarize.zip"

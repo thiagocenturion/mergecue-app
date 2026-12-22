@@ -46,6 +46,7 @@
 		4A74310A35A4C7E52F97F577 /* mergecue-mcp */ = {isa = PBXFileReference; includeInIndex = 0; path = "mergecue-mcp"; sourceTree = BUILT_PRODUCTS_DIR; };
 		59BAA158D1C3FF388A2F54D6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6A8D504BF843E477ED245329 /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
+		9F6631FF4030C11E9B34960D /* mergecue-mcp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "mergecue-mcp.entitlements"; sourceTree = "<group>"; };
 		A2C4952BC02D65848F414E87 /* MergeCueApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MergeCueApp.swift; sourceTree = "<group>"; };
 		CD6E1EF0525A1826CE5A2761 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D1AAEAF82FE4DE249B00CF9E /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
@@ -108,6 +109,7 @@
 			children = (
 				59BAA158D1C3FF388A2F54D6 /* Assets.xcassets */,
 				CD6E1EF0525A1826CE5A2761 /* Info.plist */,
+				9F6631FF4030C11E9B34960D /* mergecue-mcp.entitlements */,
 				DBBEFA3E94DCF8DD0B830810 /* MergeCue.entitlements */,
 				A2C4952BC02D65848F414E87 /* MergeCueApp.swift */,
 			);
@@ -267,6 +269,7 @@
 		4BB4768AF7F10C53132DB071 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "App/mergecue-mcp.entitlements";
 				COMBINE_HIDPI_IMAGES = YES;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -435,6 +438,7 @@
 		C56BDF63B51203AA1351DA89 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "App/mergecue-mcp.entitlements";
 				COMBINE_HIDPI_IMAGES = YES;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
 				GENERATE_INFOPLIST_FILE = YES;

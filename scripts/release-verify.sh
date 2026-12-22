@@ -63,7 +63,10 @@ for binary in "$app" "$app/Contents/MacOS/mergecue-mcp"; do
         fail "$binary carries get-task-allow"
     fi
 done
-ok "Developer ID, timestamp, hardened runtime, no get-task-allow (app + mergecue-mcp)"
+if grep -q '<key>' <<<"$(codesign -d --entitlements - --xml "$app/Contents/MacOS/mergecue-mcp" 2>/dev/null)"; then
+    fail "mergecue-mcp carries entitlements; it must have none (App/mergecue-mcp.entitlements)"
+fi
+ok "Developer ID, timestamp, hardened runtime, no get-task-allow (app + mergecue-mcp), no helper entitlements"
 
 section "Notarization and Gatekeeper"
 xcrun stapler validate -q "$app" >/dev/null 2>&1 || fail "app has no stapled ticket"

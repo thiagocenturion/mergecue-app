@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  mergecue-mcp needs no entitlements (bundle audit F4). This explicit empty file keeps Xcode from signing the helper
+  with com.apple.application-identifier, a profile-backed entitlement it would otherwise add without a profile.
+  scripts/release-verify.sh fails when the helper carries any entitlement.
+-->
+<plist version="1.0">
+<dict/>
+</plist>
