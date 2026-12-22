@@ -54,16 +54,12 @@ struct AgentRegistrationStatusTests {
         #expect(!noHelper.displayText.contains("/"))
     }
 
-    @Test func handoffNoteNamesTheFixWithoutAPath() {
-        let note = HandoffRegistrationCopy.note(.registeredElsewhere(command: "~/Library/Developer/Xcode/DerivedData/x"), agent: "Claude Code")
-        #expect(note.contains("another copy of MergeCue"))
-        #expect(note.contains("Fix the registration"))
-        #expect(!note.contains("DerivedData"))
-        for state in [MCPConnectionState.notRegistered, .registered(verifiedAt: nil), .unreadable(detail: "boom /tmp/x"),
-                      .registeredElsewhere(command: "/x/y")] {
-            let text = HandoffRegistrationCopy.note(state, agent: "Codex")
-            #expect(!text.contains("/x/y") && !text.contains("/tmp"))
-            #expect(!text.contains("\u{2014}"))
+    @Test func handoffBannerSaysWhatIsMissing() {
+        for hint in [MCPSetupHint.notSetUp, .otherCopy, .needsCheck, .needsPro] {
+            let text = hint.message(agent: "Codex")
+            #expect(text.contains("reports back") || text.contains("report back"))
+            #expect(!text.contains("/") && !text.contains("\u{2014}"))
+            #expect(hint.actionTitle.hasSuffix("…"))
         }
     }
 

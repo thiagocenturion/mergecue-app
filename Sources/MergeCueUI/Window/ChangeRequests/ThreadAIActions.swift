@@ -20,7 +20,7 @@ struct ThreadAIActions: View {
                 .buttonStyle(SecondaryButtonStyle(size: .small))
                 .overlay {
                     if active == goal {
-                        Capsule().strokeBorder(Theme.accent, lineWidth: 1.5).allowsHitTesting(false).accessibilityHidden(true)
+                        Capsule(style: .circular).strokeBorder(Theme.accent, lineWidth: 1.5).allowsHitTesting(false).accessibilityHidden(true)
                     }
                 }
                 .help(goal == .address ? "Hand this thread to your coding agent to make the change it asks for"

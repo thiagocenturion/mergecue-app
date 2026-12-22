@@ -186,7 +186,7 @@ struct ReviewAIPanel: View {
                                     : "MergeCue wrote a review prompt for this \(noun). Its findings come back here as draft comments.")
                     // A fresh prompt (and no leftover edit) for each change request the panel follows.
                     .id(snapshot.id)
-                if model.agentPromptMode == .standalone, model.offersPastedAnswer(record) {
+                if model.promptMode(for: record) == .standalone, model.offersPastedAnswer(record) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Without MCP, your agent prints its findings at the end of its answer. Paste them here when it's done.")
                             .scaledFont(.system(size: 12.5))

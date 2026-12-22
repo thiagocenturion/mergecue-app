@@ -371,27 +371,27 @@ func d60Scenes() -> [Scene] {
     return [
         Scene(name: "window-task-handoff-prompt", size: windowSize, configure: { model in
             showTask(.waitingForAgent)(model)
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
         }, kind: window),
         Scene(name: "window-task-merged-prompt", size: NSSize(width: windowSize.width, height: 1500), configure: { model in
             showCITask(model)
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
         }, kind: window, prepare: attachReviewToCITask),
         Scene(name: "window-review-handoff", size: windowSize, configure: { model in
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
             if let key = reviewRequested(model) { model.startReview(key) }
         }, kind: window),
         Scene(name: "window-review-handoff-mcp", size: windowSize, configure: { model in
-            model.agentPromptMode = .mcp
+            model.selectedAgentKind = .claudeCode
             if let key = reviewRequested(model) { model.startReview(key, focus: .logic) }
         }, kind: window),
         // D72: the panel beside the list and detail in a wide window, and a self-review of your own pull request.
         Scene(name: "window-review-panel-wide", size: NSSize(width: 1_560, height: windowSize.height), configure: { model in
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
             if let key = reviewRequested(model) { model.startReview(key) }
         }, kind: window),
         Scene(name: "window-review-panel-own", size: windowSize, configure: { model in
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
             if let mine = model.state.changeRequests.first(where: { $0.summary.involvement.contains(.authored) && $0.summary.state == .open }) {
                 model.startReview(mine.key)
             }
@@ -418,12 +418,12 @@ func d88Scenes() -> [Scene] {
         Scene(name: "window-task-handoff-mcp-custom-prompt", size: windowSize, configure: { model in
             custom(model)
             showTask(.waitingForAgent)(model)
-            model.agentPromptMode = .mcp
+            model.selectedAgentKind = .claudeCode
         }, kind: window),
         Scene(name: "window-task-handoff-prompt-custom", size: windowSize, configure: { model in
             custom(model)
             showTask(.waitingForAgent)(model)
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
         }, kind: window),
     ]
 }

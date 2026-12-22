@@ -292,18 +292,27 @@
     big.classList.add("gone");
     show($(pr, ".focus"));
 
-    // The handoff, compressed to one strip: With MCP the agent claims the review task; without MCP the owner pastes.
+    // The handoff, compressed to one strip: over MCP the agent claims the review task; when MCP isn't set up, the
+    // card's banner says so, the full prompt goes over and the owner pastes the findings.
     var strip = MC.h('<div class="fc-card fc-strip fc-in">' + mk(c.agent) +
-      '<div class="fc-grow"><div class="what">Open in your coding agent</div><div class="sub fc-ell">MergeCue wrote a review prompt. Findings come back as draft comments.</div></div>' +
-      '<div class="fc-tabs"><span class="' + (c.mcp ? "on" : "") + '">With MCP</span><span class="' + (c.mcp ? "" : "on") + '">Without MCP</span></div></div>');
+      '<div class="fc-grow"><div class="what"></div><div class="sub fc-ell"></div></div></div>');
+    var say = function (what, sub) { $(strip, ".what").textContent = what; $(strip, ".sub").textContent = sub; };
+    var short = c.agent === "codex" ? "Codex" : "Claude Code"; // the card says Codex, the working state Codex CLI
+    var go = MC.h('<span class="fc-btn">' + mk(c.agent).replace("fc-mk", "fc-ic") + "Open in " + short + ic("arrowR") + "</span>");
+    var setUp = MC.h('<span class="fc-btn">Set Up\u2026</span>');
+    if (c.mcp) say("Open in your coding agent", "Findings come back as draft comments.");
+    else say("MCP isn't set up for " + short + ".", "With it, the agent reports back here on its own.");
+    strip.appendChild(c.mcp ? go : setUp);
     strip.style.paddingLeft = "16px";
     root.appendChild(strip);
     await A.wait(250);
     show(strip);
     await A.wait(1500);
-    var tabs = $(strip, ".fc-tabs");
-    var go = MC.h('<span class="fc-btn">' + mk(c.agent).replace("fc-mk", "fc-ic") + "Open in " + c.agentName + ic("arrowR") + "</span>");
-    tabs.replaceWith(go);
+    if (!c.mcp) {
+      await A.wait(700);
+      say("Open in your coding agent", "The full prompt works too. You paste the findings back.");
+      setUp.replaceWith(go);
+    }
     await A.wait(500);
     await A.press(go);
     var list, track, findings = [];

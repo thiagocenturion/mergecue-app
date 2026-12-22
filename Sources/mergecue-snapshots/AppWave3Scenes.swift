@@ -18,7 +18,7 @@ func appWave3Scenes() -> [Scene] {
         }, kind: window, prepare: elsewhere),
         Scene(name: "window-task-handoff-registered-elsewhere", size: windowSize, configure: { model in
             showTask(.waitingForAgent)(model)
-            model.agentPromptMode = .mcp
+            model.selectedAgentKind = .claudeCode
             model.selectedAgentKind = .claudeCode
         }, kind: window, prepare: elsewhere),
     ]
@@ -36,7 +36,7 @@ func sendBackScenes() -> [Scene] {
         Scene(name: "window-task-sent-back", size: windowSize, configure: { model in
             model.screen = .tasks
             model.selectedTaskID = sentBackID
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
         }, kind: window, prepare: { state in sentBackID = MergeCuePreview.sendBack(&state, note: note) }),
     ]
 }

@@ -235,11 +235,16 @@
 .ax-hd p { margin-top: 3px !important; font-size: 13px; line-height: 17px; color: var(--c-t2); }
 .ax-step1 { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; font-size: 16px; font-weight: 600;
   background: linear-gradient(160deg, #3b82f6, #2456c9); box-shadow: 0 2px 14px rgba(37, 99, 235, 0.35); }
-.ax-tabs { display: flex; gap: 26px; margin-top: 18px; border-bottom: 1px solid var(--c-line); }
-.ax-tabs span { position: relative; padding: 0 0 10px; font-size: 14px; font-weight: 500; color: var(--c-t2); transition: color 0.2s ease; }
-.ax-tabs span.on { color: var(--c-t1); font-weight: 600; }
-.ax-tabs span::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--c-acc); transform: scaleX(0); transition: transform 0.25s ease; }
-.ax-tabs span.on::after { transform: none; }
+.ax-swap { margin-top: 12px !important; font-size: 12.5px; line-height: 16px; font-weight: 500; color: var(--c-accT); }
+.ax-pick { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; padding: 3px; border-radius: 18px; background: var(--c-sunk); }
+.ax-pick span { display: flex; align-items: center; justify-content: center; gap: 8px; height: 30px; border-radius: 15px; font-size: 13px; font-weight: 500; color: var(--c-t2); }
+.ax-pick span.on { font-weight: 600; color: var(--c-t1); background: var(--c-raised); box-shadow: inset 0 0 0 1px var(--c-line); }
+.ax-pick .ax-mk { width: 15px; height: 15px; }
+/* Below the agent picker while MCP isn't set up for the picked agent. */
+.ax-setup { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 10px 8px 13px; border-radius: 14px; background: color-mix(in srgb, var(--c-acc) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-acc) 22%, transparent); }
+.ax-setup p { flex: 1; min-width: 0; font-size: 12.5px; line-height: 16px; color: var(--c-t1); }
+.ax-setup .ax-btn { flex: none; }
 .ax-cmd { font: 12px/1.6 var(--mono); color: var(--c-t1); background: var(--c-sunk); border-radius: 18px; padding: 12px 15px; box-shadow: inset 0 0 0 1px var(--c-line); }
 .ax-v-wait .ax-btns { margin-top: 16px; }
 

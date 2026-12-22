@@ -353,7 +353,7 @@ struct ModeBadge: View {
             .padding(.horizontal, 7)
             .padding(.vertical, 2.5)
             .background(Capsule().fill(Theme.waiting.opacity(0.12)))
-            .overlay(Capsule().strokeBorder(Theme.waiting.opacity(0.6), lineWidth: 0.75))
+            .overlay(Capsule(style: .circular).strokeBorder(Theme.waiting.opacity(0.6), lineWidth: 0.75))
             .help(mode.explanation)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(text)

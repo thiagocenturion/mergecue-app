@@ -52,8 +52,8 @@ public nonisolated enum UIPreferenceKeys {
     public static let avatarAccount = "MergeCueAvatarAccount"
     public static let detailTabs = "MergeCueDetailTabs"
     public static let splitWidths = "MergeCueSplitWidths"
-    /// "With MCP" / "Without MCP" in agent handoffs (D60).
-    public static let agentPromptMode = "MergeCueAgentPromptMode"
+    /// Handoffs that use the full prompt although MCP is set up (D130), one per line.
+    public static let fullPromptHandoffs = "MergeCueFullPromptHandoffs"
     /// "Include pull request details" in Without MCP prompts (D69); stored only when off.
     public static let agentPromptDetails = "MergeCueAgentPromptDetails"
     /// The owner's custom instructions added to every agent prompt (D70); stored only when not empty.

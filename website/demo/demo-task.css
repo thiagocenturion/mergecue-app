@@ -58,10 +58,6 @@
 .d-tr .hd b { display: block; font-size: 21px; line-height: 25px; font-weight: 600; margin-top: 1px; }
 .d-tr .hd p { margin: 3px 0 0; color: var(--t2); font-size: 13.5px; line-height: 16.5px; }
 .d-tr .hd .up { width: 16px; height: 16px; color: var(--t2); margin: 12px 8px 0 0; stroke-width: 2.4; }
-.d-tr .tabs2 { display: flex; gap: 22px; margin-top: 20px; box-shadow: inset 0 -1px 0 var(--div); font-size: 14px; color: var(--t2); }
-.d-tr .tabs2 span { padding: 0 2px 11.5px; position: relative; }
-.d-tr .tabs2 .on { color: var(--t1); font-weight: 600; }
-.d-tr .tabs2 .on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 2.5px; border-radius: 2px; background: var(--brand); }
 .d-agents { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 22px; padding: 4px; border-radius: 26px; background: var(--sunk); }
 .d-agents div { height: 42px; border-radius: 21px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 14.5px; font-weight: 500; color: var(--t2); transition: background-color 0.25s ease, color 0.25s ease; }
 .d-agents .mk { width: 20px; height: 20px; }
@@ -75,6 +71,7 @@
 .d-cmd .caret { display: inline-block; width: 1.5px; height: 15px; background: var(--acc); vertical-align: -3px; margin-left: 1px; }
 .d-cmd > svg { position: absolute; right: 20px; top: 14px; width: 17px; height: 17px; color: var(--t2); }
 .d-link { margin-top: 14px; color: var(--accT); font-size: 12.5px; font-weight: 500; }
+.d-link.alt { margin-top: 12px; }
 .d-btnrow { display: flex; gap: 12px; margin-top: 13.5px; }
 .d-btnrow .d-btn { height: 46px; border-radius: 23px; font-size: 14.5px; padding: 0 20px; gap: 9px; }
 .d-btnrow .d-btn .mk { width: 17px; height: 17px; }

@@ -86,7 +86,7 @@ struct PopoverRowView: View {
         .accessibilityAction { model.open(item) }
         .accessibilityAction(named: "Open details") { model.open(item) }
         .voiceOverFocus(voiceOverFocus, id: item.id)
-        .accessibilityAction(named: item.primaryAction.title) {
+        .accessibilityAction(named: model.title(of: item.primaryAction)) {
             Task { await model.perform(item.primaryAction) }
         }
         .triageAccessibilityActions(model, target: triageTarget, surface: .popover)
@@ -107,7 +107,7 @@ struct PopoverRowView: View {
                 .padding(.trailing, 8)
                 .help("In progress: \(item.reason)")
         } else {
-            let title = Presentation.compactTitle(action, section: item.section)
+            let title = if case .copyCommand = action { model.title(of: action) } else { Presentation.compactTitle(action, section: item.section) }
             let button = Button {
                 model.popoverSelection = item.id
                 Task { await model.perform(action) }
@@ -121,7 +121,7 @@ struct PopoverRowView: View {
                 .fixedSize()
             }
             .help(helpText(for: action))
-            .accessibilityLabel("\(action.title), \(item.refText)")
+            .accessibilityLabel("\(model.title(of: action)), \(item.refText)")
             switch action {
             case .createTask(_, let type) where type != .investigateCI:
                 button.buttonStyle(OutlinedGradientButtonStyle(size: .compact))
@@ -138,7 +138,7 @@ struct PopoverRowView: View {
     private func helpText(for action: PrimaryAction) -> String {
         switch action {
         case .createTask(_, let type): "Create a “\(type.displayName)” task and hand it to your agent"
-        case .copyCommand: "Copy the handoff command for your agent"
+        case .copyCommand: "Copy the handoff for your agent"
         case .openAttention, .openTask: "Open details in the MergeCue window"
         case .retryTask: "Put the task back in the queue for an agent"
         case .approve(let key): ApproveButton.help(model.approvalRoute(key), kind: key.kind)

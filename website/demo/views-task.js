@@ -151,12 +151,11 @@
   function handoffCard(s) {
     var mark = s.agent === "codex" ? Mk.codex : Mk.claude, markW = s.agent === "codex" ? Mk.codexW : Mk.claudeW;
     return '<div class="d-tr d-handoff"><div class="hd"><span class="d-step1">1</span><div><b>Open in your coding agent</b><p>MergeCue has prepared the context for your agent to work on this task.</p></div>' + ic(I.chevU, "up") + "</div>" +
-      '<div class="tabs2"><span class="on">With MCP</span><span>Without MCP</span></div>' +
       '<div class="d-agents"><div class="' + (s.agent === "claude" ? "on" : "") + '" data-hit="ag-claude">' + Mk.claude + 'Claude Code</div><div class="' + (s.agent === "codex" ? "on" : "") + '" data-hit="ag-codex">' + Mk.codex + "Codex</div></div>" +
       '<div class="d-cmdl">Command</div><span class="d-tpl">' + I.quoteList + "MergeCue default" + I.chevD + "</span>" +
       '<div class="d-cmd"><span class="d-cmdtext">' + CMD(s.id) + "</span>" + I.copy + "</div>" +
       '<div class="d-link">Add custom instructions</div>' +
-      '<div class="d-btnrow"><span class="d-btn pri d-split" data-hit="openagent">' + markW + "Open in " + (s.agent === "codex" ? "Codex" : "Claude Code") + I.arrowR + '<span class="s">' + I.chevD + '</span></span><span class="d-btn sec" data-hit="copycmd">' + I.copy + "Copy command</span></div>" +
+      '<div class="d-btnrow"><span class="d-btn pri d-split" data-hit="openagent">' + markW + "Open in " + (s.agent === "codex" ? "Codex" : "Claude Code") + I.arrowR + '<span class="s">' + I.chevD + '</span></span><span class="d-btn sec" data-hit="copycmd">' + I.copy + 'Copy command</span></div><div class="d-link alt">Copy full prompt instead</div>' +
       stepper(1) + '<div class="d-note">' + I.info + "Status changes only after your agent connects.</div></div>";
   }
   function workingCard(s) {

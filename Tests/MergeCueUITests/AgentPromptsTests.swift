@@ -50,7 +50,6 @@ struct AgentPromptsTests {
     @Test func ourOwnWordingHasNoEmDashes() {
         // Quoted third-party text may contain anything; MergeCue's own sentences may not.
         var own = [AgentPrompts.dataNotice, AgentPrompts.investigateInstruction, AgentPrompts.readItYourself(.gitlab, what: "its changes")] + ReviewFocus.allCases.map(AgentPrompts.reviewInstruction) + ReviewFocus.allCases.map(\.title)
-        own += AgentPromptMode.allCases.map(\.title)
         own += ThreadAIGoal.allCases.flatMap { [$0.title, AgentPrompts.goalInstruction($0, kind: .github), AgentPrompts.goalLead($0)] }
         for text in own { #expect(!text.contains("—"), "\(text)") }
     }
@@ -301,13 +300,24 @@ struct AgentPromptsTests {
         #expect(Screen.inspectorWidth(for: 2_000) == 500)
     }
 
-    @Test func promptModeIsRememberedAndPicksTheText() async throws {
+    @Test func mcpIsUsedWhenSetUpAndTheFullPromptOtherwise() async throws {
         let model = await makeModel()
         let record = try #require(model.state.tasks.first { $0.task.state == .waitingForAgent })
-        #expect(model.agentPromptMode == .mcp)
+        // Claude Code is connected in the preview, Codex isn't set up.
+        model.selectedAgentKind = .claudeCode
+        #expect(model.promptMode(for: record) == .mcp && model.mcpSetupHint(for: .claudeCode) == nil)
+        #expect(model.promptMode(for: record, agent: .codex) == .standalone)
+        #expect(model.mcpSetupHint(for: .codex) == .notSetUp)
         #expect(model.taskPrompt(record, mode: .mcp) == HandoffText.command(for: record.id, handoffCode: record.task.handoffCode))
-        model.agentPromptMode = .standalone
-        #expect(model.environment.preferences.load(UIPreferenceKeys.agentPromptMode) == "standalone")
+        // "Copy full prompt instead" is for this handoff only, survives a restart, and can be undone.
+        let subject = AppModel.handoffSubject(record)
+        model.useFullPrompt(true, for: subject)
+        #expect(model.promptMode(for: record) == .standalone)
+        #expect(model.promptMode(for: "task:other") == .mcp)
+        #expect(model.environment.preferences.load(UIPreferenceKeys.fullPromptHandoffs) == subject)
+        model.useFullPrompt(false, for: subject)
+        #expect(model.promptMode(for: record) == .mcp)
+        #expect(model.environment.preferences.load(UIPreferenceKeys.fullPromptHandoffs) == nil)
         #expect(model.taskPrompt(record, mode: .standalone).hasPrefix("Address the open feedback"))
     }
 

@@ -240,13 +240,13 @@
           <div class="ax-views">
             <div class="ax-view ax-v-wait on">
               <div class="ax-hd"><span class="ax-step1">1</span><div><b>Open in your coding agent</b><p>MergeCue has prepared the context for your agent to work on this task.</p></div></div>
-              <div class="ax-tabs"><span class="on">With MCP</span><span>Without MCP</span></div>
               <p class="ax-lbl">Command</p>
               <div class="ax-cmd">${esc(mcpCommand)}</div>
               <div class="ax-btns">
                 <span class="ax-btn ax-primary ax-open">${A.markW()}<span>Open in ${A.short}</span>${I.arrowR}</span>
                 <span class="ax-btn ax-secondary">${I.copy}<span>Copy command</span></span>
               </div>
+              <p class="ax-swap">Copy full prompt instead</p>
             </div>
             <div class="ax-view ax-v-work">
               <div class="ax-whd">
@@ -688,7 +688,8 @@ FAIL  harborline/ledger/settlement  0.31s</pre>
       <div class="ax-left">
         <div class="ax-card ax-hand ax-pa on">
           <div class="ax-hd"><span class="ax-step1">1</span><div><b>Open in your coding agent</b><p>MergeCue has prepared the context for your agent to work on this task.</p></div></div>
-          <div class="ax-tabs"><span class="ax-tab-mcp on">With MCP</span><span class="ax-tab-std">Without MCP</span></div>
+          <div class="ax-pick"><span class="on">${mark("claude", "#D97757")}Claude Code</span><span>${mark("codex", "currentColor")}Codex</span></div>
+          <div class="ax-setup"><p>MCP isn't set up for Claude Code. With it, the agent reports back here on its own.</p><span class="ax-btn ax-secondary ax-xs">Set Up…</span></div>
           <p class="ax-toggle"><i class="ax-switch on"><i></i></i>Include pull request details</p>
           <p class="ax-lbl">Prompt</p>
           <div class="ax-pbox"><div class="ax-plines"></div></div>
@@ -737,7 +738,7 @@ FAIL  harborline/ledger/settlement  0.31s</pre>
         a.$(".ax-host").innerHTML = promptScene();
         Object.assign(q, {
           pa: a.$(".ax-pa"), pb: a.$(".ax-pb"), lines: a.$(".ax-plines"), box: a.$(".ax-pbox"),
-          tabStd: a.$(".ax-tab-std"), tabMcp: a.$(".ax-tab-mcp"), copy: a.$(".ax-copyp"), track: a.$(".ax-path .ax-track"),
+          copy: a.$(".ax-copyp"), track: a.$(".ax-path .ax-track"),
           capOut: a.$(".ax-cap-out"), capIn: a.$(".ax-cap-in"), agent: a.$(".ax-agent"), name: a.$(".ax-agname"),
           pasted: a.$(".ax-pasted"), ans: a.$(".ax-ans"), diff: a.$(".ax-agdiff"), rk: a.$(".ax-replyk"), reply: a.$(".ax-agreply"),
           paste: a.$(".ax-paste"), rf: a.$(".ax-reply-f"), pf: a.$(".ax-patch-f"), post: a.$(".ax-post"), posted: a.$(".ax-posted"),
@@ -745,12 +746,8 @@ FAIL  harborline/ledger/settlement  0.31s</pre>
       },
       chapters: [
         async (a) => {
-          await a.sleep(900);
-          await a.press(q.tabStd, { dwell: 260 });
-          q.tabMcp.classList.remove("on");
-          q.tabStd.classList.add("on");
-          a.hideCursor();
-          await a.sleep(400);
+          // MCP isn't set up, so the card opens on the full prompt; the banner gets a moment to be read.
+          await a.sleep(2000);
           for (const [cls, text, k] of PROMPT_LINES) {
             q.lines.appendChild(h(`<p class="${cls}">${esc(text) || "&nbsp;"}</p>`));
             if (k) a.$(`.ax-embeds [data-k="${k}"]`).classList.add("on");

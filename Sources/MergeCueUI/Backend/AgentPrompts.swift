@@ -6,13 +6,6 @@ import MergeCueCore
 public nonisolated enum AgentPromptMode: String, Sendable, Hashable, CaseIterable {
     case mcp
     case standalone
-
-    public var title: String {
-        switch self {
-        case .mcp: "With MCP"
-        case .standalone: "Without MCP"
-        }
-    }
 }
 
 /// What "Review with AI" asks the agent to look for (D60).

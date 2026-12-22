@@ -51,15 +51,15 @@ struct TerminalPreview: View {
         switch target {
         case .task(let record):
             let ready = Presentation.handoffContext(record, state: model.state).filter { $0.status == .ready }.map { "- \($0.title)" }
-            if model.agentPromptMode == .mcp {
+            if model.promptMode(for: record, agent: agent) == .mcp {
                 return ["MergeCue has prepared the context", "for this task, including:"] + ready
                     + ["", "The agent will start working", "after you run this command."]
             }
             if !model.agentPromptIncludesDetails {
                 return ["The prompt points the agent", "at the \(record.task.origin.providerKind.changeRequestNoun). It reads", "the details with its own access.",
-                        "", "Mark the task done", "when the agent finishes."]
+                        "", "Paste its answer back", "when the agent finishes."]
             }
-            return ["The prompt carries the context", "itself, including:"] + ready + ["", "Mark the task done", "when the agent finishes."]
+            return ["The prompt carries the context", "itself, including:"] + ready + ["", "Paste its answer back", "when the agent finishes."]
         case .review(_, let focus):
             let points = switch focus {
             case .full: ["- business logic gaps", "- edge cases and performance", "- codebase parity and nits"]
@@ -90,23 +90,5 @@ struct TerminalPreview: View {
         Text("# " + text)
             .foregroundStyle(Color(hex: 0x98A2B6))
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// The handoff's registration note in plain language (B3): no paths, one next step. Pure, so tests read it.
-enum HandoffRegistrationCopy {
-    static func note(_ state: MCPConnectionState, agent: String) -> String {
-        switch state {
-        case .registeredElsewhere:
-            "\(agent) points to another copy of MergeCue, so this task wouldn't reach it. Fix the registration, or use Without MCP."
-        case .notRegistered:
-            "\(agent) isn't set up for MergeCue MCP yet. Set it up in Settings › Agents, or use Without MCP."
-        case .registered:
-            "\(agent) is set up but not verified yet. Verify it in Settings › Agents, or use Without MCP."
-        case .unreadable:
-            "MergeCue couldn't check how \(agent) is set up. Check it in Settings › Agents, or use Without MCP."
-        case .needsAttention(let message):
-            "\(message) Or use Without MCP."
-        }
     }
 }

@@ -298,17 +298,11 @@ public final class AppModel {
     public var handoffCollapsed = false {
         didSet { environment.preferences.save(UIPreferenceKeys.handoffCollapsed, handoffCollapsed ? "1" : nil) }
     }
-    /// Agent handoffs: through MergeCue MCP or with a self-contained prompt (D60, persisted). Always `.standalone`
-    /// while the agent integration is "Prompts only"; the remembered choice comes back with MCP.
-    public var agentPromptMode: AgentPromptMode {
-        get { mcpEnabled ? rememberedAgentPromptMode : .standalone }
-        set { rememberedAgentPromptMode = newValue }
-    }
-    /// The owner's own With MCP / Without MCP choice.
-    var rememberedAgentPromptMode: AgentPromptMode = .mcp {
+    /// Handoffs switched to the full prompt although MCP is set up (D130, persisted; see `promptMode(for:)`).
+    var fullPromptSubjects: [String] = [] {
         didSet {
-            environment.preferences.save(UIPreferenceKeys.agentPromptMode,
-                                         rememberedAgentPromptMode == .mcp ? nil : rememberedAgentPromptMode.rawValue)
+            environment.preferences.save(UIPreferenceKeys.fullPromptHandoffs,
+                                         fullPromptSubjects.isEmpty ? nil : fullPromptSubjects.joined(separator: "\n"))
         }
     }
     /// Without MCP prompts copy the pull request's details (title, author, description, comments, logs) or, off,
@@ -379,7 +373,7 @@ public final class AppModel {
         environment.applyAppearance(appearance)
         self.handoffCollapsed = environment.preferences.load(UIPreferenceKeys.handoffCollapsed) == "1"
         self.automaticUpdateChecks = environment.preferences.load(UIPreferenceKeys.automaticUpdateChecks) != "0"
-        self.rememberedAgentPromptMode = environment.preferences.load(UIPreferenceKeys.agentPromptMode).flatMap(AgentPromptMode.init(rawValue:)) ?? .mcp
+        self.fullPromptSubjects = environment.preferences.load(UIPreferenceKeys.fullPromptHandoffs)?.split(separator: "\n").map(String.init) ?? []
         self.agentPromptIncludesDetails = environment.preferences.load(UIPreferenceKeys.agentPromptDetails) != "0"
         self.agentCustomInstructions = environment.preferences.load(UIPreferenceKeys.agentCustomInstructions) ?? ""
         self.agentOpenTargets = Self.loadAgentOpenTargets(environment.preferences)

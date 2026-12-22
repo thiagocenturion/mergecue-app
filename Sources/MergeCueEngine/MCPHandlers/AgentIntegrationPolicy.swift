@@ -79,7 +79,7 @@ extension MergeCueEngine {
             throw IPCError(
                 code: .agentIntegrationDisabled,
                 message: "Claiming tasks over MCP is part of MergeCue Pro and this Mac's trial has ended. "
-                    + "Ask the owner to copy the task's prompt from MergeCue instead (Without MCP), or to upgrade in Settings › License.",
+                    + "Ask the owner to copy the task's full prompt from MergeCue instead, or to upgrade in Settings › License.",
                 data: ["reason": .string("license")]
             )
         }

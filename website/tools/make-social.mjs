@@ -34,7 +34,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // demo's timeline changes (website/demo/timeline.js).
 const FRAMES = {
   inbox: 8,      // inbox: GitHub, GitLab and Bitbucket items, Tomás' change request selected, Fix now
-  handoff: 10,   // "Open in your coding agent" card, With MCP, Claude Code
+  handoff: 10,   // "Open in your coding agent" card, MCP command, Claude Code
   working: 22,   // Claude Code working over MergeCue MCP, terminal with mergecue.* tool calls
   patch: 34,     // Patch ready for review: diff, 63 passed, proposed reply
   approve: 43,   // "Post reply" approval sheet, its button reads "Post Reply"

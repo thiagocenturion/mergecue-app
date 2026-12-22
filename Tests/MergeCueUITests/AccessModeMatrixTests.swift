@@ -87,12 +87,27 @@ struct AccessModeMatrixTests {
     @Test("Handoff mode: only the prompt without MCP unless the integration is MCP", arguments: AccessSetup.allCases)
     func handoffModes(_ setup: AccessSetup) async throws {
         let model = await makeModel(setup)
-        model.agentPromptMode = .mcp
-        #expect(model.agentPromptMode == (setup == .full ? .mcp : .standalone))
+        model.selectedAgentKind = .claudeCode
+        #expect(model.promptMode(for: "task:x") == (setup == .full ? .mcp : .standalone))
+        // "Prompts only" is a choice, not something to fix: no banner.
+        #expect(model.mcpSetupHint(for: .codex) == (setup == .full ? .notSetUp : nil))
         #expect(model.mcpEnabled == (setup == .full))
-        // The remembered choice comes back with MCP.
         await model.send(.setAgentIntegration(.mcp))
-        #expect(model.agentPromptMode == .mcp)
+        #expect(model.promptMode(for: "task:x") == .mcp)
+    }
+
+    @Test("The popover hands over the full prompt when MCP can't be used")
+    func popoverHandoff() async throws {
+        let recorder = EnvironmentRecorder()
+        let model = await makeModel(recorder: recorder)
+        await model.send(.setAgentIntegration(.promptsOnly))
+        let record = try #require(model.state.tasks.first { $0.state == .waitingForAgent })
+        #expect(model.title(of: .copyCommand(record.id)) == "Copy prompt")
+        await model.perform(.copyCommand(record.id))
+        #expect(recorder.copied.last == model.taskPrompt(record, mode: .standalone))
+        #expect(recorder.copied.last?.contains(record.task.handoffCode ?? "none") == false, "no MCP command")
+        await model.send(.setAgentIntegration(.mcp))
+        #expect(model.title(of: .copyCommand(record.id)) == "Copy command")
     }
 
     @Test("Approve runs in the app only with writes on and a token that can write", arguments: AccessSetup.allCases)

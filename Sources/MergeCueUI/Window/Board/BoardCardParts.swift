@@ -222,7 +222,7 @@ struct FailingChecksButton: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
             .background(Capsule().fill(Theme.critical.opacity(isHovering ? 0.22 : 0.12)))
-            .overlay(Capsule().strokeBorder(Theme.critical.opacity(isHovering ? 0.9 : 0.55), lineWidth: 1))
+            .overlay(Capsule(style: .circular).strokeBorder(Theme.critical.opacity(isHovering ? 0.9 : 0.55), lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(PressScaleButtonStyle())

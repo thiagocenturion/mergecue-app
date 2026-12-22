@@ -23,7 +23,7 @@ struct SkillSourceBadge: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
         .background(Capsule().fill(Theme.surfaceSunken))
-        .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 1))
+        .overlay(Capsule(style: .circular).strokeBorder(Theme.border, lineWidth: 1))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(skill.agent.skillsProductName), \(skill.scope == .global ? "global" : "repository")")
     }

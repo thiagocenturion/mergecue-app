@@ -107,15 +107,15 @@ Rules for whoever picks an item:
 - [x] App wave 8: MergeCue Help opens `<site>/help/`, hidden without a site URL — 92ef11e
 - [x] App wave 8: bot-token warning in each provider's words (GitHub bot or machine account, GitLab group or project access token, Bitbucket workspace or repository token) — a1b53f5
 - [x] App wave 8: one label per AI action; the CI action is "Investigate with AI" on cards, menus, popover and the board's Failing button; board signals wrap in narrow stack rows (D126) — 38b206e. Website sections/help/demo already matched; homepage screenshot alt text (website/index.html) and the popover/inbox screenshots still show "Investigate" until they are regenerated
+- [x] App matches the website (owner request): Fix all as a list you choose from, everything without MCP, audit fixes (D127 to D129); With / Without MCP tabs replaced by automatic detection (D130); website 1:1 rule (D131)
 
 ## In progress
-- (lead, 2026-12-22, owner request, exempt from the freeze) App matches the website: Fix all as a list you choose from, everything without MCP, audit fixes (D127 to D129). Holds Sources/, Tests/ and website/
 
 ## Next: app (one at a time, in order)
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 
 ## Next: other lanes
-- [ ] Website: regenerate the phone-fallback screenshots assets/inbox-*.webp and popover-*.webp from the marketing renders so they show "Investigate with AI" (D126); alt text and the ⌘↩ timeline line were fixed by the lead
+- [x] Website: phone-fallback and press screenshots regenerated from the marketing renders (Investigate with AI, no MCP tabs)
 - [x] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard. Done: row 5 loop case 6 (footer, sheet, "Sent back with your notes" handoff, improved result), plus the morning digest card in the day sequence (D116)
 - [x] (lead) Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
 - [x] (lead) Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
@@ -130,6 +130,7 @@ Rules for whoever picks an item:
 - [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size)
 
 ## Later (post-launch, not before 2026-12-28)
+- [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 - [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26
 - [ ] N4, N6 (navigation and panel design), N5, N9, N11 (layout rework), N10 (copy pass with the website), N13 (Settings window): ux-audit.md §8, skipped in D117

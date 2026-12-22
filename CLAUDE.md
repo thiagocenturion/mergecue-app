@@ -32,6 +32,17 @@ module you are working on before writing code. Decisions and open questions: `DE
 - Respect module boundaries in `docs/ARCHITECTURE.md` §1. Do not change another module's public API; if you need
   something from another module, adapt locally and report it in your final output.
 
+## Design: the website mirrors the app 1:1
+- Every design change in the app (layout, components, labels, colors, icons, states, flows, motion) also updates the
+  website so it shows the same thing, with no differences. The change isn't done until both match.
+- Look everywhere the site draws or describes that UI: the hero demo (`website/demo/`), feature scenes
+  (`website/sections/`), `website/index.html` (copy, alt text and aria-labels), help pages (`website/help/`), the press
+  page, static screenshots (`website/assets/`) and `docs/launch/FEATURES.md`.
+- Compare an app snapshot (`swift run mergecue-snapshots`) with the site scene side by side, light and dark where the
+  site shows both, before calling it done. Commit the app and website changes in the same push.
+- If something can't be updated right away (e.g. a screenshot that needs a new capture), add it to
+  `docs/launch/BACKLOG.md` and say so. Never leave a silent mismatch, and never show on the site what the app doesn't do.
+
 ## Git
 - Commit messages end with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 - Never commit secrets, `.build/`, DerivedData, or personal data.

@@ -232,7 +232,7 @@ extension EngineBackend {
         case .openPromptInAgent(let id, let kind, let directory, let prompt):
             _ = try await runtime.openPromptInAgent(agent: try detected(kind), label: id.rawValue, directory: directory, prompt: prompt)
             return AppCommandResult(message: "Opened \(kind.displayName) in a new Terminal window at \(UIFormat.abbreviatedPath(directory)). "
-                                        + "Without MCP the task doesn't track the agent: mark it done when it's finished.",
+                                        + "When it's done, paste its answer into the task.",
                                     tone: .success)
         case .openReviewInAgent(let key, let kind, let directory, let prompt):
             // M3: the prompt carries the pull request's own text, so the reviewing agent starts read-only.

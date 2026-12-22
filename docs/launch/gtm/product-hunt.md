@@ -86,7 +86,7 @@ renders composed on a gradient background. Headline text on each image, 2 to 6 w
 | --- | --- | --- | --- |
 | 1 | PR feedback, handed to your agent | Hero: menu bar popover over the window, Tomás's change request on harborline/checkout-api #1287 moving Needs you → AI working → Ready | hero loop (`#top`) last frame, or `marketing-1a` + `1b` |
 | 2 | GitHub, GitLab and Bitbucket. One list. | Inbox with all three providers' items | `marketing-4b-inbox` |
-| 3 | One click to Claude Code or Codex | The handoff card: With MCP / Without MCP | `#feat-handoff` loop, or `marketing-1c-handoff` |
+| 3 | One click to Claude Code or Codex | The handoff card: one short MCP command, or the full prompt | `#feat-handoff` loop, or `marketing-1c-handoff` |
 | 4 | Read the patch, then decide | Ready for review: diff, 63 passing tests, drafted reply | `#feat-patch` loop, or `marketing-1e-ready` |
 | 5 | Every comment, one task | Fix all feedback on harborline/web-dashboard #912, four replies approved together | `#feat-fix-all` loop, or `marketing-5c/5d` |
 | 6 | Nothing leaves without you | Approve-reply sheet + the "What leaves your Mac" table | `marketing-3c-approve-reply` + `#privacy` |

@@ -78,7 +78,7 @@
         <dt>MCP and prompts</dt>
         <dd>Your coding agent picks up tasks through MergeCue&rsquo;s local MCP server, or you copy a prompt. With MCP, the agent claims the task, reports progress while it works and hands the result back to MergeCue.</dd>
         <dt>Prompts only</dt>
-        <dd>You copy or open a self-contained prompt. MergeCue never connects to an agent, and its MCP server refuses every call. Handoffs have no <span class="ui">With MCP</span> tab, and you can <a href="#paste">paste the agent&rsquo;s answer</a> back.</dd>
+        <dd>You copy or open a self-contained prompt. MergeCue never connects to an agent, and its MCP server refuses every call. Every handoff shows the full prompt, and you can <a href="#paste">paste the agent&rsquo;s answer</a> back.</dd>
         <dt>No AI</dt>
         <dd>MergeCue is a pull request inbox only. AI buttons, tasks and agent rules are hidden, and the Tasks screen leaves the sidebar. Open tasks from before can be cancelled with <span class="ui">Cancel Tasks&hellip;</span>; nothing is posted to your pull requests.</dd>
       </dl>
@@ -126,7 +126,13 @@
       <p>With an item selected, <kbd>F</kbd> or <kbd>&#8984;&#8617;</kbd> does the same. The task opens with its handoff panel:</p>
       <ul>
         <li><strong>The agent</strong>: Claude Code or Codex.</li>
-        <li><strong>With MCP or Without MCP.</strong> With MCP, the agent fetches the context from MergeCue and reports back; the prompt is a short command. Without MCP, everything the agent needs is in one self-contained prompt: every comment with its code, every failing log. MergeCue remembers your choice.</li>
+        <li><strong>The command or the full prompt.</strong> MergeCue shows the one that fits your setup:
+          <ul>
+            <li>MCP is set up for that agent: a short <span class="ui">Command</span>. The agent fetches the context from MergeCue and reports back. To hand over everything as text, click <span class="ui">Copy full prompt instead</span>; <span class="ui">Use MCP instead</span> takes you back.</li>
+            <li>MCP isn&rsquo;t set up for that agent: the full <span class="ui">Prompt</span>, with every comment, its code and every failing log. A small banner below the agent picker has a <span class="ui">Set Up&hellip;</span> button.</li>
+            <li><span class="ui">Prompts only</span>, or the Free plan: the full prompt.</li>
+          </ul>
+        </li>
         <li><strong>The prompt</strong>: MergeCue&rsquo;s or one of <a href="#prompts">yours</a>, and <span class="ui">Include pull request details</span> (title, author, description and comments).</li>
         <li><span class="ui">Open in Claude Code</span> (or Codex) starts the agent in Terminal, in your mapped checkout, with the prompt filled in. <span class="ui">Copy command</span> or <span class="ui">Copy prompt</span> lets you paste it anywhere.</li>
       </ul>
@@ -156,14 +162,14 @@
       <p>Close, but not quite? Click <span class="ui">Send Back with Notes&hellip;</span> in the task review, write what to change under <span class="ui">Notes for the agent</span> and click <span class="ui">Send Back</span>. The task waits for the agent again and shows &ldquo;Sent back with your notes&rdquo;.</p>
       <ul>
         <li>With MCP, the agent gets your notes the next time it reads the task.</li>
-        <li>Without MCP, the regenerated prompt ends with your notes. Open or copy it again.</li>
+        <li>Without MCP, the full prompt is written again and ends with your notes. Open or copy it again.</li>
       </ul>
       <p>Secrets in your notes are redacted, and notes never let the agent publish anything.</p>
 
       <h2 id="paste">Without MCP: paste the answer</h2>
       <p>When your agent ran from a prompt, its answer stays in its own window. Bring it back to post the reply or apply the patch with the usual approval:</p>
       <ol class="steps">
-        <li>Open the task (it&rsquo;s waiting for the agent, with <span class="ui">Without MCP</span> selected) and click <span class="ui">Paste the Agent&rsquo;s Answer&hellip;</span>.</li>
+        <li>Open the task. It&rsquo;s still waiting for the agent and shows the full prompt (if it shows the MCP command, click <span class="ui">Copy full prompt instead</span>). Click <span class="ui">Paste the Agent&rsquo;s Answer&hellip;</span>.</li>
         <li>Click <span class="ui">Paste from Clipboard</span>, or paste into the field. MergeCue reads your clipboard only when you click. It splits the answer into the reply (the prompt asks the agent to put it last, after a <code>Reply:</code> line) and an optional patch. For a task with several comments, the prompt asks for <code>Reply 1:</code>, <code>Reply 2:</code> and so on, and each one lands on its comment.</li>
         <li>Click <span class="ui">Review and Post&hellip;</span>. You get the same preview and approval as an agent&rsquo;s result.</li>
       </ol>

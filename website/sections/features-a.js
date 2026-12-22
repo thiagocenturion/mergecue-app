@@ -5,7 +5,7 @@
      notifications  macOS banners as NotificationGrouper writes them (one per pull request), events collapsing into
                     one banner, a click that opens the popover on the item, quiet hours.
      handoff        the AI split button (AISplitButton), then the handoff card (HandoffStepView): agent picker,
-                    With MCP / Without MCP, Open, Copy, and the working state. Three variations rotate.
+                    the MCP command or the full prompt, Open, Copy, and the working state. Three variations rotate.
      prompts        the prompt editor (D88) with the owner's Claude Code and Codex skills (SKILLS_SPEC): consent,
                     grouped list, "/" suggestions, chips, details, editing a skill with the diff confirm, inputs.
    All data is the fictional Harborline world of the marketing renders (sample data).
@@ -614,13 +614,13 @@
     };
     var card = '<div class="fa-hc off"><div class="fa-hand">' +
       '<div class="fa-hh"><span class="fa-stepn">1</span><div class="tt"><b>Open in your coding agent</b><span>MergeCue has prepared the context for your agent to work on this task.</span></div><span class="cb">' + I.chevU + "</span></div>" +
-      '<div class="fa-tabs"><span class="on" data-t="mcp">With MCP</span><span data-t="alone">Without MCP</span><i></i></div>' + seg +
+      seg +
       '<div class="fa-lbl">Command</div><div class="fa-pickrow"><span class="fa-picker">' + I.listPick + "MergeCue default" + I.chevD + '</span><span class="fa-dtog">Include pull request details<span class="sw"></span>' + I.info + "</span></div>" +
       '<div class="fa-field"><pre>' + MCP_CMD(v.id) + "</pre>" + icon(I.copy, "cp") + "</div>" +
       '<div class="fa-addci">Add custom instructions</div>' +
       '<div class="fa-acts"><span class="fa-open"><span class="m">' + Mk.claudeW + "<span>Open in Claude Code</span>" + I.arrowR + '</span><span class="s"></span><span class="c">' + I.chevD + "</span></span>" +
-      '<span class="fa-copyb">' + I.copy + "<span>Copy command</span></span></div>" +
-      '<div class="fa-note sa">' + I.info + "<span>Everything is in the prompt, no MCP setup needed. MergeCue won't see the agent's progress: mark the task done when it's finished.</span></div>" +
+      '<span class="fa-copyb">' + I.copy + '<span>Copy command</span></span></div><div class="fa-swap"><span>Copy full prompt instead</span></div>' +
+      '<div class="fa-note sa">' + I.info + "<span>Everything the agent needs is in the prompt. When the agent is done, paste its answer back here.</span></div>" +
       track("t1") + '<div class="fa-hr mc-only"></div><div class="fa-note mc-only">' + I.info + "<span>Status changes only after your agent connects.</span></div></div>" +
       '<div class="fa-work"><div class="fa-wh"><span class="fa-ring">' + I.sparkle + '</span><div class="tt"><b>' + v.agentName + ' is working</b><span>Claimed just now &middot; last heartbeat just now &middot; lease until 10:35 &middot; ' + v.run +
       '</span></div><span class="cancel">Cancel task</span></div>' +
@@ -629,11 +629,6 @@
       '<div class="fa-chg">Changes reported so far<code></code></div>' + track("t2") +
       '<div class="fa-hr"></div><div class="fa-note">' + I.info + "<span>Updates come from your agent through MergeCue MCP. A missed heartbeat marks the task stale, never done.</span></div></div></div>";
     return ctxCard + split + menu + head + card + '<div class="fa-toast">' + I.checkCircleFill + "<span></span></div>";
-  }
-  function tabLine(root) {
-    var tabs = q(root, ".fa-tabs"), on = q(tabs, "span.on"), line = q(tabs, "i");
-    line.style.left = on.offsetLeft + "px";
-    line.style.width = on.offsetWidth + "px";
   }
   function setAgent(root, a) {
     var seg = q(root, ".fa-seg");
@@ -645,8 +640,7 @@
   function setMode(root, v, alone) {
     var hc = q(root, ".fa-hc");
     hc.classList.toggle("alone", alone);
-    qa(root, ".fa-tabs span").forEach(function (s) { s.classList.toggle("on", s.dataset.t === (alone ? "alone" : "mcp")); });
-    tabLine(root);
+    q(root, ".fa-swap span").textContent = alone ? "Use MCP instead" : "Copy full prompt instead";
     q(root, ".fa-lbl").textContent = alone ? "Prompt" : "Command";
     q(root, ".fa-copyb span").textContent = alone ? "Copy prompt" : "Copy command";
     var pre = q(root, ".fa-field pre");
@@ -666,7 +660,6 @@
     var v = V[vIndex];
     var split = q(root, ".fa-split"), ctxCard = q(root, ".fa-ctx"), hc = q(root, ".fa-hc"), head = q(root, ".fa-th");
     setTrack(q(root, ".t1"), 1);
-    tabLine(root);
     await A.wait(600);
     A.mark("button");
     if (v.menu) {
@@ -701,22 +694,21 @@
     A.mark("card");
     await A.wait(1500);
     var seg = function (a) { return q(root, '.fa-seg [data-a="' + a + '"]'); };
-    var tab = function (t) { return q(root, '.fa-tabs [data-t="' + t + '"]'); };
     if (vIndex === 0) {
-      // Explore: the other agent, then the self-contained prompt, then back.
+      // Explore: the other agent, then the link that copies the self-contained prompt, then back to the command.
       await A.click(seg("codex"), { press: false });
       setAgent(root, "codex");
       await A.wait(1200);
       await A.click(seg("claude"), { press: false });
       setAgent(root, "claude");
       await A.wait(700);
-      await A.click(tab("alone"), { press: false });
+      await A.click(q(root, ".fa-swap span"), { press: false });
       setMode(root, v, true);
       await A.wait(1300);
       q(root, ".fa-field pre").style.transform = "translateY(-150px)";
       A.mark("alone");
       await A.wait(3000);
-      await A.click(tab("mcp"), { press: false });
+      await A.click(q(root, ".fa-swap span"), { press: false });
       setMode(root, v, false);
       await A.wait(1000);
     } else if (vIndex === 1) {

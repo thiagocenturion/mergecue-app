@@ -90,7 +90,7 @@ struct AgentIntegrationTests {
             return
         }
         #expect(error.code == .agentIntegrationDisabled)
-        #expect(error.message.contains("Without MCP"))
+        #expect(error.message.contains("full prompt"))
         #expect(try await h.ok(GetTaskParams(taskID: task.id)).taskID == task.id)
         #expect(try await h.db.auditEntries(limit: 50).contains { $0.action == "set_feature_limits" })
 

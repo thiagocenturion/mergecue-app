@@ -7,9 +7,18 @@ enum HandoffTarget {
     case review(ChangeRequestSnapshot, ReviewFocus)
     /// One thread of your own change request (D76).
     case thread(ChangeRequestSnapshot, ReviewThread, ThreadAIGoal)
+
+    /// Identifies the handoff for its MCP or full prompt choice (D130).
+    @MainActor var subject: String {
+        switch self {
+        case .task(let record): AppModel.handoffSubject(record)
+        case .review(let snapshot, _): AppModel.handoffSubject(review: snapshot.key)
+        case .thread(_, let thread, _): AppModel.handoffSubject(thread: thread.key)
+        }
+    }
 }
 
-/// "1 Open in your coding agent": With MCP / Without MCP tabs, the agent picker, the exact command or prompt,
+/// "1 Open in your coding agent": the agent picker, the MCP command or the full prompt (D130), the exact text,
 /// Open / Copy and a terminal-style preview. Used by a task's handoff and by "Review with AI".
 struct HandoffStepView: View {
     @Bindable var model: AppModel
@@ -51,7 +60,9 @@ struct HandoffStepView: View {
         }
     }
     private var detected: AgentStatus? { model.state.agents.first { $0.kind == agentKind } }
-    private var mode: AgentPromptMode { model.agentPromptMode }
+    /// MCP when it is set up for the picked agent, else the full prompt (D130).
+    private var mode: AgentPromptMode { model.promptMode(for: target.subject) }
+    private var setupHint: MCPSetupHint? { model.mcpSetupHint(for: agentKind) }
 
     /// The repository and what the handoff is about, for the prompt editor's skills (D106). Stays on this Mac.
     private var skillContext: SkillEditorContext {
@@ -132,7 +143,7 @@ struct HandoffStepView: View {
         guard let prompt = model.promptLibrary.selected(for: scenario), !PromptTemplate.placesContext(prompt.body) else { return nil }
         if isTask, mode == .mcp {
             return "“\(prompt.name)” leaves out {{context}}, so there is no task or handoff code here and your agent can't claim "
-                + "the task. Add {{context}} to the prompt, or use Without MCP."
+                + "the task. Add {{context}} to the prompt, or copy the full prompt instead."
         }
         guard !PromptTemplate.locatesChangeRequest(prompt.body) else { return nil }
         return "“\(prompt.name)” leaves out {{context}}, so nothing here says which \(providerKind.changeRequestNoun) it is."
@@ -161,11 +172,12 @@ struct HandoffStepView: View {
     private var compact: some View {
         VStack(alignment: .leading, spacing: 16) {
             header(showsMessage: false)
-            modeTabs
+            setupBanner
             VStack(spacing: 10) {
-                primaryButtons(fullWidth: true)
+                openButton(fullWidth: true)
                 copyButton.buttonStyle(SecondaryButtonStyle(size: .tall, fullWidth: true))
             }
+            modeLink
             agentNote
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -198,16 +210,44 @@ struct HandoffStepView: View {
         }
     }
 
-    /// "With MCP" (the agent fetches context through MergeCue) / "Without MCP" (everything in the prompt). Hidden
-    /// when the agent integration is "Prompts only": the prompt is the only way.
-    @ViewBuilder private var modeTabs: some View {
-        if model.mcpEnabled { mcpTabs }
+    /// MCP is allowed but not ready for the picked agent: one quiet line and the way to set it up (D130). Hidden
+    /// under "Prompts only".
+    @ViewBuilder private var setupBanner: some View {
+        if let hint = setupHint {
+            HStack(alignment: .center, spacing: 12) {
+                Label(hint.message(agent: agentKind.shortName), systemImage: hint == .needsPro ? "checkmark.seal" : "powerplug")
+                    .scaledFont(.system(size: 12.5))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Button(hint.actionTitle) { model.performMCPSetupHint(hint, agent: agentKind) }
+                    .buttonStyle(SecondaryButtonStyle(size: .small))
+                    .fixedSize()
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 8)
+            .padding(.vertical, 8)
+            .overlay(SmoothRect().strokeBorder(Theme.border, lineWidth: 1))
+        }
     }
 
-    private var mcpTabs: some View {
-        UnderlineTabs(options: AgentPromptMode.allCases.map { ($0, $0.title, nil) },
-                      selection: Binding(get: { model.agentPromptMode }, set: { model.agentPromptMode = $0 }))
-            .accessibilityLabel("How the agent gets the context")
+    /// With MCP set up, the full prompt stays one click away (an agent or a computer that isn't connected), and back.
+    @ViewBuilder private var modeLink: some View {
+        if model.mcpReady(for: agentKind) {
+            Button(mode == .mcp ? "Copy full prompt instead" : "Use MCP instead") {
+                if mode == .mcp {
+                    model.useFullPrompt(true, for: target.subject)
+                    copy()
+                } else {
+                    model.useFullPrompt(false, for: target.subject)
+                }
+            }
+            .buttonStyle(PlainRowButtonStyle())
+            .scaledFont(.system(size: 12.5, weight: .medium))
+            .foregroundStyle(Theme.accentText)
+            .help(mode == .mcp ? "For an agent or a computer without MergeCue MCP. You paste the answer back."
+                : "The agent gets a short command and reports back on its own.")
+        }
     }
 
     /// Without MCP: copy the pull request's details into the prompt, or only point the agent at it (D69).
@@ -272,29 +312,10 @@ struct HandoffStepView: View {
         return "Open in \(agentKind.shortName)"
     }
 
-    /// With MCP, an agent set up with another copy of MergeCue can't reach this one (B3): fixing that is the primary
-    /// and Open steps down. Without MCP the registration doesn't matter.
-    private var registrationNeedsFix: Bool {
-        mode == .mcp && (detected?.mcpRegistration.needsFix ?? false)
-    }
-
-    @ViewBuilder
-    private func primaryButtons(fullWidth: Bool) -> some View {
-        if registrationNeedsFix {
-            Button { model.fixAgentRegistration(agentKind) } label: {
-                Label("Fix Registration…", systemImage: "wrench.and.screwdriver")
-                    .lineLimit(1)
-            }
-            .buttonStyle(GradientButtonStyle(size: .tall, fullWidth: fullWidth))
-            .help("\(agentKind.displayName) points to another copy of MergeCue. Fix it in Settings › Agents.")
-        }
-        openButton(fullWidth: fullWidth)
-    }
-
     private func openButton(fullWidth: Bool) -> some View {
-        OpenSplitButton(isEnabled: canOpen, fullWidth: fullWidth, prominent: !registrationNeedsFix, help: openHelp, action: open) {
+        OpenSplitButton(isEnabled: canOpen, fullWidth: fullWidth, prominent: true, help: openHelp, action: open) {
             HStack(spacing: 9) {
-                AgentMark(kind: agentKind, size: 16, monochrome: canOpen && !registrationNeedsFix ? .white : nil)
+                AgentMark(kind: agentKind, size: 16, monochrome: canOpen ? .white : nil)
                 Text(openTitle)
                 Image(systemName: openTarget == .desktopApp ? "macwindow" : "arrow.right")
                     .scaledFont(.system(size: 13, weight: .semibold))
@@ -327,8 +348,6 @@ struct HandoffStepView: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: 0) {
             header(showsMessage: true)
-            modeTabs
-                .padding(.top, 20)
             SegmentedTrack(options: AgentKind.allCases, selection: Binding(get: { agentKind }, set: { model.selectedAgentKind = $0 }), height: 44) { kind, selected in
                 HStack(spacing: 10) {
                     AgentMark(kind: kind, size: 20)
@@ -337,8 +356,10 @@ struct HandoffStepView: View {
                         .foregroundStyle(selected ? Theme.textPrimary : Theme.textSecondary)
                 }
             }
-            .padding(.top, 18)
+            .padding(.top, 20)
             .accessibilityLabel("Coding agent")
+            setupBanner
+                .padding(.top, 10)
             // The section title sits above its controls, so a narrow panel never squeezes it.
             VStack(alignment: .leading, spacing: 8) {
                 Text(mode == .mcp ? "Command" : "Prompt")
@@ -375,15 +396,17 @@ struct HandoffStepView: View {
             // Side by side when they fit; stacked in a narrow column (the Review with AI side panel, D72).
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
-                    primaryButtons(fullWidth: false)
+                    openButton(fullWidth: false)
                     copyButton.fixedSize().buttonStyle(SecondaryButtonStyle(size: .tall))
                 }
                 VStack(spacing: 10) {
-                    primaryButtons(fullWidth: true)
+                    openButton(fullWidth: true)
                     copyButton.buttonStyle(SecondaryButtonStyle(size: .tall, fullWidth: true))
                 }
             }
             .padding(.top, 16)
+            modeLink
+                .padding(.top, 12)
             agentNote
                 .padding(.top, 12)
         }
@@ -397,8 +420,7 @@ struct HandoffStepView: View {
         case (.task(let record), .mcp):
             Task { await model.send(.copyHandoffCommand(record.id, agent: agentKind, prompt: promptText)) }
         case (.task, .standalone):
-            model.copyToPasteboard(promptText, confirmation: "Prompt copied. Paste it into \(agentKind.displayName). "
-                + "MergeCue doesn't track the agent from here: mark the task done when it's finished.")
+            model.copyToPasteboard(promptText, confirmation: AppModel.promptCopied(agent: agentKind.displayName))
         case (.review(let snapshot, _), _):
             model.copyToPasteboard(promptText, confirmation: "Review prompt copied. Paste it into \(agentKind.displayName).")
             model.markReviewStarted(snapshot.key)
@@ -471,15 +493,10 @@ struct HandoffStepView: View {
             note(symbol: "info.circle", color: Theme.textSecondary, text: standaloneNote)
         case .mcp:
             VStack(alignment: .leading, spacing: 8) {
-                if isTask, !model.allows(.mcpTaskLoop) {
-                    // The engine refuses claim_task on Free (D96); Without MCP still hands the task over.
-                    note(symbol: "checkmark.seal", color: Theme.waitingText,
-                         text: "Handing tasks over MCP is part of MergeCue Pro. Use Without MCP to give your agent this task with a prompt.")
-                }
                 if !model.mcpCanReadAnyChangeRequest, !isTask, !hasReviewTask {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         note(symbol: "lock.shield", color: Theme.waitingText,
-                             text: "MergeCue MCP only shares pull requests of your tasks. Allow reads of the whole inbox to hand this one over with MCP, or use Without MCP.")
+                             text: "MergeCue MCP only shares pull requests of your tasks. Allow reads of the whole inbox to hand this one over with MCP, or copy the full prompt instead.")
                         Button("Allow") { Task { await model.send(.setAgentReadAccess(.allInbox)) } }
                             .buttonStyle(SecondaryButtonStyle(size: .small))
                             .fixedSize()
@@ -495,27 +512,22 @@ struct HandoffStepView: View {
         if !model.agentPromptIncludesDetails {
             let reads = "Your agent reads the \(providerKind.changeRequestNoun) itself through its own \(providerKind.displayName) access."
             return switch target {
-            case .task: reads + " MergeCue won't see the agent's progress: mark the task done when it's finished."
+            case .task: reads + " When the agent is done, paste its answer back here."
             case .review, .thread: reads
             }
         }
-        let everything = model.mcpEnabled ? "Everything is in the prompt, no MCP setup needed." : "Everything the agent needs is in the prompt."
+        let everything = "Everything the agent needs is in the prompt."
         return switch target {
-        case .task: everything + " MergeCue won't see the agent's progress: mark the task done when it's finished."
+        case .task: everything + " When the agent is done, paste its answer back here."
         case .review, .thread: everything
         }
     }
 
     @ViewBuilder
     private var registrationNote: some View {
-        if let detected {
-            if !detected.mcpRegistration.isVerified {
-                note(symbol: "exclamationmark.triangle.fill", color: Theme.waitingText,
-                     text: HandoffRegistrationCopy.note(detected.mcpRegistration, agent: detected.name))
-            }
-        } else {
+        if let detected, !detected.mcpRegistration.isVerified {
             note(symbol: "exclamationmark.triangle.fill", color: Theme.waitingText,
-                 text: "\(agentKind.shortName) wasn't detected on this Mac. Copy the command into any MCP-capable agent, or use Without MCP.")
+                 text: "\(detected.name) is set up but not verified yet. Verify it in Settings › Agents.")
         }
     }
 

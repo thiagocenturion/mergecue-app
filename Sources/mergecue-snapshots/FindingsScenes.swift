@@ -15,7 +15,7 @@ func findingsScenes() -> [Scene] {
         Scene(name: "window-review-findings", size: NSSize(width: 1_560, height: 1_100), configure: openReview,
               kind: window, prepare: { MergeCuePreview.addReviewTask(&$0, now: now) }),
         Scene(name: "window-review-task-handoff", size: windowSize, configure: { model in
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
             openReview(model)
         }, kind: window, prepare: { MergeCuePreview.addReviewTask(&$0, now: now, ready: false) }),
         Scene(name: "window-pr-draft-comments", size: NSSize(width: 1_560, height: 1_300), configure: { model in
@@ -28,7 +28,7 @@ func findingsScenes() -> [Scene] {
             model.selectedTaskID = model.state.tasks.first { $0.task.type == .review }?.id
         }, kind: window, prepare: { MergeCuePreview.addReviewTask(&$0, now: now) }),
         Scene(name: "window-task-paste-answer", size: windowSize, configure: { model in
-            model.agentPromptMode = .standalone
+            model.selectedAgentKind = .codex
             model.screen = .tasks
             model.selectedTaskID = model.state.tasks.first { $0.state == .waitingForAgent }?.id
         }, kind: window),

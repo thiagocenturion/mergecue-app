@@ -304,7 +304,7 @@ struct TaskStatePanel: View {
     /// progress by hand.
     @ViewBuilder
     private var pasteAnswerButton: some View {
-        if model.agentPromptMode == .standalone, model.offersPastedAnswer(record) {
+        if model.promptMode(for: record) == .standalone, model.offersPastedAnswer(record) {
             PasteResultButton(model: model, record: record)
                 .padding(.top, 14)
         }
