@@ -19,11 +19,11 @@ public struct MainWindowView: View {
 
     public var body: some View {
         HStack(spacing: 0) {
-            // A floating glass sidebar (D43): inset from the window edges, the glow running underneath.
+            // A floating sidebar (D43): inset from the window edges, the glow running underneath.
             Sidebar(model: model, compact: compactSidebar)
                 .frame(width: compactSidebar ? Theme.compactSidebarWidth : Theme.sidebarWidth)
                 .frame(maxHeight: .infinity)
-                .glassCard()
+                .navigationGlass(SmoothRect(), interactive: false)
                 // The panel floats below the traffic lights and the sidebar toggle, never under them (D48).
                 .padding(.top, MainWindowMetrics.titlebarInset)
                 .padding([.leading, .bottom, .trailing], Sidebar.floatingInset)

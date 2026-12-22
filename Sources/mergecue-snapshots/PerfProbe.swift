@@ -196,8 +196,7 @@ func heavyReviewState(_ state: AppState, stacks: Int, singles: Int) -> AppState 
 }
 
 /// `mergecue-snapshots --bench-board-card` (D86): main-thread CPU to build and draw one Reviews board card from scratch,
-/// over the probe's heavy review set (stacks and singles with 40 commits and 60 files). `MC_BENCH_GLASS=off` measures
-/// without Liquid Glass; `MC_BENCH_LOOP=1` keeps building for a profiler.
+/// over the probe's heavy review set (stacks and singles with 40 commits and 60 files). `MC_BENCH_LOOP=1` keeps building for a profiler.
 @MainActor
 func runBoardCardBench() {
     let now = MergeCuePreview.referenceDate()

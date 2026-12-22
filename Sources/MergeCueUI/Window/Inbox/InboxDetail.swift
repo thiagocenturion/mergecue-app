@@ -75,7 +75,7 @@ struct LinkedTaskCard: View {
             }
         }
         .padding(12)
-        .glassCard(tint: color)
+        .cardSurface(tint: color)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Task \(record.id.rawValue), \(TaskStateStyle.label(record)): \(headline)")
     }

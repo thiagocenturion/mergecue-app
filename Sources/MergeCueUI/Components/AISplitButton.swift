@@ -53,7 +53,7 @@ struct AISplitButton<MenuContent: View>: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .background(Capsule().fill(Theme.actionGradient))
-        .glassShape(Capsule(), tint: Theme.blue, fallback: .clear)
+        .buttonGlass(Capsule(), tint: Theme.blue, fallback: .clear)
         .contentShape(Capsule())
         .onAppear { appeared = true }
     }

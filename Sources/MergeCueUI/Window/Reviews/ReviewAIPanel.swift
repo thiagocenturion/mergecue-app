@@ -239,7 +239,7 @@ struct ReviewAIPanel: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .cardBackground(Theme.surface)
+            .cardBackground()
             .padding(.bottom, 20)
             HandoffStepView(model: model, target: .thread(snapshot, thread, goal), wide: false, number: "1", title: "Open in your coding agent",
                             message: goal == .address

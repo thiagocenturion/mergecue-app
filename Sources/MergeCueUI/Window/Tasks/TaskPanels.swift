@@ -81,7 +81,7 @@ struct ApprovalSheet: View {
                     .textSelection(.enabled)
                     .padding(Theme.cardPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .cardBackground(Theme.surfaceSunken, radius: 10)
+                    .cardBackground(Theme.surfaceSunken)
             }
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(preview.warnings, id: \.self) { warning in
@@ -108,7 +108,7 @@ struct ApprovalSheet: View {
                     }
                 }
                 .padding(Theme.cardPadding)
-                .glassCard(tint: Theme.critical)
+                .cardSurface(tint: Theme.critical)
             }
             if preview.canApprove {
                 Text(preview.action == .applyPatch

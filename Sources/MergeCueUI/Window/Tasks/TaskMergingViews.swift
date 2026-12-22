@@ -47,7 +47,7 @@ struct RelatedTaskBanner: View {
             }
             .padding(.horizontal, Theme.cardPadding)
             .padding(.vertical, 14)
-            .glassCard(tint: Theme.accentText)
+            .cardSurface(tint: Theme.accentText)
             .accessibilityElement(children: .contain)
         }
     }
@@ -107,7 +107,7 @@ struct CoveredItemsCard: View {
                 }
             }
             .padding(Theme.cardPadding)
-            .glassCard()
+            .cardSurface()
         }
     }
 
@@ -188,7 +188,7 @@ private struct CoveredItemRow: View {
                 .scaledFont(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 30, height: 30)
-                .glassShape(Circle(), interactive: false)
+                .controlSurface(Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)

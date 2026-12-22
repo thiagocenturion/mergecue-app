@@ -37,10 +37,10 @@ struct TerminalPreview: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // A dark terminal on glass: the tint keeps its light text readable in light mode too.
-        .background(Theme.terminalBackground.opacity(0.82))
+        // A terminal is dark in light mode too.
+        .background(Theme.terminalBackground)
         .clipShape(SmoothRect())
-        .glassCard()
+        .cardSurface()
         .help("Illustration of the handoff, not live output from your agent.")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of the handoff in \(agent.shortName). Illustration, not live output.")

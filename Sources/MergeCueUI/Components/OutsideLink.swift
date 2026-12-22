@@ -68,7 +68,7 @@ struct ApproveButton: View {
     }
 }
 
-/// Gradient when Approve is the primary action, the secondary glass capsule otherwise.
+/// Gradient when Approve is the primary action, the secondary capsule otherwise.
 private struct ApproveButtonStyle: ViewModifier {
     var prominent: Bool
     var size: ButtonSize

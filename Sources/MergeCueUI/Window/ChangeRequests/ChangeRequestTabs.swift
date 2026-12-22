@@ -20,7 +20,7 @@ struct ChangeRequestFilesTab: View {
             .scaledFont(.system(size: 12.5, weight: .medium).monospacedDigit())
             ChangedFileList(files: snapshot.changedFiles)
                 .padding(Theme.cardPadding)
-                .cardBackground(Theme.surface)
+                .cardBackground()
         }
     }
 }
@@ -73,11 +73,11 @@ struct ChangeRequestChecksTab: View {
                     : "\(check.name)\(check.isRequired == true ? ", required" : ""): \(check.summary ?? check.status.displayName)")
             }
         }
-        .cardBackground(Theme.surface)
+        .cardBackground()
         ForEach(snapshot.checks.filter { $0.status.isFailing && $0.key.source != .gitlabPipeline && current.contains($0.id) }) { check in
             CheckDetail(model: model, check: check)
                 .padding(Theme.cardPadding)
-                .cardBackground(Theme.surface)
+                .cardBackground()
         }
     }
 }
@@ -167,6 +167,6 @@ struct ChangeRequestTimelineTab: View {
             }
         }
         .padding(Theme.cardPadding)
-        .cardBackground(Theme.surface)
+        .cardBackground()
     }
 }

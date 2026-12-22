@@ -16,8 +16,6 @@ public enum BenchViews {
         .padding(16)
         .frame(width: width, alignment: .topLeading)
         .environment(\.avatarImages, model.avatarImages)
-        // MC_BENCH_GLASS=off measures the cards without Liquid Glass (what glass costs).
-        .environment(\.glassEffectsEnabled, ProcessInfo.processInfo.environment["MC_BENCH_GLASS"] != "off")
     }
 
     /// The ids of the Inbox's cards in list order (default filter).
@@ -39,7 +37,6 @@ public enum BenchViews {
         .padding(16)
         .frame(width: width, alignment: .topLeading)
         .environment(\.avatarImages, model.avatarImages)
-        .environment(\.glassEffectsEnabled, ProcessInfo.processInfo.environment["MC_BENCH_GLASS"] != "off")
     }
 
     /// The Reviews board's card ids in board order.

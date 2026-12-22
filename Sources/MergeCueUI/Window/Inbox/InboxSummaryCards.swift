@@ -42,7 +42,8 @@ struct InboxFilterMenu: View {
                 .scaledFont(.system(size: 13, weight: .medium))
                 .foregroundStyle(active ? Theme.accent : Theme.textSecondary)
                 .frame(width: 32, height: 32)
-                .glassShape(Circle(), tint: active ? Theme.accent : nil)
+                .background(Circle().fill(active ? Theme.accent.opacity(0.16) : .clear))
+                .navigationGlass(Circle(), isFilled: active)
                 .contentShape(Circle())
         }
         .menuStyle(.button)
@@ -58,7 +59,6 @@ struct InboxFilterMenu: View {
 struct InboxSummaryCards: View {
     let model: AppModel
     @Environment(\.textScale) private var textScale
-    @Environment(\.glassEffectsEnabled) private var glassEnabled
 
     var body: some View {
         // The icons always show (owner preference); narrow columns get smaller icons, then shrinking labels.
@@ -121,12 +121,6 @@ struct InboxSummaryCards: View {
         }
     }
 
-    /// Calculus's glass card with the tile's tighter padding (fallback where glass is off).
-    private var tileStyle: any CardViewStyle {
-        if #available(macOS 26.0, *), glassEnabled { return LiquidGlassCardViewStyle(padding: 14) }
-        return FlatCardViewStyle(padding: 14)
-    }
-
     private func card(_ section: PopoverSection, title: String, symbol: String, iconSize: CGFloat, flexibleText: Bool,
                       action: @escaping () -> Void) -> some View {
         // Needs you is the shared count (B5); its note says when tasks are part of it.
@@ -140,7 +134,7 @@ struct InboxSummaryCards: View {
 
     private func card(title: String, spokenTitle: String? = nil, symbol: String, count: Int, note: String? = nil, color: Color, isProgress: Bool = false, iconSize: CGFloat,
                       flexibleText: Bool, hint: String, action: @escaping () -> Void) -> some View {
-        CardView(style: tileStyle, action: action) {
+        CardView(padding: 14, action: action) {
             HStack(spacing: iconSize >= 44 ? 14 : 10) {
                 Image(systemName: symbol)
                     .scaledFont(.system(size: iconSize * 0.39, weight: .bold))

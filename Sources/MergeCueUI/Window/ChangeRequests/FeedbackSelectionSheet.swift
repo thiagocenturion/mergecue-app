@@ -121,6 +121,6 @@ private struct FeedbackSelectionRow: View {
         .disabled(row.task != nil)
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
-        .glassCard()
+        .cardSurface()
     }
 }

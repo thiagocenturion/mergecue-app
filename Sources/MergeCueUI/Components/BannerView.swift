@@ -42,7 +42,8 @@ struct BannerView: View {
         }
         .padding(.horizontal, Theme.cardPadding)
         .padding(.vertical, 10)
-        .glassCard(tint: color)
+        .cardSurface(tint: color)
+        .floatingBacking()
         .onHover { hovering in
             isHovering = hovering
             onHold(hovering || dismissFocused || actionFocused)

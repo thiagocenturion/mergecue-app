@@ -183,7 +183,7 @@ struct ReviewMilestonesRow: View {
             .padding(.leading, 10)
             .padding(.trailing, 16)
             .padding(.vertical, 7)
-            .glassCard(tint: Theme.accent)
+            .cardSurface(tint: Theme.accent)
             .fixedSize()
             .accessibilityElement(children: .combine)
         }

@@ -1,7 +1,7 @@
 // `mergecue-snapshots --bench`: list performance over the `large` preview variant (preview data, D63).
 //
 // Part 1 times the model derivations the list screens run when they render (median of several runs).
-// Part 2 hosts the real `MainWindowView` in an offscreen window (glass on, like the app), scrolls each list screen
+// Part 2 hosts the real `MainWindowView` in an offscreen window (rendered live, like the app), scrolls each list screen
 // step by step and times the main-thread CPU work per step (SwiftUI update, layout, AppKit display, Core Animation
 // commit). Steps over 16.7 ms would drop a frame at 60 Hz. Run it in release for numbers close to the app: `swift run -c release mergecue-snapshots --bench`.
 
@@ -57,7 +57,7 @@ func runListBench() {
     benchLine("ReviewQueue.run (Reviews)", benchMedian { _ = ReviewQueue.run(state: state, filter: model.reviewFilter, now: now) })
     benchLine("PopoverDerivation.derive (tick)", benchMedian { _ = PopoverDerivation.derive(from: state, now: now) })
 
-    print("Scrolling (main-thread CPU time per 48 pt step, glass on; 3 passes, steps over 16.7 ms would drop a 60 Hz frame):")
+    print("Scrolling (main-thread CPU time per 48 pt step; 3 passes, steps over 16.7 ms would drop a 60 Hz frame):")
     let size = NSSize(width: 1280, height: 860)
     // MC_BENCH_SCREEN=reviews limits the run to one screen; MC_BENCH_PASSES sets the scroll passes (profiling).
     let only = ProcessInfo.processInfo.environment["MC_BENCH_SCREEN"]

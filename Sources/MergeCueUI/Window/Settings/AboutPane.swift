@@ -108,7 +108,7 @@ struct AcknowledgementsSheet: View {
                     .padding(12)
             }
             .frame(minHeight: 320, maxHeight: 460)
-            .cardBackground(Theme.surfaceSunken, radius: 10)
+            .cardBackground(Theme.surfaceSunken)
             .accessibilityLabel("Third-party notices")
             HStack(spacing: 10) {
                 Spacer()
@@ -193,7 +193,8 @@ struct UpdateBanner: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassShape(SmoothRect(), interactive: false, fallback: Theme.surfaceRaised)
+            .controlSurface(SmoothRect())
+            .floatingBacking()
             .accessibilityElement(children: .contain)
         }
     }

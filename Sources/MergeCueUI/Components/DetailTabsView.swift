@@ -9,7 +9,7 @@ struct DetailTab: Identifiable, Hashable {
     var isUnread = false
 }
 
-/// The tab strip above the detail panel (D48): glass capsules with a close button each, the active one tinted, and
+/// The tab strip above the detail panel (D48): capsules with a close button each, the active one tinted, and
 /// a button at the right end that closes them all (D73). Tabs are turned off in Settings, not here.
 struct DetailTabBar: View {
     var tabs: [DetailTab]
@@ -37,7 +37,7 @@ struct DetailTabBar: View {
                 // Tabs past either end fade out instead of being cut in a hard line (B7), and the selected tab is
                 // scrolled into view when it changes.
                 .scrollEdgeFade(.horizontal, length: 24)
-                // Room for the chips' glass and shadow inside the horizontal scroll view (it clips to its bounds).
+                // Room for the chips' focus ring inside the horizontal scroll view (it clips to its bounds).
                 .shadowRail()
                 .scrollIndicators(.never)
                 .animation(Motion.smooth, value: tabs.map(\.id))
@@ -99,7 +99,8 @@ private struct DetailTabChip: View {
         .padding(.leading, 10)
         .padding(.trailing, 5)
         .frame(minHeight: 28)
-        .glassShape(Capsule(), tint: isSelected ? Theme.accent : nil, fallback: isSelected ? Theme.surfaceSelected : Theme.surface)
+        .background(Capsule().fill(isSelected ? Theme.surfaceSelected : .clear))
+        .navigationGlass(Capsule(), isFilled: isSelected)
         .onHover { isHovering = $0 }
     }
 }
@@ -127,7 +128,7 @@ struct DetailTabsPrompt: View {
         }
         .padding(.horizontal, Theme.cardPadding)
         .padding(.vertical, 12)
-        .glassCard(tint: Theme.accent)
+        .cardSurface(tint: Theme.accent)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 

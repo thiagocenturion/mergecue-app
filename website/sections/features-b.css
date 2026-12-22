@@ -80,7 +80,7 @@
 
 .fb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 36px; padding: 0 20px; border-radius: 18px;
   font-size: 14px; font-weight: 600; white-space: nowrap; transition: transform 0.12s ease, filter 0.12s ease, opacity 0.2s ease, background 0.25s ease, color 0.25s ease; }
-.fb-btn.sec { background: var(--fb-raised); color: var(--fb-t1); }
+.fb-btn.sec { background: var(--glass-btn); box-shadow: var(--glass-btn-edge); color: var(--fb-t1); }
 .fb-btn.grad { background: var(--fb-grad); color: #fff; box-shadow: 0 6px 16px -8px rgba(27, 109, 245, 0.7); }
 .fb-btn.grad.dis { opacity: 0.4; box-shadow: none; }
 .fb-btn.lg { height: 44px; border-radius: 22px; padding: 0 24px; font-size: 15px; }

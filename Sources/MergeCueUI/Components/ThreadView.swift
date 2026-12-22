@@ -241,7 +241,7 @@ struct CommentCard: View {
         }
         .padding(isReply ? 16 : Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surface)
+        .cardBackground()
         .overlay {
             // A light accent outline on the card's own border, not a ring around it (D65).
             SmoothRect(radius: Theme.radius)
@@ -353,9 +353,9 @@ struct CodeContextCard: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewportWidth = $0 }
             }
         }
-        // Clip the code rows, then add the glass: clipping after the glass would cut its shadow in a hard line.
+        // Clip the code rows, then add the card: clipping after it would cut its border.
         .cardClip()
-        .cardBackground(Theme.surface)
+        .cardBackground()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Code context, \(anchor.path)\(anchor.line.map { " line \($0)" } ?? "")")
     }

@@ -25,6 +25,12 @@ enum Theme {
     static let surfaceHover = Palette.surfaceHover.color
     /// Selected card / navigation item.
     static let surfaceSelected = Palette.surfaceSelected.color
+    static let cardFill = Palette.cardFill.color
+    static let controlFill = Palette.controlFill.color
+    static let glassTint = Palette.glassTint.color
+    static let glassFill = Palette.glassFill.color
+    static let glassEdge = Palette.glassEdge.color
+    static let glassShadow = Palette.glassShadow.color
     /// The popover body.
     static let popoverBackground = Palette.popoverBackground.color
     /// Terminal-style preview panel (dark in both appearances, like a real terminal).
@@ -182,12 +188,10 @@ enum Theme {
     /// The one corner radius of every rectangular container (D41). SwiftUI caps a corner at half the shorter side,
     /// so small elements with it become capsules.
     static let radius: CGFloat = 32
-    /// Inner padding of cards and glass rows: enough room inside 32 pt corners (D49).
+    /// Inner padding of cards and rows: enough room inside 32 pt corners (D49).
     static let cardPadding: CGFloat = 20
     static let cornerRadius: CGFloat = radius
     static let cardRadius: CGFloat = radius
-    /// Corner radius of Liquid Glass cards (`glassCard`).
-    static let glassRadius: CGFloat = radius
     static let controlRadius: CGFloat = radius
     static let sidebarWidth: CGFloat = 232
     /// Icon-only sidebar used when the window is narrower than `MainWindowMetrics.compactSidebarThreshold`.
@@ -214,33 +218,32 @@ extension NSColor {
 }
 
 extension View {
-    /// The standard container: Calculus's Liquid Glass card surface with 32 pt corners (D41, D43), for every
-    /// container including content wells. `fill` and `border` are the macOS 15 / snapshot fallback.
-    func cardBackground(_ fill: Color = Theme.surface, radius: CGFloat = Theme.radius, border: Color = Theme.border) -> some View {
-        modifier(NestingAwareCard(tint: nil, surface: GlassCardModifier(radius: Theme.radius, tint: nil, fallbackFill: fill, fallbackBorder: border)))
+    /// The standard container (D137): a flat fill with a thin border and 32 pt corners.
+    func cardBackground(_ fill: Color = Theme.cardFill, border: Color = Theme.border) -> some View {
+        modifier(NestingAwareCard(tint: nil, surface: CardSurface(tint: nil, fill: fill, border: border)))
     }
 
-    /// A selectable row or card (inbox cards, lists, navigation): interactive Liquid Glass with 32 pt corners,
-    /// tinted with the accent when selected, lifting slightly on hover. `idle: false` keeps unselected rows bare
-    /// (sidebar and settings navigation). Fallback: the previous solid fills and accent border.
-    func selectableGlass(isSelected: Bool, isHovering: Bool = false, idle: Bool = true) -> some View {
-        modifier(SelectableGlassModifier(isSelected: isSelected, isHovering: isHovering, idle: idle))
+    /// A card, optionally tinted (status callouts): the surface with a little of the colour in its fill and border.
+    func cardSurface(tint: Color? = nil) -> some View {
+        modifier(NestingAwareCard(tint: tint, surface: CardSurface(tint: tint)))
     }
 
-    /// System buttons without a MergeCue style (Settings, sheets) become Liquid Glass capsules on macOS 26.
-    func defaultGlassButtons() -> some View {
-        modifier(DefaultGlassButtons())
+    /// A selectable row or card (inbox cards, lists, navigation): blue fill and border when selected, lifting slightly
+    /// on hover. `glass` is for the cards of the Reviews and
+    /// Pull requests grids, which float on the board and are dragged around it (D137).
+    func selectableCard(isSelected: Bool, isHovering: Bool = false, glass: Bool = false) -> some View {
+        modifier(SelectableCardModifier(isSelected: isSelected, isHovering: isHovering, glass: glass))
     }
 
-    /// A Liquid Glass card (macOS 26+) with continuous `Theme.glassRadius` corners, optionally tinted. On macOS 15, or
-    /// when `glassEffectsEnabled` is off, it falls back to the solid card look with the same radius.
-    func glassCard(radius: CGFloat = Theme.glassRadius, tint: Color? = nil, interactive: Bool = false) -> some View {
-        modifier(NestingAwareCard(tint: tint, surface: GlassCardModifier(radius: radius, tint: tint, interactive: interactive)))
+    /// For what floats over other content (banners, corner notices): an opaque backing, since cards and controls are
+    /// see-through and the text under them would show.
+    func floatingBacking() -> some View {
+        background(SmoothRect().fill(Theme.surface))
     }
 
-    /// Liquid Glass in any shape (capsule buttons, circles); `fallback` is drawn instead on macOS 15 / snapshots.
-    func glassShape<S: InsettableShape>(_ shape: S, tint: Color? = nil, interactive: Bool = true, fallback: Color = Theme.surfaceRaised) -> some View {
-        modifier(GlassShapeModifier(shape: shape, tint: tint, interactive: interactive, fallback: fallback))
+    /// The flat fill of a control (capsule buttons, circles, tracks).
+    func controlSurface<S: InsettableShape>(_ shape: S, fill: Color = Theme.controlFill) -> some View {
+        background(shape.fill(fill))
     }
 
     /// Room for card shadows inside a vertical `ScrollView`, which clips to its bounds: the scroll view grows by
@@ -390,92 +393,60 @@ enum AppIconImage {
 }
 
 extension EnvironmentValues {
-    /// Off in offscreen snapshots: `cacheDisplay` cannot capture Liquid Glass, which the window server composites.
-    @Entry public var glassEffectsEnabled = true
+    /// Off in offscreen snapshots, which can't capture what the window server draws (the moving glow, materials).
+    @Entry public var isLiveRendering = true
     /// Off in offscreen renders: animated scrolls only advance while the window is on an awake display, so a
     /// focus scroll (D51) jumps instead.
     @Entry var animatesFocusScroll = true
 }
 
-struct GlassCardModifier: ViewModifier {
-    let radius: CGFloat
+struct CardSurface: ViewModifier {
     let tint: Color?
-    var interactive = false
-    var fallbackFill: Color?
-    var fallbackBorder: Color?
-    @Environment(\.glassEffectsEnabled) private var glassEnabled
+    var fill: Color = Theme.cardFill
+    var border: Color = Theme.border
 
     func body(content: Content) -> some View {
-        let shape = SmoothRect(radius: radius)
-        if #available(macOS 26.0, *), glassEnabled {
-            content.liquidGlassSurface(interactive: interactive, cornerRadius: radius, tint: tint)
-        } else {
-            content
-                .background(shape.fill(tint.map { $0.opacity(0.08) } ?? .clear))
-                .background(shape.fill(tint == nil ? fallbackFill ?? Theme.surface : Theme.surface))
-                .overlay(shape.strokeBorder(tint.map { $0.opacity(0.3) } ?? fallbackBorder ?? Theme.border, lineWidth: 1))
-        }
-    }
-
-}
-
-private struct GlassShapeModifier<S: InsettableShape>: ViewModifier {
-    let shape: S
-    let tint: Color?
-    let interactive: Bool
-    let fallback: Color
-    @Environment(\.glassEffectsEnabled) private var glassEnabled
-
-    func body(content: Content) -> some View {
-        if #available(macOS 26.0, *), glassEnabled {
-            content.glassEffect(Glass.mergeCue(tint: tint, interactive: interactive), in: shape)
-        } else {
-            content.background(shape.fill(tint.map { $0.opacity(0.85) } ?? fallback))
-        }
+        let shape = SmoothRect()
+        content
+            .background(shape.fill(tint.map { $0.opacity(0.08) } ?? .clear))
+            .background(shape.fill(fill))
+            .overlay(shape.strokeBorder(tint.map { $0.opacity(0.3) } ?? border, lineWidth: 1))
     }
 }
 
-private struct SelectableGlassModifier: ViewModifier {
+private struct SelectableCardModifier: ViewModifier {
     let isSelected: Bool
     let isHovering: Bool
-    let idle: Bool
-    @Environment(\.glassEffectsEnabled) private var glassEnabled
+    let glass: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         let shape = SmoothRect()
-        Group {
-            if #available(macOS 26.0, *), glassEnabled, isSelected || idle {
-                content.liquidGlassSurface(interactive: true, tint: isSelected ? Theme.accent : nil)
-            } else if #available(macOS 26.0, *), glassEnabled {
-                content.background(shape.fill(isHovering ? Theme.surfaceHover : .clear))
-            } else {
-                content
-                    .background(shape.fill(isSelected ? Theme.surfaceSelected : isHovering ? Theme.surfaceHover : idle ? Theme.surface : .clear))
-                    .overlay(shape.strokeBorder(isSelected ? Theme.accent.opacity(0.6) : idle ? Theme.border : .clear, lineWidth: 1))
-            }
-        }
-        .scaleEffect(isHovering && idle && !reduceMotion ? 1.006 : 1)
-        .animation(Motion.hover, value: isHovering)
-        .animation(Motion.snappy, value: isSelected)
+        surface(content)
+            .overlay(shape.strokeBorder(isSelected ? Theme.accent.opacity(0.6) : !glass ? Theme.border : .clear, lineWidth: 1))
+            .scaleEffect(isHovering && !reduceMotion ? 1.006 : 1)
+            .animation(Motion.hover, value: isHovering)
+            .animation(Motion.snappy, value: isSelected)
     }
-}
 
-private struct DefaultGlassButtons: ViewModifier {
-    @Environment(\.glassEffectsEnabled) private var glassEnabled
-
-    func body(content: Content) -> some View {
-        if #available(macOS 26.0, *), glassEnabled {
-            content.buttonStyle(.glass).buttonBorderShape(.capsule)
+    @ViewBuilder private func surface(_ content: Content) -> some View {
+        let shape = SmoothRect()
+        if glass {
+            content
+                .background(shape.fill(isSelected ? Theme.surfaceSelected : .clear))
+                .navigationGlass(shape, isFilled: isSelected, fallback: isHovering ? Theme.surfaceHover : Theme.cardFill, border: Theme.border)
         } else {
-            content.buttonBorderShape(.capsule)
+            content
+                // Hovering lightens an idle card instead of filling it, so the glow keeps showing through.
+                .background(shape.fill(isHovering && !isSelected ? Theme.controlFill.opacity(0.6) : .clear))
+                .background(shape.fill(isSelected ? Theme.surfaceSelected : Theme.cardFill))
         }
     }
 }
 
 /// The container shape (D41/D42): continuous rounded corners while they fit, and an exact capsule / circle once the
 /// corner smoothing (about 1.53 × the radius per side) would reach the middle of the shorter side. A `.continuous` RoundedRectangle whose radius reaches half the height
-/// leaves straight slivers at its ends, which a stroke or the glass edge drew as 1 pt hairlines.
+/// leaves straight slivers at its ends, which a stroke drew as 1 pt hairlines.
 nonisolated struct SmoothRect: InsettableShape {
     /// `Theme.radius`.
     var radius: CGFloat = 32

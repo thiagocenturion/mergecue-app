@@ -42,7 +42,7 @@ enum ButtonSize {
 }
 
 /// Primary action (CTA): a capsule of the text-safe brand gradient (#087EA3 → #1B6DF5 → #8452F5, ≥ 4.5:1 with
-/// white) under interactive Liquid Glass (D41), white text, no stroke, no moving highlight.
+/// white), white text, no stroke, no moving highlight.
 struct GradientButtonStyle: ButtonStyle {
     var size: ButtonSize = .regular
     var fullWidth = false
@@ -57,7 +57,7 @@ struct GradientButtonStyle: ButtonStyle {
             .frame(minHeight: size.height)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(Capsule().fill(isEnabled ? AnyShapeStyle(Theme.actionGradient) : AnyShapeStyle(Color.clear)))
-            .glassShape(Capsule(), tint: isEnabled ? Theme.blue : nil, fallback: isEnabled ? .clear : Theme.surfaceRaised)
+            .buttonGlass(Capsule(), tint: isEnabled ? Theme.blue : nil, fallback: isEnabled ? .clear : Theme.controlFill)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(Motion.press, value: configuration.isPressed)
             .contentShape(Capsule())
@@ -95,7 +95,7 @@ struct SecondaryButtonLook: ViewModifier {
             .padding(.vertical, size.verticalPadding)
             .frame(minHeight: size.height)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .glassShape(Capsule(), fallback: isPressed ? Theme.surfaceHover : Theme.surfaceRaised)
+            .buttonGlass(Capsule(), fallback: isPressed ? Theme.surfaceHover : nil)
     }
 }
 
@@ -111,7 +111,7 @@ struct OutlinedGradientButtonStyle: ButtonStyle {
             .padding(.horizontal, size.horizontalPadding + 4)
             .padding(.vertical, size.verticalPadding)
             .frame(minHeight: size.height)
-            .glassShape(Capsule(), tint: Theme.blue.opacity(0.5), fallback: Theme.blue.opacity(configuration.isPressed ? 0.18 : 0.1))
+            .buttonGlass(Capsule(), tint: Theme.blue.opacity(0.35), fallback: Theme.blue.opacity(configuration.isPressed ? 0.18 : 0.1))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(Motion.press, value: configuration.isPressed)
             .contentShape(Capsule())
@@ -132,7 +132,7 @@ struct TintedOutlineButtonStyle: ButtonStyle {
             .padding(.horizontal, size.horizontalPadding + 4)
             .padding(.vertical, size.verticalPadding)
             .frame(minHeight: size.height)
-            .glassShape(Capsule(), tint: color.opacity(0.6), fallback: color.opacity(configuration.isPressed ? 0.2 : 0.12))
+            .buttonGlass(Capsule(), tint: color.opacity(0.35), fallback: color.opacity(configuration.isPressed ? 0.2 : 0.12))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(Motion.press, value: configuration.isPressed)
             .contentShape(Capsule())
@@ -173,7 +173,7 @@ struct IconButtonLook: ViewModifier {
             .frame(width: side, height: side)
         Group {
             if filled {
-                label.glassShape(Circle(), fallback: isPressed ? Theme.surfaceHover : Theme.surfaceRaised)
+                label.buttonGlass(Circle(), fallback: isPressed ? Theme.surfaceHover : nil)
             } else {
                 label.background(Circle().fill(isHighlighted ? Theme.surfaceHover : .clear))
             }
@@ -343,7 +343,7 @@ struct SectionMarker: View {
 
 // MARK: - Segmented controls and tabs
 
-/// Capsule filter chips ("All", "Mine", "Reviewing"): Liquid Glass, the selected one tinted with the accent and
+/// Capsule filter chips ("All", "Mine", "Reviewing"): navigation glass, the selected one filled with the accent and
 /// marked by a sliding highlight. No strokes or shadows (they drew hairlines at the capsule ends).
 struct FilterChips<Value: Hashable>: View {
     var options: [(Value, String)]
@@ -372,7 +372,7 @@ struct FilterChips<Value: Hashable>: View {
                                     .matchedGeometryEffect(id: "chip", in: highlight)
                             }
                         }
-                        .glassShape(Capsule(), tint: isSelected ? Theme.accent : nil, fallback: isSelected ? .clear : Theme.surfaceRaised)
+                        .navigationGlass(Capsule(), isFilled: isSelected)
                         .contentShape(Capsule())
                 }
                 .buttonStyle(PressScaleButtonStyle())
@@ -425,7 +425,7 @@ struct SegmentedTrack<Value: Hashable, Label: View>: View {
             }
         }
         .padding(4)
-        .glassShape(Capsule(), interactive: false, fallback: Theme.surfaceSunken)
+        .navigationGlass(Capsule(), interactive: false)
     }
 }
 
@@ -519,7 +519,7 @@ struct SearchField: View {
         .padding(.horizontal, 11)
         .padding(.vertical, 6)
         .frame(minHeight: 36)
-        .glassShape(Capsule(), interactive: false)
+        .navigationGlass(Capsule(), interactive: false)
         .overlay {
             if isFieldFocused {
                 shape.inset(by: -3).strokeBorder(Theme.focusRing, lineWidth: 2).allowsHitTesting(false)
@@ -550,7 +550,7 @@ struct KeyCap: View {
             .scaledFont(.system(size: 10.5, weight: .medium))
             .foregroundStyle(Theme.textSecondary)
             .frame(minWidth: 18, minHeight: 18)
-            .glassShape(Capsule(), interactive: false, fallback: Theme.surfaceSunken)
+            .controlSurface(Capsule())
     }
 }
 
@@ -580,7 +580,8 @@ struct FilterMenu<Content: View>: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 3)
             .frame(minHeight: 26)
-            .glassShape(Capsule(), tint: isActive ? Theme.accent : nil, fallback: isActive ? Theme.accent.opacity(0.12) : Theme.surfaceRaised)
+            .background(Capsule().fill(isActive ? Theme.accent.opacity(0.12) : .clear))
+            .navigationGlass(Capsule(), isFilled: isActive)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

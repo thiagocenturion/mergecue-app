@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The label of the ••• actions menu (`ItemActionsMenu`): an ellipsis in a glass circle. A resting Inbox card draws
+/// The label of the ••• actions menu (`ItemActionsMenu`): an ellipsis in a circle. A resting Inbox card draws
 /// it on its own as a stand-in, since a `Menu` costs more to build than the rest of the card's text (D63).
 struct ItemActionsMenuLabel: View {
     var size: CGFloat = 28
@@ -11,7 +11,7 @@ struct ItemActionsMenuLabel: View {
             .scaledFont(.system(size: 13, weight: .semibold))
             .foregroundStyle(Theme.textSecondary)
             .frame(width: size, height: size)
-            .glassShape(Circle())
+            .buttonGlass(Circle())
             .contentShape(Circle())
     }
 }

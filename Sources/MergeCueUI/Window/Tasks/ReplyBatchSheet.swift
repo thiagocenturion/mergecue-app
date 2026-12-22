@@ -38,7 +38,7 @@ struct ReplyBatchSheet: View {
                     .buttonStyle(SecondaryButtonStyle(size: .small))
                 }
                 .padding(Theme.cardPadding)
-                .glassCard(tint: Theme.critical)
+                .cardSurface(tint: Theme.critical)
             }
             if let reason = batch.stopReason {
                 HStack(alignment: .top, spacing: 10) {
@@ -49,7 +49,7 @@ struct ReplyBatchSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(Theme.cardPadding)
-                .glassCard(tint: Theme.critical)
+                .cardSurface(tint: Theme.critical)
             }
             footer
         }
@@ -195,7 +195,7 @@ private struct ReplyBatchRow: View {
             statusLine
         }
         .padding(Theme.cardPadding)
-        .glassCard()
+        .cardSurface()
         .accessibilityElement(children: .contain)
     }
 

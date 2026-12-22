@@ -315,7 +315,7 @@ struct ChangeRequestPanel: View {
         } else if let focus, let checkKey = focus.check, let check = snapshot.check(checkKey) {
             CheckDetail(model: model, check: check)
                 .padding(Theme.cardPadding)
-                .cardBackground(Theme.surface)
+                .cardBackground()
         } else {
             // Review with AI's draft comments, each with its code, until posted or discarded (D101).
             DraftFindingsSection(model: model, snapshot: snapshot)

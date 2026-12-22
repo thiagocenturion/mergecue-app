@@ -124,7 +124,7 @@ struct BoardListRowContent: View, Equatable {
             }
         }
         .modifier(MergedHighlight(isMerged: snapshot.summary.state == .merged))
-        .selectableGlass(isSelected: isSelected, isHovering: isHovering)
+        .selectableCard(isSelected: isSelected, isHovering: isHovering)
         .modifier(MergedEdge(isMerged: snapshot.summary.state == .merged, isSelected: isSelected))
         .keyboardSelectionRing(showsFocusRing, cornerRadius: Theme.radius)
         .contentShape(SmoothRect())

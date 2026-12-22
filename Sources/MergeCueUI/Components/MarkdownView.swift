@@ -318,7 +318,7 @@ struct MarkdownCodeBlock: View {
             .scrollIndicators(.never)
         }
         .cardClip()
-        .glassCard(tint: isSuggestion ? Theme.mint : nil)
+        .cardSurface(tint: isSuggestion ? Theme.mint : nil)
     }
 
     private static func diffBackground(_ line: Substring) -> Color {

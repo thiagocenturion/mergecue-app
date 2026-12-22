@@ -6,7 +6,7 @@ import SwiftUI
 /// layers drifting in the render server, so the SwiftUI views over them are not re-evaluated every frame.
 ///
 /// Holds still with Reduce Motion and while the window is hidden. Like Calculus's Home aurora it drifts only for a
-/// few seconds after a screen appears and then holds still where it is, so the glass over it stops re-rendering every
+/// few seconds after a screen appears and then holds still where it is, so what is over it stops re-rendering every
 /// frame; scrolling back to the top of a list wakes it again (`AuroraActivity`, D63). Offscreen snapshots (which
 /// cannot capture layers) draw the first keyframe in SwiftUI instead.
 struct AuroraGlow: View {
@@ -21,7 +21,7 @@ struct AuroraGlow: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.glassEffectsEnabled) private var isLiveRendering
+    @Environment(\.isLiveRendering) private var isLiveRendering
     @Environment(\.auroraActivity) private var sharedActivity
     /// Used where no screen provides an activity (the popover): a few seconds of drift after it appears.
     @State private var ownActivity = AuroraActivity()

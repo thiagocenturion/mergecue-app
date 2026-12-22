@@ -67,7 +67,7 @@ struct PopoverRowView: View {
         }
         .padding(.horizontal, Theme.cardPadding)
         .padding(.vertical, 12)
-        .selectableGlass(isSelected: isSelected, isHovering: isHovering)
+        .selectableCard(isSelected: isSelected, isHovering: isHovering)
         // Keyboard selection in the popover stays visible as a focus ring (Full Keyboard Access users rely on it).
         .overlay(shape.strokeBorder(isSelected ? Theme.focusRing : .clear, lineWidth: 2))
         .contentShape(shape)

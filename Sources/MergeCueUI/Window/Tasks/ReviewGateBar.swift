@@ -129,7 +129,7 @@ struct ReviewGateBar: View {
                 .padding(.horizontal, 22)
                 .padding(.vertical, 4)
                 .frame(minHeight: 40)
-                .glassShape(Capsule(), fallback: Theme.surfaceRaised.opacity(canPublish ? 1 : 0.5))
+                .buttonGlass(Capsule(), fallback: canPublish ? nil : Theme.controlFill.opacity(0.5))
                 .contentShape(Capsule())
             }
             .menuStyle(.button)

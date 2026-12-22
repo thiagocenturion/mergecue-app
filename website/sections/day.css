@@ -38,7 +38,7 @@
 .day .d-avi { display: inline-grid; place-items: center; font-size: 10px; font-weight: 700;
   background: hsl(var(--h) 55% 86%); color: hsl(var(--h) 45% 28%); box-shadow: 0 0 0 2px var(--surface); }
 .day .d-btn { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 12px; border-radius: 13px; white-space: nowrap;
-  font-size: 12px; font-weight: 600; color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--control-border);
+  font-size: 12px; font-weight: 600; color: var(--text); background: var(--glass-btn); box-shadow: var(--glass-btn-edge);
   transition: transform 0.12s ease, filter 0.12s ease; }
 .day .d-btn svg { width: 12px; height: 12px; }
 .day .d-btn.g { color: #fff; background: var(--action-gradient); box-shadow: 0 6px 14px -8px rgba(27, 109, 245, 0.9); }

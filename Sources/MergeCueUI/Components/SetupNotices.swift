@@ -45,7 +45,8 @@ struct SetupNoticeCard: View {
         }
         .padding(.horizontal, Theme.cardPadding)
         .padding(.vertical, 12)
-        .glassCard(tint: Theme.accent)
+        .cardSurface(tint: Theme.accent)
+        .floatingBacking()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }

@@ -28,7 +28,7 @@ struct ReviewSideCard<Trailing: View, Content: View>: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surface, radius: 16)
+        .cardBackground()
     }
 }
 

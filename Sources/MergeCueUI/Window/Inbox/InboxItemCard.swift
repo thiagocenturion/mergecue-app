@@ -129,7 +129,7 @@ struct InboxItemCard: View {
             }
         }
         .padding(Theme.cardPadding)
-        .selectableGlass(isSelected: isSelected, isHovering: isHovering)
+        .selectableCard(isSelected: isSelected, isHovering: isHovering)
         .overlay {
             if isAddressed && !isSelected {
                 SmoothRect().strokeBorder(Theme.mint.opacity(0.45), lineWidth: 1)

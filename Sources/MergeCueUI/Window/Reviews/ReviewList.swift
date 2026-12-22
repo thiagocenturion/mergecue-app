@@ -50,7 +50,7 @@ struct ReviewLanes: View {
     }
 
     /// The header and every row are separate children of the enclosing `LazyVStack` (spacing 8), so only the rows on
-    /// screen are built. A `VStack` per lane built all of its rows (and their glass) as soon as the lane scrolled in,
+    /// screen are built. A `VStack` per lane built all of its rows (and their surfaces) as soon as the lane scrolled in,
     /// which dropped frames on long lanes and made selection slow (D63). The lane's 8 pt bottom margin goes on its
     /// last child.
     @ViewBuilder
@@ -191,7 +191,7 @@ struct ReviewRow: View {
             }
         }
         .padding(Theme.cardPadding)
-        .selectableGlass(isSelected: isSelected, isHovering: isHovering)
+        .selectableCard(isSelected: isSelected, isHovering: isHovering)
         .contentShape(SmoothRect())
         .onHover { isHovering = $0 }
         .contextMenu {
@@ -234,7 +234,7 @@ struct ReviewTrackingPrompt: View {
                 .buttonStyle(GradientButtonStyle(size: .small))
             }
             .padding(Theme.cardPadding)
-            .cardBackground(Theme.surface, radius: Theme.radius)
+            .cardBackground()
             .padding(.bottom, 6)
         }
     }

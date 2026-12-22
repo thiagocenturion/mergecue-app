@@ -37,7 +37,7 @@ struct SettingsList: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .frame(minHeight: 36)
-                    .selectableGlass(isSelected: isSelected, idle: false)
+                    .navigationSelection(isSelected: isSelected)
                 }
                 .buttonStyle(PlainRowButtonStyle())
                 .accessibilityAddTraits(isSelected ? [.isSelected] : [])

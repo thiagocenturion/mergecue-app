@@ -123,7 +123,7 @@ struct SidebarNavItem: View {
             .padding(.vertical, 6)
             .frame(minHeight: 42)
             .frame(maxWidth: compact ? 52 : nil)
-            .selectableGlass(isSelected: isSelected, isHovering: isHovering, idle: false)
+            .navigationSelection(isSelected: isSelected, isHovering: isHovering)
         }
         .buttonStyle(PlainRowButtonStyle(cornerRadius: Theme.radius))
         .onHover { isHovering = $0 }

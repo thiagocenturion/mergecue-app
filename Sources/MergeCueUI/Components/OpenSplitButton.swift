@@ -6,7 +6,7 @@ import SwiftUI
 struct OpenSplitButton<Label: View, MenuContent: View>: View {
     var isEnabled: Bool
     var fullWidth: Bool
-    /// False when another action is the bar's primary (B3: "Fix Registration"): a plain glass capsule, no gradient.
+    /// False when another action is the bar's primary (B3: "Fix Registration"): a plain capsule, no gradient.
     var prominent: Bool = true
     var help: String
     var action: () -> Void
@@ -52,7 +52,7 @@ struct OpenSplitButton<Label: View, MenuContent: View>: View {
         }
         .fixedSize(horizontal: !fullWidth, vertical: true)
         .background(Capsule().fill(filled ? AnyShapeStyle(Theme.actionGradient) : AnyShapeStyle(Color.clear)))
-        .glassShape(Capsule(), tint: filled ? Theme.blue : nil, fallback: filled ? .clear : Theme.surfaceRaised)
+        .buttonGlass(Capsule(), tint: filled ? Theme.blue : nil, fallback: filled ? .clear : nil)
         .contentShape(Capsule())
     }
 }

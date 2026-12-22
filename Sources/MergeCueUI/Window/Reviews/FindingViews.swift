@@ -163,7 +163,7 @@ struct FindingCard: View {
         }
         .padding(Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surface)
+        .cardBackground()
         .opacity(finding.status == .discarded ? 0.7 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(finding.severity.displayName) on \(finding.location)")

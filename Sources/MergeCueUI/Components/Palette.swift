@@ -140,10 +140,21 @@ enum Palette {
     static let sidebarBackground = ColorToken(light: 0xE9EDF5, dark: 0x1A1A1D, midnight: 0x0D1324)
     static let contentBackground = ColorToken(light: 0xF3F5FA, dark: 0x161618, midnight: 0x0F1629)
     static let surface = ColorToken(light: 0xFFFFFF, dark: 0x1C1C1F, midnight: 0x141B2D)
+    /// Cards and panels over the window's glow: see-through, so a card takes the glow's colours as it
+    /// scrolls over them (D137). As clear as small gray text allows over the glow's brightest part.
+    static let cardFill = ColorToken(light: 0xFFFFFF, dark: 0x26262D, midnight: 0x1C2540, lightAlpha: 0.6, darkAlpha: 0.42)
+    /// Neutral buttons, chips and icon circles: a light veil over whatever they are on (D137).
+    static let controlFill = ColorToken(light: 0x0F172A, dark: 0xFFFFFF, lightAlpha: 0.06, darkAlpha: 0.08)
+    /// Tint of the navigation layer's Liquid Glass (D137): dark in dark mode, so glass doesn't light up the window.
+    static let glassTint = ColorToken(light: 0xFFFFFF, dark: 0x101014, midnight: 0x0B1020, lightAlpha: 0.3, darkAlpha: 0.55)
+    /// Glass drawn by hand where the system can't (macOS 15, snapshots): fill, lit edge and shadow.
+    static let glassFill = ColorToken(light: 0xFFFFFF, dark: 0x16161B, midnight: 0x0D1326, lightAlpha: 0.85, darkAlpha: 0.55)
+    static let glassEdge = ColorToken(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.9, darkAlpha: 0.28)
+    static let glassShadow = ColorToken(light: 0x0F172A, dark: 0x000000, lightAlpha: 0.1, darkAlpha: 0)
     static let surfaceSunken = ColorToken(light: 0xF5F7FB, dark: 0x19191B, midnight: 0x0F1526)
     static let surfaceRaised = ColorToken(light: 0xF1F4F9, dark: 0x28282C, midnight: 0x1A2236)
     static let surfaceHover = ColorToken(light: 0xEEF2F8, dark: 0x252528, midnight: 0x192136)
-    static let surfaceSelected = ColorToken(light: 0xE8F0FF, dark: 0x1D2638, midnight: 0x16224A)
+    static let surfaceSelected = ColorToken(light: 0xE8F0FF, dark: 0x15265A, midnight: 0x16224A)
     static let popoverBackground = ColorToken(light: 0xF7F8FC, dark: 0x1C1C1E, midnight: 0x111728)
     /// The change request panel next to the inbox list.
     static let panel = ColorToken(light: 0xFFFFFF, dark: 0x1B1B1E, midnight: 0x10172A)

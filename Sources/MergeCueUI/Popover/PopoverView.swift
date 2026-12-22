@@ -60,9 +60,9 @@ public struct PopoverView: View {
             } else {
                 sectionsScroll
             }
-            // A floating glass footer bar, like the window's floating sidebar (D43).
+            // A floating footer bar, like the window's floating sidebar (D43).
             PopoverFooter(model: model)
-                .glassShape(Capsule(), interactive: false, fallback: Theme.surface)
+                .navigationGlass(Capsule(), interactive: false)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 12)
                 .padding(.top, 4)
@@ -133,7 +133,7 @@ public struct PopoverView: View {
             ZStack {
                 Color.black.opacity(0.25).ignoresSafeArea().onTapGesture { model.triageCheatSheet = nil }
                 TriageCheatSheet(showsAI: model.showsAIActions, compact: true) { model.triageCheatSheet = nil }
-                    .glassCard()
+                    .cardSurface()
                     .padding(20)
             }
             .transition(.opacity)

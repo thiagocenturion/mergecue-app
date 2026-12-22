@@ -20,7 +20,7 @@
   --bg-alt: #e9edf5;
   --surface: #ffffff;
   --surface-sunken: #f5f7fb;
-  --surface-raised: #f1f4f9;
+  --surface-raised: #f1f4f9; --glass-btn: #ffffff; --glass-btn-edge: inset 0 0 0 0.5px rgba(15, 23, 42, 0.06), 0 1px 6px rgba(15, 23, 42, 0.1);
   --surface-selected: #e8f0ff;
   --terminal: #0f1424;
 
@@ -76,7 +76,7 @@
     --bg-alt: #0d1324;
     --surface: #141b2d;
     --surface-sunken: #0f1526;
-    --surface-raised: #1a2236;
+    --surface-raised: #1a2236; --glass-btn: rgba(10, 15, 32, 0.55); --glass-btn-edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.26), inset 0 -0.5px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
     --surface-selected: #16224a;
     --terminal: #0a0f1c;
 

@@ -138,7 +138,7 @@ struct FailedChangeRequestRow: View {
                 .accessibilityLabel("Retry loading \(account.kind.changeRequestAbbreviation) \(failure.changeRequest.number)")
         }
         .padding(Theme.cardPadding)
-        .cardBackground(Theme.surface, radius: 11)
+        .cardBackground()
         .accessibilityElement(children: .contain)
     }
 }
@@ -198,7 +198,7 @@ struct ChangeRequestRow: View {
             .labelStyle(.titleAndIcon)
         }
         .padding(Theme.cardPadding)
-        .selectableGlass(isSelected: isSelected, isHovering: isHovering)
+        .selectableCard(isSelected: isSelected, isHovering: isHovering)
         .contentShape(SmoothRect())
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .combine)

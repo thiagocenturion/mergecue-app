@@ -127,7 +127,7 @@ private struct FinishedTaskRow: View {
                     .foregroundStyle(Theme.textTertiary)
             }
             .padding(Theme.cardPadding)
-            .selectableGlass(isSelected: false, isHovering: isHovering)
+            .selectableCard(isSelected: false, isHovering: isHovering)
         }
         .buttonStyle(PlainRowButtonStyle())
         .onHover { isHovering = $0 }

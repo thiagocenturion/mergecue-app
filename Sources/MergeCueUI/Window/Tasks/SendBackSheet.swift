@@ -70,7 +70,7 @@ struct SendBackSheet: View {
                 }
             }
             .padding(8)
-            .cardBackground(Theme.surfaceSunken, radius: 8)
+            .cardBackground(Theme.surfaceSunken)
             HStack(spacing: 6) {
                 Image(systemName: "lock.shield")
                 Text("Secrets in your notes are redacted. Your notes never let the agent publish anything.")

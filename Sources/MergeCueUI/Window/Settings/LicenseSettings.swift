@@ -146,7 +146,8 @@ struct LicenseBanner: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassShape(SmoothRect(), interactive: false, fallback: Theme.surfaceRaised)
+            .controlSurface(SmoothRect())
+            .floatingBacking()
             .accessibilityElement(children: .contain)
         }
     }

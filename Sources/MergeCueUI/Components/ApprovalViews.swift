@@ -1,7 +1,7 @@
 import MergeCueCore
 import SwiftUI
 
-/// New approvals on the owner's pull/merge requests (D47): mint-tinted glass cards at the top of the Inbox and the
+/// New approvals on the owner's pull/merge requests (D47): mint-tinted cards at the top of the Inbox and the
 /// popover, with a celebratory seal. They stay until the change request is opened or the card is dismissed.
 struct ApprovalHighlights: View {
     let model: AppModel
@@ -89,7 +89,7 @@ struct ApprovalHighlightCard: View {
         .padding(.horizontal, compact ? 16 : Theme.cardPadding)
         .padding(.vertical, compact ? 10 : 12)
         .sheen(active: !reduceMotion, shape: SmoothRect())
-        .glassCard(tint: Theme.mint, interactive: true)
+        .cardSurface(tint: Theme.mint)
         // The whole card opens the pull request at its approvals (D51); the buttons keep their own actions.
         .contentShape(SmoothRect())
         .onTapGesture { model.showApprovals(highlight.changeRequest) }

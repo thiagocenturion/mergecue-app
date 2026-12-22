@@ -73,7 +73,7 @@ struct SnoozeChoiceCard: View {
                 .keyboardShortcut(.cancelAction)
         }
         .padding(16)
-        .glassCard()
+        .cardSurface()
     }
 }
 

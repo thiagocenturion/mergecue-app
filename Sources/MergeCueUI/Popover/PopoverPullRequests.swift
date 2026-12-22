@@ -79,7 +79,7 @@ struct PopoverTabBar: View {
             }
         }
         .padding(3)
-        .glassShape(Capsule(), interactive: false, fallback: Theme.surfaceSunken)
+        .navigationGlass(Capsule(), interactive: false)
         .fixedSize()
     }
 }
@@ -300,7 +300,7 @@ struct PopoverPullRequestRow: View {
         }
         .padding(.horizontal, Theme.cardPadding)
         .padding(.vertical, 9)
-        .selectableGlass(isSelected: false, isHovering: isHovering)
+        .selectableCard(isSelected: false, isHovering: isHovering)
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .contain)
     }

@@ -110,7 +110,7 @@ struct ReviewCenterCard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .clipShape(SmoothRect())
-        .cardBackground(Theme.panel, radius: 16)
+        .cardBackground()
     }
 
     @ViewBuilder
@@ -245,9 +245,9 @@ struct DiffFileCard: View {
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
         }
-        // Clip the rows, then add the glass: clipping after the glass would cut its shadow in a hard line.
+        // Clip the rows, then add the card: clipping after it would cut its border.
         .cardClip()
-        .cardBackground(Theme.surface, radius: 12)
+        .cardBackground()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Diff of \(file.path)")
     }

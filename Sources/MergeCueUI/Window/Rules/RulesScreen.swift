@@ -86,7 +86,7 @@ struct RuleList: View {
             let isSelected = model.selectedRuleID == rule.id
             RuleRow(model: model, rule: rule)
                 .padding(10)
-                .selectableGlass(isSelected: isSelected)
+                .selectableCard(isSelected: isSelected)
                 .keyboardSelectionRing(isSelected && listFocused, cornerRadius: Theme.radius)
                 .contentShape(Rectangle())
                 .onTapGesture {

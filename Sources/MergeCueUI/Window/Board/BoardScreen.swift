@@ -87,21 +87,15 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
     }
 }
 
-/// What a panel sliding over the board stands on (D87): the window's glass, or its background where glass is off,
-/// with a soft shadow on the board beside it.
+/// What a panel sliding over the board stands on (D87): a standard material, or the window's background in offscreen
+/// snapshots, with a soft shadow on the board beside it.
 private struct PanelBackdrop: View {
-    @Environment(\.glassEffectsEnabled) private var glassEnabled
+    @Environment(\.isLiveRendering) private var isLiveRendering
 
     var body: some View {
-        Group {
-            if glassEnabled {
-                Rectangle().fill(.regularMaterial)
-            } else {
-                Rectangle().fill(Theme.windowBackground)
-            }
-        }
-        .shadow(color: .black.opacity(0.18), radius: 18, x: -4)
-        .ignoresSafeArea()
+        Rectangle().fill(isLiveRendering ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(Theme.windowBackground))
+            .shadow(color: .black.opacity(0.18), radius: 18, x: -4)
+            .ignoresSafeArea()
     }
 }
 

@@ -89,7 +89,7 @@ struct TaskActionsMenu: View {
                 .scaledFont(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 42, height: 42)
-                .glassShape(Circle())
+                .buttonGlass(Circle())
                 .contentShape(Circle())
         }
         .menuStyle(.button)
@@ -318,7 +318,7 @@ struct StatusCallout<Actions: View>: View {
         }
         .padding(Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(tint: Theme.color(tone))
+        .cardSurface(tint: Theme.color(tone))
     }
 }
 

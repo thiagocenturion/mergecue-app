@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// When the background aurora drifts (D63), after Calculus's Home: for a few seconds after a screen appears, then it
-/// holds still where it is. Scrolling a list away from its top holds it at once (the glass cards over a moving glow
+/// holds still where it is. Scrolling a list away from its top holds it at once (the cards over a moving glow
 /// re-render every frame, on the frames the scroll needs); scrolling back to the top or header wakes it for a few
 /// seconds more. Reduce Motion keeps it still regardless (`AuroraGlow`).
 ///

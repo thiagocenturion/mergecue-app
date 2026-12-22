@@ -47,9 +47,13 @@ struct FixAllIntegrationTests {
     static func postAllReplies(_ h: DemoHarness, _ task: MCTask) async throws -> TaskState? {
         var last: TaskState?
         for thread in task.coveredThreads {
-            let preview = try await h.engine.previewAction(task.id, .postReply, thread: thread)
-            #expect(preview.canApprove, "\(preview.blockedReason ?? "")")
-            let outcome = try await h.engine.perform(previewID: preview.id, approval: PreviewApproval(fingerprint: preview.fingerprint))
+            var outcome = try await Self.postReply(h, task, thread)
+            // The demo script adds a reviewer comment on a later sync. On a slow run it can land between the preview
+            // and the click, which rightly stops the reply: sync and look again, as the owner would.
+            if case .blocked(let reason) = outcome, reason.contains("thread changed") {
+                await h.runtime.refresh()
+                outcome = try await Self.postReply(h, task, thread)
+            }
             guard case .performed(let state, _) = outcome else {
                 Issue.record("\(thread.shortID): \(outcome)")
                 return nil
@@ -57,6 +61,12 @@ struct FixAllIntegrationTests {
             last = state
         }
         return last
+    }
+
+    static func postReply(_ h: DemoHarness, _ task: MCTask, _ thread: ThreadKey) async throws -> ActionOutcome {
+        let preview = try await h.engine.previewAction(task.id, .postReply, thread: thread)
+        #expect(preview.canApprove, "\(preview.blockedReason ?? "")")
+        return try await h.engine.perform(previewID: preview.id, approval: PreviewApproval(fingerprint: preview.fingerprint))
     }
 
     @Test("one pass answers every thread", arguments: ProviderKind.allCases)

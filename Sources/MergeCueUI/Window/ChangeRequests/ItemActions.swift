@@ -15,7 +15,7 @@ struct ItemActionsMenu: View {
                 .scaledFont(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: size, height: size)
-                .glassShape(Circle())
+                .buttonGlass(Circle())
                 .contentShape(Circle())
         }
         .menuStyle(.button)

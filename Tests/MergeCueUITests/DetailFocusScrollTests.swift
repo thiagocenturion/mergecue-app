@@ -45,7 +45,7 @@ struct DetailFocusScrollTests {
                                        request: DetailFocusRequest) async throws -> CGFloat {
         model.detailFocusRequest = request
         let hosting = NSHostingView(rootView: ChangeRequestPanel(model: model, changeRequest: snapshot.key, focus: nil)
-            .environment(\.glassEffectsEnabled, false)
+            .environment(\.isLiveRendering, false)
             .environment(\.animatesFocusScroll, false)
             .frame(width: 700, height: 600))
         hosting.frame = NSRect(x: 0, y: 0, width: 700, height: 600)

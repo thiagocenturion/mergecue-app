@@ -220,7 +220,7 @@ struct BoardNotices: View {
                     ForEach(problems) { section in
                         AccountListStateRow(model: model, section: section)
                             .padding(Theme.cardPadding)
-                            .cardBackground(Theme.surface, radius: 11)
+                            .cardBackground()
                     }
                     ForEach(failures, id: \.1.changeRequest) { account, failure in
                         FailedChangeRequestRow(model: model, account: account, failure: failure)

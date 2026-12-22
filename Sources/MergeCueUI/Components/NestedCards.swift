@@ -1,6 +1,6 @@
 import SwiftUI
 
-// A card never sits inside another card (D136): two layers of glass read as a box in a box. Everything that draws a
+// A card never sits inside another card (D136): two layers read as a box in a box. Everything that draws a
 // card tells its content so, and a card or box found inside one shows its content only: no surface, no border, no
 // corners. A tinted one (a warning, a code suggestion) keeps a thin bar in its colour.
 

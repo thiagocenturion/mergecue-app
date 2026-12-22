@@ -497,7 +497,7 @@ struct MergedHighlight: ViewModifier {
     }
 }
 
-/// The edge drawn over a merged card or row (applied after its glass, so the glass doesn't cover it); the selection
+/// The edge drawn over a merged card or row (applied after its surface, so the surface doesn't cover it); the selection
 /// look wins.
 struct MergedEdge: ViewModifier {
     let isMerged: Bool

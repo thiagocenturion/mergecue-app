@@ -86,7 +86,7 @@ struct EmptySectionRow: View {
         .padding(.vertical, 8)
         .frame(minHeight: 40)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surface.opacity(0.6), radius: 12)
+        .cardBackground(Theme.surface.opacity(0.6))
         .accessibilityElement(children: .combine)
     }
 }
@@ -145,7 +145,7 @@ struct HandoffCallout: View {
             }
         }
         .padding(12)
-        .glassCard(tint: Theme.waiting)
+        .cardSurface(tint: Theme.waiting)
     }
 }
 

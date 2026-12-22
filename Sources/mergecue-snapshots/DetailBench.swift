@@ -2,7 +2,7 @@
 // is on screen and settled (D66). Preview data, variant `large`, plus a few "heavy" change requests with many long
 // Markdown comments (closer to a busy real PR than the uniform stress data).
 //
-// For each screen the real `MainWindowView` is hosted offscreen (glass on, like the app). Each switch reports the
+// For each screen the real `MainWindowView` is hosted offscreen (rendered live, like the app). Each switch reports the
 // main-thread CPU from setting the selection to the first frame committed: what blocks the click. (Wall time until
 // idle is not measurable here: the aurora background keeps the main thread busy for seconds after any change.)
 // Run in release for numbers close to the app: `swift run -c release mergecue-snapshots --bench-detail`.

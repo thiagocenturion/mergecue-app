@@ -64,7 +64,7 @@ struct PasteFindingsSheet: View {
                 .scaledFont(.system(size: 12, design: .monospaced))
                 .frame(minHeight: 220)
                 .padding(6)
-                .cardBackground(Theme.surfaceSunken, radius: 8)
+                .cardBackground(Theme.surfaceSunken)
                 .accessibilityLabel("The agent's answer")
             status
             HStack(spacing: 10) {
@@ -178,7 +178,7 @@ struct PasteAnswerSheet: View {
                 .frame(minHeight: hasSeveral ? 64 : 90, maxHeight: hasSeveral ? 64 : .infinity)
                 .padding(.horizontal, hasSeveral ? 12 : 6)
                 .padding(.vertical, hasSeveral ? 10 : 6)
-                .cardBackground(Theme.surfaceSunken, radius: 8)
+                .cardBackground(Theme.surfaceSunken)
                 .accessibilityLabel("Patch")
             HStack(spacing: 10) {
                 Button("Mark Done") {
@@ -211,7 +211,7 @@ struct PasteAnswerSheet: View {
             .scaledFont(.system(size: 13))
             .frame(minHeight: 120)
             .padding(6)
-            .cardBackground(Theme.surfaceSunken, radius: 8)
+            .cardBackground(Theme.surfaceSunken)
             .accessibilityLabel("Reply to the reviewer")
     }
 
@@ -244,7 +244,7 @@ struct PasteAnswerSheet: View {
                             .frame(minHeight: 48)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .cardBackground(Theme.surfaceSunken, radius: 8)
+                            .cardBackground(Theme.surfaceSunken)
                             .accessibilityLabel("Reply \(entry.number), \(location)")
                     }
                 }

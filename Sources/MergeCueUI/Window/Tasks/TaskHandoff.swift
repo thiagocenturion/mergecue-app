@@ -136,7 +136,7 @@ struct TaskHandoffScreen: View {
             .padding(.top, 10)
         }
         .padding(20)
-        .cardBackground(Theme.surface, radius: 16)
+        .cardBackground()
     }
 }
 
@@ -202,7 +202,7 @@ struct ContextRow: View {
                 .scaledFont(.system(size: 16))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 42, height: 42)
-                .glassShape(Circle(), interactive: false)
+                .controlSurface(Circle())
                 .overlay(SmoothRect().strokeBorder(Theme.border, lineWidth: 1))
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
@@ -295,7 +295,7 @@ struct TaskStatePanel: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surface, radius: 16)
+        .cardBackground()
         .animation(Motion.smooth, value: task.state)
     }
 

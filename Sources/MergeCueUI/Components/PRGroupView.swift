@@ -7,7 +7,7 @@ struct PRGroupMark: Hashable {
     var color: Color
 }
 
-/// One change request's rows under a collapsible glass header (Inbox and popover, D46). Expanded by default;
+/// One change request's rows under a collapsible header (Inbox and popover, D46). Expanded by default;
 /// collapsed, the header keeps a summary (reason marks, unread count, item count, latest activity) and stacked
 /// layers peek out underneath, so it is clear there is something inside.
 struct PRGroupView<Rows: View>: View {
@@ -140,8 +140,15 @@ struct PRGroupView<Rows: View>: View {
         .padding(.trailing, compact ? 10 : 14)
         .padding(.vertical, compact ? 7 : 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassShape(Capsule(), interactive: true, fallback: Theme.surface)
-        .background(alignment: .bottom) { stack }
+        .controlSurface(Capsule(), fill: Theme.cardFill)
+        .background(alignment: .bottom) {
+            // The header is see-through, so the layers are cut out behind it.
+            stack.mask {
+                Rectangle().padding(-20)
+                    .overlay(Capsule().blendMode(.destinationOut))
+                    .compositingGroup()
+            }
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -150,8 +157,10 @@ struct PRGroupView<Rows: View>: View {
     }
 
     /// Collapsed: reason marks overlapping like avatars, the unread count, the item count and the latest activity.
+    /// Next to "Fix all (n)", which already gives the count, only the marks and the unread dot stay: the title needs the room.
     private var summary: some View {
-        HStack(spacing: 8) {
+        let isShort = fixAll != nil && onFixAll != nil
+        return HStack(spacing: 8) {
             HStack(spacing: -7) {
                 ForEach(Array(marks.prefix(3).enumerated()), id: \.offset) { index, mark in
                     StatusGlyph(symbol: mark.symbol, color: mark.color, size: compact ? 18 : 20)
@@ -162,15 +171,20 @@ struct PRGroupView<Rows: View>: View {
             if unreadCount > 0 {
                 HStack(spacing: 4) {
                     Circle().fill(Theme.accent).frame(width: 7, height: 7)
-                    Text("\(unreadCount) new")
-                        .scaledFont(.system(size: compact ? 11.5 : 12, weight: .semibold))
-                        .foregroundStyle(Theme.accentText)
+                    if !isShort {
+                        Text("\(unreadCount) new")
+                            .scaledFont(.system(size: compact ? 11.5 : 12, weight: .semibold))
+                            .foregroundStyle(Theme.accentText)
+                    }
                 }
+                .help("\(unreadCount) new")
             }
-            Text(count == 1 ? "1 item" : "\(count) items")
-                .scaledFont(.system(size: compact ? 11.5 : 12, weight: .medium).monospacedDigit())
-                .foregroundStyle(Theme.textSecondary)
-            if let latest, !compact {
+            if !isShort {
+                Text(count == 1 ? "1 item" : "\(count) items")
+                    .scaledFont(.system(size: compact ? 11.5 : 12, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if let latest, !compact, !isShort {
                 Text(UIFormat.compactAge(from: latest, now: now))
                     .scaledFont(.system(size: 12).monospacedDigit())
                     .foregroundStyle(Theme.textTertiary)
@@ -186,13 +200,13 @@ struct PRGroupView<Rows: View>: View {
             ZStack(alignment: .bottom) {
                 if count > 1 {
                     Capsule().fill(.clear)
-                        .glassShape(Capsule(), interactive: false, fallback: Theme.textPrimary.opacity(0.06))
+                        .controlSurface(Capsule(), fill: Theme.textPrimary.opacity(0.06))
                         .opacity(0.7)
                         .padding(.horizontal, 26)
                         .offset(y: compact ? 10 : 12)
                 }
                 Capsule().fill(.clear)
-                    .glassShape(Capsule(), interactive: false, fallback: Theme.textPrimary.opacity(0.1))
+                    .controlSurface(Capsule(), fill: Theme.textPrimary.opacity(0.1))
                     .padding(.horizontal, 13)
                     .offset(y: compact ? 5 : 6)
             }

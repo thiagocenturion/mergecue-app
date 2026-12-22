@@ -22,7 +22,7 @@ enum Motion {
     )
 
     /// Cards entering and leaving a board (D74): a plain cross-fade while the other cards slide to their new places.
-    /// `listTransition`'s lift and scale are geometry effects: on a board of Liquid Glass cards every glass surface
+    /// `listTransition`'s lift and scale are geometry effects: on a board of cards every surface
     /// is laid out again on every frame they run (measured: twice the main-thread time per frame, and cards flying in
     /// from above across the ones sliding into place). Opacity alone is drawn by Core Animation, and it reads the
     /// same with Reduce Motion on.

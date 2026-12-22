@@ -51,7 +51,7 @@ struct BoardMotionTests {
         }
         .frame(width: 200)
         .coordinateSpace(.named("board"))
-        .environment(\.glassEffectsEnabled, false))
+        .environment(\.isLiveRendering, false))
         hosting.frame = NSRect(x: 0, y: 0, width: 200, height: 400)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

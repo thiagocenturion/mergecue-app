@@ -101,7 +101,7 @@ struct BoardPRCardContent: View, Equatable {
             }
         }
         .modifier(MergedHighlight(isMerged: snapshot.summary.state == .merged))
-        .selectableGlass(isSelected: isSelected, isHovering: isHovering)
+        .selectableCard(isSelected: isSelected, isHovering: isHovering, glass: true)
         .modifier(MergedEdge(isMerged: snapshot.summary.state == .merged, isSelected: isSelected))
         .keyboardSelectionRing(showsFocusRing, cornerRadius: Theme.radius)
         .contentShape(SmoothRect())
@@ -212,7 +212,7 @@ struct BoardStackCardContent: View, Equatable {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .selectableGlass(isSelected: false, isHovering: isHovering)
+        .selectableCard(isSelected: false, isHovering: isHovering, glass: true)
         .overlay {
             // A soft brand edge sets a stack apart from single cards.
             SmoothRect()
