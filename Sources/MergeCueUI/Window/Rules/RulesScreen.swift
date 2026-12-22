@@ -10,6 +10,7 @@ struct RuleList: View {
         let (proposals, mine, templates) = model.ruleSections
         VStack(alignment: .leading, spacing: 0) {
             HStack {
+                ScreenBackButton(model: model)
                 Text("Rules")
                     .scaledFont(.system(size: 24, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)

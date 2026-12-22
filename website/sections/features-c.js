@@ -51,6 +51,7 @@
     shield: S('<path d="M12 3.6 5.4 6v5.2c0 4.2 2.8 7.6 6.6 9.2 3.8-1.6 6.6-5 6.6-9.2V6z"/><path d="M12 8.6v4.2"/>', 1.6).replace("</svg>", '<circle cx="12" cy="15.4" r="1" fill="currentColor"/></svg>'),
     // Drawn here in the same style: pencil, lightbulb, questionmark.bubble, wand.and.stars, eye, scissors,
     // person.fill.questionmark, minus.circle, info.circle.
+    copy: S('<path d="M9.6 6.8V5.4a2 2 0 0 1 2-2h4.6l4.2 4.2v8.6a2 2 0 0 1-2 2h-1.2"/><path d="M16 3.6v2.8a1.3 1.3 0 0 0 1.3 1.3h2.9"/><path d="M5.6 6.9h4.6l4.2 4.2v8.6a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2V8.9a2 2 0 0 1 2-2z"/><path d="M10 7.1v2.8a1.3 1.3 0 0 0 1.3 1.3h2.9"/>', 1.6),
     pencil: S('<path d="M15.6 4.8a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L9 18.6l-4.2 1 1-4.2z"/><path d="m14 6.4 3.6 3.6"/>', 1.6),
     bulb: S('<path d="M12 3.4a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1v.6h5v-.6c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3.4z"/><path d="M9.8 19.8h4.4"/>', 1.6),
     qbubble: S('<path d="M6.6 4.6h10.8a3.3 3.3 0 0 1 3.3 3.3v5.8a3.3 3.3 0 0 1-3.3 3.3h-6.1l-3.6 3.1c-.4.3-.9.1-.9-.4v-2.7h-.2a3.3 3.3 0 0 1-3.3-3.3V7.9a3.3 3.3 0 0 1 3.3-3.3z"/><path d="M10.2 8.9a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"/>', 1.6).replace("</svg>", '<circle cx="12" cy="14.3" r=".95" fill="currentColor"/></svg>'),
@@ -636,14 +637,14 @@
     var needs = covered.filter(function (t) { return t.out === "needs"; }).length;
     var summary = function () { return count() + " of " + postable + " replies checked" + (needs ? " \u00b7 " + needs + " need" + (needs === 1 ? "s" : "") + " your answer" : ""); };
     var sheet = MC.h('<div class="fc-card fc-sheet fc-in"><div class="hd"><span class="hdi">' + ic("bubbles") + '</span><div><h5>Approve replies on ' + c.short + "</h5>" +
-      "<p>Only checked replies are posted, one at a time. MergeCue re-reads the head and each thread right before posting and stops if anything moved.</p></div></div>" +
+      "<p>Only checked replies are posted, one at a time. MergeCue re-reads each thread right before posting, skips one that changed, and stops if new commits were pushed.</p></div></div>" +
       '<div class="sc"><div class="scin"></div></div><div class="ft"><span class="sum">' + summary() + '</span><span class="fc-btn lg">Cancel</span><span class="fc-btn lg pri post">' + (count() === 1 ? "Post 1 Reply" : "Post " + count() + " Replies") + "</span></div></div>");
     var scin = $(sheet, ".scin"), sc = $(sheet, ".sc");
     var rbs = covered.map(function (t, i) {
       var o = OUT[t.out];
       var rb = MC.h('<div class="fc-rb"><div class="fc-row"><span class="fc-cb' + (included[i] ? " on" : "") + '">' + ic("check") + '</span><span class="loc fc-grow fc-ell">' + esc(t.loc) +
         ' <span class="fc-t2">\u00b7 ' + t.who + '</span></span><span class="' + o[0] + '">' + ic(o[1]) + o[2] + "</span></div>" +
-        '<p class="quote">' + esc(t.q) + '</p><p class="reply">' + esc(t.reply) + "</p>" +
+        '<p class="quote">' + esc(t.q) + '</p><p class="reply">' + esc(t.reply) + '</p><p class="hint">' + ic("pencil") + "Click the text to edit it" + ic("copy") + "</p>" +
         (t.reason ? '<p class="reason">' + ic("bubble") + esc(t.reason) + "</p>" : "") +
         '<p class="posted">' + ic(included[i] ? "checkCircleFill" : "minusCircle") + (included[i] ? "Posted" : "Not posted (declined)") + "</p></div>");
       if (!included[i]) $(rb, ".posted").classList.add("decl");
@@ -823,7 +824,7 @@
     for (var i = 0; i < els.length; i++) {
       if (c.log[i][1] === "o") continue;
       lin.appendChild(els[i]);
-      var over = lin.scrollHeight - (log.clientHeight - 12);
+      var over = lin.scrollHeight - (log.clientHeight - 4);
       lin.style.transform = over > 0 ? "translateY(" + -over + "px)" : "";
       await A.wait(70);
     }
@@ -834,7 +835,7 @@
     await A.wait(500);
     // Classify: a scan line passes; failures turn red ("0 failures" stays plain), the rest folds away.
     scan.classList.add("on");
-    var top = 6;
+    var top = 14;
     for (var k = 0; k < els.length; k++) {
       var kind = c.log[k][1];
       scan.style.top = top + "px";

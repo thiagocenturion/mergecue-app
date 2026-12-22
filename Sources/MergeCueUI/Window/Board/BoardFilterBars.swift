@@ -4,6 +4,7 @@ import SwiftUI
 /// The title, search and filters of Reviews and Pull requests, shared by the list and the board (D74). On the
 /// board (`wide`) the search and the filter menus share a row and the title row carries "New group".
 struct ScreenFilterHeader<Filters: View, Extra: View, Actions: View>: View {
+    let model: AppModel
     var title: String
     @Binding var searchText: String
     var mode: Binding<PullRequestViewMode>
@@ -15,6 +16,7 @@ struct ScreenFilterHeader<Filters: View, Extra: View, Actions: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
+                ScreenBackButton(model: model).padding(.trailing, -6)
                 Text(title)
                     .scaledFont(.system(size: 24, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
@@ -83,7 +85,7 @@ struct ReviewFilterBar<Actions: View>: View {
     @ViewBuilder var actions: Actions
 
     var body: some View {
-        ScreenFilterHeader(title: "Reviews", searchText: $model.reviewFilter.searchText, mode: modeBinding(model, .reviews), wide: wide) {
+        ScreenFilterHeader(model: model, title: "Reviews", searchText: $model.reviewFilter.searchText, mode: modeBinding(model, .reviews), wide: wide) {
             FilterMenu(title: model.reviewFilter.provider?.displayName ?? "Provider", isActive: model.reviewFilter.provider != nil) {
                 Button("Any Provider") { model.reviewFilter.provider = nil }
                 Divider()
@@ -124,7 +126,7 @@ struct ChangeRequestFilterBar<Actions: View>: View {
     @ViewBuilder var actions: Actions
 
     var body: some View {
-        ScreenFilterHeader(title: "Pull requests", searchText: $model.changeRequestFilter.searchText,
+        ScreenFilterHeader(model: model, title: "Pull requests", searchText: $model.changeRequestFilter.searchText,
                            mode: modeBinding(model, .pullRequests), wide: wide) {
             FilterMenu(title: model.changeRequestFilter.provider?.displayName ?? "Provider", isActive: model.changeRequestFilter.provider != nil) {
                 Button("Any Provider") { model.changeRequestFilter.provider = nil }

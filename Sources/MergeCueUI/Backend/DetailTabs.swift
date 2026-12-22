@@ -41,6 +41,10 @@ extension AppModel {
     /// screen has nothing open, so the window closes instead.
     @discardableResult
     public func closeCurrentDetail() -> Bool {
+        if openTaskPanel != nil {
+            closeTaskPanel()
+            return true
+        }
         if showsInboxItemDetail, let id = selectedAttentionID {
             closeInboxDetail(id)
             return true

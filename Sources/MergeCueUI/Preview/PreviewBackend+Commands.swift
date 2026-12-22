@@ -74,7 +74,7 @@ extension PreviewBackend {
             return AppCommandResult(message: feedback == nil ? "Result discarded. Task \(id) is waiting for an agent"
                                     : "Sent back with your notes. Task \(id) is waiting for an agent")
 
-        case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .setFindingDiscarded, .requestFindingsPreview:
+        case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .editReply, .setFindingDiscarded, .requestFindingsPreview:
             return try executeFindings(command)
         case .requestActionPreview(let id, let kind):
             return AppCommandResult(preview: try makePreview(taskID: id, kind: kind))

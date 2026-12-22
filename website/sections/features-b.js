@@ -2,7 +2,7 @@
    5 "Read the patch, then decide"  the result review (ReviewCenterCard, WhatChangedCard, TestsCard, HeadCheckCard), and
                                     Send Back with Notes (ReviewGateBar, SendBackSheet, the handoff's "Sent back" callout)
    6 "Nothing posts without you"    Publish changes menu, ApprovalSheet for replies / resolve, BannerView
-   7 "Your checkout stays yours"    ReviewMilestonesColumn, the owner's terminal, the Apply patch sheet
+   7 "Your checkout stays yours"    TaskActivityPanel (the split view beside a task), the owner's terminal, the Apply patch sheet
    Copy and behaviour follow the app (Sources/MergeCueUI/Window/Tasks/TaskReview.swift, TaskPanels.swift,
    MergeCueEngine/ReviewGate/*.swift, WorkspaceInspector). Data: the fictional Harborline company.
 
@@ -38,6 +38,9 @@
     branch: S('<path d="M12 20.4v-6.5c0-1.2-.4-2-1.2-2.8L6.4 6.6"/><path d="M12 13.9c0-1.2.4-2 1.2-2.8l4.4-4.5"/>', 1.7).replace("</svg>", '<path d="M4.4 4.4h5L4.4 9.4zM19.6 4.4h-5l5 5z" fill="currentColor" stroke="currentColor" stroke-width=".8" stroke-linejoin="round"/></svg>'),
     warnFill: '<svg viewBox="0 0 24 24"><path d="M10.2 3.9c.8-1.4 2.8-1.4 3.6 0l7.6 13.3c.8 1.4-.2 3.1-1.8 3.1H4.4c-1.6 0-2.6-1.7-1.8-3.1z" fill="currentColor"/><path d="M12 8.4v5.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.9" r="1.3" fill="#fff"/></svg>',
     hand: F('<path d="M8.2 11.4V5.6a1.4 1.4 0 0 1 2.8 0v5.2V4.4a1.4 1.4 0 0 1 2.8 0v6.4V5.4a1.4 1.4 0 0 1 2.8 0v6.8-3.4a1.4 1.4 0 0 1 2.8 0v6.4c0 3.6-2.6 6.4-6.2 6.4h-.8c-2 0-3.4-.8-4.6-2.4l-3.4-4.6a1.5 1.5 0 0 1 2.2-2l1.6 1.6z"/>'),
+    pencil: S('<path d="M5 19.2 6 15.6 17.2 4.4l2.4 2.4L8.4 18z"/>', 1.7),
+    person: F('<circle cx="12" cy="8" r="4"/><path d="M4.6 19.6c0-3.8 3.3-6 7.4-6s7.4 2.2 7.4 6c0 .6-.4.9-1 .9H5.6c-.6 0-1-.3-1-.9z"/>'),
+    sparkles: F('<path d="M13.8 6.8c.6 5 1.800 6.800 7.400 7.400-5.600.6-6.800 1.800-7.400 7.400-.6-5.600-1.800-6.800-7.400-7.400 5.600-.6 6.800-1.800 7.400-7.400z"/><path d="M6.200 2.600c.35 2.600.9 3.250 3.400 3.600-2.500.35-3.050 1-3.400 3.600-.35-2.600-.9-3.250-3.400-3.600 2.500-.35 3.050-1 3.400-3.600z"/>'),
     refresh: S('<path d="M18.6 12.6a6.7 6.7 0 1 1-2-5.4"/><path d="M15 3.6l2.8 3.6-3.6 2.6"/>', 2.1),
     minus: S('<circle cx="12" cy="12" r="8.8"/><path d="M8 12h8"/>', 1.6),
     uturn: S('<path d="M9.2 5.4 4.6 10l4.6 4.6"/><path d="M5 10h9.4a5 5 0 0 1 0 10h-2.6"/>', 1.9),
@@ -563,7 +566,7 @@
      6. Nothing posts without you
      ===================================================================================================== */
   const APPROVE_CASES = [
-    ["Approve the exact words.", "Claude Code drafted the reply to Tomás. You read it exactly as it will be posted, then send it."],
+    ["Your words, exactly.", "Claude Code drafted the reply to Tomás. Click it to change anything, read it exactly as it will be posted, then send it."],
     ["Hidden text, removed.", "The agent's reply carried invisible characters. MergeCue strips them and tells you before you approve."],
     ["Stale means nothing posts.", "Devon replied while the preview was open. The approval no longer matches, so nothing is written."],
     ["Resolve, with a preview too.", "Marking the thread resolved is its own preview and its own approval."],
@@ -575,9 +578,13 @@
     devon: "Fixed: each currency is rounded before the batch total is summed, so mixed JPY and EUR batches match the ledger."
   };
 
+  /** What Sofia adds to the draft in the first case. */
+  const EDIT = " Thanks for catching it before the release.";
+
   function approveHTML(p, ref, why, reply) {
     return `${ctxLine(p, ref, why)}
-      <div class="fb-card fb-side fb-reply"><div class="t">${ico("bubble")}Proposed reply</div><div class="q">${esc(reply)}${ico("copy")}</div></div>
+      <div class="fb-card fb-side fb-reply"><div class="t">${ico("bubble")}Proposed reply</div><div class="q"><span class="tx">${esc(reply)}</span><span class="ad"></span></div>
+        <div class="qf">${ico("pencil")}<span>Click the text to edit it</span>${ico("copy")}</div></div>
       <div class="fb-card fb-gate" style="top:404px"><span class="msg">Nothing is pushed or posted without your approval.</span><span class="vr"></span>
         <span class="fb-pub">${ico("share")}Publish changes</span></div>`;
   }
@@ -606,9 +613,20 @@
     // 1. Reply to Tomás.
     await st.begin(ctx, 0, approveHTML("gh", "harborline/checkout-api #1287", "Tomás's requested change", REPLIES.tomas));
     await st.hold(ctx, 1600);
+    // The reply is text you can change in place (ReplyEditor).
+    const field = st.q(".fb-reply .q");
+    await cur.moveTo({ el: field, x: 0.72, y: 0.9 });
+    await cur.click();
+    field.classList.add("focus");
+    await ctx.wait(350);
+    await ctx.type(field.querySelector(".ad"), EDIT, { caret: false });
+    st.q(".fb-reply .qf .fb-i").remove();
+    st.q(".fb-reply .qf span").innerHTML = 'Edited by you&ensp;<span class="lk">Restore the agent\'s reply</span>';
+    await st.hold(ctx, 1300);
+    field.classList.remove("focus");
     await openPublish(ctx, st, "reply");
     let sh = await openSheet(ctx, st, { icon: "reply", title: "Post reply on harborline/checkout-api #1287", target: target("gh", "internal/pricing/discount.go:139"),
-      claimant: "Claude Code (run 0f4c2a9e)", body: REPLIES.tomas, fp: "b19d04e7a6c2", action: "Post reply",
+      claimant: "Claude Code (run 0f4c2a9e)", body: REPLIES.tomas + EDIT, fp: "b19d04e7a6c2", action: "Post reply",
       warnings: ["MergeCue re-checks the thread and head right before posting."] });
     await cur.moveTo({ el: sh.querySelector(".fb-sh-body"), x: 0.7, y: 0.7 });
     await st.hold(ctx, 2800);
@@ -692,21 +710,30 @@
   ];
   const CK = {
     api: { p: "gh", ref: "harborline/checkout-api #1287", why: "Tomás's requested change", dir: "~/Code/checkout-api", br: "sofia/promo-before-tax",
-      ms: ["Tomás requested a change", "Claude Code started", "Patch prepared", "Tests finished"], ago: ["6 min ago", "5 min ago", "2 min ago", "1 min ago"], wt: "tsk_8f2c41" },
+      agent: "Claude Code", from: "Created from @tomasherrera's requested change (Fix now)", files: 2, tests: "go test ./internal/pricing/...: 63 passed, 0 failed", ago: [6, 5, 2, 1, 1] },
     web: { p: "gh", ref: "harborline/web-dashboard #482", why: "Mei's requested change", dir: "~/Code/web-dashboard", br: "sofia/currency-input",
-      ms: ["Mei requested a change", "Codex started", "Patch prepared", "Tests finished"], ago: ["12 min ago", "11 min ago", "4 min ago", "3 min ago"], wt: "tsk_31d9a7" },
+      agent: "Codex CLI", from: "Created from @mei.lin's requested change (Fix now)", files: 3, tests: "pnpm test currency-input: 22 passed, 0 failed", ago: [12, 11, 4, 3, 3] },
     ledger: { p: "gl", ref: "harborline/ledger !214", why: "Pipeline failed", dir: "~/Code/ledger", br: "sofia/payout-batches",
-      ms: ["CI failed", "Codex started", "Patch prepared", "Tests finished"], ago: ["25 min ago", "24 min ago", "9 min ago", "8 min ago"], wt: "tsk_c07e55" }
+      agent: "Codex CLI", from: "Created from the failed check test:unit (Investigate with AI)", files: 3, tests: "go test ./payout/...: 41 passed, 0 failed", ago: [25, 24, 9, 8, 8] }
   };
   const API_DIFF = PATCH_CASES[0].files[0];
 
   function checkoutHTML(k, { pending = false, applied = false } = {}) {
     const t = CK[k];
-    const ms = t.ms.map((m, i) => `<div class="m${pending && i > 0 ? " pend" : ""}"><span class="rail"><i class="dot">${I.check}</i><i class="ln"></i></span><span class="tx"><b>${m}</b><span>${t.ago[i]}</span></span></div>`).join("");
+    // Newest first, as in the app: what the agent reported, step by step.
+    const rows = [
+      [t.agent, "Ready for review", "ok", "Submitted result with a proposed reply"],
+      [t.agent, "", "", t.tests],
+      [t.agent, "", "", `Reported ${t.files} changed files (verified against the worktree)`],
+      [t.agent, "Working", "vi", "Claimed the task"],
+      ["sofiamarques", "Waiting for agent", "wa", t.from]
+    ];
+    const list = rows.map(([who, chip, tone, text], i) => {
+      const me = i === rows.length - 1;
+      return `<div class="a${me ? " me" : ""}${pending && !me ? " pend" : ""}"><i>${me ? I.person : I.sparkles}</i><div><p><b>${who}</b>${chip ? `<em class="ch ${tone}">${chip}</em>` : ""}<time>${t.ago[rows.length - 1 - i]} min ago</time></p><span>${esc(text)}</span></div></div>`;
+    }).join("");
     return `${ctxLine(t.p, t.ref, t.why)}
-      <div class="fb-card fb-ms">${ms}
-        <div class="wait${pending ? " pend" : ""}">${ico("refresh")}<span><b>Waiting for your review</b><span>Ready now</span></span></div>
-        <div class="wt">Task worktree<code>…/MergeCue/worktrees/${t.wt}</code></div></div>
+      <div class="fb-acts"><div class="hd">Full activity<em>${pending ? 1 : rows.length}</em></div>${list}</div>
       <div class="fb-term"><div class="tt"><b>${t.dir}</b><span class="br">${t.br}</span></div><div class="out"></div></div>
       <div class="fb-card fb-gate short" style="top:452px">
         <span class="fb-btn grad lg${applied ? " done" : ""}" data-k="apply">${ico(applied ? "checkFill" : "checkCircle")}${applied ? "Patch applied" : "Apply reviewed patch"}</span>
@@ -736,8 +763,11 @@
     // 1. The agent works in its own worktree while Sofia keeps coding.
     await st.begin(ctx, 0, checkoutHTML("api", { pending: true }));
     await term(ctx, st, "api", "git status", status("api", ["internal/pricing/rounding.go"]));
-    const steps = st.qa(".fb-ms .m.pend, .fb-ms .wait.pend");
-    for (const el of steps) { await ctx.wait(900); el.classList.remove("pend"); }
+    for (const el of st.qa(".fb-acts .a.pend").reverse()) {
+      await ctx.wait(900);
+      el.classList.remove("pend");
+      st.q(".fb-acts .hd em").textContent = String(st.qa(".fb-acts .a:not(.pend)").length);
+    }
     caretLine(st, "api");
     await st.hold(ctx, 2600);
 
@@ -823,7 +853,7 @@
     if (!window.MC) return;
     // Holds per case (for "freeze at the last pause" in seek and the reduced-motion still).
     run(document.querySelector('[data-feat="patch"]'), { name: "patch", h: 670, cases: PATCH_CASES.map((c) => c.cap), holds: [4, 4, 2, 2, 2, 5], still: { caseNo: 2, hold: 4 } }, patchScene);
-    run(document.querySelector('[data-feat="approve"]'), { name: "approve", h: 490, cases: APPROVE_CASES, holds: [3, 3, 4, 3, 2], still: { caseNo: 1, hold: 2 } }, approveScene);
+    run(document.querySelector('[data-feat="approve"]'), { name: "approve", h: 490, cases: APPROVE_CASES, holds: [4, 3, 4, 3, 2], still: { caseNo: 1, hold: 3 } }, approveScene);
     run(document.querySelector('[data-feat="checkout"]'), { name: "checkout", h: 560, cases: CHECKOUT_CASES, holds: [1, 3, 3, 3, 2], still: { caseNo: 3, hold: 3 } }, checkoutScene);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

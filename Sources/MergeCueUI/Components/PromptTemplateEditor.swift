@@ -98,7 +98,7 @@ struct PromptTemplateEditor: View {
                 .allowsHitTesting(false)
                 .popover(isPresented: Binding(get: { controller.detail != nil }, set: { if !$0 { controller.detail = nil } }),
                          arrowEdge: .bottom) {
-                    VariableDetail(token: detail.token, scenario: scenario)
+                    VariableDetail(token: detail.token, scenario: scenario).outsideCards()
                 }
                 // Padding, not an offset: the popover points at the laid-out frame, which this moves.
                 .padding(.leading, max(0, detail.anchor.minX))

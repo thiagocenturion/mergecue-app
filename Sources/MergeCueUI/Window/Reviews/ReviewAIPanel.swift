@@ -38,7 +38,6 @@ struct ReviewAIPanel: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .cardBackground(Theme.panel, radius: 16)
         .padding(.trailing, 14)
         .padding(.bottom, 14)
         .accessibilityElement(children: .contain)

@@ -93,7 +93,6 @@ struct ChangeRequestPanel: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .cardBackground(Theme.panel, radius: 16)
     }
 
     /// Review with AI, while its panel is closed (D72).
@@ -163,12 +162,12 @@ struct ChangeRequestPanel: View {
     }
 
     @ViewBuilder
-    private var headerTrailing: some View {
+    private var fixAllButton: some View {
         // Your own pull request with open feedback: one task for all of it (D99). Secondary; the bars keep their one
         // primary action.
         if let fixAll = model.fixAllFeedbackOffer(changeRequest) {
             Button { Task { await model.fixAllFeedback(changeRequest) } } label: {
-                Label(fixAll.activeTask == nil ? "Fix all (\(fixAll.total))" : "View Fix all task", systemImage: "wand.and.stars")
+                Label(fixAll.shortTitle, systemImage: "wand.and.stars")
             }
             .buttonStyle(SecondaryButtonStyle(size: .small))
             .fixedSize()
@@ -176,6 +175,10 @@ struct ChangeRequestPanel: View {
             .accessibilityLabel(fixAll.buttonTitle)
             .accessibilityHint(fixAll.help)
         }
+    }
+
+    @ViewBuilder
+    private var headerTrailing: some View {
         if let focus {
             ItemActionsMenu(model: model, item: focus)
         }
@@ -193,12 +196,14 @@ struct ChangeRequestPanel: View {
         let kind = changeRequest.kind
         let repoPath = snapshot?.summary.repository.fullPath ?? focus?.repoFullPath ?? ""
         VStack(alignment: .leading, spacing: 0) {
-            // Narrow panels move the status pill to its own line instead of squeezing the repository to "…" (D48).
+            // Narrow panels move the status pill and Fix all to their own line: beside the repository they squeezed
+            // its name away and pushed the panel wider than its column (D48, D134).
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     headerLeading(snapshot, kind: kind, repoPath: repoPath)
                     Spacer(minLength: 8)
                     statusPill(snapshot)
+                    fixAllButton
                     headerTrailing
                 }
                 VStack(alignment: .leading, spacing: 10) {
@@ -207,7 +212,17 @@ struct ChangeRequestPanel: View {
                         Spacer(minLength: 8)
                         headerTrailing
                     }
-                    statusPill(snapshot)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            statusPill(snapshot)
+                            Spacer(minLength: 0)
+                            fixAllButton
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            statusPill(snapshot)
+                            fixAllButton
+                        }
+                    }
                 }
             }
             .accessibilityElement(children: .contain)

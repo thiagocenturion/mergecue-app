@@ -152,7 +152,8 @@ push and merge are hidden by policy.
 ### Notifications
 
 The assistant asks macOS for permission (never silently at launch). One grouped notification per PR/MR; clicking it
-opens the item in MergeCue. Pause and quiet hours: Settings ▸ Notifications or the popover's bell. **Notify me about**
+opens the item in MergeCue. The title says what happened, the subtitle who did it, and the icon is their avatar or a
+status sign (D133; the badge look needs a provisioning profile, see `scripts/build-app.sh`). Pause and quiet hours: Settings ▸ Notifications or the popover's bell. **Notify me about**
 switches (review comments, CI failures, reviewer questions, review requests, approvals, agent results) are stored by
 the engine and only silence alerts of that kind — the items still appear in the inbox.
 

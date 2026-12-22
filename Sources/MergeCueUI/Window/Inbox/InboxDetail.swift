@@ -32,7 +32,6 @@ struct InboxDetail: View {
             } else {
                 NothingSelected(title: "Select an item", symbol: "tray",
                                 message: "Pick an item to see its conversation, code context, checks and actions.")
-                    .cardBackground(Theme.panel, radius: 16)
             }
         }
         }
@@ -58,34 +57,59 @@ struct LinkedTaskCard: View {
     var body: some View {
         let color = TaskStateStyle.color(record)
         let headline = Presentation.taskHeadline(record, snapshot: model.snapshot(record.task.origin.changeRequest), now: model.now)
-        HStack(spacing: 12) {
-            Image(systemName: record.task.state.symbolName)
-                .scaledFont(.system(size: 15, weight: .semibold))
-                .foregroundStyle(color)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(color.opacity(0.14)))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(headline)
-                        .scaledFont(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                    StatusPill(text: TaskStateStyle.label(record), color: color, textColor: TaskStateStyle.textColor(record), size: 11)
-                }
-                Text("Task \(record.id.rawValue) · \(record.task.type.displayName) · updated \(UIFormat.relative(from: record.task.updatedAt, now: model.now))")
-                    .scaledFont(.system(size: 12))
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
+        // A narrow detail puts the button under the text rather than cutting the headline to a letter or two.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                icon(color)
+                text(color, headline: headline, stacked: false)
+                    .frame(minWidth: 230, idealWidth: 230, maxWidth: .infinity, alignment: .leading)
+                openButton
             }
-            Spacer(minLength: 8)
-            Button("Open task") { model.showTask(record.id) }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
+            HStack(alignment: .top, spacing: 12) {
+                icon(color)
+                VStack(alignment: .leading, spacing: 10) {
+                    text(color, headline: headline, stacked: true)
+                    openButton
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(12)
         .glassCard(tint: color)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Task \(record.id.rawValue), \(TaskStateStyle.label(record)): \(headline)")
+    }
+
+    private func icon(_ color: Color) -> some View {
+        Image(systemName: record.task.state.symbolName)
+            .scaledFont(.system(size: 15, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: 34, height: 34)
+            .background(Circle().fill(color.opacity(0.14)))
+            .accessibilityHidden(true)
+    }
+
+    private func text(_ color: Color, headline: String, stacked: Bool) -> some View {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(alignment: .leading, spacing: 3) {
+            layout {
+                Text(headline)
+                    .scaledFont(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(stacked ? 2 : 1)
+                StatusPill(text: TaskStateStyle.label(record), color: color, textColor: TaskStateStyle.textColor(record), size: 11)
+            }
+            Text("Task \(record.id.rawValue) · \(record.task.type.displayName) · updated \(UIFormat.relative(from: record.task.updatedAt, now: model.now))")
+                .scaledFont(.system(size: 12))
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(stacked ? 2 : 1)
+        }
+    }
+
+    private var openButton: some View {
+        Button("Open task") { model.showTask(record.id) }
+            .buttonStyle(SecondaryButtonStyle(size: .small))
+            .fixedSize()
     }
 }
 

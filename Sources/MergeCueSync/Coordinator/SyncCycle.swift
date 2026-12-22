@@ -250,7 +250,7 @@ struct SyncCycle {
         // 5. Notifications (one per CR), then the rule/event handler.
         var notifications: [GroupedNotification] = []
         let policy = environment.notificationPolicy
-        if !isBaseline, policy.allowsDelivery(at: now) {
+        if !isBaseline, !inserted.isEmpty, policy.allowsDelivery(at: now) {
             notifications = NotificationGrouper.group(
                 newEvents: inserted,
                 attentionUpserts: upserts,
@@ -259,6 +259,8 @@ struct SyncCycle {
                 account: self.account,
                 informationalTypes: configuration.informationalNotificationTypes,
                 preferences: policy.preferences,
+                // Only words depend on it: a failed read names no repository, it never stops the cycle.
+                repositories: (try? await database.followedRepositories()) ?? [],
                 now: now
             )
         }

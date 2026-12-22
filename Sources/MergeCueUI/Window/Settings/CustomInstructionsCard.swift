@@ -17,15 +17,13 @@ struct CustomInstructionsCard: View {
                     .scaledFont(.system(size: 13, design: .monospaced))
                     .scrollContentBackground(.hidden)
                     .frame(height: 110)
-                    .padding(6)
-                    .cardBackground(Theme.surfaceSunken, radius: 9, border: Theme.borderStrong)
+                    // Plain text on the card (D136), lined up with the text above.
+                    .padding(.horizontal, -5)
                     .overlay(alignment: .topLeading) {
                         if model.agentCustomInstructions.isEmpty {
                             Text("For example: Use my swift-review skill and follow the repository's CONTRIBUTING.md.")
                                 .scaledFont(.system(size: 13, design: .monospaced))
                                 .foregroundStyle(Theme.textSecondary.opacity(0.7))
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 6)
                                 .allowsHitTesting(false)
                         }
                     }

@@ -100,6 +100,11 @@ struct SyncCoordinatorTests {
         await h.advance(90)
         await coordinator.stop()
 
+        #expect(try await h.database.followedRepositories() == [
+            FollowedRepository(provider: .github, fullPath: "acme/payments-api"),
+            FollowedRepository(provider: .gitlab, fullPath: "acme/payments-api"),
+            FollowedRepository(provider: .bitbucketCloud, fullPath: "acme/payments-api"),
+        ])
         let items = try await h.items()
         #expect(items.count == 3)
         #expect(Set(items.map(\.id)).count == 3)
@@ -108,8 +113,10 @@ struct SyncCoordinatorTests {
         let notifications = h.notifier.delivered
         #expect(notifications.count == 3)
         #expect(Set(notifications.map(\.threadIdentifier)).count == 3)
-        #expect(Set(notifications.map(\.title)) == ["acme/payments-api #42", "acme/payments-api !42"])
-        #expect(Set(notifications.map(\.subtitle)) == ["GitHub · Add retries", "GitLab · Add retries", "Bitbucket Cloud · Add retries"])
+        #expect(Set(notifications.map(\.title)) == ["New comment"])
+        #expect(Set(notifications.map(\.subtitle)) == [
+            "Alice · payments-api on GitHub", "Alice · payments-api on GitLab", "Alice · payments-api on Bitbucket Cloud",
+        ])
         for account in accounts {
             #expect(try await h.events(F.crKey(account)).count == 1)
         }
@@ -246,8 +253,8 @@ struct SyncCoordinatorTests {
         // The user's own merge and close notify (ownFinished, on by default); others' merge stays quiet.
         let titles = h.notifier.delivered.map(\.title)
         #expect(titles.count == 2)
-        #expect(titles.contains { $0.hasPrefix("Merged · ") && $0.hasSuffix("#42") })
-        #expect(titles.contains { $0.hasPrefix("Closed · ") && $0.hasSuffix("#43") })
+        #expect(titles.contains(NotificationText.title(for: .merged)))
+        #expect(titles.contains(NotificationText.title(for: .closedWithoutMerge)))
 
         // Past the retention (90 days after their last update) they are forgotten, still without a request.
         await h.advance(91 * 86_400)
@@ -308,7 +315,7 @@ struct SyncCoordinatorTests {
             newEvents: [event], attentionUpserts: [], existing: [:], snapshots: [snapshot.key: snapshot], account: account, now: F.start
         )
         #expect(on.count == 1)
-        #expect(on.first?.title.hasPrefix("Merged · ") == true)
+        #expect(on.first?.title == "Merged")
         let off = NotificationGrouper.group(
             newEvents: [event], attentionUpserts: [], existing: [:], snapshots: [snapshot.key: snapshot], account: account,
             preferences: NotificationPreferences(disabled: [.ownFinished]), now: F.start

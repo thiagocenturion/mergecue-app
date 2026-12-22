@@ -115,7 +115,7 @@ public nonisolated enum Presentation {
     static func waitingReviewers(_ snapshot: ChangeRequestSnapshot) -> [(person: Person, thread: ReviewThread?)] {
         snapshot.reviewers.filter { $0.state == .changesRequested && $0.person.remoteID != snapshot.key.account.remoteUserID }.map { reviewer in
             let open = snapshot.threads.filter { $0.isUnresolved && $0.rootComment?.author.remoteID == reviewer.person.remoteID }
-            return (reviewer.person, open.max { $0.lastActivityAt ?? .distantPast < $1.lastActivityAt ?? .distantPast })
+            return (reviewer.person, open.max { $0.lastActivityAt < $1.lastActivityAt })
         }
     }
 

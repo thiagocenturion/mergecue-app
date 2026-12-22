@@ -1,5 +1,7 @@
 import Foundation
+import Intents
 import MergeCueCore
+import Security
 import UserNotifications
 
 /// Delivers Sync's grouped notifications through `UNUserNotificationCenter`, one per change request per cycle
@@ -8,6 +10,10 @@ import UserNotifications
 /// `UNUserNotificationCenter` only works inside an app bundle; anywhere else (`swift test`, the headless demo
 /// host, `mergecue-snapshots`) notifications are logged instead of delivered. Demo notifications are titled
 /// "Demo · …" so they can never be mistaken for live activity.
+///
+/// The icon is the person behind it with MergeCue's icon as the badge, or a status sign for CI (D133): macOS draws that
+/// for communication notifications, which need Apple's entitlement and a provisioning profile in the app's signature.
+/// Builds without them (ad-hoc, development) attach the same picture instead.
 ///
 /// Clicking a notification is handled by the app (its `UNUserNotificationCenterDelegate`): `userInfo` carries the
 /// deep link (`Keys.deepLink` = `mergecue://change-request/<id>`), the change request id, the attention item ids
@@ -23,11 +29,50 @@ public final class UserNotificationDeliverer: NotificationDelivering {
         public static let isDemo = "mergecue.is_demo"
     }
 
+    /// The picture for a notification as PNG data: the person's avatar or the status sign. The app draws it.
+    public typealias Artwork = @Sendable (_ person: Person?, _ symbol: NotificationSymbol?) async -> Data?
+
     public let isDemo: Bool
+    private let artwork: Artwork?
     private let log = MCLog(category: "runtime")
 
-    public init(isDemo: Bool) {
+    public init(isDemo: Bool, artwork: Artwork? = nil) {
         self.isDemo = isDemo
+        self.artwork = artwork
+    }
+
+    /// Whether this build's signature lets macOS show a sender's picture as the icon.
+    static let showsSenders: Bool = {
+        guard let task = SecTaskCreateFromSelf(nil) else { return false }
+        let value = SecTaskCopyValueForEntitlement(task, "com.apple.developer.usernotifications.communication" as CFString, nil)
+        return (value as? Bool) == true
+    }()
+
+    /// `content` with `picture` as its icon. Never fails: without a picture the app's icon stays.
+    static func dress(_ content: UNMutableNotificationContent, picture: Data?, sender: String, conversation: String,
+                      asSender: Bool) -> UNNotificationContent {
+        guard let picture else { return content }
+        if asSender {
+            // macOS may print the sender's name as the title, so the sender carries the title we want read.
+            let person = INPerson(
+                personHandle: INPersonHandle(value: sender, type: .unknown), nameComponents: nil, displayName: content.title,
+                image: INImage(imageData: picture), contactIdentifier: nil, customIdentifier: sender
+            )
+            let intent = INSendMessageIntent(
+                recipients: nil, outgoingMessageType: .outgoingMessageText, content: content.body, speakableGroupName: nil,
+                conversationIdentifier: conversation, serviceName: nil, sender: person, attachments: nil
+            )
+            if let dressed = try? content.updating(from: intent) { return dressed }
+        }
+        // macOS moves the file into its own store when the notification is added.
+        let file = FileManager.default.temporaryDirectory.appending(path: "mergecue-\(UUID().uuidString).png")
+        guard (try? picture.write(to: file)) != nil else { return content }
+        if let attachment = try? UNNotificationAttachment(identifier: "picture", url: file) {
+            content.attachments = [attachment]
+        } else {
+            try? FileManager.default.removeItem(at: file)
+        }
+        return content
     }
 
     /// True inside an `.app` bundle with a bundle identifier (UserNotifications traps otherwise).
@@ -100,7 +145,8 @@ public final class UserNotificationDeliverer: NotificationDelivering {
         content.body = "Notifications work. You'll get one grouped notification per pull or merge request."
         content.sound = .default
         content.interruptionLevel = .active
-        let request = UNNotificationRequest(identifier: "ntf_test_\(UUID().uuidString)", content: content, trigger: nil)
+        let dressed = Self.dress(content, picture: await artwork?(nil, .success), sender: "status:success", conversation: "test", asSender: Self.showsSenders)
+        let request = UNNotificationRequest(identifier: "ntf_test_\(UUID().uuidString)", content: dressed, trigger: nil)
         do {
             try await center.add(request)
             log.notice("Test notification delivered (authorization \(status.rawValue)).")
@@ -125,7 +171,11 @@ public final class UserNotificationDeliverer: NotificationDelivering {
         content.userInfo = Self.userInfo(for: notification, isDemo: isDemo)
         content.sound = notification.isUrgent ? .default : nil
         content.interruptionLevel = .active
-        let request = UNNotificationRequest(identifier: notification.id, content: content, trigger: nil)
+        let dressed = Self.dress(
+            content, picture: await artwork?(notification.person, notification.symbol), sender: Self.senderID(notification),
+            conversation: notification.threadIdentifier, asSender: Self.showsSenders
+        )
+        let request = UNNotificationRequest(identifier: notification.id, content: dressed, trigger: nil)
         do {
             // One notification per thing (D57): drop the delivered ones this one repeats.
             let center = UNUserNotificationCenter.current()
@@ -136,6 +186,12 @@ public final class UserNotificationDeliverer: NotificationDelivering {
         } catch {
             log.error("Could not deliver a notification: \(error.localizedDescription)")
         }
+    }
+
+    /// Who macOS files the notification under: the person at their provider, or the status sign.
+    static func senderID(_ notification: GroupedNotification) -> String {
+        if let person = notification.person { return "\(notification.changeRequest.account.id):\(person.remoteID)" }
+        return "status:\(notification.symbol?.rawValue ?? "none")"
     }
 
     public func withdraw(changeRequest: ChangeRequestKey, keepingActionable actionable: Set<String>) async {

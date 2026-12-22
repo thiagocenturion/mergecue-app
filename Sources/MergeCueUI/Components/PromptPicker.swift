@@ -72,6 +72,7 @@ struct PromptPicker: View {
         .accessibilityLabel("Prompt: \(selected?.name ?? "MergeCue default")")
         .sheet(item: $editing) { item in
             PromptEditorSheet(model: model, prompt: item.prompt, isNew: item.isNew, skillContext: skillContext)
+                .outsideCards()
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
         }
     }
@@ -124,6 +125,7 @@ struct PromptEditorSheet: View {
             .task { await model.refreshSkills(repositoryPath: skillContext.repositoryPath) }
             .sheet(item: $editingSkill) { skill in
                 SkillEditSheet(model: model, skill: skill)
+                    .outsideCards()
                     .dynamicTypeSize(model.textSize.dynamicTypeSize)
             }
         } else {

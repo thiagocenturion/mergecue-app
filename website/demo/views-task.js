@@ -179,27 +179,26 @@
 
   function reviewView(key, applied) {
     var s = S[key], r = s.review;
-    var side = '<div class="d-rside"><div class="brand"><img src="assets/icon-256.png" alt="">MergeCue</div><hr><div class="d-tline">' +
-      r.timeline.map(function (t) { return '<div><i>' + I.check + "</i><p><b>" + t[0] + "</b><span>" + t[1] + "</span></p></div>"; }).join("") +
-      '<div class="cur"><i>' + I.refresh + "</i><p><b>Waiting for your review</b><span>" + r.waiting + "</span></p></div></div>" +
-      '<div class="d-full">' + I.listRect + "Full activity &middot; 8</div></div>";
+    var steps = '<div class="d-ms">' + r.timeline.map(function (t) {
+      return '<div class="m"><i>' + I.check + "</i><p><b>" + t[0] + "</b><span>" + t[1] + "</span></p></div><u></u>";
+    }).join("") + '<div class="cur"><i>' + I.refresh + "</i><p><b>Waiting for your review</b><span>" + r.waiting + "</span></p></div></div>";
     var box = function (icon, title, body, extra) { return '<div class="d-rbox"><div class="h">' + I[icon] + "<b>" + title + "</b>" + (extra || "") + "</div>" + body + "</div>"; };
     var rightCol = (r.covers ? '<div class="d-rbox covers"><div class="h"><b>Covers 5 items</b></div>' + r.covers.map(function (c) {
       return '<div class="cov"><span class="ci">' + I[c[0]] + "</span><p><b>" + c[1] + "</b><span>" + c[2] + "</span></p>" + (c[3] ? I.x : "") + "</div>";
     }).join("") + "</div>" : "") +
       box("docText", "What changed", "<ul>" + r.changed.map(function (c) { return "<li>" + c + "</li>"; }).join("") + (r.risk ? '<li class="risk">' + r.risk + "</li>" : "") + "</ul><small>Summary reported by " + r.agent + "</small>") +
       box("flask", "Tests", r.tests[1] ? "<p>" + r.tests[1] + "</p>" : "", '<span class="d-tpass"><i></i>' + r.tests[0] + "</span>") +
-      (r.covers ? "" : box("bubble", "Proposed reply", r.noReply ? '<p class="none">No reply proposed.</p>' : '<div class="q">' + r.reply + I.copy + "</div>")) +
+      (r.covers ? "" : box("bubble", "Proposed reply", r.noReply ? '<p class="none">No reply proposed.</p>' : '<div class="q">' + r.reply + '</div><div class="qf">' + I.pencil + "<span>Click the text to edit it</span>" + I.copy + "</div>")) +
       box("branch", r.head, "<p>This patch is based on the latest state of " + s.repo + " " + s.num + ".</p>", '<span class="hk">' + I.checkCircle + "</span>");
-    return side + '<div class="d-rmain"><div class="d-rh"><span class="d-rback">' + I.chevL + "</span><h3>Patch ready for review</h3>" +
-      '<span class="d-tpill p-ready">' + I.checkCircleFill + "Ready</span>" + ic(I.chevD, "chev") + '<span class="r"><span class="bk">' + I.book + '</span><span class="d-tdots">' + I.dots + "</span></span></div>" +
-      '<div class="d-rm">' + r.sub + "</div>" +
+    return V.sidebar("tasks", s.counts) + '<div class="d-rmain"><div class="d-rh"><span class="d-rback">' + I.chevL + "</span><h3>Patch ready for review</h3>" +
+      '<span class="d-tpill p-ready">' + I.checkCircleFill + "Ready</span>" + ic(I.chevD, "chev") + '<span class="r"><span class="bk">' + I.book + '</span><span class="bk">' + I.listRect + '</span><span class="d-tdots">' + I.dots + "</span></span></div>" +
+      '<div class="d-rm">' + r.sub + "</div>" + steps +
       '<div class="d-rcard"><div class="top"><span class="d-segs"><span class="on">Changes</span><span>Tests</span><span>Reply</span></span><span class="tot"><span class="plus">' + r.totals[0] + '</span><span class="minus">' + r.totals[1] + "</span>" + DOT + r.totals[2] + "</span></div>" +
       '<div class="d-files">' + r.files.map(function (f, i) { return '<div class="' + (i ? "" : "on") + '">' + I.doc + "<b>" + f[0] + '</b><span class="plus">' + f[1] + '</span><span class="minus">' + f[2] + "</span></div>"; }).join("") + "</div>" +
       '<div class="d-code"><div class="d-codeh">' + I.doc + "<b>" + r.path + '</b><span class="ib">' + I.dots + "</span></div>" + code(r.diff, "rv") + "</div></div>" +
       '<div class="d-rright"><div class="d-rcol">' + rightCol + "</div></div></div>" +
       '<div class="d-rbar"><span class="d-btn pri big' + (applied ? " done" : "") + '" data-hit="apply">' + (applied ? I.checkCircleFill : I.checkCircle) + '<span class="d-applytx">' + (applied ? "Patch applied" : "Apply reviewed patch") + "</span></span>" +
-      '<span class="d-btn sec big ghost" data-hit="discard">' + I.trash + "Discard</span><u></u><span class=\"nt\">Nothing is pushed or posted without your approval.</span>" +
+      '<span class="d-btn sec big ghost" data-hit="discard">' + I.trash + 'Discard</span><span class="d-btn sec big ghost">' + I.uturn + "Send Back with Notes&hellip;</span>" +
       '<span class="pub"><b class="d-pub' + (applied ? " on" : "") + '" data-hit="publish">' + I.share + "Publish changes</b><span>Applies patch first. Publishing comes next.</span></span></div>";
   }
 
@@ -213,10 +212,10 @@
       '<div class="ft"><span class="fp">Fingerprint b19d04e7a6c2&hellip;</span><span class="d-btn sec">Decline</span><span class="d-btn sec">Cancel</span><span class="d-btn pri" data-hit="postreply">Post Reply</span></div></div>';
   }
   function batchSheet() {
-    return '<div class="d-sheet d-batch"><div class="h"><i>' + I.bubbles + "</i><div><b>Approve replies on harborline/web-dashboard#912</b><span>Only checked replies are posted, one at a time. MergeCue re-reads the head and each thread right before posting and stops if anything moved.</span></div></div>" +
+    return '<div class="d-sheet d-batch"><div class="h"><i>' + I.bubbles + "</i><div><b>Approve replies on harborline/web-dashboard#912</b><span>Only checked replies are posted, one at a time. MergeCue re-reads each thread right before posting, skips one that changed, and stops if new commits were pushed.</span></div></div>" +
       '<div class="list"><div class="d-repsc">' + S.dash.replies.map(function (r, i) {
         return '<div class="d-rep" data-rep="' + i + '"><div class="t"><span class="d-chk on" data-chk="' + i + '">' + I.check + "</span><b>" + r[0] + "</b><span>&middot; " + r[1] + '</span><span class="d-addr">' + I.checkThin + "Addressed</span></div>" +
-          '<div class="c">' + r[2] + '</div><div class="a">' + r[3] + "</div></div>";
+          '<div class="c">' + r[2] + '</div><div class="a">' + r[3] + '</div><div class="qf">' + I.pencil + "<span>Click the text to edit it</span>" + I.copy + "</div></div>";
       }).join("") + "</div></div>" +
       '<div class="ft"><span class="muted"><span class="d-chkn">4</span> of 4 replies checked</span><span class="d-btn sec">Cancel</span><span class="d-btn pri" data-hit="postall">Post 4 Replies</span></div></div>';
   }

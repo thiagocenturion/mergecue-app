@@ -109,33 +109,56 @@ struct DetailTabsPrompt: View {
     let model: AppModel
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "rectangle.stack")
-                .scaledFont(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.accentText)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(Theme.accentText.opacity(0.14)))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Open details in tabs?")
-                    .scaledFont(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                Text("Keep several pull requests open and switch between them. You can turn this off in Settings.")
-                    .scaledFont(.system(size: 12))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        // The detail panel can be narrow: the buttons go under the text rather than squeezing it to a word per line.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                icon
+                text.frame(minWidth: 240, idealWidth: 240, maxWidth: .infinity, alignment: .leading)
+                buttons
             }
-            Spacer(minLength: 6)
-            Button("Not Now") { withAnimation(Motion.smooth) { model.detailTabsEnabled = false } }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
-                .fixedSize()
-            Button("Use Tabs") { withAnimation(Motion.smooth) { model.detailTabsEnabled = true } }
-                .buttonStyle(GradientButtonStyle(size: .small))
-                .fixedSize()
+            HStack(alignment: .top, spacing: 12) {
+                icon
+                VStack(alignment: .leading, spacing: 10) {
+                    text
+                    buttons
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal, Theme.cardPadding)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
         .glassCard(tint: Theme.accent)
         .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
+    private var icon: some View {
+        Image(systemName: "rectangle.stack")
+            .scaledFont(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Theme.accentText)
+            .frame(width: 32, height: 32)
+            .background(Circle().fill(Theme.accentText.opacity(0.14)))
+            .accessibilityHidden(true)
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Open details in tabs?")
+                .scaledFont(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text("Keep several pull requests open and switch between them. You can turn this off in Settings.")
+                .scaledFont(.system(size: 12))
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 10) {
+            Button("Not Now") { withAnimation(Motion.smooth) { model.detailTabsEnabled = false } }
+                .buttonStyle(SecondaryButtonStyle(size: .small))
+            Button("Use Tabs") { withAnimation(Motion.smooth) { model.detailTabsEnabled = true } }
+                .buttonStyle(GradientButtonStyle(size: .small))
+        }
+        .fixedSize()
     }
 }

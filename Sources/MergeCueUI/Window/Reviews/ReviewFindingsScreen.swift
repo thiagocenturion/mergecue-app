@@ -11,7 +11,7 @@ struct ReviewFindingsScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                BackButton { model.selectedTaskID = nil }
+                BackButton(model: model)
                     .padding(.leading, -6)
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 10) {
@@ -29,7 +29,7 @@ struct ReviewFindingsScreen: View {
                     }
                     Spacer(minLength: 12)
                     Button("Show \(task.origin.providerKind.changeRequestAbbreviation)") {
-                        model.showChangeRequest(task.origin.changeRequest, thread: nil)
+                        model.toggleTaskPanel(.changeRequest, for: record)
                     }
                     .buttonStyle(SecondaryButtonStyle(size: .small))
                     TaskActionsMenu(model: model, record: record)

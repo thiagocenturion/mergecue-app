@@ -26,6 +26,9 @@ extension EngineBackend {
         case .editFinding(let id, let findingID, let body):
             _ = try await engine.editFinding(id, findingID: findingID, body: body)
             return .none
+        case .editReply(let id, let thread, let body):
+            _ = try await engine.editReply(id, thread: thread, body: body)
+            return .none
         case .setFindingDiscarded(let id, let findingID, let discarded):
             _ = try await engine.setFindingDiscarded(id, findingID: findingID, discarded: discarded)
             return AppCommandResult(message: discarded ? "Finding discarded. Nothing was posted." : "Finding restored as a draft.")

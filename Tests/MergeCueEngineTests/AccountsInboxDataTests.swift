@@ -326,9 +326,9 @@ struct AccountsInboxDataTests {
         let task = try await h.submittedTask()
         #expect(task.state == .readyForReview)
         let alert = try #require(h.notifier.delivered.last)
-        #expect(alert.subtitle.hasPrefix("Ready for review"))
+        #expect(alert.title == "Patch ready for review")
         #expect(alert.changeRequest == task.origin.changeRequest)
-        #expect(alert.body.contains(task.id.rawValue))
+        #expect(alert.symbol == .success)
         #expect(!alert.body.contains("backoff cap"), "never the agent's own text")
     }
 

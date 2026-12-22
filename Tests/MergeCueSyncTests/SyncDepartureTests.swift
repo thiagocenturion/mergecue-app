@@ -46,7 +46,7 @@ struct SyncDepartureTests {
         let merged = try #require(try await h.database.snapshot(cr))
         #expect(merged.summary.state == .merged)
         #expect(try await h.events(cr).contains { $0.type == .merged })
-        #expect(h.notifier.delivered.contains { $0.title.hasPrefix("Merged · ") })
+        #expect(h.notifier.delivered.contains { $0.title == "Merged" })
     }
 
     @Test func notFoundDepartureStillForgetsTheChangeRequest() async throws {

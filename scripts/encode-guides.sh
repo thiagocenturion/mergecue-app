@@ -24,7 +24,7 @@ clips=(
   "fix-all|fix-all|0|0|10"
   "patch|patch|0|0|2"
   "send-back|send-back|0|0|14"
-  "approve|approve|0|0|5"
+  "approve|approve|0|0|8"
   "checkout|checkout|0|0|8"
   "thread|thread|0|0|5"
   "providers|providers|0|0|5"

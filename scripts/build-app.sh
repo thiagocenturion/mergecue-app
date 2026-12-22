@@ -8,6 +8,12 @@
 #   SIGNING=adhoc        ad-hoc signature (CODE_SIGN_IDENTITY=-, no team): CI or machines without the certificate
 #   SIGNING=developerid  "Developer ID Application" of team TTSKDZ455K with a secure timestamp, for notarized
 #                        distribution (use scripts/release.sh, which also notarizes and staples)
+#   PROVISIONING_PROFILE_FILE=<file>
+#                        with SIGNING=developerid: the "Developer ID" profile of com.thiagocenturion.MergeCue with
+#                        Communication Notifications (D133). It is embedded and the app signed with that entitlement,
+#                        so notifications show the person's picture with the app icon as the badge. Default:
+#                        release.local.provisionprofile (gitignored) when it exists. Without a profile the entitlement
+#                        is left out (macOS refuses to start an app that claims it unbacked) and the picture is attached.
 #   VERBOSE=1            full xcodebuild output instead of errors/warnings only
 #   XCCONFIG=<file>      extra build settings (release keys and URLs, e.g. config/release.local.xcconfig, gitignored):
 #                        MC_LICENSING_RC_PUBLIC_KEY, MC_LICENSING_CHECKOUT_URL, MC_WEBSITE_URL, MC_UPDATE_FEED_URL,
@@ -88,6 +94,34 @@ rm -rf dist/MergeCue.app
 ditto "$built_app" dist/MergeCue.app
 app="dist/MergeCue.app"
 helper="$app/Contents/MacOS/mergecue-mcp"
+
+profile_file="${PROVISIONING_PROFILE_FILE:-}"
+[[ -z "$profile_file" && -f release.local.provisionprofile ]] && profile_file=release.local.provisionprofile
+communication=com.apple.developer.usernotifications.communication
+if [[ "$signing" == "developerid" && -n "$profile_file" ]]; then
+    section "Embedding the provisioning profile (Communication Notifications)"
+    [[ -f "$profile_file" ]] || fail "PROVISIONING_PROFILE_FILE=$profile_file does not exist"
+    work="$(mktemp -d)"
+    security cms -D -i "$profile_file" -o "$work/profile.plist" 2>/dev/null || fail "$profile_file is not a provisioning profile"
+    profile_value() { /usr/libexec/PlistBuddy -c "Print :$1" "$work/profile.plist" 2>/dev/null || true; }
+    [[ "$(profile_value ProvisionsAllDevices)" == "true" ]] || fail "the profile is not a Developer ID profile"
+    [[ "$(profile_value Entitlements:com.apple.application-identifier)" == "TTSKDZ455K.com.thiagocenturion.MergeCue" ]] ||
+        fail "the profile is for another app"
+    [[ "$(profile_value "Entitlements:$communication")" == "true" ]] || fail "the profile lacks Communication Notifications"
+    cp App/MergeCue.entitlements "$work/app.entitlements"
+    /usr/libexec/PlistBuddy \
+        -c "Add :$communication bool true" \
+        -c "Add :com.apple.application-identifier string TTSKDZ455K.com.thiagocenturion.MergeCue" \
+        -c "Add :com.apple.developer.team-identifier string TTSKDZ455K" "$work/app.entitlements"
+    cp "$profile_file" "$app/Contents/embedded.provisionprofile"
+    # Only the app is signed again; the helper keeps its own signature without entitlements.
+    codesign --force --timestamp --options runtime --entitlements "$work/app.entitlements" \
+        --sign "Developer ID Application: Thiago R. Centurion (TTSKDZ455K)" "$app"
+    rm -rf "$work"
+    echo "  expires $(security cms -D -i "$app/Contents/embedded.provisionprofile" 2>/dev/null | plutil -extract ExpirationDate raw - 2>/dev/null)"
+elif [[ "$signing" == "developerid" ]]; then
+    echo "  No provisioning profile: notifications attach the person's picture instead of using it as the icon (D133)"
+fi
 
 section "Verifying code signatures"
 codesign --verify --deep --strict --verbose=2 "$app"

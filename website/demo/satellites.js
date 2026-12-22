@@ -14,9 +14,16 @@
   }
 
   // ---------- Notifications ----------
+  // The icon says who is behind it (their avatar) or how it went (green check, red cross), with MergeCue's icon as the
+  // badge; the title what happened; then who and where (NotificationText, NotificationArtwork, D133).
   function note(n) {
-    return '<div class="nt-card"><img src="assets/icon-256.png" alt=""><div><p class="t"><b>' + n.title + "</b><span>now</span></p><p>" + n.body + "</p></div></div>";
+    var face = n.who ? V.P[n.who] : '<i class="nt-st ' + n.st + '">' + GLYPH[n.st] + "</i>";
+    return '<div class="nt-card"><span class="nt-ic">' + face + '<img src="assets/icon-256.png" alt=""></span><div><p class="t"><b>' + n.title + "</b><span>now</span></p><p class=\"s\">" + n.sub + "</p><p>" + n.body + "</p></div></div>";
   }
+  var GLYPH = {
+    ok: '<svg viewBox="0 0 24 24"><path d="M6.5 12.6l3.8 3.9 7.2-8.6"/></svg>',
+    bad: '<svg viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg>'
+  };
   function notes() { return '<div class="sat sat-notes"><div class="nt-stack"></div></div>'; }
 
   // ---------- Terminal ----------

@@ -24,6 +24,7 @@ struct TaskList: View {
         return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
+                    ScreenBackButton(model: model)
                     Text("Tasks")
                         .scaledFont(Theme.largeTitle)
                         .foregroundStyle(Theme.textPrimary)
@@ -88,7 +89,7 @@ struct TaskCard: View {
         let snapshot = model.snapshot(task.origin.changeRequest)
         let color = TaskStateStyle.color(record)
         Button {
-            model.selectedTaskID = task.id
+            model.showTask(task.id)
         } label: {
             HStack(spacing: 16) {
                 ProviderBadge(kind: task.origin.providerKind, size: 42, style: .tile)
@@ -127,7 +128,7 @@ struct TaskCard: View {
         .buttonStyle(PlainRowButtonStyle())
         .onHover { isHovering = $0 }
         .contextMenu {
-            Button("Open") { model.selectedTaskID = task.id }
+            Button("Open") { model.showTask(task.id) }
             Section("Set Status") { TaskStatusMenuItems(model: model, task: task) }
             Divider()
             Button("Show \(task.origin.providerKind.changeRequestAbbreviation) Details") { model.showChangeRequest(task.origin.changeRequest, thread: task.origin.thread) }

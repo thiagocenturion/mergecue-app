@@ -500,7 +500,8 @@ public struct NotificationPreferences: Codable, Sendable, Hashable { var disable
 // to Sync on start and on change; NotificationGrouper drops items/informational events of switched-off categories.
 // Attention items, events, rules and tasks are never affected. The engine's own "agent result ready" alert
 // (EngineEnvironment.notifier) honours `agentResults`, pause and quiet hours.
-public struct GroupedNotification: Codable, Sendable, Hashable { var id: String; var threadIdentifier: String /* CR id */; var title: String; var subtitle: String; var body: String; var changeRequest: ChangeRequestKey; var attentionItemIDs: [String]; var isUrgent: Bool; var webURL: URL? }
+public struct GroupedNotification: Codable, Sendable, Hashable { var id: String; var threadIdentifier: String /* CR id */; var title: String; var subtitle: String; var body: String; var changeRequest: ChangeRequestKey; var attentionItemIDs: [String]; var isUrgent: Bool; var webURL: URL?; var person: Person?; var symbol: NotificationSymbol? /* icon (D133) */ }
+// NotificationText (Core) holds every notification's words; UserNotificationDeliverer takes the picture from an injected `Artwork`.
 public protocol NotificationDelivering: Sendable {
     func deliver(_ notification: GroupedNotification) async   // replaces delivered ones it repeats (D57)
     func withdraw(changeRequest: ChangeRequestKey, keepingActionable: Set<String>) async   // default: no-op (D57)
@@ -1047,6 +1048,12 @@ unique-constraint violations.
   with `public protocol AvatarImageLoading` (`AvatarHTTPLoader`: credential-free ephemeral session). Injected with
   `EnvironmentValues.avatarImages` from `AppModel.avatarImages` (live `.shared`, preview synthetic, demo nil = initials).
   `Presentation.actor(_:snapshot:)` / `requester(_:snapshot:)` name the person an item or task is about.
+- Task screen (D135): the sidebar stays; `TaskSplitView` shows the original request and context or the full activity beside the
+  task; `ScreenHistory` (in `AppModel`) backs the title-bar chevron that goes to the previous screen.
+- Nested surfaces (D136): card surfaces go through `NestingAwareCard` (`Components/NestedCards.swift`): inside another card they draw
+  nothing (tinted ones a thin bar). Sheets start a new level.
+- Reply edits (D136): `ReplyEditor` + `ReplyDrafts` (UI) → `MergeCueEngine.editReply(_:thread:body:)`, allowed while the task is ready for
+  review and the reply isn't posted; redacted, bounded, never blank; it drops the task's previews, so approval always shows the new text.
 - App bundle id `com.thiagocenturion.MergeCue` (helper `com.thiagocenturion.MergeCue.mcp`), signed with Apple Development
   (team `TTSKDZ455K`); not sandboxed; Hardened Runtime on; `mergecue-mcp` embedded in `Contents/MacOS/`.
 - Remote write policy (owner): only `post_reply` and `resolve_thread` may be enabled; `request_changes`,

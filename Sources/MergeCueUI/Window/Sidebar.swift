@@ -20,6 +20,7 @@ struct Sidebar: View {
                     VStack(spacing: 4) {
                         ForEach(model.visibleScreens) { screen in
                             SidebarNavItem(screen: screen, isSelected: model.screen == screen, badge: badge(for: screen), compact: compact) {
+                                model.screenHistory = []
                                 model.screen = screen
                                 if screen == .tasks { model.selectedTaskID = nil; model.showsFinishedTasks = false }
                                 model.offerScreenGuide()

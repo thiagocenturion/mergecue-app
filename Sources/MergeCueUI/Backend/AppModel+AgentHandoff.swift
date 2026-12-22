@@ -56,7 +56,7 @@ extension AppModel {
     /// the agent's findings come back as draft comments; the panel following another selection starts none.
     public func startReview(_ key: ChangeRequestKey, focus: ReviewFocus = .full) {
         guard aiEnabled else { return showChangeRequest(key) }
-        screen = isOwnChangeRequest(key) ? .changeRequests : .reviews
+        jump(to: isOwnChangeRequest(key) ? .changeRequests : .reviews)
         selectedChangeRequestID = key.id
         reviewHandoff = ReviewHandoffRequest(changeRequestID: key.id, focus: focus)
         openMainWindow()
@@ -102,7 +102,7 @@ extension AppModel {
     /// Opens the AI side panel for one thread of your own change request (D76).
     public func startThreadAI(_ key: ChangeRequestKey, thread: ThreadKey, goal: ThreadAIGoal) {
         guard showsThreadAI(key) else { return }
-        screen = .changeRequests
+        jump(to: .changeRequests)
         selectedChangeRequestID = key.id
         reviewHandoff = ReviewHandoffRequest(changeRequestID: key.id, focus: .full, thread: ThreadAIRequest(thread: thread, goal: goal))
         openMainWindow()

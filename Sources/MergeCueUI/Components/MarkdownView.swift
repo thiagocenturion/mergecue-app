@@ -317,7 +317,7 @@ struct MarkdownCodeBlock: View {
             }
             .scrollIndicators(.never)
         }
-        .clipShape(SmoothRect())
+        .cardClip()
         .glassCard(tint: isSuggestion ? Theme.mint : nil)
     }
 

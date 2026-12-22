@@ -31,6 +31,7 @@ struct EditablePromptField: View {
     @Binding var text: String
     var height: CGFloat
     var onCopy: () -> Void
+    @Environment(\.isInsideCard) private var isInsideCard
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -42,6 +43,8 @@ struct EditablePromptField: View {
                 .scrollIndicators(.automatic)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: height)
+                // On a card the text starts where the card's other text does (the text view insets it by 5).
+                .padding(.leading, isInsideCard ? -5 : 0)
                 .accessibilityLabel("Handoff text, editable")
             Button(action: onCopy) {
                 Image(systemName: "doc.on.doc")
@@ -50,9 +53,7 @@ struct EditablePromptField: View {
             .help("Copy")
             .accessibilityLabel("Copy")
         }
-        .padding(.horizontal, Theme.cardPadding - 5)
-        .padding(.vertical, 8)
-        .cardBackground(Theme.surfaceSunken, radius: 11, border: Theme.borderStrong)
+        .well(horizontal: Theme.cardPadding - 5, vertical: 8, border: Theme.borderStrong)
         .accessibilityElement(children: .contain)
     }
 }

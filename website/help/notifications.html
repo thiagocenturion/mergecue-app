@@ -58,6 +58,7 @@
         <h2 id="on-page-title">On this page</h2>
         <ul>
           <li><a href="#what">What notifies you</a></li>
+          <li><a href="#read">Reading a notification</a></li>
           <li><a href="#never">What never notifies</a></li>
           <li><a href="#one-per-pr">One per pull request</a></li>
           <li><a href="#click">Clicking a notification</a></li>
@@ -82,6 +83,14 @@
         <li><span class="ui">PRs/MRs I reviewed get merged</span></li>
       </ul>
       <p>Switching a kind off only silences its alerts. The items still appear in your inbox.</p>
+
+      <h2 id="read">Reading a notification</h2>
+      <ul>
+        <li><strong>The title</strong> is what happened: &ldquo;Review requested&rdquo;, &ldquo;Changes requested&rdquo;, &ldquo;New reply&rdquo;, &ldquo;CI failed&rdquo;.</li>
+        <li><strong>The line below</strong> is who did it, or which check failed. When you have pull requests in more than one repository, it names the repository too.</li>
+        <li><strong>The text</strong> quotes the comment and gives the pull request&rsquo;s title. If more happened at once, a last line starting with &ldquo;Also&rdquo; lists it.</li>
+        <li><strong>The picture</strong> is the person&rsquo;s avatar, with the MergeCue icon in the corner. News without a person has a sign instead: a green check when it went well, a yellow warning when something needs care, a red cross when it failed.</li>
+      </ul>
 
       <h2 id="never">What never notifies</h2>
       <ul>

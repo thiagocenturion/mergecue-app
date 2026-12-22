@@ -31,10 +31,10 @@ public struct NotificationPolicy: Sendable, Hashable {
 /// reviewed (`reviewedMerged`, opt-in; D53). Everything else
 /// (own replies, green re-runs, CI recoveries, baseline) stays silent. Items and informational events whose
 /// `NotificationCategory` the owner switched off (`preferences`) never notify — the items themselves are unchanged.
+///
+/// The words follow `NotificationText` (D133): the most important thing leads, the rest is one "Also" line.
+/// `repositories` is every repository the owner follows; with only one, its name is left out.
 public enum NotificationGrouper {
-    /// Maximum summary lines in a notification body.
-    public static let maxBodyLines = 3
-
     public static func group(
         newEvents: [ChangeEvent],
         attentionUpserts: [AttentionItem],
@@ -43,6 +43,7 @@ public enum NotificationGrouper {
         account: Account,
         informationalTypes: Set<ChangeEventType> = [.approval],
         preferences: NotificationPreferences = .allEnabled,
+        repositories: Set<FollowedRepository> = [],
         now: Date
     ) -> [GroupedNotification] {
         let candidates = newEvents.filter { !$0.isBaseline && !$0.isFromCurrentUser && $0.account == account.id }
@@ -75,7 +76,8 @@ public enum NotificationGrouper {
             guard !items.isEmpty || !informational.isEmpty else { return nil }
             let groupEvents = candidates.filter { $0.changeRequest == key }
             return makeNotification(
-                key: key, items: items, informational: informational, events: groupEvents, snapshot: snapshot
+                key: key, items: items, informational: informational, events: groupEvents, snapshot: snapshot,
+                repositories: repositories
             )
         }
     }
@@ -95,23 +97,15 @@ public enum NotificationGrouper {
         items: [AttentionItem],
         informational: [ChangeEvent],
         events: [ChangeEvent],
-        snapshot: ChangeRequestSnapshot?
+        snapshot: ChangeRequestSnapshot?,
+        repositories: Set<FollowedRepository>
     ) -> GroupedNotification {
         let sample = events[0]
-        let kind = key.kind
-        // Only approvals: lead with the good news (D47).
-        let onlyApprovals = items.isEmpty && !informational.isEmpty && informational.allSatisfy { $0.type == .approval }
-        let onlyMerged = items.isEmpty && !informational.isEmpty && informational.allSatisfy { $0.type == .merged }
-        let onlyClosed = items.isEmpty && !informational.isEmpty && informational.allSatisfy { $0.type == .closedWithoutMerge }
-        let lead = onlyApprovals ? "Approved · " : onlyMerged ? "Merged · " : onlyClosed ? "Closed · " : ""
-        let title = lead + "\(sample.repoFullPath) \(kind.formattedNumber(key.number))"
-        let crTitle = snapshot?.summary.title ?? sample.title
-        let subtitle = "\(kind.displayName) · \(crTitle)"
-
-        var lines = items.map { "\($0.reason.displayName): \($0.summary)" }
-        lines += informational.map(\.summary)
-        var body = lines.prefix(maxBodyLines).joined(separator: "\n")
-        if lines.count > maxBodyLines { body += "\n+\(lines.count - maxBodyLines) more" }
+        let lead = items.isEmpty ? newsLead(informational) : itemLead(items, events: events, snapshot: snapshot)
+        let repository = NotificationText.repositoryLabel(
+            FollowedRepository(provider: key.repo.account.kind, fullPath: sample.repoFullPath), among: repositories
+        )
+        let also = lead.others.isEmpty ? nil : "Also: " + lead.others.joined(separator: ", ")
 
         var webURL = snapshot?.summary.webURL
         if items.count == 1, let threadKey = items[0].thread, let thread = snapshot?.thread(threadKey) {
@@ -123,14 +117,75 @@ public enum NotificationGrouper {
         return GroupedNotification(
             id: "ntf_" + ContentDigest.sha256Hex(fingerprint).prefix(24),
             threadIdentifier: key.id,
-            title: title,
-            subtitle: subtitle,
-            body: body,
+            title: lead.title,
+            subtitle: NotificationText.subtitle(lead.who, repository),
+            body: NotificationText.body([lead.detail, snapshot?.summary.title ?? sample.title, also]),
             changeRequest: key,
             attentionItemIDs: items.map(\.id),
             topics: Array(Set(informational.map { "event:" + $0.type.rawValue })).sorted(),
             isUrgent: items.contains { $0.priority >= .high },
-            webURL: webURL
+            webURL: webURL,
+            person: lead.person,
+            symbol: lead.person == nil ? lead.symbol : nil
         )
+    }
+
+    /// What a notification is about: its most important thing, and the titles of everything else in it.
+    private struct Lead {
+        var title: String
+        /// The people behind it, or the failed checks.
+        var who: String?
+        var detail: String?
+        var person: Person?
+        var symbol: NotificationSymbol?
+        var others: [String]
+    }
+
+    /// `items` are sorted by importance; the ones that share the first one's reason lead together.
+    private static func itemLead(_ items: [AttentionItem], events: [ChangeEvent], snapshot: ChangeRequestSnapshot?) -> Lead {
+        let reason = items[0].reason
+        let leading = items.filter { $0.reason == reason }
+        let leadEvents = leading.compactMap { latestEvent(of: $0, in: events) }
+        var people = leadEvents.compactMap(\.actor)
+        if people.isEmpty, [.reviewRequested, .reapprovalNeeded, .updatedSinceReview].contains(reason), let author = snapshot?.summary.author {
+            people = [author]
+        }
+        var who = NotificationText.names(people)
+        var detail = leadEvents.lazy.compactMap(NotificationText.quote).first
+        if reason == .ciFailed {
+            let checks = leading.compactMap { $0.check.flatMap { snapshot?.check($0) } }
+            who = checks.isEmpty ? nil : checks.prefix(2).map(\.name).joined(separator: ", ") + (checks.count > 2 ? " and \(checks.count - 2) more" : "")
+            detail = checks.lazy.compactMap(\.summary).first { !$0.isEmpty }.map { EventDeriver.excerpt($0, maxBytes: 120) }
+        } else if detail == nil, reason == .changesRequested, let reviewer = people.first {
+            // A review without a text of its own: its first comment says what to change.
+            detail = events.first { $0.type == .reviewComment && $0.actor?.remoteID == reviewer.remoteID }.flatMap(NotificationText.quote)
+        }
+        var others: [String] = []
+        for other in items.map(\.reason) where other != reason {
+            let title = NotificationText.title(for: other, count: items.count { $0.reason == other })
+            if !others.contains(title) { others.append(title) }
+        }
+        return Lead(title: NotificationText.title(for: reason, count: leading.count), who: who, detail: detail,
+                    person: people.first, symbol: NotificationText.symbol(for: reason), others: others)
+    }
+
+    /// News on a change request with nothing to do: an approval, a merge.
+    private static func newsLead(_ informational: [ChangeEvent]) -> Lead {
+        // How it ended matters more than an approval on the way there.
+        let first = informational.first { $0.type != .approval } ?? informational[0]
+        let same = informational.filter { $0.type == first.type }
+        let people = same.compactMap(\.actor)
+        var others: [String] = []
+        for event in informational where event.type != first.type {
+            let title = NotificationText.title(for: event.type)
+            if !others.contains(title) { others.append(title) }
+        }
+        return Lead(title: NotificationText.title(for: first.type), who: NotificationText.names(people),
+                    detail: same.lazy.compactMap(NotificationText.quote).first, person: people.first,
+                    symbol: NotificationText.symbol(for: first.type), others: others)
+    }
+
+    private static func latestEvent(of item: AttentionItem, in events: [ChangeEvent]) -> ChangeEvent? {
+        events.filter { item.eventIDs.contains($0.id) }.max { $0.occurredAt < $1.occurredAt }
     }
 }

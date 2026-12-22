@@ -55,7 +55,7 @@
     promo: { prov: "gh", title: "Apply promo codes before tax", repo: "harborline/checkout-api #1287", n: 1 },
     ledger: { prov: "gl", title: "Batch multi-currency payouts", repo: "harborline/ledger !214", n: 1 },
     mobile: { prov: "bb", title: "Queue receipts while offline", repo: "harborline/mobile-app #358", n: 1 },
-    dash: { prov: "gh", title: "Paginate and export payouts", repo: "harborline/web-dashboard #912", n: 3, fixall: true }
+    dash: { prov: "gh", title: "Paginate and export payouts", repo: "harborline/web-dashboard #912", n: 3, fixall: 5 }
   };
   var ITEMS = {
     promo: { kind: "Changes requested", time: "3 min ago", icon: "bang", tone: "needs", title: "Tom&aacute;s requested changes", sub: "discount.go:139",
@@ -72,7 +72,7 @@
   function groupRow(k) {
     var g = GROUPS[k];
     return '<div class="d-group" data-id="wg-' + k + '"><span class="badge b-' + g.prov + '">' + Mk[g.prov + "C"] + "</span><p><b>" + g.title + "</b><span>" + g.repo + "</span></p>" +
-      '<span class="d-count">' + g.n + "</span>" + (g.fixall ? ic(I.rules, "gi") : "") + ic(I.open, "gi") + ic(I.chevD, "gi chev") + "</div>";
+      '<span class="d-count">' + g.n + "</span>" + (g.fixall ? '<span class="d-btn sec sm d-fixall">' + I.rules + "Fix all (" + g.fixall + ")</span>" : "") + ic(I.open, "gi") + ic(I.chevD, "gi chev") + "</div>";
   }
   function statusIcon(it) {
     if (it.icon === "reapprove") return '<span class="si si-wait">' + I.refresh + "</span>";

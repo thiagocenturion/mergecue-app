@@ -48,7 +48,7 @@ public actor EngineBackend: AppBackend {
         }
 
         @Sendable public static func sendTest() async -> String? {
-            await UserNotificationDeliverer(isDemo: false).deliverTest()
+            await UserNotificationDeliverer(isDemo: false, artwork: NotificationArtwork.live).deliverTest()
         }
     }
 
@@ -96,6 +96,13 @@ public actor EngineBackend: AppBackend {
         runtimeOptions: RuntimeOptions = RuntimeOptions(),
         options: Options = Options()
     ) async throws -> EngineBackend {
+        var runtimeOptions = runtimeOptions
+        if runtimeOptions.notifier == nil {
+            // Demo people have made-up picture addresses: their initials are drawn, nothing is downloaded.
+            runtimeOptions.notifier = UserNotificationDeliverer(
+                isDemo: mode == .demo, artwork: mode == .demo ? NotificationArtwork.offline : NotificationArtwork.live
+            )
+        }
         let runtime = switch mode {
         case .live: try await MergeCueRuntime.makeLive(paths: paths, appVersion: appVersion, options: runtimeOptions)
         case .demo: try await MergeCueRuntime.makeDemo(paths: paths, appVersion: appVersion, options: runtimeOptions)

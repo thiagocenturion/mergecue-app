@@ -17,28 +17,19 @@ public struct MainWindowView: View {
         self.model = model
     }
 
-    /// The result review is a focused screen with its own leading timeline column instead of the sidebar.
-    private var isFocusedReview: Bool {
-        model.screen == .tasks && model.task(model.selectedTaskID)?.state == .readyForReview
-    }
-
     public var body: some View {
         HStack(spacing: 0) {
-            if !isFocusedReview {
-                // A floating glass sidebar (D43): inset from the window edges, the glow running underneath.
-                Sidebar(model: model, compact: compactSidebar)
-                    .frame(width: compactSidebar ? Theme.compactSidebarWidth : Theme.sidebarWidth)
-                    .frame(maxHeight: .infinity)
-                    .glassCard()
-                    // The panel floats below the traffic lights and the sidebar toggle, never under them (D48).
-                    .padding(.top, MainWindowMetrics.titlebarInset)
-                    .padding([.leading, .bottom, .trailing], Sidebar.floatingInset)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
-            }
+            // A floating glass sidebar (D43): inset from the window edges, the glow running underneath.
+            Sidebar(model: model, compact: compactSidebar)
+                .frame(width: compactSidebar ? Theme.compactSidebarWidth : Theme.sidebarWidth)
+                .frame(maxHeight: .infinity)
+                .glassCard()
+                // The panel floats below the traffic lights and the sidebar toggle, never under them (D48).
+                .padding(.top, MainWindowMetrics.titlebarInset)
+                .padding([.leading, .bottom, .trailing], Sidebar.floatingInset)
             ScreenContent(model: model)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .animation(Motion.smooth, value: isFocusedReview)
         .animation(Motion.smooth, value: compactSidebar)
         // One glow for the whole window, so navigating keeps the loop running instead of restarting it.
         .auroraBackdrop(height: 560)
@@ -304,9 +295,12 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
                         }
                     )
                 }
-                detail
-                    .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(alignment: .leading, spacing: 4) {
+                    // With the list folded away its chevron goes too: the detail carries it (D135).
+                    if !showsList { ScreenBackButton(model: model).padding(.leading, 16) }
+                    detail.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .padding(.top, MainWindowMetrics.contentTopInset - 8)
                 if showsInspector {
                     inspector
                         .padding(.top, MainWindowMetrics.contentTopInset - 8)

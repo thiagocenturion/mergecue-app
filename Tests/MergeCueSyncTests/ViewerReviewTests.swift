@@ -145,7 +145,7 @@ struct ViewerReviewTests {
         #expect(active.map(\.reason) == [.reapprovalNeeded])
         #expect(try await h.events(cr).contains { $0.type == .approvalReset && !$0.isFromCurrentUser })
         let notification = try #require(h.notifier.delivered.last)
-        #expect(notification.body.contains("Re-approval needed"))
+        #expect(notification.title == "Re-approval needed")
 
         remote.update(cr) { $0 = $0.touched(2_000); $0.reviewers = [Reviewer(person: F.mona, state: .approved)] }
         await h.advance(900)
@@ -200,7 +200,7 @@ struct ViewerReviewTests {
         let on = NotificationPreferences.allEnabled.setting(.reviewedMerged, enabled: true)
         let notification = notify(on)
         #expect(notification.count == 1)
-        #expect(notification.first?.title.hasPrefix("Merged · ") == true)
+        #expect(notification.first?.title == "Merged")
     }
 
     @Test func optInCategoriesEncodeOnlyWhenEnabled() throws {

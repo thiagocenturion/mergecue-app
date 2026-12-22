@@ -85,7 +85,7 @@ extension EngineBackend {
                                     : "Sent back with your notes. Task \(id) is waiting for your agent.")
 
         // MARK: Review gate
-        case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .setFindingDiscarded, .requestFindingsPreview:
+        case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .editReply, .setFindingDiscarded, .requestFindingsPreview:
             return try await executeFindings(command)
         case .requestActionPreview(let id, let kind):
             let preview = try await engine.previewAction(id, kind)

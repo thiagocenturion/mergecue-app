@@ -140,7 +140,7 @@ struct TestsCard: View {
     }
 }
 
-/// The agent's proposed reply with a copy button.
+/// The agent's proposed reply, editable in place.
 struct ProposedReplyCard: View {
     let model: AppModel
     let record: TaskRecord
@@ -149,28 +149,8 @@ struct ProposedReplyCard: View {
         ReviewSideCard(title: record.task.threadReplies.isEmpty ? "Proposed reply" : "Proposed replies", symbol: "bubble.left") { EmptyView() } content: {
             if !record.task.threadReplies.isEmpty {
                 ThreadRepliesSummary(model: model, record: record)
-            } else if let reply = record.task.proposedReply {
-                ZStack(alignment: .bottomTrailing) {
-                    Text(reply)
-                        .scaledFont(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(Theme.textPrimary.opacity(0.9))
-                        .lineSpacing(3)
-                        .lineLimit(9)
-                        .textSelection(.enabled)
-                        .padding(12)
-                        .padding(.bottom, 18)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        model.copyToPasteboard(reply)
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                    }
-                    .buttonStyle(IconButtonStyle(size: 26, filled: false))
-                    .help("Copy the proposed reply")
-                    .accessibilityLabel("Copy the proposed reply")
-                    .padding(6)
-                }
-                .cardBackground(Theme.surfaceSunken, radius: 10, border: Theme.borderStrong)
+            } else if record.task.proposedReply != nil {
+                ReplyEditor(model: model, record: record, font: .system(size: 12, design: .monospaced))
             } else {
                 Text("No reply proposed.")
                     .scaledFont(.system(size: 13))

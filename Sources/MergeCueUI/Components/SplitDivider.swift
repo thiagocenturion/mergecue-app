@@ -4,6 +4,7 @@ import SwiftUI
 /// A draggable split line between two columns (D49): hover shows the left/right resize cursor and a highlighted
 /// grabber; dragging resizes the controlled pane within `range`; double-click restores the default width.
 struct SplitDivider: View {
+    static let thickness: CGFloat = 12
     /// Width of the controlled pane.
     @Binding var width: CGFloat
     var range: ClosedRange<CGFloat>
@@ -28,7 +29,7 @@ struct SplitDivider: View {
                 .shadow(color: Theme.accent.opacity(active ? 0.45 : 0), radius: 6)
                 .animation(reduceMotion ? nil : Motion.hover, value: active)
         }
-        .frame(width: 12)
+        .frame(width: Self.thickness)
         .contentShape(Rectangle())
         .onHover { hovering in
             // A drag passing over the line (a card or a group being moved, D74) is not the owner aiming at it, and

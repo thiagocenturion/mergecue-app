@@ -50,6 +50,10 @@ public struct GroupedNotification: Codable, Sendable, Hashable {
     public var topics: [String]
     public var isUrgent: Bool
     public var webURL: URL?
+    /// Who is behind it: their picture is the notification's icon (D133).
+    public var person: Person?
+    /// The icon when nobody in particular is behind it (CI, a merge); nil with no person = the app's icon.
+    public var symbol: NotificationSymbol?
 
     public init(
         id: String,
@@ -61,7 +65,9 @@ public struct GroupedNotification: Codable, Sendable, Hashable {
         attentionItemIDs: [String] = [],
         topics: [String] = [],
         isUrgent: Bool = false,
-        webURL: URL? = nil
+        webURL: URL? = nil,
+        person: Person? = nil,
+        symbol: NotificationSymbol? = nil
     ) {
         self.id = id
         self.threadIdentifier = threadIdentifier ?? changeRequest.id
@@ -73,6 +79,8 @@ public struct GroupedNotification: Codable, Sendable, Hashable {
         self.topics = topics
         self.isUrgent = isUrgent
         self.webURL = webURL
+        self.person = person
+        self.symbol = symbol
     }
 }
 

@@ -224,10 +224,7 @@ struct HandoffStepView: View {
                     .buttonStyle(SecondaryButtonStyle(size: .small))
                     .fixedSize()
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 8)
-            .padding(.vertical, 8)
-            .overlay(SmoothRect().strokeBorder(Theme.border, lineWidth: 1))
+            .well(horizontal: 14, vertical: 8)
         }
     }
 

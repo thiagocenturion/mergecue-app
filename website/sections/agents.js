@@ -515,7 +515,7 @@
       calls: [["claim_task"], ["get_change_context"], ["get_diff"], ["submit_review_findings"]],
     },
     {
-      trigger: `<div class="ax-banner"><img src="assets/icon-256.png" alt="" width="34" height="34"><div><p><b>MergeCue</b><span>now</span></p><b>CI failed on harborline/ledger #412</b><span>go test ./settlement/... · TestSettlementRounding</span></div></div>
+      trigger: `<div class="ax-banner"><i class="ax-ni">${I.xmark}<img src="assets/icon-256.png" alt="" width="17" height="17"></i><div><p><b>CI failed</b><span>now</span></p><b>go test · ledger</b><span>TestSettlementRounding failed</span></div></div>
         <div class="ax-btns ax-cibtn"><span class="ax-btn ax-primary ax-sm ax-go">${I.sparkles}<span>Investigate with AI</span></span><span class="ax-btn ax-secondary ax-sm">See checks</span></div>`,
       result: `<div class="ax-card ax-log">
           <p class="ax-lh"><b>Log excerpt</b><span>read by your agent through get_ci_failure</span></p>

@@ -25,7 +25,7 @@ struct SendBackButton: View {
         .fixedSize()
         .help("Tell the agent what to change and hand the task back to it. Nothing is written or posted.")
         .sheet(isPresented: $isPresented) {
-            SendBackSheet(model: model, record: record) { isPresented = false }
+            SendBackSheet(model: model, record: record) { isPresented = false }.outsideCards()
         }
     }
 }

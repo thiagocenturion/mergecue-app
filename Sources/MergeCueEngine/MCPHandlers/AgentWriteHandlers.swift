@@ -288,20 +288,29 @@ extension MergeCueEngine {
     }
 
     /// "Agent result ready for review" alert (Settings ▸ Notifications ▸ Agent results), after the state is committed.
-    /// Honours the switch, pause and quiet hours. The body is the task's title only — never the agent's text.
+    /// Honours the switch, pause and quiet hours. The body is the change request's title, never the agent's text.
     func notifyResultReady(_ task: MCTask, agentName: String) async {
         guard let notifier = env.notifier, await allowsNotification(.agentResults) else { return }
         let key = task.origin.changeRequest
+        let title = switch task.type {
+        case .fixReview, .addressSuggestion, .investigateCI: "Patch ready for review"
+        case .draftReply: "Reply ready for review"
+        case .review: "Review ready"
+        }
+        let changeRequestTitle = (try? await database.snapshot(key))?.summary.title
+        let followed = (try? await database.followedRepositories()) ?? []
+        let repository = FollowedRepository(provider: key.repo.account.kind, fullPath: task.origin.changeRequestRef.repoFullPath)
         let notification = GroupedNotification(
             id: "ntf_task_" + ContentDigest.sha256Hex("\(task.id.rawValue)|\(task.version)").prefix(24),
             threadIdentifier: key.id,
-            title: "\(task.origin.changeRequestRef.repoFullPath) \(key.kind.formattedNumber(key.number))",
-            subtitle: "Ready for review · \(task.type.displayName)",
-            body: "\(agentName) submitted a result for task \(task.id.rawValue). Review it in MergeCue. Nothing was published.",
+            title: title,
+            subtitle: NotificationText.subtitle(agentName, NotificationText.repositoryLabel(repository, among: followed)),
+            body: NotificationText.body([changeRequestTitle, "Nothing was pushed or posted."]),
             changeRequest: key,
             attentionItemIDs: task.coveredAttentionIDs,
             topics: ["task:" + task.id.rawValue],
-            isUrgent: false
+            isUrgent: false,
+            symbol: .success
         )
         await notifier.deliver(notification)
     }

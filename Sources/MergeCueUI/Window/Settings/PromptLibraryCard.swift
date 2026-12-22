@@ -22,6 +22,7 @@ struct PromptLibraryCard: View {
         }
         .sheet(item: $editing) { item in
             PromptEditorSheet(model: model, prompt: item.prompt, isNew: item.isNew)
+                .outsideCards()
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
         }
     }

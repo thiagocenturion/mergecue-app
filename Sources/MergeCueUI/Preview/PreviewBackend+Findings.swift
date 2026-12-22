@@ -75,6 +75,17 @@ extension PreviewBackend {
                 finding.editedBody = trimmed.isEmpty || trimmed == finding.body ? nil : trimmed
             }
             return .none
+        case .editReply(let id, let thread, let body):
+            guard let index = state.tasks.firstIndex(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
+            let text = SecretRedactor.redact(body.trimmingCharacters(in: .whitespacesAndNewlines))
+            guard !text.isEmpty else { throw AppBackendError.invalidInput("Write a reply first.") }
+            if let position = state.tasks[index].task.threadReplies.firstIndex(where: { $0.thread == thread }) {
+                state.tasks[index].task.threadReplies[position].reply = text
+            } else {
+                state.tasks[index].task.proposedReply = text
+            }
+            state.tasks[index].task.version += 1
+            return .none
         case .setFindingDiscarded(let id, let findingID, let discarded):
             try updateFinding(id, findingID) { $0.status = discarded ? .discarded : .draft }
             return AppCommandResult(message: discarded ? "Finding discarded. Nothing was posted." : "Finding restored as a draft.")

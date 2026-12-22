@@ -239,7 +239,7 @@ struct DiffView: View {
                     .scrollIndicators(.automatic)
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewportWidth = $0 }
                 }
-                .clipShape(SmoothRect())
+                .cardClip()
                 .cardBackground(Theme.surfaceSunken)
             }
         }
@@ -313,6 +313,10 @@ private struct DiffLineRow: View {
 
 /// A bounded, redacted log excerpt (CI output, or test output an agent reported) with failure lines highlighted.
 struct LogExcerptView: View {
+    /// How far a failure line's band reaches past the text on a card.
+    private static let lineInset: CGFloat = 8
+    @Environment(\.isInsideCard) private var isInsideCard
+    @State private var viewportWidth: CGFloat = 0
     var excerpt: LogExcerpt
     var maxHeight: CGFloat = 260
     /// Who produced the output; it names the label (B9).
@@ -342,18 +346,24 @@ struct LogExcerptView: View {
                             .scaledFont(.system(.caption, design: .monospaced))
                             .foregroundStyle(Self.isFailure(line) ? Theme.criticalText : Theme.textPrimary)
                             .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, 8)
+                            // Clear of the box's rounded corners, first and last line included.
+                            .padding(.horizontal, isInsideCard ? Self.lineInset : 20)
                             .padding(.vertical, 0.5)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Self.isFailure(line) ? Theme.critical.opacity(0.08) : Color.clear)
                     }
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, isInsideCard ? 6 : 16)
                 .textSelection(.enabled)
+                // A log narrower than its box starts at the left, not in the middle.
+                .frame(minWidth: viewportWidth, alignment: .leading)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewportWidth = $0 }
             .frame(maxHeight: maxHeight)
-            .clipShape(SmoothRect())
+            .cardClip()
             .cardBackground(Theme.surfaceSunken)
+            // On a card there is no box: the lines start where the card's other text does.
+            .padding(.horizontal, isInsideCard ? -Self.lineInset : 0)
             .accessibilityLabel(source.accessibilityLabel)
         }
     }

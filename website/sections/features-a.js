@@ -419,22 +419,26 @@
     await A.wait(1600);
   }
 
-  // ---------- Scene 2: notifications (NotificationGrouper titles; one per pull request) ----------
+  // ---------- Scene 2: notifications (NotificationText and NotificationArtwork, D133; one per pull request) ----------
+  // t: what happened, s: who and where, b: the words and the pull request's title. who: their avatar; st: a status sign.
   var NOTE = {
-    promo: { t: "harborline/checkout-api #1287", s: "GitHub &middot; Apply promo codes before tax",
-      b: "Changes requested: Tom&aacute;s Herrera requested changes\nReview comment: internal/pricing/discount.go:139 Tom&aacute;s Herrera: This discounts the tax too: Promo.Apply runs on the taxed amount&hellip;" },
-    ci: { t: "harborline/ledger !214", s: "GitLab &middot; Batch multi-currency payouts", b: "CI failed: test:unit: failed on d93a1f6: 1 of 34 tests failed" },
-    dash: { t: "harborline/web-dashboard #912", s: "GitHub &middot; Paginate and export payouts",
-      b: "Review comment: PayoutsTable.tsx:142 Ingrid Solberg: Keep the page and search in the URL, please.\nCI failed: ci / e2e (chromium): failed on f07c2b1\nReview comment: exportCsv.ts:19 Amara Okafor: Amounts go out as floats&hellip;" },
-    req: { t: "harborline/mobile-app #358", s: "Bitbucket &middot; Queue receipts while offline", b: "Review requested: Youssef Benali requested your review" },
-    appr: { t: "Approved &middot; harborline/mobile-app #356", s: "Bitbucket &middot; Remember last payment method", b: "Aiko Tanaka approved" },
-    agent: { t: "harborline/checkout-api #1287", s: "Ready for review &middot; Fix review feedback",
-      b: "Claude Code submitted a result for task mc_pr0m07. Review it in MergeCue. Nothing was published." },
-    merged: { t: "Merged &middot; harborline/checkout-api #1280", s: "GitHub &middot; Round refunds per line", b: "Merged" }
+    promo: { who: "tomas", t: "Changes requested", s: "Tom&aacute;s Herrera &middot; checkout-api",
+      b: "&ldquo;This discounts the tax too: Promo.Apply runs on the taxed amount&hellip;&rdquo;\nApply promo codes before tax" },
+    ci: { st: "bad", t: "CI failed", s: "test:unit &middot; ledger", b: "1 of 34 tests failed\nBatch multi-currency payouts" },
+    dash: { st: "bad", t: "CI failed", s: "ci / e2e (chromium) &middot; web-dashboard",
+      b: "1 of 42 tests failed\nPaginate and export payouts\nAlso: 2 new comments" },
+    req: { who: "youssef", t: "Review requested", s: "Youssef Benali &middot; mobile-app", b: "Queue receipts while offline" },
+    appr: { who: "aiko", t: "Approved", s: "Aiko Tanaka &middot; mobile-app", b: "Remember last payment method" },
+    agent: { st: "ok", t: "Patch ready for review", s: "Claude Code &middot; checkout-api", b: "Apply promo codes before tax\nNothing was pushed or posted." },
+    merged: { st: "ok", t: "Merged", s: "checkout-api", b: "Round refunds per line" }
+  };
+  var SIGN = {
+    ok: '<svg viewBox="0 0 24 24"><path d="M6.5 12.6l3.8 3.9 7.2-8.6"/></svg>',
+    bad: '<svg viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg>'
   };
   function banner(k) {
-    var n = NOTE[k];
-    return '<div class="fa-nb" data-n="' + k + '"><img src="assets/icon-256.png" alt=""><div class="tx"><div class="tl"><b>' + n.t + "</b><time>now</time></div>" +
+    var n = NOTE[k], face = n.who ? av(n.who) : '<i class="st ' + n.st + '">' + SIGN[n.st] + "</i>";
+    return '<div class="fa-nb" data-n="' + k + '"><span class="ni">' + face + '<img src="assets/icon-256.png" alt=""></span><div class="tx"><div class="tl"><b>' + n.t + "</b><time>now</time></div>" +
       '<div class="sub">' + n.s + '</div><div class="bd">' + n.b + "</div></div></div>";
   }
   function notifHTML() {
@@ -481,12 +485,12 @@
     tick("9:42");
     A.cap(null, "bottom");
     push("promo");
-    A.cap("A reviewer asked for changes. You hear about it once.", "bottom");
+    A.cap("What happened, who did it, and their face.", "bottom");
     A.mark("one");
     await A.wait(3000);
     tick("9:44");
     push("ci");
-    A.cap("Red CI, with the job and how many tests failed.", "bottom");
+    A.cap("Red CI has its own sign, with the job and how many tests failed.", "bottom");
     await A.wait(3000);
     // Three events on one pull request collapse into one banner.
     tick("9:47");
@@ -523,12 +527,12 @@
     await A.wait(2800);
     tick("9:58");
     push("appr");
-    A.cap("Approved. Good news leads the title.", "bottom");
+    A.cap("Good news reads just as fast.", "bottom");
     A.mark("stack");
     await A.wait(2800);
     tick("10:05");
     var agent = push("agent");
-    A.cap("Your agent's patch is ready. Nothing was published.", "bottom");
+    A.cap("Your agent's patch is ready. Nothing was pushed.", "bottom");
     await A.wait(3000);
     // Click it: the popover opens on that item, already selected.
     await A.click({ el: agent, x: 0.45, y: 0.4 }, { press: false });

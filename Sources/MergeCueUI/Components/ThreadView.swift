@@ -275,6 +275,8 @@ struct CodeContextCard: View {
     var isLoading = false
     var checkoutPath: String?
     var onOpen: ((URL) -> Void)?
+    @Environment(\.isInsideCard) private var isInsideCard
+    @State private var viewportWidth: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -310,7 +312,7 @@ struct CodeContextCard: View {
                 .disabled(editorURL == nil)
                 .help(editorURL == nil ? "Map a local checkout to open this file" : "Open \(anchor.path) from your mapped checkout")
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, isInsideCard ? 0 : 14)
             .padding(.vertical, 10)
             ThemeDivider()
             if lines.isEmpty, isLoading {
@@ -344,12 +346,15 @@ struct CodeContextCard: View {
                         }
                     }
                     .padding(.vertical, 8)
+                    // Short lines still colour the whole row.
+                    .frame(minWidth: viewportWidth, alignment: .leading)
                 }
                 .scrollIndicators(.never)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewportWidth = $0 }
             }
         }
         // Clip the code rows, then add the glass: clipping after the glass would cut its shadow in a hard line.
-        .clipShape(SmoothRect())
+        .cardClip()
         .cardBackground(Theme.surface)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Code context, \(anchor.path)\(anchor.line.map { " line \($0)" } ?? "")")
@@ -475,9 +480,8 @@ struct UntrustedQuote: View {
                 CommentBody(text: quote.text)
             }
         }
-        .padding(Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surfaceSunken, radius: 10)
+        .well()
     }
 
     private var provenance: String {

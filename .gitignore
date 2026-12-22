@@ -15,3 +15,4 @@ xcuserdata/
 
 # Stale local app bundle (security-audit-2 S2-L4): releases are the only supported download.
 /MergeCue.app/
+*.provisionprofile

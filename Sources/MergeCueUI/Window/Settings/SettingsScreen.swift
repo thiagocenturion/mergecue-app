@@ -7,13 +7,16 @@ struct SettingsList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Settings")
-                .scaledFont(.system(size: 24, weight: .bold))
-                .foregroundStyle(Theme.textPrimary)
-                .padding(.horizontal, 8)
-                .padding(.top, 8)
-                .padding(.bottom, 14)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 4) {
+                ScreenBackButton(model: model)
+                Text("Settings")
+                    .scaledFont(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
+            .padding(.bottom, 14)
             // Settings › License only in builds that check licenses.
             ForEach(SettingsTab.allCases.filter { model.licensingEnabled || $0 != .license }) { tab in
                 let isSelected = model.settingsTab == tab

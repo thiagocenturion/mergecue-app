@@ -106,11 +106,12 @@ struct PRGroupView<Rows: View>: View {
                     .transition(.opacity)
             }
             if let fixAll, let onFixAll {
-                // An icon like the provider link beside it, so the title keeps its room; the tooltip spells it out.
+                // Named, not a bare icon: this is the way to several comments at once, and people missed it (D134).
                 Button(action: onFixAll) {
-                    Image(systemName: "wand.and.stars")
+                    Label(fixAll.shortTitle, systemImage: "wand.and.stars").lineLimit(1)
                 }
-                .buttonStyle(IconButtonStyle(size: compact ? 24 : 26, filled: false))
+                .buttonStyle(SecondaryButtonStyle(size: .small))
+                .fixedSize()
                 .help("\(fixAll.buttonTitle). \(fixAll.help)")
                 .accessibilityLabel(fixAll.buttonTitle)
                 .accessibilityHint(fixAll.help)

@@ -1,29 +1,30 @@
 import MergeCueCore
 import SwiftUI
 
-/// Result review (`ready_for_review`): a focused screen with the task's milestones on the left, the diff / tests /
-/// reply in the middle, the agent's summary, test outcome, proposed reply and PR-head check on the right, and the
-/// review gate at the bottom — apply the patch first; publishing is a separate, later action.
+/// Result review (`ready_for_review`): the task's milestones in a row under the title, the diff / tests / reply in the
+/// middle, the agent's summary, test outcome, proposed reply and PR-head check on the right, and the review gate at
+/// the bottom — apply the patch first; publishing is a separate, later action.
 struct TaskReviewScreen: View {
     @Bindable var model: AppModel
     let record: TaskRecord
-    @State private var showsActivity = false
+    /// The side cards step aside when the split view leaves too little room for them and the diff.
+    @Environment(\.taskContentWidth) private var width
+    private var showsCards: Bool { width >= 760 }
 
     private var task: MCTask { record.task }
     private var snapshot: ChangeRequestSnapshot? { model.snapshot(task.origin.changeRequest) }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ReviewMilestonesColumn(model: model, record: record, showsActivity: $showsActivity)
-                .frame(width: 262)
-                .background(Theme.sidebarBackground)
-            Rectangle().fill(Theme.divider).frame(width: 1)
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                    .padding(.horizontal, 24)
-                    .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                HStack(alignment: .top, spacing: 16) {
-                    ReviewCenterCard(model: model, record: record)
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .padding(.horizontal, 24)
+                .padding(.top, MainWindowMetrics.contentTopInset - 8)
+            ReviewMilestonesRow(model: model, record: record)
+                .padding(.horizontal, 24)
+                .padding(.top, 14)
+            HStack(alignment: .top, spacing: 16) {
+                ReviewCenterCard(model: model, record: record)
+                if showsCards {
                     ScrollView {
                         VStack(spacing: 14) {
                             CoveredItemsCard(model: model, record: record)
@@ -43,16 +44,16 @@ struct TaskReviewScreen: View {
                     .shadowRoom()
                     .frame(width: 330)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 18)
-                ReviewGateBar(model: model, record: record)
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            ReviewGateBar(model: model, record: record)
         }
     }
 
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
-            BackButton { model.selectedTaskID = nil }
+            BackButton(model: model)
                 .padding(.top, 4)
                 .padding(.leading, -8)
             VStack(alignment: .leading, spacing: 6) {
@@ -69,146 +70,9 @@ struct TaskReviewScreen: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 12)
-            Button {
-                model.showChangeRequest(task.origin.changeRequest, thread: task.origin.thread)
-            } label: {
-                Image(systemName: "book")
-            }
-            .buttonStyle(IconButtonStyle(size: 36, filled: false))
-            .help("Show the \(task.origin.providerKind.changeRequestNoun)")
-            .accessibilityLabel("Show the \(task.origin.providerKind.changeRequestNoun)")
+            TaskPanelButtons(model: model, record: record)
             TaskActionsMenu(model: model, record: record)
         }
-    }
-}
-
-/// Logo + the task's milestones (from its activity history) ending in "Waiting for your review".
-struct ReviewMilestonesColumn: View {
-    let model: AppModel
-    let record: TaskRecord
-    @Binding var showsActivity: Bool
-
-    struct Milestone: Identifiable {
-        var id: String
-        var title: String
-        var date: Date
-        var failed = false
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(height: MainWindowMetrics.titlebarInset - 4)
-            HStack(spacing: 12) {
-                AppMark(size: 46)
-                Text("MergeCue")
-                    .scaledFont(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-            }
-            .padding(.horizontal, 18)
-            ThemeDivider()
-                .padding(.top, 18)
-                .padding(.horizontal, 12)
-            VStack(alignment: .leading, spacing: 0) {
-                let items = milestones
-                ForEach(items) { milestone in
-                    HStack(alignment: .top, spacing: 14) {
-                        VStack(spacing: 0) {
-                            Image(systemName: milestone.failed ? "xmark" : "checkmark")
-                                .scaledFont(.system(size: 11, weight: .bold))
-                                .foregroundStyle(.white)
-                                .frame(width: 24, height: 24)
-                                .background(Circle().fill(milestone.failed ? Theme.critical : Theme.blue))
-                            Rectangle().fill(Theme.borderStrong).frame(width: 1.5).frame(maxHeight: .infinity)
-                        }
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(milestone.title)
-                                .scaledFont(.system(size: 14.5, weight: .medium))
-                                .foregroundStyle(Theme.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(UIFormat.relative(from: milestone.date, now: model.now))
-                                .scaledFont(.system(size: 13))
-                                .foregroundStyle(Theme.textSecondary)
-                                .help(UIFormat.dateTime(milestone.date))
-                        }
-                        .padding(.bottom, 26)
-                    }
-                    .padding(.horizontal, 18)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityElement(children: .combine)
-                }
-                HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: "arrow.trianglehead.clockwise")
-                        .scaledFont(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.cyan)
-                        .frame(width: 24, height: 24)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Waiting for your review")
-                            .scaledFont(.system(size: 14.5, weight: .semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                        Text("Ready \(UIFormat.relative(from: readyAt, now: model.now) == "just now" ? "now" : UIFormat.relative(from: readyAt, now: model.now))")
-                            .scaledFont(.system(size: 13))
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .glassCard(tint: Theme.accent)
-                .padding(.horizontal, 8)
-                .accessibilityElement(children: .combine)
-            }
-            .padding(.top, 22)
-            Spacer(minLength: 12)
-            Button {
-                showsActivity.toggle()
-            } label: {
-                Label("Full activity · \(record.activities.count)", systemImage: "list.bullet.rectangle")
-                    .scaledFont(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            .buttonStyle(PlainRowButtonStyle())
-            .padding(.horizontal, 18)
-            .padding(.bottom, 18)
-            .popover(isPresented: $showsActivity, arrowEdge: .trailing) {
-                ScrollView {
-                    ActivityLog(record: record, now: model.now).padding(16)
-                }
-                .frame(width: 380, height: 420)
-            }
-        }
-    }
-
-    private var readyAt: Date {
-        record.activities.last { $0.kind == .resultSubmitted }?.at ?? record.task.updatedAt
-    }
-
-    /// Trigger → claimed → patch prepared → tests finished (only what the history contains).
-    var milestones: [Milestone] {
-        let task = record.task
-        let snapshot = model.snapshot(task.origin.changeRequest)
-        var result: [Milestone] = []
-        let author = Presentation.requesterName(record, snapshot: snapshot)
-        let triggerTitle = switch task.type {
-        case .fixReview: author.map { "\($0) requested a change" } ?? "Change requested"
-        case .addressSuggestion: author.map { "\($0) suggested a change" } ?? "Code suggestion"
-        case .draftReply: author.map { "\($0) asked a question" } ?? "Reviewer question"
-        case .investigateCI: "CI failed"
-        case .review: "Review requested"
-        }
-        let triggerDate = task.origin.thread.flatMap { snapshot?.thread($0)?.rootComment?.createdAt } ?? task.trigger.capturedAt
-        result.append(Milestone(id: "trigger", title: triggerTitle, date: triggerDate))
-        if let claim = record.activities.first(where: { $0.kind == .claimed }) {
-            result.append(Milestone(id: claim.id, title: "\(claim.actorName ?? task.lease?.agentName ?? "The agent") started", date: claim.at))
-        }
-        if let changes = record.activities.last(where: { $0.kind == .changesReported }) {
-            result.append(Milestone(id: changes.id, title: "Patch prepared", date: changes.at))
-        } else if let diff = record.artifact(.diff) {
-            result.append(Milestone(id: diff.id, title: "Patch prepared", date: diff.createdAt))
-        }
-        if let tests = record.activities.last(where: { $0.kind == .testsReported }) {
-            let failed = Presentation.testSummary(record)?.outcome == .failed
-            result.append(Milestone(id: tests.id, title: failed ? "Tests failed" : "Tests finished", date: tests.at, failed: failed))
-        }
-        return result
     }
 }
 
@@ -245,6 +109,7 @@ struct ReviewCenterCard: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipShape(SmoothRect())
         .cardBackground(Theme.panel, radius: 16)
     }
 
@@ -286,8 +151,12 @@ struct ReviewCenterCard: View {
                 }
             }
             .padding(.horizontal, 14)
-            DiffFileCard(file: selected)
-                .padding(14)
+            // Edge to edge: the diff is this card's content, not a card in it (D136).
+            VStack(spacing: 0) {
+                ThemeDivider()
+                DiffFileCard(file: selected)
+            }
+            .padding(.top, 14)
         }
     }
 
@@ -305,17 +174,10 @@ struct ReviewCenterCard: View {
 
     @ViewBuilder
     private var reply: some View {
-        if let reply = record.task.proposedReply {
+        if record.task.proposedReply != nil {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(reply)
-                        .scaledFont(Theme.body)
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineSpacing(3)
-                        .textSelection(.enabled)
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .cardBackground(Theme.surfaceSunken, radius: 12)
+                    ReplyEditor(model: model, record: record, minHeight: 120)
                     Text("Posting happens only after you approve a preview of exactly this text. Use Publish changes below.")
                         .scaledFont(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
@@ -384,7 +246,7 @@ struct DiffFileCard: View {
             .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
         }
         // Clip the rows, then add the glass: clipping after the glass would cut its shadow in a hard line.
-        .clipShape(SmoothRect())
+        .cardClip()
         .cardBackground(Theme.surface, radius: 12)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Diff of \(file.path)")

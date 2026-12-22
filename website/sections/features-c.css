@@ -193,14 +193,16 @@
 .fc-find { position: relative; background: var(--surf); border-radius: 32px; padding: 18px 20px; margin-bottom: 12px; box-shadow: inset 0 0 0 1px var(--line), 0 10px 28px -20px rgba(30, 41, 90, 0.35);
   transition: opacity 0.3s ease; }
 .fc-find .loc { font: 500 12px var(--mono); color: var(--t2); }
-.fc-find .fc-code { margin: 11px 0; }
+.fc-find .fc-code { margin: 11px -20px; border-radius: 0; box-shadow: none; }
+.fc-find .fc-codeh { padding: 4px 20px 8px; }
+.fc-find .fc-l { padding-left: 6px; }
 .fc-find .body { font-size: 13.5px; line-height: 1.38; min-height: 19px; }
 .fc-find .body code { font: 12.5px var(--mono); }
 .fc-find .note { font-size: 11.5px; color: var(--t3); margin-top: 5px; }
 .fc-find .acts { display: flex; gap: 8px; margin-top: 12px; }
 .fc-find.discarded { opacity: 0.6; }
 .fc-find.discarded .body { color: var(--t2); text-decoration: line-through; }
-.fc-find .editor { border-radius: 12px; background: var(--sunk); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 55%, transparent); padding: 9px 11px; font-size: 13.5px; line-height: 1.38; }
+.fc-find .editor { padding: 2px 0; font-size: 13.5px; line-height: 1.38; }
 .fc-find .editor .add { color: var(--accT); }
 .fc-foot { display: flex; align-items: center; gap: 10px; padding: 2px 4px 0; }
 
@@ -256,8 +258,11 @@
 .fc-rb .loc { font-size: 12.5px; font-weight: 600; }
 .fc-rb .loc .fc-t2 { font-weight: 400; }
 .fc-rb .quote { font-size: 12px; color: var(--t2); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fc-rb .reply { margin-top: 8px; padding: 9px 12px; border-radius: 14px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; line-height: 1.38; }
+.fc-rb .reply { margin-top: 8px; font-size: 13px; line-height: 1.38; }
 .fc-rb .reply code, .fc-fbr code { font: 12px var(--mono); }
+.fc-rb .hint { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 11.5px; line-height: 15px; color: var(--t2); }
+.fc-rb .hint .fc-ic { width: 12px; height: 12px; }
+.fc-rb .hint .fc-ic:last-child { width: 14px; height: 14px; margin-left: auto; }
 .fc-rb .reason { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--t2); margin-top: 7px; }
 .fc-rb .reason .fc-ic { width: 13px; height: 13px; }
 .fc-rb .posted { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 500; color: var(--mintT); margin-top: 8px; height: 0; opacity: 0; overflow: hidden; transition: height 0.3s ease, opacity 0.3s ease; }
@@ -284,24 +289,26 @@
 .fc-check .mt .fc-ic { width: 12px; height: 12px; }
 .fc-check .lab { font-size: 11.5px; font-weight: 500; color: var(--t2); margin: 12px 0 6px; }
 .fc-check .lab .fc-ic { width: 12px; height: 12px; }
-.fc-log { border-radius: 16px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); padding: 6px 0; font: 11px/15px var(--mono); height: 214px; overflow: hidden; position: relative; }
+.fc-log { margin: 0 -10px; padding: 2px 0; font: 11px/15px var(--mono); height: 218px; overflow: hidden; position: relative; }
 .fc-log .ll { padding: 0 10px; white-space: pre; overflow: hidden; text-overflow: ellipsis; transition: background-color 0.35s ease, color 0.35s ease, height 0.45s ease, opacity 0.35s ease; height: 15px; }
 .fc-log .ll.fail.cls { color: var(--critT); background: color-mix(in srgb, var(--crit) 9%, transparent); }
 .fc-log .ll.fold { height: 0; opacity: 0; }
 .fc-log .ll.omit { color: var(--t3); font-style: italic; }
-.fc-log .scan { position: absolute; left: 0; right: 0; height: 15px; top: 6px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--acc) 14%, transparent), transparent); opacity: 0; transition: top 0.12s linear, opacity 0.3s ease; }
+.fc-log .scan { position: absolute; left: 0; right: 0; height: 15px; top: 2px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--acc) 14%, transparent), transparent); opacity: 0; transition: top 0.12s linear, opacity 0.3s ease; }
 .fc-log .scan.on { opacity: 1; }
 .fc-ci-go { position: absolute; left: 24px; right: 24px; top: 416px; }
 .fc-work { left: 24px; right: 24px; top: 380px; padding: 16px 20px 18px 16px; box-shadow: var(--float-hi); z-index: 3; }
 .fc-work .ttl { font-size: 14.5px; font-weight: 650; }
 .fc-work .sub { font-size: 12px; color: var(--t2); margin-top: 1px; }
-.fc-work .stl { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 6px; border-radius: 17px; box-shadow: inset 0 0 0 1px var(--line); margin: 12px 0; font-size: 12.5px; }
+.fc-work .stl { display: flex; align-items: center; gap: 8px; height: 24px; margin: 12px 0; font-size: 12.5px; }
 .fc-res { left: 24px; right: 24px; top: 226px; padding: 18px 20px 18px; box-shadow: var(--float-hi); z-index: 4; }
 .fc-res .ttl { font-size: 15px; font-weight: 650; }
 .fc-res .why { font-size: 13px; line-height: 1.42; margin: 10px 0 2px; }
 .fc-res .why code { font: 12px var(--mono); }
 .fc-res .by { font-size: 11.5px; color: var(--t3); }
-.fc-res .fc-code { margin: 12px 0; }
+.fc-res .fc-code { margin: 12px -20px; border-radius: 0; box-shadow: inset 0 1px 0 var(--div); }
+.fc-res .fc-codeh { padding: 9px 20px; }
+.fc-res .fc-l { padding-left: 6px; }
 .fc-res .tests { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2); }
 .fc-res .tests .fc-ic { width: 15px; height: 15px; color: var(--t1); }
 .fc-res .tests b { color: var(--t1); font-size: 13px; }

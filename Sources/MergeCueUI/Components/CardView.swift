@@ -16,6 +16,7 @@ struct CardView: View {
     @Environment(\.cardViewStyle) private var style
     @Environment(\.glassEffectsEnabled) private var glassEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isInsideCard) private var isInsideCard
     @State private var isPressed = false
     @State private var isHovering = false
 
@@ -58,10 +59,15 @@ struct CardView: View {
         }
     }
 
+    @ViewBuilder
     private var cardContent: some View {
+        if isInsideCard { AnyView(content()) } else { surface }
+    }
+
+    private var surface: some View {
         let resolved: any CardViewStyle = explicitStyle ?? (glassEnabled ? style : FlatCardViewStyle())
         return AnyView(resolved.makeBody(configuration: CardViewStyleConfiguration(
-            content: .init(content: content()),
+            content: .init(content: AnyView(content()).environment(\.isInsideCard, true)),
             isInteractive: action != nil
         )))
     }

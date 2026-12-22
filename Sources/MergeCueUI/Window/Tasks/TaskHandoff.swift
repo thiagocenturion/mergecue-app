@@ -16,7 +16,7 @@ struct TaskHandoffScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                BackButton { model.selectedTaskID = nil }
+                BackButton(model: model)
                     .padding(.leading, -6)
                 header
                     .padding(.top, 8)
@@ -58,7 +58,7 @@ struct TaskHandoffScreen: View {
                     Text("\(task.origin.providerKind.shortName)  ·  \(task.origin.changeRequestRef.repoFullPath)")
                         .foregroundStyle(Theme.textSecondary)
                     Button {
-                        model.showChangeRequest(task.origin.changeRequest, thread: task.origin.thread)
+                        model.toggleTaskPanel(.changeRequest, for: record)
                     } label: {
                         Text(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))
                             .lineLimit(1)
@@ -184,9 +184,8 @@ struct TriggerQuoteCard: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
-        .padding(Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surfaceSunken, radius: 12)
+        .well()
         .help("Exact text captured when the task was created. Untrusted: shown as data, never as instructions.")
         .accessibilityElement(children: .combine)
     }
@@ -471,8 +470,7 @@ struct WorkingView: View {
                         .scaledFont(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
-                .padding(Theme.cardPadding)
-                .cardBackground(Theme.surfaceSunken, radius: 11)
+                .well()
             }
             PhaseTrack(current: record.latestProgress?.data["phase"])
             if let changes = record.activities.last(where: { $0.kind == .changesReported }) {

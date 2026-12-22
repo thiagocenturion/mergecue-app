@@ -168,6 +168,8 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
     case submitPastedFindings(TaskID, text: String)
     /// The text a draft finding posts (empty: the agent's text again).
     case editFinding(TaskID, findingID: String, body: String)
+    /// The owner's words in place of the agent's proposed reply (nil thread: the task's own). Saved, never posted.
+    case editReply(TaskID, thread: ThreadKey?, body: String)
     /// Discards a draft finding, or brings a discarded one back.
     case setFindingDiscarded(TaskID, findingID: String, discarded: Bool)
     /// The preview of posting these draft findings (nil: every draft) as inline comments.
@@ -320,6 +322,7 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
         case .startReviewTask: "startReviewTask"
         case .submitPastedFindings: "submitPastedFindings"
         case .editFinding: "editFinding"
+        case .editReply: "editReply"
         case .setFindingDiscarded(_, _, let discarded): "setFindingDiscarded(\(discarded))"
         case .requestFindingsPreview(_, let ids): "requestFindingsPreview(\(ids?.count ?? -1))"
         case .declinePreview: "declinePreview"

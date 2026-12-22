@@ -7,6 +7,7 @@ import MergeCueIPC
 import MergeCueNetworking
 import Synchronization
 import Testing
+import UserNotifications
 @testable import MergeCueRuntime
 
 /// A scripted `ProcessRunning` (no real `gh` is ever executed in tests).
@@ -81,6 +82,41 @@ struct NotificationTests {
         #expect(link.hasPrefix("mergecue://change-request/"))
         #expect(URL(string: link) != nil)
         #expect(info[UserNotificationDeliverer.Keys.webURL] as? String == "https://github.com/acme/payments-api/pull/42")
+    }
+
+    @Test func theSendersPictureKeepsOurWordsAndTheClick() throws {
+        let png = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))
+        func content() -> UNMutableNotificationContent {
+            let content = UNMutableNotificationContent()
+            (content.title, content.subtitle, content.body) = ("Review requested", "Tomás", "Add retries")
+            content.threadIdentifier = "cr"
+            content.userInfo = ["key": "value"]
+            return content
+        }
+        func dress(_ picture: Data?, asSender: Bool) -> UNNotificationContent {
+            UserNotificationDeliverer.dress(content(), picture: picture, sender: "p", conversation: "cr", asSender: asSender)
+        }
+        let sender = dress(png, asSender: true)
+        #expect(sender.title == "Review requested")
+        #expect(sender.subtitle == "Tomás")
+        #expect(sender.body == "Add retries")
+        #expect(sender.userInfo["key"] as? String == "value")
+        #expect(sender.attachments.isEmpty)
+        let plain = dress(nil, asSender: true)
+        #expect(plain.title == "Review requested")
+        #expect(plain.attachments.isEmpty)
+    }
+
+    @Test func eachPersonIsTheirOwnSender() {
+        let key = ChangeRequestKey(repo: RepoKey(account: GitHubFixtures.accountKey, remoteRepoID: "1"), remoteID: "2", number: 3)
+        func id(_ person: Person?, _ symbol: NotificationSymbol?) -> String {
+            UserNotificationDeliverer.senderID(GroupedNotification(
+                id: "x", title: "t", subtitle: "s", body: "b", changeRequest: key, person: person, symbol: symbol
+            ))
+        }
+        let ana = Person(remoteID: "1", username: "ana", displayName: nil, avatarURL: nil, isBot: false)
+        let bo = Person(remoteID: "2", username: "bo", displayName: nil, avatarURL: nil, isBot: false)
+        #expect(Set([id(ana, nil), id(bo, nil), id(nil, .failure), id(nil, .success)]).count == 4)
     }
 
     @Test func outsideAnAppBundleNotificationsAreOnlyLogged() async {

@@ -217,7 +217,7 @@ extension View {
     /// The standard container: Calculus's Liquid Glass card surface with 32 pt corners (D41, D43), for every
     /// container including content wells. `fill` and `border` are the macOS 15 / snapshot fallback.
     func cardBackground(_ fill: Color = Theme.surface, radius: CGFloat = Theme.radius, border: Color = Theme.border) -> some View {
-        modifier(GlassCardModifier(radius: Theme.radius, tint: nil, fallbackFill: fill, fallbackBorder: border))
+        modifier(NestingAwareCard(tint: nil, surface: GlassCardModifier(radius: Theme.radius, tint: nil, fallbackFill: fill, fallbackBorder: border)))
     }
 
     /// A selectable row or card (inbox cards, lists, navigation): interactive Liquid Glass with 32 pt corners,
@@ -232,15 +232,10 @@ extension View {
         modifier(DefaultGlassButtons())
     }
 
-    /// A content well (code, logs, quotes): the same glass card surface; `fill` is the fallback.
-    func wellBackground(_ fill: Color = Theme.surfaceSunken) -> some View {
-        cardBackground(fill)
-    }
-
     /// A Liquid Glass card (macOS 26+) with continuous `Theme.glassRadius` corners, optionally tinted. On macOS 15, or
     /// when `glassEffectsEnabled` is off, it falls back to the solid card look with the same radius.
     func glassCard(radius: CGFloat = Theme.glassRadius, tint: Color? = nil, interactive: Bool = false) -> some View {
-        modifier(GlassCardModifier(radius: radius, tint: tint, interactive: interactive))
+        modifier(NestingAwareCard(tint: tint, surface: GlassCardModifier(radius: radius, tint: tint, interactive: interactive)))
     }
 
     /// Liquid Glass in any shape (capsule buttons, circles); `fallback` is drawn instead on macOS 15 / snapshots.

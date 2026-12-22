@@ -136,6 +136,16 @@ extension MergeCueDatabase {
         }.compactMap { $0 }
     }
 
+    /// Every repository with a stored change request, across accounts (notifications name the repository only when
+    /// there is more than one, D133).
+    public func followedRepositories() throws -> Set<FollowedRepository> {
+        let sql = "SELECT DISTINCT accounts.kind, change_requests.repo_full_path FROM change_requests JOIN accounts ON accounts.id = change_requests.account_id"
+        let rows = try connection.query(sql) { row in
+            ProviderKind(rawValue: row.text(0)).map { FollowedRepository(provider: $0, fullPath: row.text(1)) }
+        }
+        return Set(rows.compactMap { $0 })
+    }
+
     // MARK: Sync state
 
     /// The cursor stored by the account's last batch (empty before the first one).

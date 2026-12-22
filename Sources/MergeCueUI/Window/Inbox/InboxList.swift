@@ -224,12 +224,14 @@ struct InboxColumn: View {
         Group {
             if headerWidth >= 480 * textScale {
                 HStack(alignment: .top, spacing: 16) {
+                    ScreenBackButton(model: model).padding(.top, 4).padding(.trailing, -12)
                     greeting(lineLimit: 1)
                     Spacer(minLength: 12)
                     search.frame(width: 200).padding(.top, 2)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
+                    ScreenBackButton(model: model)
                     greeting(lineLimit: 2)
                     search.frame(maxWidth: 360)
                 }

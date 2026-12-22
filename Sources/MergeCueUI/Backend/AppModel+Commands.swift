@@ -15,6 +15,14 @@ extension AppModel {
     public func send(_ command: AppCommand) async -> AppCommandResult? {
         // Pro features (D96): a calm banner instead of the command; reading and existing work never stop.
         if let feature = command.proFeature, !requirePro(feature) { return nil }
+        // A preview shows what the owner typed, not what was there before (D136).
+        switch command {
+        case .requestActionPreview(let id, .postReply), .requestThreadActionPreview(let id, .postReply, _):
+            guard await saveReplies(of: id) else { return nil }
+        case .rejectResult(let id, _), .markTaskDone(let id), .cancelTask(let id), .dismissTask(let id):
+            forgetReplies(of: id)
+        default: break
+        }
         if case .refresh = command { isRefreshing = true }
         defer { if case .refresh = command { isRefreshing = false } }
         do {

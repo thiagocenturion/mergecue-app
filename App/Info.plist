@@ -40,6 +40,11 @@
 	<string>$(MC_UPDATE_FEED_URL)</string>
 	<key>MCWebsiteURL</key>
 	<string>$(MC_WEBSITE_URL)</string>
+	<!-- Notifications show the picture of the person behind them, as messages do (D133). -->
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>MergeCue reads the all-day events of the calendars you choose, such as Holidays, to pause automatic sync on your days off. Nothing leaves your Mac.</string>
 	<key>NSDesktopFolderUsageDescription</key>

@@ -74,6 +74,13 @@ public final class AppModel {
         }
     }
     public var selectedTaskID: TaskID?
+    /// Replies being edited, and their pending saves (D136).
+    var replyDrafts: [String: ReplyDraft] = [:]
+    @ObservationIgnored var replySaves: [String: Task<Void, Never>] = [:]
+    /// The split view beside the open task (D135).
+    public var taskSidePanel: TaskSidePanel?
+    /// Places the window came from, newest last (D135).
+    var screenHistory: [ScreenLocation] = []
     /// Tasks screen shows the finished tasks (done, cancelled, dismissed) instead of the open ones.
     public var showsFinishedTasks = false
     public var selectedRuleID: String?

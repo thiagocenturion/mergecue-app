@@ -8,6 +8,11 @@ struct TaskDetailScreen: View {
     let record: TaskRecord
 
     var body: some View {
+        TaskSplitView(model: model, record: record) { screen }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         if record.task.type == .review, [.readyForReview, .approvedAction, .done].contains(record.state) {
             // A review's result is its findings, not a patch (D101).
             ReviewFindingsScreen(model: model, record: record)
@@ -19,12 +24,13 @@ struct TaskDetailScreen: View {
     }
 }
 
-/// "‹" back to the task list.
+/// "‹" at the top left (D135): back to the screen this one was opened from; from a task without one, the task list.
 struct BackButton: View {
-    var action: () -> Void
+    let model: AppModel
 
     var body: some View {
-        Button(action: action) {
+        let title = model.backTitle ?? "Back to tasks"
+        Button { withAnimation(Motion.smooth) { model.goBack() } } label: {
             Image(systemName: "chevron.left")
                 .scaledFont(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.textSecondary)
@@ -33,8 +39,21 @@ struct BackButton: View {
         }
         .buttonStyle(PlainRowButtonStyle())
         .keyboardShortcut("[", modifiers: .command)
-        .help("Back to tasks (⌘[)")
-        .accessibilityLabel("Back to tasks")
+        .help("\(title) (⌘[)")
+        .accessibilityLabel(title)
+    }
+}
+
+/// The chevron before a screen's title, only while another screen led here (D135).
+struct ScreenBackButton: View {
+    let model: AppModel
+
+    var body: some View {
+        if model.canGoBack {
+            BackButton(model: model)
+                .padding(.leading, -8)
+                .transition(.opacity)
+        }
     }
 }
 
@@ -54,7 +73,7 @@ struct TaskActionsMenu: View {
             if task.state == .blocked { Button("Unblock") { send(.unblockTask(task.id)) } }
             if task.state == .readyForReview { Button("Mark Done Without Changes") { send(.markTaskDone(task.id)) } }
             mergeSection
-            Button("Show \(task.origin.providerKind.changeRequestAbbreviation) Details") { model.showChangeRequest(task.origin.changeRequest, thread: task.origin.thread) }
+            Button("Show \(task.origin.providerKind.changeRequestAbbreviation) Details") { model.showTaskPanel(.changeRequest, for: record) }
             Button { send(.openURL(task.origin.webURL)) } label: {
                 Label("Open in \(task.origin.providerKind.displayName)", systemImage: OutsideLinkGlyph.symbol)
             }

@@ -184,8 +184,7 @@ struct FindingCard: View {
                 .scrollContentBackground(.hidden)
                 .scaledFont(.system(size: 13.5))
                 .frame(minHeight: 90)
-                .padding(6)
-                .cardBackground(Theme.surfaceSunken, radius: 8)
+                .well(horizontal: 6, vertical: 6)
                 .accessibilityLabel("Comment text")
             HStack(spacing: 8) {
                 Button("Save") {

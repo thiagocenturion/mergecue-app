@@ -35,11 +35,16 @@ public nonisolated struct FixAllSummary: Sendable, Hashable {
         activeTask == nil ? "\(FixAllFeedbackText.title) (\(total))" : "View Fix all task"
     }
 
+    /// The button's words where room is short: "Fix all (4)" or "View Fix all task".
+    public var shortTitle: String {
+        activeTask == nil ? "Fix all (\(total))" : "View Fix all task"
+    }
+
     /// Tooltip and VoiceOver hint.
     public var help: String {
         if activeTask != nil { return "A task already covers all the open feedback. Open it." }
-        return "One task for \(FixAllFeedbackText.counts(threads: threads, checks: checks)), handed to your coding agent. "
-            + "You approve every reply before it is posted."
+        return "Choose what goes into one task: \(FixAllFeedbackText.counts(threads: threads, checks: checks)). "
+            + "Your coding agent works on it and you approve every reply before it is posted."
     }
 
     /// Pure derivation: your own open change request with open feedback (or an active Fix all task); nil otherwise.
@@ -264,7 +269,7 @@ extension AppModel {
 
     /// Opens the one-sheet approval of a task's replies, with each reply's gate status read from its preview.
     public func openReplyBatch(_ taskID: TaskID) async {
-        guard let record = task(taskID) else { return }
+        guard await saveReplies(of: taskID), let record = task(taskID) else { return }
         var batch = ReplyBatch.make(record, snapshot: snapshot(record.task.origin.changeRequest))
         for index in batch.entries.indices where batch.entries[index].reply != nil && batch.entries[index].status == .pending {
             do {
@@ -287,6 +292,7 @@ extension AppModel {
     /// and the thread right before writing), and declines the unchecked ones so the task can finish. A
     /// changed thread skips that reply; a moved head or a write error stops, and nothing after it is written.
     public func postReplyBatch() async {
+        guard let reviewed = replyBatch, reviewed.phase == .reviewing, await saveReplies(of: reviewed.taskID) else { return }
         guard var batch = replyBatch, batch.phase == .reviewing else { return }
         batch.phase = .posting
         replyBatch = batch

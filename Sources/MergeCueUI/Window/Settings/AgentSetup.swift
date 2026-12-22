@@ -389,9 +389,8 @@ struct CommandBlock: View {
             .scaledFont(.caption.monospaced())
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .cardBackground(Theme.surfaceSunken)
+            .well(horizontal: 8, vertical: 8)
     }
 }
 

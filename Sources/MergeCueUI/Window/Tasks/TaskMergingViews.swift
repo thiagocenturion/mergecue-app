@@ -221,9 +221,7 @@ private struct CoveredItemRow: View {
                 .accessibilityLabel("Remove \(title) from this task")
             }
         }
-        .padding(.horizontal, Theme.cardPadding)
-        .padding(.vertical, 10)
-        .cardBackground(Theme.surfaceSunken)
+        .well(vertical: 10)
         .accessibilityElement(children: .contain)
     }
 }

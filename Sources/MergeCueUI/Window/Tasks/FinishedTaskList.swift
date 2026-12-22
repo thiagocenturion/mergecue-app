@@ -98,7 +98,7 @@ private struct FinishedTaskRow: View {
         let snapshot = model.snapshot(task.origin.changeRequest)
         let finishedAt = FinishedTasks.finishedAt(record)
         Button {
-            model.selectedTaskID = task.id
+            model.showTask(task.id)
         } label: {
             HStack(spacing: 14) {
                 StatusPill(text: TaskStateStyle.label(record), color: TaskStateStyle.color(record),
@@ -132,7 +132,7 @@ private struct FinishedTaskRow: View {
         .buttonStyle(PlainRowButtonStyle())
         .onHover { isHovering = $0 }
         .contextMenu {
-            Button("Open") { model.selectedTaskID = task.id }
+            Button("Open") { model.showTask(task.id) }
             Section("Set Status") { TaskStatusMenuItems(model: model, task: task) }
         }
         .accessibilityLabel("Task \(task.id.rawValue), \(Presentation.taskTitle(record, snapshot: snapshot)), \(TaskStateStyle.label(record)), finished \(UIFormat.dateTime(finishedAt))")

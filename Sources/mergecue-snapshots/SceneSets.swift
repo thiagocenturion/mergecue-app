@@ -124,6 +124,39 @@ func d48Scenes() -> [Scene] {
         model.setSplitWidth("inbox", 100)
         model.selectedAttentionID = model.state.attention.first { $0.providerKind == .github && $0.number == 42 && $0.reason == .changesRequested }?.id
     }, kind: window))
+    // The first detail ever opened asks about tabs: buttons under the text in a narrow panel, beside it in a wide one.
+    for (name, width) in [("window-tabs-prompt-narrow", 2_000.0), ("window-tabs-prompt-wide", 100.0)] {
+        list.append(Scene(name: name, size: windowSize, configure: { model in
+            model.screen = .changeRequests
+            model.detailTabsEnabled = nil
+            model.setSplitWidth("pullRequests", width)
+            model.selectedChangeRequestID = model.state.changeRequests.first?.key.id
+        }, kind: window))
+    }
+    // The owner's case: the Inbox item menu, Fix all and the close button in the narrowest detail, with the prompt.
+    list.append(Scene(name: "window-tabs-prompt-inbox", size: windowSize, configure: { model in
+        model.screen = .inbox
+        model.detailTabsEnabled = nil
+        model.setSplitWidth("inbox", 2_000)
+        model.selectedAttentionID = model.state.attention.first { $0.providerKind == .github && $0.number == 42 && $0.reason == .changesRequested }?.id
+    }, kind: window))
+    // D135: a result beside its pull request or its full activity, and the chevron back from a jump between screens.
+    for (name, kind) in [("window-task-split-pr", TaskSidePanel.Kind.changeRequest), ("window-task-split-activity", .activity)] {
+        list.append(Scene(name: name, size: windowSize, configure: { model in
+            guard let record = model.state.tasks.first(where: { $0.state == .readyForReview && $0.task.type != .review }) else { return }
+            model.showTask(record.id)
+            model.showTaskPanel(kind, for: record)
+        }, kind: window))
+    }
+    list.append(Scene(name: "window-back-settings", size: windowSize, configure: { model in
+        model.screen = .inbox
+        model.showSettings(.agents)
+    }, kind: window))
+    list.append(Scene(name: "window-back-pr", size: windowSize, configure: { model in
+        model.screen = .inbox
+        model.detailTabsEnabled = false
+        if let key = model.state.changeRequests.first?.key { model.showChangeRequest(key) }
+    }, kind: window))
     // D50: a list dragged below what its content needs is held at its minimum.
     list.append(Scene(name: "window-prs-narrow-list", size: windowSize, configure: { model in
         model.screen = .changeRequests

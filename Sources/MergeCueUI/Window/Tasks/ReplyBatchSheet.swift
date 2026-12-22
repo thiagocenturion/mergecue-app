@@ -14,7 +14,7 @@ struct ReplyBatchSheet: View {
             ScrollView {
                 VStack(spacing: 12) {
                     ForEach(batch.entries) { entry in
-                        ReplyBatchRow(model: model, entry: entry, isEditable: batch.phase == .reviewing)
+                        ReplyBatchRow(model: model, taskID: batch.taskID, entry: entry, isEditable: batch.phase == .reviewing)
                     }
                 }
                 .padding(.top, 8)
@@ -131,6 +131,7 @@ struct ReplyBatchSheet: View {
 /// One thread of the batch: checkbox, where and who, the agent's outcome, the reply, and its gate status.
 private struct ReplyBatchRow: View {
     let model: AppModel
+    let taskID: TaskID
     let entry: ReplyBatchEntry
     let isEditable: Bool
 
@@ -161,13 +162,15 @@ private struct ReplyBatchRow: View {
                     .lineLimit(2)
             }
             if let reply = entry.reply {
-                Text(reply)
-                    .scaledFont(Theme.body)
-                    .foregroundStyle(Theme.textPrimary)
-                    .textSelection(.enabled)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .cardBackground(Theme.surfaceSunken, radius: 10)
+                if isEditable, let record = model.task(taskID) {
+                    ReplyEditor(model: model, record: record, thread: entry.thread, minHeight: 20)
+                } else {
+                    Text(reply)
+                        .scaledFont(Theme.body)
+                        .foregroundStyle(Theme.textPrimary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             } else {
                 Text("No reply proposed. Answer this one yourself.")
                     .scaledFont(.system(size: 12.5))

@@ -179,8 +179,8 @@
     quiet: {
       build: () => `<div class="vq">
         <div class="vq-top"><span class="vq-clock mono">18:58</span><span class="vq-qh">${I.moon}Quiet hours until 07:00</span></div>
-        <div class="vq-banner"><img src="assets/icon-256.png" alt="" width="26" height="26"><div><b>harborline/ledger !214</b><span>CI failed: test:unit</span></div><time>now</time></div>
-        <div class="vq-ghost"><img src="assets/icon-256.png" alt="" width="26" height="26"><div><b>harborline/checkout-api #1291</b><span>New reply</span></div></div>
+        <div class="vq-banner"><i class="vq-ni bad"><svg viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg><img src="assets/icon-256.png" alt="" width="14" height="14"></i><div><b>CI failed</b><span>test:unit · ledger</span></div><time>now</time></div>
+        <div class="vq-ghost"><i class="vq-ni">${av("Tomás")}<img src="assets/icon-256.png" alt="" width="14" height="14"></i><div><b>New reply</b><span>Tomás Herrera · checkout-api</span></div></div>
         <div class="vq-held">${I.bellSlash}<span><b class="vq-n">0</b> silenced. Still in your Inbox.</span></div>
         </div>`,
       reset(v) { nt(v, () => { v.firstElementChild.className = "vq"; v.querySelector(".vq-clock").textContent = "18:58"; v.querySelector(".vq-n").textContent = "0"; }); },

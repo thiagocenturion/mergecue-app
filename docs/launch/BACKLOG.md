@@ -114,7 +114,7 @@ Rules for whoever picks an item:
 ## In progress
 
 ## Next: app (one at a time, in order)
-- [ ] R1 (qa/bundle-recheck.md): two compiler warnings at Presentation.swift:118, drop the two `?? .distantPast`
+- [x] R1 (qa/bundle-recheck.md): two compiler warnings at Presentation.swift:118, drop the two `?? .distantPast`
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 
 ## Next: other lanes
@@ -144,6 +144,10 @@ Rules for whoever picks an item:
 
 ## Owner only (agents list these, never do them)
 - Buy/confirm the domain (mergecue.com is registered by an unknown party since 2026-06-30; mergecue.app / .dev were free on 2026-12-21) and the `mergecue` GitHub handle.
+- **Notification pictures (D133, before the site and 1.0 go out: the site shows them):** Apple Developer portal, App ID
+  `com.thiagocenturion.MergeCue`: turn on Communication Notifications, create a "Developer ID" provisioning profile for
+  it, save it as `release.local.provisionprofile` in the repository root (gitignored). `scripts/build-app.sh` does the
+  rest. Then check one real notification of each kind on macOS 15 and 26: the title must stay the action.
 - **S2-H2 (launch blocker, owner part):** register `mergecue.app` before any build with the project.yml defaults (`MC_WEBSITE_URL`, `MC_UPDATE_FEED_URL` = mergecue.app) ships; otherwise ship with both set empty in `config/release.local.xcconfig` (that hides update checks, help and legal links; tested in D120).
 - Paddle seller account (confirm Brazil onboarding), RevenueCat project + public key, put keys in the app config.
 - Approve final pricing (proposed: Free 1 account; Pro $6/mo or $48/yr; 14-day trial; $99 Founder lifetime for 30 days).

@@ -167,7 +167,7 @@
     inbox({ list: ["promo", "ledger", "mobile"], needs: 6 });
     var g = q('[data-g="promo"]'); if (g) g.classList.add("enter");
     var n = q(".d-sneeds"); if (n) n.classList.add("tick");
-    notify({ title: "Tom&aacute;s requested changes", body: "harborline/checkout-api #1287 &middot; &ldquo;This discounts the tax too: Promo.Apply runs on the taxed amount&hellip;&rdquo;" });
+    notify({ who: "tomas", title: "Changes requested", sub: "Tom&aacute;s Herrera &middot; checkout-api", body: "&ldquo;This discounts the tax too: Promo.Apply runs on the taxed amount&hellip;&rdquo;" });
     popShow({ needs: ["promo", "ledger", "mobile"], count: 6, inbox: 6, enter: "promo" });
   });
   click(t0 + 3.4, '[data-id="wi-promo"] .d-ttl', function () {
@@ -201,7 +201,7 @@
   var tReady = tt + 0.5, tStill = tReady + 2.5;
   at(tReady, function () {
     review("promo", false, true);
-    notify({ title: "Patch ready for review", body: "Claude Code &middot; harborline/checkout-api #1287 &middot; 63 tests passed" });
+    notify({ st: "ok", title: "Patch ready for review", sub: "Claude Code &middot; checkout-api", body: "Apply promo codes before tax\nNothing was pushed or posted." });
   });
   move(tReady + 1.6, ".d-lines.rv div:nth-child(10)", { dx: 60 });
   move(tReady + 3.6, ".d-rbox .q", { dx: -20 });
@@ -227,7 +227,7 @@
     inbox({ list: ["promo", "ledger", "mobile"], needs: 5, prog: 0, ready: 3 }, true);
     var p = q('[data-g="promo"]'); if (p) p.remove();
     ciShow("ledger");
-    notify({ title: "CI failed on harborline/ledger !214", body: "test:unit &middot; 1 of 34 tests failed &middot; Batch multi-currency payouts" });
+    notify({ st: "bad", title: "CI failed", sub: "test:unit &middot; ledger", body: "1 of 34 tests failed\nBatch multi-currency payouts" });
     popShow({ needs: ["ledger", "mobile"], count: 5, inbox: 5, hl: "ledger" });
   });
   click(t0 + 2.0, '[data-id="wi-ledger"] .d-ttl', function () {
@@ -252,7 +252,7 @@
   tt = termLine(tt + 0.2, "c", "&bull; Called <b>mergecue.report_tests</b>, <b>mergecue.submit_result</b>", 48);
   at(tt, function () { phase("ledger", 4, null, "6"); });
   tReady = tt + 0.8;
-  at(tReady, function () { review("ledger", false, true); ciShow("ledgerFixed"); notify({ title: "Patch ready for review", body: "Codex CLI &middot; harborline/ledger !214 &middot; 37 tests passed" }); });
+  at(tReady, function () { review("ledger", false, true); ciShow("ledgerFixed"); notify({ st: "ok", title: "Patch ready for review", sub: "Codex CLI &middot; ledger", body: "Batch multi-currency payouts\nNothing was pushed or posted." }); });
   move(tReady + 1.6, ".d-lines.rv div:nth-child(11)", { dx: 80 });
   move(tReady + 4.0, ".d-rbox ul", { dx: 0 });
   click(tReady + 6.2, "[data-hit=apply]", function () { review("ledger", true); banner("Patch applied to ~/Code/ledger."); });
@@ -296,7 +296,7 @@
   tt = termLine(tt + 0.2, "c", "<b>mergecue.submit_result</b>(4 replies, one per thread)", 48);
   at(tt, function () { phase("dash", 4, null, "6"); });
   tReady = tt + 0.8;
-  at(tReady, function () { review("dash", false, true); ciShow("dashFixed"); notify({ title: "Fix all ready for review", body: "Claude Code &middot; harborline/web-dashboard #912 &middot; 5 items, 4 replies" }); });
+  at(tReady, function () { review("dash", false, true); ciShow("dashFixed"); notify({ st: "ok", title: "Patch ready for review", sub: "Claude Code &middot; web-dashboard", body: "Paginate and export payouts\nNothing was pushed or posted." }); });
   move(tReady + 1.6, ".d-rbox.covers .cov:nth-child(3)", { dx: -40 });
   click(tReady + 4.0, "[data-hit=apply]", function () { review("dash", true); banner("Patch applied to ~/Code/web-dashboard."); });
   at(tReady + 6.4, bannerOff);
@@ -315,7 +315,7 @@
   t0 = tReady + 17.4;
   at(t0, function () {
     review("card", false, true); ciShow("card");
-    notify({ title: "Patch ready for review", body: "Claude Code &middot; harborline/mobile-app #356 &middot; Aiko's question" });
+    notify({ st: "ok", title: "Patch ready for review", sub: "Claude Code &middot; mobile-app", body: "Remember last payment method\nNothing was pushed or posted." });
     popShow({ needs: ["mobile"], count: 4, inbox: 4 });
   });
   move(t0 + 1.4, ".d-lines.rv div:nth-child(6)", { dx: 40 });

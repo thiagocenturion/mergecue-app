@@ -124,7 +124,7 @@ struct ChosenFeedbackTests {
         await h.engine.handleNewEvents([Fixture.event(), Fixture.event(version: "2")])
         let alert = try #require(h.notifier.delivered.first)
         #expect(h.notifier.delivered.count == 1)
-        #expect(alert.subtitle == "Rule: Tell me")
+        #expect(alert.body.hasSuffix("Rule: Tell me"))
         #expect(alert.attentionItemIDs == [h.threadItemID])
         #expect(alert.changeRequest == Fixture.cr())
         await h.engine.handleNewEvents([Fixture.event()])

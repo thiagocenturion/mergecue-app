@@ -24,9 +24,9 @@ struct PasteResultButton: View {
               : "Add your agent's reply (and patch) so you can review and post it from MergeCue")
         .sheet(isPresented: $isPresented) {
             if record.task.type == .review {
-                PasteFindingsSheet(model: model, record: record) { isPresented = false }
+                PasteFindingsSheet(model: model, record: record) { isPresented = false }.outsideCards()
             } else {
-                PasteAnswerSheet(model: model, record: record) { isPresented = false }
+                PasteAnswerSheet(model: model, record: record) { isPresented = false }.outsideCards()
             }
         }
     }

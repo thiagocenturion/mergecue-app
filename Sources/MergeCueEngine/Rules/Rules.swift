@@ -125,21 +125,30 @@ extension MergeCueEngine {
         var items: [String] = []
         for match in matches {
             if !names.contains(match.rule.name) { names.append(match.rule.name) }
-            if !lines.contains(match.event.summary) { lines.append(match.event.summary) }
+            let line = NotificationText.quote(match.event) ?? match.event.summary
+            if !lines.contains(line) { lines.append(line) }
             if let item = try? await attentionItem(for: match.event), !items.contains(item.id) { items.append(item.id) }
         }
-        let shown = lines.prefix(4).joined(separator: "\n") + (lines.count > 4 ? "\n+\(lines.count - 4) more" : "")
+        let shown = lines.prefix(3).joined(separator: "\n") + (lines.count > 3 ? "\n+\(lines.count - 3) more" : "")
+        let alike = matches.map(\.event).filter { $0.type == first.event.type }
+        let people = alike.compactMap(\.actor)
+        let followed = (try? await database.followedRepositories()) ?? []
+        let repository = FollowedRepository(provider: key.repo.account.kind, fullPath: first.event.repoFullPath)
         let fingerprint = ([key.id] + matches.map { "\($0.rule.id)|\($0.event.id)" }.sorted()).joined(separator: "\n")
         await notifier.deliver(GroupedNotification(
             id: "ntf_rule_" + ContentDigest.sha256Hex(fingerprint).prefix(24),
             threadIdentifier: key.id,
-            title: "\(first.event.repoFullPath) \(key.kind.formattedNumber(key.number))",
-            subtitle: "Rule: \(names.joined(separator: ", "))",
-            body: SecretRedactor.redact(shown),
+            title: NotificationText.title(for: first.event.type),
+            subtitle: NotificationText.subtitle(
+                NotificationText.names(people), NotificationText.repositoryLabel(repository, among: followed)
+            ),
+            body: SecretRedactor.redact(NotificationText.body([shown, first.event.title, "Rule: \(names.joined(separator: ", "))"])),
             changeRequest: key,
             attentionItemIDs: items,
             topics: items.isEmpty ? Array(Set(matches.map { "event:" + $0.event.type.rawValue })).sorted() : [],
-            isUrgent: false
+            isUrgent: false,
+            person: people.first,
+            symbol: people.isEmpty ? NotificationText.symbol(for: first.event.type) : nil
         ))
     }
 

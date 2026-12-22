@@ -45,7 +45,7 @@ extension AppModel {
 
     /// Selects an attention item in the Inbox (relaxing filters that would hide it) and shows the window.
     public func showAttention(_ id: String) {
-        screen = .inbox
+        jump(to: .inbox)
         selectedAttentionID = id
         var result = InboxQuery.run(state: state, filter: inboxFilter, now: now, showRead: showReadInInbox)
         if !result.visibleItems.contains(where: { $0.id == id }) && result.containingCard(of: id) == nil {
@@ -73,13 +73,14 @@ extension AppModel {
     }
 
     public func showTask(_ id: TaskID) {
+        if screen != .tasks || selectedTaskID != id { rememberScreen() }
         screen = .tasks
         selectedTaskID = id
         openMainWindow()
     }
 
     public func showChangeRequest(_ key: ChangeRequestKey) {
-        screen = isOwnChangeRequest(key) ? .changeRequests : .reviews
+        jump(to: isOwnChangeRequest(key) ? .changeRequests : .reviews)
         reviewHandoff = nil
         selectedChangeRequestID = key.id
         if let snapshot = snapshot(key), isPullRequestArchived(snapshot) { changeRequestFilter.includeArchived = true }
@@ -133,7 +134,7 @@ extension AppModel {
     }
 
     public func showSettings(_ tab: SettingsTab = .accounts) {
-        screen = .settings
+        jump(to: .settings)
         settingsTab = tab
         openMainWindow()
     }
@@ -146,6 +147,7 @@ extension AppModel {
 
     /// "View all" of a popover section.
     public func showAll(_ section: PopoverSection) {
+        screenHistory = []
         switch section {
         case .needsYou:
             screen = .inbox
@@ -173,7 +175,10 @@ extension AppModel {
     /// Goes to a screen as such; its guide opens the first time (D132). `offersGuide` is off on the way to something
     /// specific (a search, a notification).
     public func showScreen(_ screen: MainScreen, offersGuide: Bool = true) {
-        self.screen = visibleScreens.contains(screen) ? screen : .inbox
+        let target = visibleScreens.contains(screen) ? screen : .inbox
+        // Bringing the window forward on the screen it already shows keeps the way back.
+        if self.screen != target { screenHistory = [] }
+        self.screen = target
         openMainWindow()
         if offersGuide { offerScreenGuide() }
     }
