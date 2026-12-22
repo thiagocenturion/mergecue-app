@@ -20,7 +20,7 @@ old_lower=$(printf '%s' "$OLD" | tr '[:upper:]' '[:lower:]')
 new_lower=$(printf '%s' "$NEW" | tr '[:upper:]' '[:lower:]')
 dir=$(cd "$(dirname "$0")" && pwd)
 
-for f in "$dir/index.html" "$dir/privacy.html" "$dir/README.md" "$dir"/legal/*.html "$dir"/press/*.html \
+for f in "$dir/index.html" "$dir/privacy.html" "$dir/README.md" "$dir"/legal/*.html "$dir"/press/*.html "$dir"/thanks/*.html \
          "$dir/sitemap.xml" "$dir/robots.txt"; do
   [ -f "$f" ] || continue
   sed -i '' -e "s/$OLD/$NEW/g" -e "s/$old_lower/$new_lower/g" "$f"
