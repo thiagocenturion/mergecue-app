@@ -112,6 +112,7 @@ Rules for whoever picks an item:
 - [x] QA: release bundle re-checked at 004517e (F1, F3, F4, F5 confirmed in the bundle, isolated demo run, helper over MCP): docs/launch/qa/bundle-recheck.md, no blocker — 2f35e56
 
 ## In progress
+- routine (2026-12-22 16:42): security review of D118 to D139 (OAuth, no-MCP handoff, reply editing, notification pictures) — docs/launch/qa/
 
 ## Next: app (one at a time, in order)
 - [ ] Scrolling, what is left after D139: the first scroll down after opening the Inbox still drops 17 to 31% of frames
