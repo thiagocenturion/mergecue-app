@@ -147,8 +147,6 @@ enum Palette {
     static let controlFill = ColorToken(light: 0x0F172A, dark: 0xFFFFFF, lightAlpha: 0.06, darkAlpha: 0.08)
     /// Tint of the navigation layer's Liquid Glass (D137): dark in dark mode, so glass doesn't light up the window.
     static let glassTint = ColorToken(light: 0xFFFFFF, dark: 0x101014, midnight: 0x0B1020, lightAlpha: 0.3, darkAlpha: 0.55)
-    /// Tint of the glass that blurs what scrolls under a header (D138): the window's glow colour.
-    static let headerTint = ColorToken(light: 0x8C99FA, dark: 0x14142A, midnight: 0x0B1020, lightAlpha: 0.16, darkAlpha: 0.35)
     /// Glass drawn by hand where the system can't (macOS 15, snapshots): fill, lit edge and shadow.
     static let glassFill = ColorToken(light: 0xFFFFFF, dark: 0x16161B, midnight: 0x0D1326, lightAlpha: 0.85, darkAlpha: 0.55)
     static let glassEdge = ColorToken(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.9, darkAlpha: 0.28)

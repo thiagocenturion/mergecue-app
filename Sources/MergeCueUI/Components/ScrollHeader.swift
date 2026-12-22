@@ -59,7 +59,7 @@ private struct ScrollHeaderModifier<Header: View>: ViewModifier {
     }
 }
 
-/// Glass without visible edges: full blur behind the header, easing out over its last points and a little below it.
+/// Blur without visible edges and without any colour: full blur behind the header, easing out over its last points and a little below it.
 /// Always there: fading it in with the scroll showed sharp text behind the header for a moment (owner, 2026-12-22).
 @available(macOS 26.0, *)
 private struct HeaderBlur: View {
@@ -71,10 +71,9 @@ private struct HeaderBlur: View {
     static let top: CGFloat = 16
 
     var body: some View {
-        Color.clear
-            // Plain glass turns white in an active window and hides the glow behind the header; the tint keeps it.
-            .glassEffect(.regular.tint(Theme.headerTint), in: Rectangle())
-            // Larger than the mask, so the glass's own lit rim stays outside it.
+        // Not glass: every glass adds light of its own, and the header showed as a coloured block (owner, 2026-12-22).
+        BackdropBlur()
+            // Larger than the mask, so the blur's own edges stay outside it.
             .padding(-40)
             .mask { mask }
             .padding(.bottom, -Self.below)
