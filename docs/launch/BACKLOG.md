@@ -114,7 +114,7 @@ Rules for whoever picks an item:
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 
 ## Next: other lanes
-- [ ] Website: D126 renamed the CI action to "Investigate with AI" (cards, popover, board Failing button). website/index.html alt text of the inbox and popover screenshots still says "with Investigate" (lines ~143, ~153), and assets/popover-*.webp and the inbox screenshot show the old label; regenerate them (`swift run mergecue-snapshots`) and update the alt text
+- [ ] Website: regenerate the phone-fallback screenshots assets/inbox-*.webp and popover-*.webp from the marketing renders so they show "Investigate with AI" (D126); alt text and the ⌘↩ timeline line were fixed by the lead
 - [x] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard. Done: row 5 loop case 6 (footer, sheet, "Sent back with your notes" handoff, improved result), plus the morning digest card in the day sequence (D116)
 - [x] (lead) Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
 - [x] (lead) Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
