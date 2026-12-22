@@ -42,8 +42,18 @@
 	<string>$(MC_WEBSITE_URL)</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>MergeCue reads the all-day events of the calendars you choose, such as Holidays, to pause automatic sync on your days off. Nothing leaves your Mac.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>MergeCue runs git in repository checkouts you mapped on your Desktop. Nothing leaves your Mac.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>MergeCue looks for your repository checkouts in Documents and runs git in the ones you map. Nothing leaves your Mac.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>MergeCue runs git in repository checkouts you mapped in Downloads. Nothing leaves your Mac.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 $(MC_COPYRIGHT_HOLDER). All rights reserved.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>MergeCue runs git in repository checkouts you mapped on this network volume. Nothing leaves your Mac.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>MergeCue runs git in repository checkouts you mapped on this drive. Nothing leaves your Mac.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key>
