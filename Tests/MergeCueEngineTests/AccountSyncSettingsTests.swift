@@ -51,6 +51,20 @@ struct AccountSyncSettingsTests {
         #expect(account.watchedRepositories == [Fixture.repo(Fixture.github)], "and the watched repositories")
     }
 
+    /// Bundle audit F7: a plain-http instance is refused before any request (no ATS exceptions; no token over http).
+    @Test func plainHTTPInstancesAreRefusedBeforeAnyRequest() async throws {
+        let h = try await Harness.make()
+        let http = ProviderInstance(kind: .gitlab, webURL: URL(string: "http://gitlab.example.com")!,
+                                    apiURL: URL(string: "http://gitlab.example.com/api/v4")!)
+        let before = try await h.db.accounts().count
+        await #expect(throws: EngineError.invalidInput(MergeCueEngine.httpsOnlyMessage)) {
+            try await h.engine.connectAccount(AccountConnectionRequest(
+                instance: http, method: .personalAccessToken, credential: .bearer("glpat-plainhttpplainhttp1234")
+            ))
+        }
+        #expect(try await h.db.accounts().count == before)
+    }
+
     @Test func accountJSONWithoutTheNewFieldsStillDecodes() throws {
         var account = Fixture.account(Fixture.github, writesEnabled: false)
         account.watchedRepositories = nil

@@ -344,6 +344,13 @@ struct EngineBackendMappingTests {
         #expect(ConnectGuide.gitlabInstance(from: "https://gitlab.com/") == .gitlabCom)
         #expect(ConnectGuide.gitlabInstance(from: "https://gitlab.example.com")?.apiURL.absoluteString == "https://gitlab.example.com/api/v4")
         #expect(ConnectGuide.gitlabInstance(from: "http://gitlab.example.com") == nil)
+        // F7: plain http is refused with a message (no ATS exceptions), other mistakes get a hint, valid or empty
+        // fields say nothing.
+        #expect(ConnectGuide.instanceProblem("http://gitlab.example.com") == "MergeCue connects over HTTPS only. Use the https:// address of your server.")
+        #expect(ConnectGuide.instanceProblem("HTTP://gitlab.example.com/") != nil)
+        #expect(ConnectGuide.instanceProblem("gitlab.example.com")?.contains("https://gitlab.example.com") == true)
+        #expect(ConnectGuide.instanceProblem("https://gitlab.example.com/") == nil)
+        #expect(ConnectGuide.instanceProblem("  ") == nil)
         #expect(ConnectGuide.gitlabInstance(from: "https://user:pw@gitlab.example.com") == nil)
         #expect(ConnectGuide.tokenPage(for: .gitlab, method: .personalAccessToken, wantsWrites: false)?.absoluteString.contains("scopes=read_api") == true)
         #expect(ConnectGuide.tokenPage(for: .github, method: .personalAccessToken)?.absoluteString

@@ -22,13 +22,21 @@ extension MergeCueEngine {
         }
     }
 
+    /// Shown when an instance address isn't https (bundle audit F7).
+    public static let httpsOnlyMessage = "MergeCue connects over HTTPS only. Use the https:// address of your server."
+
     /// Validates the credential with the provider (`currentUser()`), stores it in the credential store, then
     /// stores the account (remote writes disabled for a new account) and tells Sync to pick it up.
     /// Reconnecting an existing account keeps its label, namespaces, writes setting, watched repositories and
     /// refresh interval.
     @discardableResult
     public func connectAccount(_ request: AccountConnectionRequest) async throws(EngineError) -> Account {
-        try await uiCall {
+        // F7: no App Transport Security exceptions, so a plain-http instance could only fail later with a transport
+        // error. Refused up front with a plain message (the token is never sent over http).
+        guard request.instance.apiURL.scheme?.lowercased() == "https", request.instance.webURL.scheme?.lowercased() == "https" else {
+            throw EngineError.invalidInput(Self.httpsOnlyMessage)
+        }
+        return try await uiCall {
             let probe = env.providers.makeProbe(instance: request.instance, credential: request.credential)
             let user: ProviderUser
             do {

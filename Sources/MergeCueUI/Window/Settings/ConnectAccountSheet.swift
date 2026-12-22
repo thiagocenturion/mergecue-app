@@ -1,4 +1,5 @@
 import MergeCueCore
+import MergeCueEngine
 import SwiftUI
 
 /// The "Connect account" sheet (Settings › Accounts, Reconnect): header + `ConnectAccountForm`.
@@ -205,6 +206,12 @@ struct ConnectAccountForm: View {
             TextField("Instance URL", text: $instanceURL)
                 .textFieldStyle(.roundedBorder)
                 .help("GitLab.com is tested. The instance URL is part of the account's identity.")
+            if let problem = ConnectGuide.instanceProblem(instanceURL) {
+                Text(problem)
+                    .scaledFont(.caption)
+                    .foregroundStyle(Theme.waitingText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if !offersBrowser {
                 Toggle("I want MergeCue to post replies and resolve threads (needs the api scope)", isOn: $wantsWrites)
                     .scaledFont(.callout)
@@ -470,6 +477,15 @@ nonisolated enum ConnectGuide {
         case (.bitbucketCloud, _):
             return URL(string: "https://id.atlassian.com/manage-profile/security/api-tokens")
         }
+    }
+
+    /// Why the instance field can't be used, or nil (F7: plain http is refused with a message, not a silent
+    /// disabled button; an empty field says nothing yet).
+    static func instanceProblem(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || gitlabInstance(from: trimmed) != nil { return nil }
+        if trimmed.lowercased().hasPrefix("http://") { return MergeCueEngine.httpsOnlyMessage }
+        return "Enter the address of your GitLab, like https://gitlab.example.com (no path)."
     }
 
     /// `https://gitlab.example.com` → a GitLab instance (API at `/api/v4`); nil unless it is a plain https URL.
