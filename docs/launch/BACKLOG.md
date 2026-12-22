@@ -113,17 +113,20 @@ Rules for whoever picks an item:
 - [x] QA: security review of D118 to D139 (docs/launch/qa/security-review-d118-d139.md): no blocker, three Low findings queued — 526aab9
 
 ## In progress
-- First Inbox scroll: lead, 2026-12-22 17:30
 
 ## Next: app (one at a time, in order)
-- [ ] Scrolling, what is left after D139: the first scroll down after opening the Inbox still drops 17 to 31% of frames
-  (cause not found; the main thread mostly waits); a heavy conversation thread stalls the detail panel for about 50 ms
-  once; Reviews drops 9 to 13%. Measured 2026-12-22 with D138's blur on: after the first scroll the Inbox drops under 1%.
+- [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
+  data, 2026-12-22). Cause: the author pictures faded in as they loaded, and SwiftUI redraws all the text around a view
+  that fades. A picture now appears at once while the list scrolls and still fades in when it is still (D139)
+- [ ] Scrolling, what is left: Reviews drops 10 to 14% (the main thread is busy building cards, not waiting); a heavy
+  conversation thread stalls the detail panel for about 50 ms once
 - [x] S3-L1, S3-L2, S3-L3 (qa/security-review-d118-d139.md): a renewal's answer is dropped when the account was disconnected
   or signed in again meanwhile (also a refusal, which would have stopped the new sign-in's renewals); a diff too long to
   compare keeps the worktree; excerpts, names and titles in notifications lose invisible characters
+- [x] S3-I1: a picture download stops at 2 MB instead of being checked afterwards. S3-I2 needed nothing: Disconnect's
+  message and the GitHub help page already say to revoke the token at the provider
 - [x] CI: the three suites that ran out of time run in the one-at-a-time pass, and the grandchild test has room. Not seen
-  on GitHub yet: no macOS runner was available. Found on the way: checking the MCP helper lost its last error message
+  on GitHub yet: no macOS runner was available (two runs on 2026-12-22 gave up after 15 minutes of waiting). Found on the way: checking the MCP helper lost its last error message
   about one time in three when it quit at once (`MCPServerVerifier` now reads its output to the end)
 - [x] R1 (qa/bundle-recheck.md): two compiler warnings at Presentation.swift:118, drop the two `?? .distantPast`
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have

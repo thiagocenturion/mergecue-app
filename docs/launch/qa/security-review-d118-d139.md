@@ -46,6 +46,7 @@ always MergeCue's own words.
 ### S3-I1. Avatar size limit
 `AvatarHTTPLoader.imageData` uses `session.data(for:)` and checks the size afterwards. The address comes from the provider,
 so this needs a hostile or broken image host. The bounded download in `URLSessionTransport` would solve it.
+**Fixed 2026-12-22:** the loader stops at the limit, whatever length the host announced (`AvatarDownloadLimitTests`).
 
 ### S3-I2. Disconnect and the provider
 The token is gone from the Mac, but the authorization stays listed at the provider until the owner removes it there. A line

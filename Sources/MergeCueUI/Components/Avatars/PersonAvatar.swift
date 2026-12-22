@@ -10,7 +10,8 @@ extension EnvironmentValues {
 }
 
 /// A person's round avatar: the provider image from `Person.avatarURL` when the store has or can get it, otherwise
-/// their initial. Never blocks rendering: the initial draws first and the image fades in when it arrives.
+/// their initial. Never blocks rendering: the initial draws first and the image fades in when it arrives
+/// (at once while the list around it scrolls).
 struct PersonAvatar: View {
     var person: Person
     var size: CGFloat = 22
@@ -28,6 +29,7 @@ struct RemoteAvatar<Placeholder: View>: View {
     var size: CGFloat
     @ViewBuilder var placeholder: Placeholder
     @Environment(\.avatarImages) private var store
+    @Environment(\.hoverGate) private var gate
     @State private var loaded: (url: URL, image: NSImage)?
 
     var body: some View {
@@ -45,10 +47,13 @@ struct RemoteAvatar<Placeholder: View>: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(Circle().strokeBorder(Theme.textPrimary.opacity(image == nil ? 0 : 0.08), lineWidth: 0.5))
+        // The avatar's own fade, and none while its list scrolls: SwiftUI redraws all the text around a view that
+        // fades, so every card that scrolled in for the first time was drawn again on each frame for 0.16 s (D139).
+        .animation(gate?.isMoving == true ? nil : Motion.hover, value: loaded?.url)
         .task(id: url) {
             guard let url, let store, store.cachedImage(for: url) == nil else { return }
             guard let image = await store.image(for: url), !Task.isCancelled else { return }
-            withAnimation(Motion.hover) { loaded = (url, image) }
+            loaded = (url, image)
         }
         .accessibilityHidden(true)
     }

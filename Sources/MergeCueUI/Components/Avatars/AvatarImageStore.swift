@@ -142,7 +142,10 @@ public nonisolated struct AvatarHTTPLoader: AvatarImageLoading {
 
     private let session: URLSession
 
-    public init() {
+    public init() { self.init(protocolClasses: nil) }
+
+    /// `protocolClasses` lets tests answer without the network.
+    init(protocolClasses: [AnyClass]?) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
@@ -155,20 +158,31 @@ public nonisolated struct AvatarHTTPLoader: AvatarImageLoading {
         configuration.httpMaximumConnectionsPerHost = 4
         configuration.waitsForConnectivity = false
         configuration.httpAdditionalHeaders = ["Accept": "image/*", "User-Agent": "MergeCue"]
+        if let protocolClasses { configuration.protocolClasses = protocolClasses }
         session = URLSession(configuration: configuration, delegate: AvatarSessionDelegate(), delegateQueue: nil)
     }
 
-    public func imageData(for url: URL) async throws -> Data {
+    /// Stops the download as soon as it is larger than `AvatarImageStore.maxImageBytes`, whatever length the host
+    /// announced. `@concurrent`: the body is collected off the main thread.
+    @concurrent public func imageData(for url: URL) async throws -> Data {
         guard AvatarImageStore.isAllowed(url) else { throw LoadError.notAllowed }
         var request = URLRequest(url: url)
         request.httpShouldHandleCookies = false
-        let (data, response) = try await session.data(for: request)
+        let (bytes, response) = try await session.bytes(for: request)
+        defer { bytes.task.cancel() }
         guard let http = response as? HTTPURLResponse else { throw LoadError.badResponse(0) }
         guard (200..<300).contains(http.statusCode) else { throw LoadError.badResponse(http.statusCode) }
         if let type = http.value(forHTTPHeaderField: "Content-Type")?.lowercased(), !type.hasPrefix("image/") {
             throw LoadError.notAnImage
         }
-        guard data.count <= AvatarImageStore.maxImageBytes else { throw LoadError.tooLarge }
+        let limit = AvatarImageStore.maxImageBytes, announced = http.expectedContentLength
+        guard announced <= Int64(limit) else { throw LoadError.tooLarge }
+        var data = Data()
+        if announced > 0 { data.reserveCapacity(Int(announced)) }
+        for try await byte in bytes {
+            guard data.count < limit else { throw LoadError.tooLarge }
+            data.append(byte)
+        }
         return data
     }
 }
