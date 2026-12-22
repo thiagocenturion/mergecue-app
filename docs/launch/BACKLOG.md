@@ -118,8 +118,12 @@ Rules for whoever picks an item:
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
   data, 2026-12-22). Cause: the author pictures faded in as they loaded, and SwiftUI redraws all the text around a view
   that fades. A picture now appears at once while the list scrolls and still fades in when it is still (D139)
-- [ ] Scrolling, what is left: Reviews drops 10 to 14% (the main thread is busy building cards, not waiting); a heavy
-  conversation thread stalls the detail panel for about 50 ms once
+- [ ] Later (post-launch): Reviews drops 10 to 15% of frames with the pointer on the list, 1 to 6% with it away (measured
+  2026-12-22). Cause: once any card in a list has `.onHover`, SwiftUI looks for the pointer in the whole card tree on
+  every scrolled frame; an empty handler costs the same, and glass that follows the pointer is not the cause. The fix is
+  one pointer tracker per list instead of one per card and button (`SettledHover.swift`). Not `allowsHitTesting(false)`
+  while the list moves: that swallows clicks and card drops. Left out before the freeze because every list depends on it
+- [ ] Later (post-launch): a heavy conversation thread stalls the detail panel for about 50 ms once
 - [x] S3-L1, S3-L2, S3-L3 (qa/security-review-d118-d139.md): a renewal's answer is dropped when the account was disconnected
   or signed in again meanwhile (also a refusal, which would have stopped the new sign-in's renewals); a diff too long to
   compare keeps the worktree; excerpts, names and titles in notifications lose invisible characters
