@@ -65,7 +65,7 @@ System Settings › Users & Groups › add a Standard user "Fresh", log in as Fr
       `MergeCue-1.0.0.dmg`, `MergeCue-1.0.0.zip`, `MergeCue.dmg`, `SHA256SUMS`.
 - [ ] Commit `website/version.json` (and the release commit) and push.
 - [ ] `scripts/release-deploy.sh site` -> `--publish` (site + `version.json` + redirects + headers).
-- [ ] Checks: `curl -sIL https://mergecue.app/download/MergeCue.dmg` ends 200 with ~38 MB;
+- [ ] Checks: `curl -sIL https://mergecue.app/download/MergeCue.dmg` ends 200 with ~40 MB;
       `curl -s https://mergecue.app/version.json` is 1.0.0/100; download + `shasum -a 256` equals `SHA256SUMS`;
       `curl -sI https://mergecue.app | grep -ci set-cookie` is 0.
 - [ ] Paid: one real purchase with the owner's own card (Monthly), confirm Pro, then refund it in Paddle.
