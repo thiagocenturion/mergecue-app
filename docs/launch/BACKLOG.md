@@ -110,9 +110,9 @@ Rules for whoever picks an item:
 - [x] App matches the website (owner request): Fix all as a list you choose from, everything without MCP, audit fixes (D127 to D129); With / Without MCP tabs replaced by automatic detection (D130); website 1:1 rule (D131)
 - [x] Tests: the integration suite hung once (2026-12-22). `runProcess` waited only for Foundation's termination callback; it now checks the process itself, stops at its timeout whatever happens, and never waits on a pipe a grandchild holds (RunProcessTests)
 - [x] QA: release bundle re-checked at 004517e (F1, F3, F4, F5 confirmed in the bundle, isolated demo run, helper over MCP): docs/launch/qa/bundle-recheck.md, no blocker — 2f35e56
+- [x] QA: security review of D118 to D139 (docs/launch/qa/security-review-d118-d139.md): no blocker, three Low findings queued — 526aab9
 
 ## In progress
-- routine (2026-12-22 16:42): security review of D118 to D139 (OAuth, no-MCP handoff, reply editing, notification pictures) — docs/launch/qa/
 
 ## Next: app (one at a time, in order)
 - [ ] Scrolling, what is left after D139: the first scroll down after opening the Inbox still drops 17 to 31% of frames
@@ -120,6 +120,14 @@ Rules for whoever picks an item:
   once. Run `mergecue-snapshots --bench-live` on an unlocked Mac, with the pointer mid-screen, for the numbers with D138.
 - [ ] Look once in the running app, light and dark: the "In progress" symbol and ring (D139), and the blurred header
   (D138) over Finished tasks, Review with AI and Full activity. The Mac was locked; the other screens were checked.
+- [ ] S3-L1 (qa/security-review-d118-d139.md): a sign-in renewal in flight can save a token back after Disconnect or over a
+  newer sign-in. Fix before the OAuth client IDs are set
+- [ ] S3-L2, S3-L3 (same report): worktree replacement ignores unreported edits past 256 KiB; notification text keeps
+  invisible characters
+- [ ] CI: three tests ran out of time on the busy runner (run 51063713010): RunProcessTests "A grandchild that keeps the
+  pipes open" (6 s limit), FinishedPullRequestTests.anOpenPullRequestAsksFirstThenStopsSyncing,
+  ReviewFindingsUITests.reviewWithAIStartsOneTaskOnlyFromAClick. Move them to the timing pass or wait longer. The later red
+  runs on 2026-12-22 (14:10, 14:50, 15:48) had no macOS runner available; the code was never tested there
 - [x] R1 (qa/bundle-recheck.md): two compiler warnings at Presentation.swift:118, drop the two `?? .distantPast`
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 
