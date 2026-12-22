@@ -333,7 +333,6 @@
 .d-pbadge { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; font-size: 10.5px; font-weight: 600; color: var(--waitT); border-radius: 9px;
   box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--wait) 60%, transparent); background: color-mix(in srgb, var(--wait) 12%, transparent); }
 .d-pbadge svg { width: 13px; height: 13px; }
-.d-phr { position: relative; border-top: 1px solid var(--div); margin: 0 20px; }
 .d-pchips { position: relative; display: flex; gap: 6px; margin: 16px 0 0 16px; }
 .d-pchips span { height: 26px; padding: 0 13px; border-radius: 13px; display: grid; place-items: center; font-size: 12px; font-weight: 500; color: var(--t2); background: var(--glass); box-shadow: var(--glassEdge); }
 .d-pchips .on { box-shadow: none; background: var(--chipSel); color: #fff; font-weight: 600; }

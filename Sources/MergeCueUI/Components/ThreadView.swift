@@ -278,39 +278,51 @@ struct CodeContextCard: View {
     @Environment(\.isInsideCard) private var isInsideCard
     @State private var viewportWidth: CGFloat = 0
 
+    private func titleRow(compact: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "doc")
+                .scaledFont(.system(size: 14))
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityHidden(true)
+            Text(anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path)
+                .scaledFont(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(anchor.path)
+            if anchor.isOutdated {
+                Chip(text: "Outdated", symbol: "clock.arrow.circlepath", tone: .attention)
+            }
+            Spacer(minLength: 8)
+            if let line = anchor.line {
+                Text(lineLabel(line))
+                    .scaledFont(.system(size: 12.5))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            Button {
+                if let url = editorURL { onOpen?(url) }
+            } label: {
+                HStack(spacing: 6) {
+                    if !compact { Text("Open in editor") }
+                    Image(systemName: "arrow.up.right.square").scaledFont(.system(size: 11))
+                }
+            }
+            .fixedSize()
+            .accessibilityLabel("Open in editor")
+            .buttonStyle(SecondaryButtonStyle(size: .small))
+            .disabled(editorURL == nil)
+            .help(editorURL == nil ? "Map a local checkout to open this file" : "Open \(anchor.path) from your mapped checkout")
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "doc")
-                    .scaledFont(.system(size: 14))
-                    .foregroundStyle(Theme.textSecondary)
-                    .accessibilityHidden(true)
-                Text(anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path)
-                    .scaledFont(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(anchor.path)
-                if anchor.isOutdated {
-                    Chip(text: "Outdated", symbol: "clock.arrow.circlepath", tone: .attention)
-                }
-                Spacer(minLength: 8)
-                if let line = anchor.line {
-                    Text(lineLabel(line))
-                        .scaledFont(.system(size: 12.5))
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                Button {
-                    if let url = editorURL { onOpen?(url) }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text("Open in editor")
-                        Image(systemName: "arrow.up.right.square").scaledFont(.system(size: 11))
-                    }
-                }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
-                .disabled(editorURL == nil)
-                .help(editorURL == nil ? "Map a local checkout to open this file" : "Open \(anchor.path) from your mapped checkout")
+            // A narrow detail keeps the file name and shrinks "Open in editor" to its icon.
+            ViewThatFits(in: .horizontal) {
+                titleRow(compact: false)
+                titleRow(compact: true)
             }
             .padding(.horizontal, isInsideCard ? 0 : 14)
             .padding(.vertical, 10)

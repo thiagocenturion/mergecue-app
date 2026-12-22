@@ -41,9 +41,10 @@ extension EnvironmentValues {
 
 extension View {
     /// Holds the window's aurora while this scroll view moves or sits away from its top, and wakes it when the list
-    /// comes back to the top or header (D63). Apply to the `ScrollView` of a list screen.
+    /// comes back to the top or header (D63). Hover waits too, until the list rests (D139). Apply to the `ScrollView`
+    /// of a list screen.
     func auroraFollowsScroll() -> some View {
-        modifier(AuroraFollowsScroll())
+        modifier(AuroraFollowsScroll()).hoverWaitsForScroll()
     }
 }
 

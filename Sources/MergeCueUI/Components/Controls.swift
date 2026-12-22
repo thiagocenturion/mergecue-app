@@ -152,7 +152,7 @@ struct IconButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
             .animation(Motion.press, value: configuration.isPressed)
             .contentShape(Circle())
-            .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
+            .onSettledHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
     }
 }
 
@@ -289,31 +289,20 @@ struct StatusGlyph: View {
 /// A thin circular progress ring (In progress). Spins in the app; static in snapshots and with Reduce Motion.
 struct WorkingSpinner: View {
     var size: CGFloat = 26
-    @State private var rotation: Double = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
-            Circle().stroke(Theme.border, lineWidth: 2.5)
-            Circle()
-                .trim(from: 0, to: 0.7)
-                .stroke(AngularGradient(colors: [Theme.violet.opacity(0.1), Theme.violet, Theme.cyan], center: .center),
-                        style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                .rotationEffect(.degrees(reduceMotion ? 0 : rotation))
+        // Core Animation turns it (D139): turned by SwiftUI it was drawn again on every frame, for as long as an agent works.
+        LoopingMark(size: size, motion: .spin(period: 1.4), bleed: 1.25) {
+            ZStack {
+                Circle().stroke(Theme.border, lineWidth: 2.5)
+                Circle()
+                    .trim(from: 0, to: 0.7)
+                    .stroke(AngularGradient(colors: [Theme.violet.opacity(0.1), Theme.violet, Theme.cyan], center: .center),
+                            style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+            }
         }
-        .frame(width: size, height: size)
-        .onAppear { startSpinning() }
-        .onChange(of: reduceMotion) { _, _ in startSpinning() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("In progress")
-    }
-
-    private func startSpinning() {
-        guard !reduceMotion else {
-            rotation = 0
-            return
-        }
-        withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { rotation = 360 }
     }
 }
 

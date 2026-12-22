@@ -71,7 +71,7 @@ struct PopoverRowView: View {
         // Keyboard selection in the popover stays visible as a focus ring (Full Keyboard Access users rely on it).
         .overlay(shape.strokeBorder(isSelected ? Theme.focusRing : .clear, lineWidth: 2))
         .contentShape(shape)
-        .onHover { inside in
+        .onSettledHover { inside in
             isHovering = inside
             if inside { model.popoverHover = item.id } else if model.popoverHover == item.id { model.popoverHover = nil }
         }

@@ -301,7 +301,7 @@ struct PopoverPullRequestRow: View {
         .padding(.horizontal, Theme.cardPadding)
         .padding(.vertical, 9)
         .selectableCard(isSelected: false, isHovering: isHovering)
-        .onHover { isHovering = $0 }
+        .onSettledHover { isHovering = $0 }
         .accessibilityElement(children: .contain)
     }
 }

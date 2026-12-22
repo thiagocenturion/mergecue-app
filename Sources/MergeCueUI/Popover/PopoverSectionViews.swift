@@ -182,7 +182,9 @@ struct OnboardingPrompt: View {
                 }
             }
         }
-        .padding(24)
+        .padding([.horizontal, .bottom], 24)
+        // The header above leaves 8 points itself.
+        .padding(.top, 16)
         .frame(maxWidth: .infinity)
     }
 }

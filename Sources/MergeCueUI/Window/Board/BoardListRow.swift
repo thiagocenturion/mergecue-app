@@ -128,7 +128,7 @@ struct BoardListRowContent: View, Equatable {
         .modifier(MergedEdge(isMerged: snapshot.summary.state == .merged, isSelected: isSelected))
         .keyboardSelectionRing(showsFocusRing, cornerRadius: Theme.radius)
         .contentShape(SmoothRect())
-        .onHover { hovering in
+        .onSettledHover { hovering in
             isHovering = hovering
             if hovering { controlsLive = true }
         }

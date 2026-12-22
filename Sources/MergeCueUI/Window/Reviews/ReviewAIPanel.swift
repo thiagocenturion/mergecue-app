@@ -15,26 +15,30 @@ struct ReviewAIPanel: View {
         let snapshot = model.snapshot(id: request?.changeRequestID)
         let focus = request?.focus ?? .full
         VStack(alignment: .leading, spacing: 0) {
-            header(snapshot, focus: focus)
-                .padding(.horizontal, 22)
-                .padding(.top, 20)
-            ThemeDivider().padding(.top, 16)
-            if let snapshot, snapshot.summary.state == .open {
-                ScrollView {
-                    if let threadRequest = request?.thread, let thread = snapshot.thread(threadRequest.thread) {
-                        threadContent(snapshot, thread: thread, goal: threadRequest.goal)
-                    } else {
-                        content(snapshot, focus: focus)
+            Group {
+                if let snapshot, snapshot.summary.state == .open {
+                    ScrollView {
+                        if let threadRequest = request?.thread, let thread = snapshot.thread(threadRequest.thread) {
+                            threadContent(snapshot, thread: thread, goal: threadRequest.goal)
+                        } else {
+                            content(snapshot, focus: focus)
+                        }
                     }
+                    // Room inside the scroll view so the buttons' shadows aren't cut at its edges.
+                    .contentMargins(.horizontal, 22, for: .scrollContent)
+                    .contentMargins(.top, 20, for: .scrollContent)
+                    .contentMargins(.bottom, 28, for: .scrollContent)
+                    .scrollEdgeFade()
+                } else {
+                    NothingSelected(title: "Nothing to review", symbol: "sparkles",
+                                    message: "Pick an open pull or merge request to hand it to your coding agent.")
                 }
-                // Room inside the scroll view so the buttons' shadows aren't cut at its edges.
-                .contentMargins(.horizontal, 22, for: .scrollContent)
-                .contentMargins(.top, 20, for: .scrollContent)
-                .contentMargins(.bottom, 28, for: .scrollContent)
-                .scrollEdgeFade()
-            } else {
-                NothingSelected(title: "Nothing to review", symbol: "sparkles",
-                                message: "Pick an open pull or merge request to hand it to your coding agent.")
+            }
+            .scrollHeader {
+                header(snapshot, focus: focus)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 20)
+                    .padding(.bottom, 8)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

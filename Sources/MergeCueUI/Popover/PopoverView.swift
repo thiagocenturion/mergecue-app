@@ -33,32 +33,37 @@ public struct PopoverView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                PopoverHeader(model: model)
-                ThemeDivider().padding(.horizontal, 20)
-                AccountProblemsStrip(model: model)
-                if !model.banners.isEmpty || model.handoffOffer != nil || model.showsMoveToApplications || model.showsGitNotice {
-                    VStack(spacing: 8) {
-                        SetupNoticeBanner(model: model)
-                        ForEach(model.banners) { banner in
-                            BannerView(banner: banner, onHold: { model.setBannerHeld(banner.id, $0) },
-                                       onAction: { withAnimation(Motion.smooth) { model.performBannerAction(banner) } }) {
-                                model.dismissBanner(banner.id)
-                            }
-                        }
-                        if let offer = model.handoffOffer {
-                            HandoffCallout(model: model, offer: offer)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
+            Group {
+                if model.isLoaded && model.state.accounts.isEmpty {
+                    OnboardingPrompt(model: model)
+                } else {
+                    sectionsScroll
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
-            if model.isLoaded && model.state.accounts.isEmpty {
-                OnboardingPrompt(model: model)
-            } else {
-                sectionsScroll
+            .scrollHeader(fills: false) {
+                VStack(spacing: 0) {
+                    PopoverHeader(model: model)
+                    AccountProblemsStrip(model: model)
+                    if !model.banners.isEmpty || model.handoffOffer != nil || model.showsMoveToApplications || model.showsGitNotice {
+                        VStack(spacing: 8) {
+                            SetupNoticeBanner(model: model)
+                            ForEach(model.banners) { banner in
+                                BannerView(banner: banner, onHold: { model.setBannerHeld(banner.id, $0) },
+                                           onAction: { withAnimation(Motion.smooth) { model.performBannerAction(banner) } }) {
+                                    model.dismissBanner(banner.id)
+                                }
+                            }
+                            if let offer = model.handoffOffer {
+                                HandoffCallout(model: model, offer: offer)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                    }
+                }
+                // Room for the blur's transition, so the last row stays readable over scrolled text.
+                .padding(.bottom, 8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
             }
             // A floating footer bar, like the window's floating sidebar (D43).
             PopoverFooter(model: model)
@@ -177,13 +182,15 @@ public struct PopoverView: View {
                 .animation(Motion.smooth, value: model.popoverTab)
                 .animation(Motion.smooth, value: model.inboxFilter.scope)
                 .padding(.horizontal, 16)
-                .padding(.top, 16)
+                .padding(.top, 8)
                 .padding(.bottom, 18)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             // Rows scrolling under the header or above the footer fade out instead of ending in a hard line (B7).
             .scrollEdgeFade()
+            // A row lights up once the list rests, not each one that passes under the pointer (D139).
+            .hoverWaitsForScroll()
             .frame(height: min(contentHeight, maxScrollHeight))
             .onChange(of: model.popoverSelection) { _, id in
                 guard let id else { return }

@@ -200,7 +200,7 @@ struct ChangeRequestRow: View {
         .padding(Theme.cardPadding)
         .selectableCard(isSelected: isSelected, isHovering: isHovering)
         .contentShape(SmoothRect())
-        .onHover { isHovering = $0 }
+        .onSettledHover { isHovering = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
         .accessibilityHint("Shows the conversation")

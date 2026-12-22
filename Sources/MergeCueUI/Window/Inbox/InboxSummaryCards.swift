@@ -136,12 +136,18 @@ struct InboxSummaryCards: View {
                       flexibleText: Bool, hint: String, action: @escaping () -> Void) -> some View {
         CardView(padding: 14, action: action) {
             HStack(spacing: iconSize >= 44 ? 14 : 10) {
-                Image(systemName: symbol)
+                let glyph = Image(systemName: symbol)
                     .scaledFont(.system(size: iconSize * 0.39, weight: .bold))
                     .foregroundStyle(isProgress ? AnyShapeStyle(LinearGradient(colors: [Theme.violet, Theme.cyan], startPoint: .bottomLeading, endPoint: .topTrailing)) : AnyShapeStyle(color))
-                    .symbolEffect(.variableColor.iterative.reversing, options: .repeating, isActive: isProgress && count > 0)
-                    .symbolEffect(.bounce, value: count)
-                    .frame(width: iconSize * textScale, height: iconSize * textScale)
+                Group {
+                    if isProgress, count > 0 {
+                        // Runs in the window server: as a symbol effect it held up every frame of the list below (D139).
+                        LoopingMark(size: iconSize * textScale, motion: .spokes, bounce: count) { glyph }
+                    } else {
+                        glyph.symbolEffect(.bounce, value: count)
+                            .frame(width: iconSize * textScale, height: iconSize * textScale)
+                    }
+                }
                     .background(Circle().fill(color.opacity(0.16)))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {

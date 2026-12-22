@@ -114,6 +114,11 @@ Rules for whoever picks an item:
 ## In progress
 
 ## Next: app (one at a time, in order)
+- [ ] Scrolling, what is left after D139: the first scroll down after opening the Inbox still drops 17 to 31% of frames
+  (cause not found; the main thread mostly waits); a heavy conversation thread stalls the detail panel for about 50 ms
+  once. Run `mergecue-snapshots --bench-live` on an unlocked Mac, with the pointer mid-screen, for the numbers with D138.
+- [ ] Look once in the running app, light and dark: the "In progress" symbol and ring (D139), and the blurred header
+  (D138) over Finished tasks, Review with AI and Full activity. The Mac was locked; the other screens were checked.
 - [x] R1 (qa/bundle-recheck.md): two compiler warnings at Presentation.swift:118, drop the two `?? .distantPast`
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 

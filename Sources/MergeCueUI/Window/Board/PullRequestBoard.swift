@@ -23,38 +23,42 @@ struct PullRequestBoard: View {
     var body: some View {
         let content = model.board(key)
         VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(.horizontal, isList ? 16 : 22)
-                .padding(.bottom, isList ? 10 : 12)
-                .modifier(BoardPanelInsetPadding(isActive: !isList))
-            ThemeDivider()
-            if model.state.accounts.isEmpty {
-                NothingSelected(title: "No accounts", symbol: "person.crop.circle.badge.plus",
-                                message: "Connect GitHub, GitLab or Bitbucket Cloud in Settings › Accounts.")
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        Group {
-                            if isList { listBody(content) } else { gridBody(content) }
+            Group {
+                if model.state.accounts.isEmpty {
+                    NothingSelected(title: "No accounts", symbol: "person.crop.circle.badge.plus",
+                                    message: "Connect GitHub, GitLab or Bitbucket Cloud in Settings › Accounts.")
+                } else {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            Group {
+                                if isList { listBody(content) } else { gridBody(content) }
+                            }
+                            .padding(.horizontal, isList ? 12 : 22)
+                            .padding(.top, isList ? 12 : 18)
+                            .padding(.bottom, 40)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
                         }
-                        .padding(.horizontal, isList ? 12 : 22)
-                        .padding(.top, isList ? 12 : 18)
-                        .padding(.bottom, 40)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                        .scrollEdgeFade()
+                        .shadowRoom()
+                        .staggerWindow()
+                        .auroraFollowsScroll()
+                        .modifier(BoardSelectionFollower(model: model, key: key, boardFocused: $boardFocused, proxy: proxy))
+                        // A drag dropped outside the window never reports back: the next pointer move with the button
+                        // up ends it. (Hover also fires while the drag itself starts, with the button still down.)
+                        .onContinuousHover { phase in
+                            guard case .active = phase, session.isActive, NSEvent.pressedMouseButtons & 1 == 0 else { return }
+                            withAnimation(Motion.snappy) { session.end() }
+                        }
+                        .accessibilityLabel(key == .reviews ? "Pull and merge requests you review" : "Pull and merge requests")
+                        .accessibilityHint("Use the arrow keys to move, Return to open. Drag cards or group headers to rearrange them.")
                     }
-                    .scrollEdgeFade()
-                    .shadowRoom()
-                    .auroraFollowsScroll()
-                    .modifier(BoardSelectionFollower(model: model, key: key, boardFocused: $boardFocused, proxy: proxy))
-                    // A drag dropped outside the window never reports back: the next pointer move with the button
-                    // up ends it. (Hover also fires while the drag itself starts, with the button still down.)
-                    .onContinuousHover { phase in
-                        guard case .active = phase, session.isActive, NSEvent.pressedMouseButtons & 1 == 0 else { return }
-                        withAnimation(Motion.snappy) { session.end() }
-                    }
-                    .accessibilityLabel(key == .reviews ? "Pull and merge requests you review" : "Pull and merge requests")
-                    .accessibilityHint("Use the arrow keys to move, Return to open. Drag cards or group headers to rearrange them.")
                 }
+            }
+            .scrollHeader {
+                header
+                    .padding(.horizontal, isList ? 16 : 22)
+                    .padding(.bottom, isList ? 10 : 12)
+                    .modifier(BoardPanelInsetPadding(isActive: !isList))
             }
         }
     }

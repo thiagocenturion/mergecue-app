@@ -22,57 +22,64 @@ struct TaskList: View {
         let finishedCount = model.state.tasks.filter(FinishedTasks.isFinished).count
         let hasOpenTasks = groups.contains { !$0.1.isEmpty }
         return VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    ScreenBackButton(model: model)
-                    Text("Tasks")
-                        .scaledFont(Theme.largeTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 12)
-                    if finishedCount > 0 {
-                        Button {
-                            model.showsFinishedTasks = true
-                        } label: {
-                            Label("Finished  ·  \(finishedCount)", systemImage: "checkmark.circle")
-                        }
-                        .help("Show done, cancelled and dismissed tasks, grouped by pull request")
-                    }
-                }
-                Text("\(model.state.tasks.filter { !$0.task.isTerminal }.count) active · handed to your agent through MergeCue MCP")
-                    .scaledFont(.system(size: 15))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            .padding(.horizontal, 28)
-            .padding(.top, MainWindowMetrics.contentTopInset)
-            if model.state.tasks.isEmpty {
-                NothingSelected(title: "No tasks yet", symbol: "sparkles",
-                                message: "Use Fix now, Address with AI, Draft reply or Investigate with AI on an inbox item to create one.")
-            } else if !hasOpenTasks {
-                NothingSelected(title: "No open tasks", symbol: "checkmark.circle",
-                                message: "Everything is finished. Finished tasks are under Finished, at the top right.")
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(groups, id: \.0) { group, records in
-                            if !records.isEmpty {
-                                Text("\(group.title)  ·  \(records.count)")
-                                    .scaledFont(.system(size: 14, weight: .medium))
-                                    .foregroundStyle(Theme.textSecondary)
-                                    .padding(.top, 14)
-                                    .accessibilityAddTraits(.isHeader)
-                                ForEach(records) { record in
-                                    TaskCard(model: model, record: record)
+            Group {
+                if model.state.tasks.isEmpty {
+                    NothingSelected(title: "No tasks yet", symbol: "sparkles",
+                                    message: "Use Fix now, Address with AI, Draft reply or Investigate with AI on an inbox item to create one.")
+                } else if !hasOpenTasks {
+                    NothingSelected(title: "No open tasks", symbol: "checkmark.circle",
+                                    message: "Everything is finished. Finished tasks are under Finished, at the top right.")
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 10) {
+                            ForEach(groups, id: \.0) { group, records in
+                                if !records.isEmpty {
+                                    Text("\(group.title)  ·  \(records.count)")
+                                        .scaledFont(.system(size: 14, weight: .medium))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .padding(.top, 14)
+                                        .accessibilityAddTraits(.isHeader)
+                                    ForEach(records) { record in
+                                        TaskCard(model: model, record: record)
+                                    }
                                 }
                             }
                         }
+                        .padding(.horizontal, 28)
+                        .padding(.bottom, 24)
+                        .frame(maxWidth: 980, alignment: .leading)
+                        // The list itself spans the window, so its scroller sits at the edge.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.top, 8)
-                    .padding(.bottom, 24)
-                    .frame(maxWidth: 980, alignment: .leading)
+                    .scrollEdgeFade()
+                    .auroraFollowsScroll()
                 }
-                .auroraFollowsScroll()
+            }
+            .scrollHeader {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        ScreenBackButton(model: model)
+                        Text("Tasks")
+                            .scaledFont(Theme.largeTitle)
+                            .foregroundStyle(Theme.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 12)
+                        if finishedCount > 0 {
+                            Button {
+                                model.showsFinishedTasks = true
+                            } label: {
+                                Label("Finished  ·  \(finishedCount)", systemImage: "checkmark.circle")
+                            }
+                            .help("Show done, cancelled and dismissed tasks, grouped by pull request")
+                        }
+                    }
+                    Text("\(model.state.tasks.filter { !$0.task.isTerminal }.count) active · handed to your agent through MergeCue MCP")
+                        .scaledFont(.system(size: 15))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .padding(.horizontal, 28)
+                .padding(.top, MainWindowMetrics.contentTopInset)
+                .padding(.bottom, 8)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -126,7 +133,7 @@ struct TaskCard: View {
             .selectableCard(isSelected: false, isHovering: isHovering)
         }
         .buttonStyle(PlainRowButtonStyle())
-        .onHover { isHovering = $0 }
+        .onSettledHover { isHovering = $0 }
         .contextMenu {
             Button("Open") { model.showTask(task.id) }
             Section("Set Status") { TaskStatusMenuItems(model: model, task: task) }

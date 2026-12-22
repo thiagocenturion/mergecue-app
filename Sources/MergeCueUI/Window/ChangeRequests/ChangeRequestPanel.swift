@@ -19,43 +19,49 @@ struct ChangeRequestPanel: View {
     var body: some View {
         let snapshot = model.snapshot(changeRequest)
         VStack(alignment: .leading, spacing: 0) {
-            header(snapshot)
-                .padding(.horizontal, 22)
-                .padding(.top, 20)
-            UnderlineTabs(options: [
-                (ChangeRequestTab.conversation, "Conversation", nil),
-                (.files, "Files", snapshot?.changedFiles.count),
-                (.checks, "Checks", nil),
-                (.timeline, "Timeline", nil),
-            ], selection: $model.changeRequestTab)
-            .padding(.top, 18)
-            .padding(.horizontal, 12)
-            ScrollViewReader { proxy in
-            ScrollView {
-                // Lazy (D66): only the cards on screen are built and measured, so switching to a PR with hundreds of
-                // comments costs what one screenful costs. An eager VStack laid out every thread on each switch.
-                LazyVStack(alignment: .leading, spacing: 12) {
-                    tabContent(snapshot)
+            Group {
+                ScrollViewReader { proxy in
+                ScrollView {
+                    // Lazy (D66): only the cards on screen are built and measured, so switching to a PR with hundreds of
+                    // comments costs what one screenful costs. An eager VStack laid out every thread on each switch.
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        tabContent(snapshot)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .task(id: "\(changeRequest.id)|\(snapshot?.summary.headSHA ?? "")") {
+                        // Code context for line comments whose provider sends no hunk (read once per head).
+                        if let snapshot { await model.loadDiffIfNeeded(snapshot) }
+                    }
+                    .task(id: "approvals|\(changeRequest.id)|\(snapshot?.approvals.approvedBy.count ?? 0)") {
+                        // Approvals count as seen once the change request has been on screen for a moment.
+                        try? await Task.sleep(for: .seconds(1.5))
+                        guard !Task.isCancelled else { return }
+                        model.markApprovalsSeen(changeRequest)
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .task(id: "\(changeRequest.id)|\(snapshot?.summary.headSHA ?? "")") {
-                    // Code context for line comments whose provider sends no hunk (read once per head).
-                    if let snapshot { await model.loadDiffIfNeeded(snapshot) }
+                // Threads scrolling under the tabs or above the action bar fade out instead of ending in a hard line.
+                .scrollEdgeFade()
+                .task(id: model.detailFocusRequest?.token) {
+                    await consumeFocusRequest(snapshot, proxy: proxy)
                 }
-                .task(id: "approvals|\(changeRequest.id)|\(snapshot?.approvals.approvedBy.count ?? 0)") {
-                    // Approvals count as seen once the change request has been on screen for a moment.
-                    try? await Task.sleep(for: .seconds(1.5))
-                    guard !Task.isCancelled else { return }
-                    model.markApprovalsSeen(changeRequest)
                 }
             }
-            // Threads scrolling under the tabs or above the action bar fade out instead of ending in a hard line.
-            .scrollEdgeFade()
-            .task(id: model.detailFocusRequest?.token) {
-                await consumeFocusRequest(snapshot, proxy: proxy)
-            }
+            .scrollHeader {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(snapshot)
+                        .padding(.horizontal, 22)
+                        .padding(.top, 20)
+                    UnderlineTabs(options: [
+                        (ChangeRequestTab.conversation, "Conversation", nil),
+                        (.files, "Files", snapshot?.changedFiles.count),
+                        (.checks, "Checks", nil),
+                        (.timeline, "Timeline", nil),
+                    ], selection: $model.changeRequestTab)
+                    .padding(.top, 18)
+                    .padding(.horizontal, 12)
+                }
             }
             if focus == nil, showsActionBar {
                 // One primary action: Review with AI when it applies, Approve beside it as a secondary button. While

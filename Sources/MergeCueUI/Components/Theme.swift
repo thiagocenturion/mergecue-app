@@ -28,6 +28,7 @@ enum Theme {
     static let cardFill = Palette.cardFill.color
     static let controlFill = Palette.controlFill.color
     static let glassTint = Palette.glassTint.color
+    static let headerTint = Palette.headerTint.color
     static let glassFill = Palette.glassFill.color
     static let glassEdge = Palette.glassEdge.color
     static let glassShadow = Palette.glassShadow.color

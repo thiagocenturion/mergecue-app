@@ -93,7 +93,7 @@ struct ApprovalHighlightCard: View {
         // The whole card opens the pull request at its approvals (D51); the buttons keep their own actions.
         .contentShape(SmoothRect())
         .onTapGesture { model.showApprovals(highlight.changeRequest) }
-        .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
+        .onSettledHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
         .scaleEffect(isHovering && !reduceMotion ? 1.01 : 1)
         .help("Open the \(highlight.providerKind.changeRequestNoun) at its approvals")
         .accessibilityAddTraits(.isButton)

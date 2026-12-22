@@ -37,7 +37,7 @@ struct CardView<Content: View>: View {
                     .buttonStyle(PressReportingButtonStyle(isPressed: $isPressed))
                     .accessibilityHidden(true)
                 }
-                .onHover { isHovering = $0 }
+                .onSettledHover { isHovering = $0 }
                 // The overlay button is invisible to VoiceOver; expose the card as one button with its content.
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)

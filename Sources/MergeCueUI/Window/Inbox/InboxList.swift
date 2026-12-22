@@ -53,31 +53,6 @@ struct InboxColumn: View {
         // Memoized per state, filter and clock tick (D63): selecting a card re-renders this column.
         let (result, groups) = model.inboxQueryResult
         VStack(alignment: .leading, spacing: 0) {
-            header
-            if model.showsFirstRunCoach {
-                FirstRunCoachCard(model: model)
-                    .padding(.top, 18)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-            HStack(spacing: 10) {
-                FilterChips(options: [(InboxScope.all, "All"), (.mine, "Mine"), (.reviewing, "Reviews")], selection: $model.inboxFilter.scope)
-                Spacer(minLength: 8)
-                InboxFilterMenu(model: model)
-            }
-            .padding(.top, 22)
-            // Who wrote the listed pull/merge requests (D67); hidden while there is only one author to pick.
-            let authors = model.inboxAuthorOptions
-            if authors.count > 1 || !model.inboxFilter.authors.isEmpty {
-                AuthorFilterRow(options: authors, selection: $model.inboxFilter.authors)
-                    .padding(.top, 14)
-            }
-            InboxSummaryCards(model: model)
-                .padding(.top, 18)
-            // New approvals on your pull/merge requests (D47); not under the Reviews filter (others' PRs, D56).
-            if model.inboxFilter.scope != .reviewing {
-                ApprovalHighlights(model: model)
-                    .padding(.top, 14)
-            }
             if model.isLoaded, model.inboxFilter.scope == .reviewing {
                 reviewLanes
             } else if !model.isLoaded {
@@ -129,7 +104,7 @@ struct InboxColumn: View {
                             }
                             readToggle(result)
                         }
-                        .padding(.top, 8)
+                        .padding(.top, 16)
                         .padding(.bottom, 24)
                         .padding(.horizontal, 4)
                     }
@@ -151,11 +126,10 @@ struct InboxColumn: View {
                     .accessibilityLabel("Inbox items")
                     .accessibilityHint("Use the up and down arrow keys to move, Return to open, Command-Return for the primary action")
                 }
-                .padding(.top, 8)
             }
         }
+        .scrollHeader(overhang: 26) { topBar }
         .padding(.horizontal, 26)
-        .padding(.top, MainWindowMetrics.contentTopInset)
         // ⌘K is in the View menu, so it works from every screen; the screen may only just have opened.
         .onChange(of: model.wantsInboxSearch, initial: true) { _, wanted in
             guard wanted else { return }
@@ -169,6 +143,38 @@ struct InboxColumn: View {
                 .hidden()
                 .accessibilityHidden(true)
         }
+    }
+
+    /// Everything above the list; the list scrolls under it.
+    private var topBar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            if model.showsFirstRunCoach {
+                FirstRunCoachCard(model: model)
+                    .padding(.top, 18)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+            HStack(spacing: 10) {
+                FilterChips(options: [(InboxScope.all, "All"), (.mine, "Mine"), (.reviewing, "Reviews")], selection: $model.inboxFilter.scope)
+                Spacer(minLength: 8)
+                InboxFilterMenu(model: model)
+            }
+            .padding(.top, 22)
+            // Who wrote the listed pull/merge requests (D67); hidden while there is only one author to pick.
+            let authors = model.inboxAuthorOptions
+            if authors.count > 1 || !model.inboxFilter.authors.isEmpty {
+                AuthorFilterRow(options: authors, selection: $model.inboxFilter.authors)
+                    .padding(.top, 14)
+            }
+            InboxSummaryCards(model: model)
+                .padding(.top, 18)
+            // New approvals on your pull/merge requests (D47); not under the Reviews filter (others' PRs, D56).
+            if model.inboxFilter.scope != .reviewing {
+                ApprovalHighlights(model: model)
+                    .padding(.top, 14)
+            }
+        }
+        .padding(.top, MainWindowMetrics.contentTopInset)
     }
 
     /// The Reviews filter's list (D56): To review / Changes requested / Approved, the rows of the Reviews screen.
@@ -196,7 +202,7 @@ struct InboxColumn: View {
                         ReviewLanes(model: model, queue: queue, listFocused: $listFocused)
                     }
                 }
-                .padding(.top, 8)
+                .padding(.top, 16)
                 .padding(.bottom, 24)
                 .padding(.horizontal, 4)
             }
@@ -216,7 +222,6 @@ struct InboxColumn: View {
             }
             .accessibilityLabel("Pull and merge requests you review")
         }
-        .padding(.top, 8)
     }
 
     /// Greeting and search side by side; stacked when the column is narrow or the text is large.

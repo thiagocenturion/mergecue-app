@@ -193,7 +193,7 @@ struct ReviewRow: View {
         .padding(Theme.cardPadding)
         .selectableCard(isSelected: isSelected, isHovering: isHovering)
         .contentShape(SmoothRect())
-        .onHover { isHovering = $0 }
+        .onSettledHover { isHovering = $0 }
         .contextMenu {
             Button { Task { await model.send(.openURL(summary.webURL)) } } label: {
                 Label("Open in \(summary.providerKind.displayName)", systemImage: OutsideLinkGlyph.symbol)

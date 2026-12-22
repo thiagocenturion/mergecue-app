@@ -168,6 +168,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         guard let button = statusItem.button else { return }
         model.popoverWillShow(fromKeyboard: fromKeyboard)
         NSApp.activate()
+        // Without this the popover copies the menu bar, which can be dark in light mode, and ignores the app's setting.
+        popover.appearance = NSApp.effectiveAppearance
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }

@@ -138,7 +138,7 @@ struct InboxItemCard: View {
         }
         .keyboardSelectionRing(isSelected && showsKeyboardFocus, cornerRadius: Theme.radius)
         .contentShape(SmoothRect())
-        .onHover { hovering in
+        .onSettledHover { hovering in
             isHovering = hovering
             if hovering, !controlsLive { controlsLive = true }
         }

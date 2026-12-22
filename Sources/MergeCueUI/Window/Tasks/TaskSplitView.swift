@@ -78,26 +78,31 @@ private struct TaskActivityPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Text("Full activity")
-                    .scaledFont(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                CountBadge(count: record.activities.count, highlighted: false)
-                Spacer(minLength: 8)
-                Button { model.closeTaskPanel() } label: { Image(systemName: "xmark") }
-                    .buttonStyle(IconButtonStyle(size: 28))
-                    .help("Close (⌘W)")
-                    .accessibilityLabel("Close activity")
+            Group {
+                ScrollView {
+                    ActivityLog(record: record, now: model.now)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 22)
+                        .padding(.bottom, 22)
+                }
+                .scrollEdgeFade()
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 20)
-            .padding(.bottom, 14)
-            ScrollView {
-                ActivityLog(record: record, now: model.now)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 22)
-                    .padding(.bottom, 22)
+            .scrollHeader {
+                HStack(spacing: 10) {
+                    Text("Full activity")
+                        .scaledFont(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    CountBadge(count: record.activities.count, highlighted: false)
+                    Spacer(minLength: 8)
+                    Button { model.closeTaskPanel() } label: { Image(systemName: "xmark") }
+                        .buttonStyle(IconButtonStyle(size: 28))
+                        .help("Close (⌘W)")
+                        .accessibilityLabel("Close activity")
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 20)
+                .padding(.bottom, 14)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

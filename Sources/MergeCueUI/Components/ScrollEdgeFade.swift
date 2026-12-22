@@ -44,21 +44,29 @@ struct ScrollEdgeFade: ViewModifier {
     var axis: Axis
     var length: CGFloat
     @State private var hidden = ScrollHiddenEdges()
+    @Environment(\.blurredHeaderReach) private var blurredHeaderReach
 
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: ScrollHiddenEdges.self) { ScrollHiddenEdges($0, axis: axis) } action: { _, edges in
                 hidden = edges
             }
-            .mask { mask }
+            .mask { mask.padding(.top, -headerReach) }
     }
+
+    /// The content continues under a blurring header (`scrollHeader`), beyond the scroll view's own frame: the mask
+    /// reaches up there too and fades the far end, behind the header.
+    private var headerReach: CGFloat { axis == .vertical ? blurredHeaderReach ?? 0 : 0 }
 
     @ViewBuilder private var mask: some View {
         let layout = axis == .vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         let (start, end): (UnitPoint, UnitPoint) = axis == .vertical ? (.top, .bottom) : (.leading, .trailing)
+        let startLength = headerReach > 0 ? max(length, 24) : length
         layout {
+            // Behind a header the content is gone before the blur itself fades out, so no sharp text shows above it.
+            if headerReach > 0 { Color.clear.frame(height: 12) }
             LinearGradient(colors: [.black.opacity(hidden.leading ? 0 : 1), .black], startPoint: start, endPoint: end)
-                .frame(width: axis == .horizontal ? length : nil, height: axis == .vertical ? length : nil)
+                .frame(width: axis == .horizontal ? length : nil, height: axis == .vertical ? startLength : nil)
             Rectangle().fill(.black)
             LinearGradient(colors: [.black, .black.opacity(hidden.trailing ? 0 : 1)], startPoint: start, endPoint: end)
                 .frame(width: axis == .horizontal ? length : nil, height: axis == .vertical ? length : nil)

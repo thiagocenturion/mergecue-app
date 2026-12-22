@@ -9,67 +9,71 @@ struct RuleList: View {
     var body: some View {
         let (proposals, mine, templates) = model.ruleSections
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                ScreenBackButton(model: model)
-                Text("Rules")
-                    .scaledFont(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button {
-                    model.newRule()
-                } label: {
-                    Label("New Rule", systemImage: "plus")
-                }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 12)
-            ThemeDivider()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 6) {
-                        if !model.allows(.rules) {
-                            // Calm Pro note (D96): rules are kept, they just don't run on Free.
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Label("Rules are part of MergeCue Pro. Your rules are kept and run again with Pro.", systemImage: "checkmark.seal")
-                                    .scaledFont(.callout)
-                                    .foregroundStyle(Theme.textSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 8)
-                                Button("See Pro") { model.showSettings(.license) }
-                                    .buttonStyle(SecondaryButtonStyle(size: .small))
-                                    .fixedSize()
+            Group {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 6) {
+                            if !model.allows(.rules) {
+                                // Calm Pro note (D96): rules are kept, they just don't run on Free.
+                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                    Label("Rules are part of MergeCue Pro. Your rules are kept and run again with Pro.", systemImage: "checkmark.seal")
+                                        .scaledFont(.callout)
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 8)
+                                    Button("See Pro") { model.showSettings(.license) }
+                                        .buttonStyle(SecondaryButtonStyle(size: .small))
+                                        .fixedSize()
+                                }
+                                .padding(12)
+                                .cardBackground(Theme.surfaceSunken)
                             }
-                            .padding(12)
-                            .cardBackground(Theme.surfaceSunken)
+                            if !proposals.isEmpty {
+                                section("Pending activation", proposals)
+                            }
+                            section("Your rules", mine)
+                            if mine.isEmpty {
+                                Text("No rules yet. Start from a template below.")
+                                    .scaledFont(.system(size: 12.5))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .padding(.horizontal, 6)
+                            }
+                            section("Templates", templates)
                         }
-                        if !proposals.isEmpty {
-                            section("Pending activation", proposals)
-                        }
-                        section("Your rules", mine)
-                        if mine.isEmpty {
-                            Text("No rules yet. Start from a template below.")
-                                .scaledFont(.system(size: 12.5))
-                                .foregroundStyle(Theme.textSecondary)
-                                .padding(.horizontal, 6)
-                        }
-                        section("Templates", templates)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 16)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 16)
+                    .scrollEdgeFade()
+                    .keyboardList(isFocused: $listFocused, hasSelection: model.selectedRuleID != nil,
+                                  onMove: { model.moveRuleSelection(by: $0) },
+                                  onOpen: {},
+                                  onPrimary: { model.performRulePrimaryAction() })
+                    .onChange(of: model.selectedRuleID) { _, id in
+                        guard listFocused, let id else { return }
+                        proxy.scrollTo(id)
+                    }
+                    .accessibilityLabel("Rules")
+                    .accessibilityHint("Use the up and down arrow keys to move, Command-Return to edit")
                 }
-                .keyboardList(isFocused: $listFocused, hasSelection: model.selectedRuleID != nil,
-                              onMove: { model.moveRuleSelection(by: $0) },
-                              onOpen: {},
-                              onPrimary: { model.performRulePrimaryAction() })
-                .onChange(of: model.selectedRuleID) { _, id in
-                    guard listFocused, let id else { return }
-                    proxy.scrollTo(id)
+            }
+            .scrollHeader {
+                HStack {
+                    ScreenBackButton(model: model)
+                    Text("Rules")
+                        .scaledFont(.system(size: 24, weight: .bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button {
+                        model.newRule()
+                    } label: {
+                        Label("New Rule", systemImage: "plus")
+                    }
+                    .buttonStyle(SecondaryButtonStyle(size: .small))
                 }
-                .accessibilityLabel("Rules")
-                .accessibilityHint("Use the up and down arrow keys to move, Command-Return to edit")
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
             }
         }
     }

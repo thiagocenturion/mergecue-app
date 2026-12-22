@@ -38,7 +38,7 @@ private func heavyBody(_ index: Int) -> String {
 }
 
 /// The state plus `count` heavy change requests (copies of large ones with `threads` threads of `replies` comments).
-private func addingHeavyChangeRequests(to state: AppState, count: Int, threads: Int, replies: Int) -> (AppState, [String]) {
+func addingHeavyChangeRequests(to state: AppState, count: Int, threads: Int, replies: Int) -> (AppState, [String]) {
     var state = state
     let sources = state.changeRequests.filter { $0.summary.title.hasPrefix("Preview stress change") }.prefix(count)
     var ids: [String] = []

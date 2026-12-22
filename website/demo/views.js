@@ -204,7 +204,7 @@
       '<div class="d-ph"><img src="assets/icon-256.png" alt=""><p><b>MergeCue</b><span><i></i>Synced 1 min ago</span></p>' +
       '<div class="d-ptop"><span class="d-ptabs"><span class="on">' + I.tray + 'Inbox <em class="d-pinbox">' + (s.inbox || count) + "</em></span><span>" + I.pull + "</span><span>" + I.reviews + "<em>1</em></span></span>" +
       '<span class="d-pbadge">' + I.eyeWarn + "Preview data</span></div></div>" +
-      '<div class="d-phr"></div><div class="d-pchips"><span class="on">All</span><span>Mine</span><span>Reviews</span></div>' +
+      '<div class="d-pchips"><span class="on">All</span><span>Mine</span><span>Reviews</span></div>' +
       '<div class="d-psec"><i class="needs"></i>Needs you <span class="dot">&middot;</span> <span class="cnt d-pneeds">' + count + "</span>" + I.chevD + "</div>" +
       '<div class="d-prows d-pneedrows">' + needs.map(popEntry).join("") + "</div>" +
       (count > needs.length ? '<div class="d-viewall">View all ' + count + I.arrowR + "</div>" : "") +

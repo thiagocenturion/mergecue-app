@@ -69,6 +69,11 @@ if arguments.contains("--probe") {
     exit(0)
 }
 
+if arguments.contains("--bench-live") {
+    runLiveBench()
+    exit(0)
+}
+
 if arguments.contains("--bench") {
     _ = NSApplication.shared
     runListBench()

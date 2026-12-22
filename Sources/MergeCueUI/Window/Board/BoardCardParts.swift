@@ -227,7 +227,7 @@ struct FailingChecksButton: View {
         }
         .buttonStyle(PressScaleButtonStyle())
         .fixedSize()
-        .onHover { hovering in
+        .onSettledHover { hovering in
             withAnimation(Motion.hover) { isHovering = hovering }
             if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
         }
@@ -288,7 +288,7 @@ struct BoardTaskLine: View {
                 .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(PressScaleButtonStyle())
-            .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
+            .onSettledHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
             .help("Open the task")
             .accessibilityLabel(Text(verbatim: "Task: \(record.task.type.displayName), \(TaskStateStyle.label(record))\(open.count > 1 ? ", and \(open.count - 1) more" : "")"))
             .accessibilityHint("Opens the task")

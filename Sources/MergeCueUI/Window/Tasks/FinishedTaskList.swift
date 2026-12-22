@@ -13,47 +13,54 @@ struct FinishedTaskList: View {
         let groups = FinishedTasks.groups(model.state.tasks, titles: titles)
         let count = groups.reduce(0) { $0 + $1.records.count }
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                Button {
-                    model.showsFinishedTasks = false
-                } label: {
-                    Label("Tasks", systemImage: "chevron.left")
-                        .scaledFont(.system(size: 13, weight: .medium))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.accent)
-                .keyboardShortcut("[", modifiers: .command)
-                .accessibilityLabel("Back to open tasks")
-                Text("Finished tasks")
-                    .scaledFont(Theme.largeTitle)
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(count == 1 ? "1 task done, cancelled or dismissed" : "\(count) tasks done, cancelled or dismissed")
-                    .scaledFont(.system(size: 15))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            .padding(.horizontal, 28)
-            .padding(.top, MainWindowMetrics.contentTopInset)
-            if groups.isEmpty {
-                NothingSelected(title: "No finished tasks", symbol: "checkmark.circle",
-                                message: "Tasks you mark done, cancel or dismiss show up here, grouped by pull request.")
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(groups) { group in
-                            FinishedGroupHeader(model: model, group: group)
-                                .padding(.top, 14)
-                            ForEach(group.records) { record in
-                                FinishedTaskRow(model: model, record: record)
+            Group {
+                if groups.isEmpty {
+                    NothingSelected(title: "No finished tasks", symbol: "checkmark.circle",
+                                    message: "Tasks you mark done, cancel or dismiss show up here, grouped by pull request.")
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 10) {
+                            ForEach(groups) { group in
+                                FinishedGroupHeader(model: model, group: group)
+                                    .padding(.top, 14)
+                                ForEach(group.records) { record in
+                                    FinishedTaskRow(model: model, record: record)
+                                }
                             }
                         }
+                        .padding(.horizontal, 28)
+                        .padding(.bottom, 24)
+                        .frame(maxWidth: 980, alignment: .leading)
+                        // The list itself spans the window, so its scroller sits at the edge.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.top, 8)
-                    .padding(.bottom, 24)
-                    .frame(maxWidth: 980, alignment: .leading)
+                    .scrollEdgeFade()
+                    .auroraFollowsScroll()
                 }
-                .auroraFollowsScroll()
+            }
+            .scrollHeader {
+                VStack(alignment: .leading, spacing: 6) {
+                    Button {
+                        model.showsFinishedTasks = false
+                    } label: {
+                        Label("Tasks", systemImage: "chevron.left")
+                            .scaledFont(.system(size: 13, weight: .medium))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+                    .keyboardShortcut("[", modifiers: .command)
+                    .accessibilityLabel("Back to open tasks")
+                    Text("Finished tasks")
+                        .scaledFont(Theme.largeTitle)
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(count == 1 ? "1 task done, cancelled or dismissed" : "\(count) tasks done, cancelled or dismissed")
+                        .scaledFont(.system(size: 15))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .padding(.horizontal, 28)
+                .padding(.top, MainWindowMetrics.contentTopInset)
+                .padding(.bottom, 8)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -130,7 +137,7 @@ private struct FinishedTaskRow: View {
             .selectableCard(isSelected: false, isHovering: isHovering)
         }
         .buttonStyle(PlainRowButtonStyle())
-        .onHover { isHovering = $0 }
+        .onSettledHover { isHovering = $0 }
         .contextMenu {
             Button("Open") { model.showTask(task.id) }
             Section("Set Status") { TaskStatusMenuItems(model: model, task: task) }

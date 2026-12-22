@@ -256,7 +256,7 @@
       '<div class="fa-ptop"><span class="fa-ptabs"><span class="on" data-tab="inbox">' + I.tray + '<b>Inbox</b><em class="c-inbox">' + (o.inbox || 6) + "</em></span>" +
       '<span data-tab="prs">' + I.pull + "<b>PRs</b><em></em></span>" +
       '<span data-tab="reviews">' + I.reviews + '<b>Reviews</b><em class="c-rev">' + (o.rev || 2) + "</em></span></span>" +
-      '<span class="fa-pbadge">' + I.eyeWarn + "Preview data</span></div></div><div class=\"fa-phr\"></div>";
+      '<span class="fa-pbadge">' + I.eyeWarn + "Preview data</span></div></div>";
   }
   function sec(cls, label, n, collapsed) {
     return '<div class="fa-psec"><i class="' + cls + '"></i>' + label + ' <span>&middot;</span> <span class="cnt c-' + cls + '">' + n + "</span>" +

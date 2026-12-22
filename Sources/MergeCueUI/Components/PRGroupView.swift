@@ -252,6 +252,7 @@ struct ApprovalChip: View {
     var isNew: Bool
     var compact = false
     @State private var appeared = false
+    @Environment(\.staggerDeadline) private var entranceEnd
 
     var body: some View {
         HStack(spacing: 4) {
@@ -272,7 +273,9 @@ struct ApprovalChip: View {
             }
         }
         .fixedSize()
-        .onAppear { appeared = true }
+        // Only as the list opens (`staggerWindow`): a chip that scrolls in is built anew each time, and a running
+        // symbol effect holds up every frame until the window server has shown the last one (D139).
+        .onAppear { if Date.now < entranceEnd { appeared = true } }
         .help(isNew ? "New approval" : "Approvals")
         .accessibilityLabel(isNew ? "New approval: \(text)" : "Approvals: \(text)")
     }

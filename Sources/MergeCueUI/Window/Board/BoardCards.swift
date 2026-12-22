@@ -105,7 +105,7 @@ struct BoardPRCardContent: View, Equatable {
         .modifier(MergedEdge(isMerged: snapshot.summary.state == .merged, isSelected: isSelected))
         .keyboardSelectionRing(showsFocusRing, cornerRadius: Theme.radius)
         .contentShape(SmoothRect())
-        .onHover { hovering in
+        .onSettledHover { hovering in
             isHovering = hovering
             if hovering { controlsLive = true }
         }
@@ -222,7 +222,7 @@ struct BoardStackCardContent: View, Equatable {
                 .accessibilityHidden(true)
         }
         .contentShape(SmoothRect())
-        .onHover { hovering in
+        .onSettledHover { hovering in
             isHovering = hovering
             if hovering { controlsLive = true }
         }
@@ -388,7 +388,7 @@ struct StackNodeRow: View {
             }
         }
         .contentShape(Rectangle())
-        .onHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
+        .onSettledHover { hovering in withAnimation(Motion.hover) { isHovering = hovering } }
         .onTapGesture(perform: onOpen)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: "\(summary.providerKind.formattedNumber(summary.key.number)) \(UIFormat.untrustedDisplay(summary.title))"))
