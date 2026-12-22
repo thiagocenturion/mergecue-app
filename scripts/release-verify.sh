@@ -33,6 +33,15 @@ for binary in "$app/Contents/MacOS/MergeCue" "$app/Contents/MacOS/mergecue-mcp";
     [[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || fail "$binary is not universal ($archs)"
 done
 ok "universal (arm64 + x86_64)"
+# F3: shipped binaries are stripped (a Release build without DEPLOYMENT_POSTPROCESSING keeps ~450,000 symbols in
+# MergeCue and ~156,000 in mergecue-mcp; stripped, what's left is mostly the imports dyld binds).
+for binary in "$app/Contents/MacOS/MergeCue" "$app/Contents/MacOS/mergecue-mcp"; do
+    symbols="$(nm -a "$binary" 2>/dev/null | wc -l | tr -d ' ')"
+    (( symbols <= ${MAX_RELEASE_SYMBOLS:-20000} )) || fail "$binary is not stripped ($symbols symbols)"
+done
+ok "stripped ($(du -sh "$app" | cut -f1 | tr -d " ") app)"
+dsyms="dist/MergeCue-$version-dSYMs.zip"
+[[ -f "$dsyms" ]] && ok "dSYMs kept privately: $dsyms" || warn "no $dsyms (crash reports can't be symbolicated)"
 key="$(plist "$info" MCLicensingRCPublicKey)"; checkout="$(plist "$info" MCLicensingCheckoutURL)"
 if [[ -n "$key" && "$checkout" == https://* ]]; then
     ok "licensing: ON, checkout $checkout"

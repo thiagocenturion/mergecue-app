@@ -16,6 +16,10 @@
 # Steps: scripts/generate-project.sh (xcodegen) -> xcodebuild (derived data in build/DerivedData) -> copy to
 # dist/MergeCue.app -> verify the signatures of the app and the embedded Contents/MacOS/mergecue-mcp, run
 # `mergecue-mcp --version` -> check Info.plist and the app icon.
+#
+# Release builds are stripped (bundle audit F3): `xcodebuild build` never runs the install-time strip on its own, so
+# DEPLOYMENT_POSTPROCESSING=YES turns it on; Xcode writes MergeCue.app.dSYM and mergecue-mcp.dSYM first (they stay in
+# build/DerivedData/Build/Products/Release; scripts/release.sh keeps them as dist/MergeCue-<version>-dSYMs.zip).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -39,9 +43,13 @@ case "$signing" in
     *) echo "SIGNING must be 'development', 'adhoc' or 'developerid' (got '$signing')" >&2; exit 64 ;;
 esac
 
-# Debug: the Mac's own architecture. Release: universal (arm64 + x86_64).
+# Debug: the Mac's own architecture. Release: universal (arm64 + x86_64), stripped, with dSYMs.
 destination="platform=macOS,arch=$(uname -m)"
-[[ "$configuration" == "Release" ]] && destination='generic/platform=macOS'
+release_args=()
+if [[ "$configuration" == "Release" ]]; then
+    destination='generic/platform=macOS'
+    release_args=(DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym)
+fi
 
 quiet_args=(-quiet)
 [[ "${VERBOSE:-0}" == "1" ]] && quiet_args=()
@@ -68,6 +76,7 @@ xcodebuild \
     ${quiet_args[@]+"${quiet_args[@]}"} \
     ${xcconfig_args[@]+"${xcconfig_args[@]}"} \
     ${signing_args[@]+"${signing_args[@]}"} \
+    ${release_args[@]+"${release_args[@]}"} \
     build
 
 built_app="build/DerivedData/Build/Products/$configuration/MergeCue.app"
@@ -110,6 +119,16 @@ else
     # Xcode leaves Hardened Runtime off the app bundle when it signs to run locally (ad-hoc); only the development
     # (and future Developer ID) builds are expected to carry it.
     echo "  Ad-hoc signature: Hardened Runtime is not checked"
+fi
+
+if [[ "$configuration" == "Release" ]]; then
+    section "Checking that release binaries are stripped"
+    for binary in "$app/Contents/MacOS/MergeCue" "$helper"; do
+        symbols="$(nm -a "$binary" 2>/dev/null | wc -l | tr -d ' ')"
+        printf '    %-14s %6s symbols, %s\n' "$(basename "$binary")" "$symbols" "$(du -h "$binary" | cut -f1)"
+        (( symbols <= ${MAX_RELEASE_SYMBOLS:-20000} )) || fail "$binary is not stripped ($symbols symbols)"
+    done
+    echo "    app bundle: $(du -sh "$app" | cut -f1 | tr -d ' ')"
 fi
 
 section "Running the embedded helper"

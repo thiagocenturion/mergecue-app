@@ -8,10 +8,12 @@
 #   - notarization credentials stored with `xcrun notarytool store-credentials mergecue`
 #     (override the profile name with NOTARY_PROFILE=<name>).
 #
-# Steps: Release build signed with Developer ID + secure timestamp (scripts/build-app.sh) -> check the signature
-# is distribution-ready (Developer ID authority, hardened runtime, timestamp, no get-task-allow) for the app and
-# the embedded mergecue-mcp -> zip -> notarytool submit --wait -> staple -> Gatekeeper assessment ->
-# dist/MergeCue-<version>.zip (the stapled app) and dist/MergeCue-<version>.dmg.
+# Steps: Release build signed with Developer ID + secure timestamp (scripts/build-app.sh; stripped binaries) -> keep
+# the dSYMs privately as dist/MergeCue-<version>-dSYMs.zip (UUIDs checked against the shipped binaries; never
+# uploaded) -> check the signature is distribution-ready (Developer ID authority, hardened runtime, timestamp, no
+# get-task-allow) for the app and the embedded mergecue-mcp -> zip -> notarytool
+# submit --wait -> staple -> Gatekeeper assessment -> dist/MergeCue-<version>.zip (the stapled app) and
+# dist/MergeCue-<version>.dmg.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,6 +30,23 @@ app="dist/MergeCue.app"
 helper="$app/Contents/MacOS/mergecue-mcp"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
 build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+
+section "Keeping the dSYMs (private: symbolicating crash reports, never uploaded)"
+# The shipped binaries are stripped (bundle audit F3); these dSYMs are the only way back to symbol names. dist/ is
+# gitignored and scripts/release-deploy.sh uploads only the DMG and the app zip.
+products="build/DerivedData/Build/Products/Release"
+dsyms_out="dist/MergeCue-$version-dSYMs.zip"
+uuids() { dwarfdump --uuid "$1" | awk '{print $2}' | sort | tr '\n' ' '; }
+for pair in "MergeCue.app.dSYM:$app/Contents/MacOS/MergeCue" "mergecue-mcp.dSYM:$helper"; do
+    dsym="$products/${pair%%:*}"
+    binary="${pair#*:}"
+    [[ -d "$dsym" ]] || fail "$dsym is missing (DEBUG_INFORMATION_FORMAT=dwarf-with-dsym)"
+    [[ "$(uuids "$dsym")" == "$(uuids "$binary")" ]] || fail "$dsym does not match $binary (UUIDs differ)"
+    echo "  ok: ${pair%%:*} matches $(basename "$binary") ($(uuids "$binary"))"
+done
+rm -f "$dsyms_out"
+(cd "$products" && zip -qry - MergeCue.app.dSYM mergecue-mcp.dSYM) > "$dsyms_out"
+echo "  $dsyms_out ($(du -h "$dsyms_out" | cut -f1)), keep it with the release notes, privately"
 
 section "Checking distribution signatures"
 for binary in "$app" "$helper"; do
