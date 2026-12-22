@@ -111,6 +111,7 @@ Rules for whoever picks an item:
 - [x] Tests: the integration suite hung once (2026-12-22). `runProcess` waited only for Foundation's termination callback; it now checks the process itself, stops at its timeout whatever happens, and never waits on a pipe a grandchild holds (RunProcessTests)
 
 ## In progress
+- routine (2026-12-22 12:57): re-check the release bundle at HEAD after the F1 to F9 fixes and the screen guides, isolated first run — QA (docs/launch/qa/)
 
 ## Next: app (one at a time, in order)
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
