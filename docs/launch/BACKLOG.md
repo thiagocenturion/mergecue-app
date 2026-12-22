@@ -111,9 +111,13 @@ Rules for whoever picks an item:
 - [x] Tests: the integration suite hung once (2026-12-22). `runProcess` waited only for Foundation's termination callback; it now checks the process itself, stops at its timeout whatever happens, and never waits on a pipe a grandchild holds (RunProcessTests)
 - [x] QA: release bundle re-checked at 004517e (F1, F3, F4, F5 confirmed in the bundle, isolated demo run, helper over MCP): docs/launch/qa/bundle-recheck.md, no blocker — 2f35e56
 - [x] QA: security review of D118 to D139 (docs/launch/qa/security-review-d118-d139.md): no blocker, three Low findings queued — 526aab9
+- [x] CI: the screen guide video test failed in every run since 0575944 because GitHub's runners have Reduce Motion on; the
+  tests set it themselves now and cover both modes — f76d210. Passes on this Mac; not seen green on GitHub yet (no macOS
+  runner was available on 2026-12-22, 20:38 to 20:53)
+- [x] Release: `release-deploy.sh site --publish` refuses while any placeholder is left (`[COMPANY LEGAL NAME]`,
+  `[SUPPORT EMAIL]`, example.com) — 8bb62fa. Site check the same day: no broken page link, anchor or asset, no em dash
 
 ## In progress
-- routine (2026-12-22 20:40): CI red on main, screen guide video test never passes on GitHub's runner — App (Tests/MergeCueUITests, .github/workflows)
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
