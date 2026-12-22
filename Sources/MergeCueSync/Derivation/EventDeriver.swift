@@ -373,9 +373,10 @@ public enum EventDeriver {
         return reviews.contains { $0.remoteID == reviewID && eventType(for: $0.state) != nil }
     }
 
-    /// First line-ish excerpt of untrusted text, redacted and bounded (display only).
+    /// First line-ish excerpt of untrusted text, without invisible characters, redacted and bounded (display only).
     static func excerpt(_ text: String, maxBytes: Int = 160) -> String {
-        let flattened = SecretRedactor.redact(text)
+        // Invisible characters go first: they could also split a secret and hide it from the redactor.
+        let flattened = SecretRedactor.redact(InvisibleText.sanitized(text).text)
             .split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("```") }

@@ -71,9 +71,10 @@ public enum NotificationText {
 
     // MARK: Subtitle
 
-    /// "Tomás Herrera · checkout-api"; empty parts are left out.
+    /// "Tomás Herrera · checkout-api"; empty parts are left out, and so are invisible and text-direction characters,
+    /// which could reorder what the notification appears to say (names and titles come from other people).
     public static func subtitle(_ parts: String?...) -> String {
-        parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        parts.compactMap { $0.map(visible) }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// "Tomás", "Tomás and Mei", "Tomás, Mei and 2 more"; nil for nobody. The same person counts once.
@@ -123,10 +124,12 @@ public enum NotificationText {
         return nil
     }
 
-    /// The lines of a body, without empty or repeated ones.
+    /// The lines of a body, without empty or repeated ones and without invisible or text-direction characters.
     public static func body(_ lines: [String?]) -> String {
         var shown: [String] = []
-        for line in lines.compactMap({ $0 }) where !line.isEmpty && !shown.contains(line) { shown.append(line) }
+        for line in lines.compactMap({ $0.map(visible) }) where !line.isEmpty && !shown.contains(line) { shown.append(line) }
         return shown.joined(separator: "\n")
     }
+
+    private static func visible(_ text: String) -> String { InvisibleText.sanitized(text).text }
 }

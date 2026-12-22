@@ -113,19 +113,18 @@ Rules for whoever picks an item:
 - [x] QA: security review of D118 to D139 (docs/launch/qa/security-review-d118-d139.md): no blocker, three Low findings queued — 526aab9
 
 ## In progress
+- First Inbox scroll: lead, 2026-12-22 17:30
 
 ## Next: app (one at a time, in order)
 - [ ] Scrolling, what is left after D139: the first scroll down after opening the Inbox still drops 17 to 31% of frames
   (cause not found; the main thread mostly waits); a heavy conversation thread stalls the detail panel for about 50 ms
   once; Reviews drops 9 to 13%. Measured 2026-12-22 with D138's blur on: after the first scroll the Inbox drops under 1%.
-- [ ] S3-L1 (qa/security-review-d118-d139.md): a sign-in renewal in flight can save a token back after Disconnect or over a
-  newer sign-in. Fix before the OAuth client IDs are set
-- [ ] S3-L2, S3-L3 (same report): worktree replacement ignores unreported edits past 256 KiB; notification text keeps
-  invisible characters
-- [ ] CI: three tests ran out of time on the busy runner (run 51063713010): RunProcessTests "A grandchild that keeps the
-  pipes open" (6 s limit), FinishedPullRequestTests.anOpenPullRequestAsksFirstThenStopsSyncing,
-  ReviewFindingsUITests.reviewWithAIStartsOneTaskOnlyFromAClick. Move them to the timing pass or wait longer. The later red
-  runs on 2026-12-22 (14:10, 14:50, 15:48) had no macOS runner available; the code was never tested there
+- [x] S3-L1, S3-L2, S3-L3 (qa/security-review-d118-d139.md): a renewal's answer is dropped when the account was disconnected
+  or signed in again meanwhile (also a refusal, which would have stopped the new sign-in's renewals); a diff too long to
+  compare keeps the worktree; excerpts, names and titles in notifications lose invisible characters
+- [x] CI: the three suites that ran out of time run in the one-at-a-time pass, and the grandchild test has room. Not seen
+  on GitHub yet: no macOS runner was available. Found on the way: checking the MCP helper lost its last error message
+  about one time in three when it quit at once (`MCPServerVerifier` now reads its output to the end)
 - [x] R1 (qa/bundle-recheck.md): two compiler warnings at Presentation.swift:118, drop the two `?? .distantPast`
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 

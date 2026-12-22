@@ -339,6 +339,13 @@ struct EventDeriverTests {
         #expect(events.filter(\.isFromCurrentUser).map(\.commentID) == ["c2"])
     }
 
+    /// Text-direction characters could reorder a notification, and invisible ones could split a secret (S3-L3).
+    @Test func excerptHasNoInvisibleCharacters() {
+        let token = "ghp_" + String(repeating: "a", count: 36)
+        let split = token.prefix(10) + "\u{200B}" + token.dropFirst(10)
+        #expect(EventDeriver.excerpt("Safe \u{202E}to merge\u{202C} \(split)") == "Safe to merge ghp_\(SecretRedactor.marker)")
+    }
+
     @Test func excerptIsRedactedAndBounded() {
         let token = "ghp_" + String(repeating: "a", count: 36)
         let body = "Use token \(token)\n" + String(repeating: "x", count: 500)

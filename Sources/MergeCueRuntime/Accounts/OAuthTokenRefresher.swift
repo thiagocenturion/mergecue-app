@@ -48,6 +48,7 @@ public struct OAuthClientIDs: Sendable, Hashable {
 /// - A refused renewal (revoked app, expired or reused refresh token) is not retried: the access token then fails
 ///   with 401, the account shows "Sign-in expired" and its Reconnect button. Network and server errors retry in
 ///   `retryDelay`.
+/// - A disconnect or a new sign-in while the provider answers wins: the answer is dropped, whatever it says.
 /// - One renewal at a time: both providers rotate the refresh token, so a second concurrent use would fail.
 /// - Nothing here logs, prints or returns token material.
 actor OAuthTokenRefresher {
@@ -183,6 +184,11 @@ actor OAuthTokenRefresher {
             let client = OAuthDeviceFlowClient(configuration: configuration, transport: transport(account.instance), clock: clock)
             do {
                 let grant = try await client.refresh(credential)
+                guard await isCurrent(credential, of: account.id) else {
+                    knownExpiry[account.id] = nil
+                    log.info("OAuth renewal: a \(account.kind.rawValue) account changed meanwhile; the renewed sign-in was dropped.")
+                    continue
+                }
                 do {
                     try credentials.save(grant.credential, for: account.id)
                 } catch {
@@ -203,6 +209,8 @@ actor OAuthTokenRefresher {
                 consider(clock.now.addingTimeInterval(retryDelay))
                 log.info("OAuth renewal of a \(account.kind.rawValue) account will be retried (\(error.errorDescription ?? "error")).")
             } catch {
+                // The refusal is about the sign-in that was sent, not about a newer one.
+                guard await isCurrent(credential, of: account.id) else { continue }
                 refused.insert(account.id)
                 log.error("OAuth renewal of a \(account.kind.rawValue) account was refused. The account will ask to reconnect.")
             }
@@ -210,5 +218,13 @@ actor OAuthTokenRefresher {
         lastRenewed = renewed
         if !renewed.isEmpty { await onRenewed() }
         return next
+    }
+
+    /// Whether the account is still connected with the sign-in a renewal started from. The credential is read last,
+    /// with nothing awaited between that and the save: Disconnect deletes it before the account.
+    private func isCurrent(_ sent: Credential, of account: AccountKey) async -> Bool {
+        guard let connected = try? await accounts(), connected.contains(where: { $0.id == account }),
+              let stored = try? credentials.load(for: account) else { return false }
+        return stored.refreshToken == sent.refreshToken
     }
 }

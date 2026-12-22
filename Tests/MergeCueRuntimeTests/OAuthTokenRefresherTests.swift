@@ -140,6 +140,67 @@ struct OAuthTokenRefresherTests {
         #expect(transport.requests.isEmpty)
     }
 
+    // MARK: The account changes while the provider answers (S3-L1)
+
+    /// A provider that answers a renewal with `response` after `meanwhile` ran, i.e. while the request is in flight.
+    static func transport(_ response: HTTPResponse, meanwhile: @escaping @Sendable () throws -> Void) -> StubTransport {
+        StubTransport(routes: [.init(method: "POST", pathPattern: "/oauth/token", handler: { _, _ in
+            try meanwhile()
+            return response
+        })], baseURL: URL(string: "https://gitlab.com")!)
+    }
+
+    @Test func aDisconnectDuringARenewalLeavesNoTokenBehind() async throws {
+        let account = Self.account()
+        let store = InMemoryCredentialStore()
+        try store.save(.bearer("glo-access-1", refreshToken: "glo-refresh-1", expiresAt: Self.now), for: account.id)
+        let renewed = Counter()
+        let transport = Self.transport(Self.renewedBody) { try store.delete(for: account.id) }
+        let refresher = Self.refresher(accounts: [account], credentials: store, transport: transport, renewed: renewed)
+        await refresher.refreshDue()
+        #expect(transport.requests.count == 1)
+        let left = try store.load(for: account.id)
+        #expect(left == nil)
+        #expect(renewed.count == 0)
+        #expect(await refresher.lastRenewed.isEmpty)
+    }
+
+    @Test func anAccountRemovedDuringARenewalGetsNoToken() async throws {
+        let account = Self.account()
+        let store = InMemoryCredentialStore()
+        let old = Credential.bearer("glo-access-1", refreshToken: "glo-refresh-1", expiresAt: Self.now)
+        try store.save(old, for: account.id)
+        let connected = Mutex([account])
+        let transport = Self.transport(Self.renewedBody) { connected.withLock { $0 = [] } }
+        let refresher = OAuthTokenRefresher(
+            accounts: { connected.withLock { $0 } }, credentials: store, clientIDs: Self.clientIDs, transport: { _ in transport },
+            clock: FixedClock(now: Self.now), onRenewed: {}
+        )
+        await refresher.refreshDue()
+        #expect(try store.load(for: account.id) == old)
+    }
+
+    /// Both answers, a new pair and a refusal, are about the old sign-in: the new one stays and is renewed when due.
+    @Test(arguments: [renewedBody, StubTransport.json(#"{"error":"invalid_grant"}"#, status: 400)])
+    func aNewSignInDuringARenewalWins(answer: HTTPResponse) async throws {
+        let account = Self.account()
+        let store = InMemoryCredentialStore()
+        try store.save(.bearer("glo-access-1", refreshToken: "glo-refresh-1", expiresAt: Self.now), for: account.id)
+        let newer = Credential.bearer("glo-access-9", refreshToken: "glo-refresh-9", expiresAt: Self.now.addingTimeInterval(60))
+        let calls = Counter()
+        let transport = Self.transport(answer) {
+            calls.increment()
+            if calls.count == 1 { try store.save(newer, for: account.id) }
+        }
+        let refresher = Self.refresher(accounts: [account], credentials: store, transport: transport)
+        await refresher.refreshDue()
+        #expect(try store.load(for: account.id) == newer)
+        await refresher.refreshDue()
+        #expect(transport.requests.count == 2)
+        let body = String(decoding: transport.requests.last?.body ?? Data(), as: UTF8.self)
+        #expect(body.contains("glo-refresh-9"))
+    }
+
     // MARK: Client IDs
 
     @Test func clientIDsAreValidated() {

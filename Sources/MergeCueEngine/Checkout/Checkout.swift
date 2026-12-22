@@ -178,9 +178,11 @@ extension MergeCueEngine {
         do {
             let changes = try await worktreeChanges(checkout, worktree: path, base: base, maxBytes: Self.maxPatchBytes)
             let reported = try await database.artifacts(task: taskID).last { $0.kind == .diff }?.content
-            let current = BoundedText.truncate(SecretRedactor.redact(changes.unifiedDiff), maxBytes: Self.maxDiffArtifactBytes).text
-            guard changes.unifiedDiff.isEmpty || current == reported else {
-                await recordActivity(taskID, actor: .system, kind: .note, message: "New commits were pushed, but the worktree has edits the agent never reported, so it was kept as it is.")
+            let current = BoundedText.truncate(SecretRedactor.redact(changes.unifiedDiff), maxBytes: Self.maxDiffArtifactBytes)
+            // A report is cut at that size, so edits past the cut would look the same: then the worktree stays.
+            let isWhole = !changes.truncated && !current.isTruncated && changes.unifiedDiff.utf8.count <= Self.maxDiffArtifactBytes
+            guard changes.unifiedDiff.isEmpty || (isWhole && current.text == reported) else {
+                await recordActivity(taskID, actor: .system, kind: .note, message: "New commits were pushed, but the worktree \(isWhole ? "has edits the agent never reported" : "has too many edits to compare with the agent's report"), so it was kept as it is.")
                 return
             }
             try await env.workspace.removeWorktree(path: path, checkoutPath: mapped)

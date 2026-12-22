@@ -107,6 +107,25 @@ struct ChosenFeedbackTests {
         #expect(h.workspace.state.get().prepared.count == 2)
     }
 
+    @Test("new commits: edits past the size a report is cut at keep the worktree (S3-L2)")
+    func longDiffKeepsTheWorktree() async throws {
+        let h = try await Harness.make()
+        let start = "diff --git a/Sources/Retry.swift b/Sources/Retry.swift\n--- a/Sources/Retry.swift\n+++ b/Sources/Retry.swift\n"
+        let long = start + String(repeating: "+let delay = 1\n", count: MergeCueEngine.maxDiffArtifactBytes / 14)
+        let task = try await h.submittedTask(diff: long)
+        h.workspace.setChanges(["Sources/Retry.swift"], diff: long + "+let unreported = true\n")
+        let moved = "feedface00000000000000000000000000000000"
+        h.world.setHead(Fixture.cr(), sha: moved, at: Fixture.start)
+        var snapshot = Fixture.snapshot()
+        snapshot.summary.headSHA = moved
+        try await h.db.applySyncBatch(SyncBatch(account: Fixture.github, snapshots: [snapshot], events: [], attentionUpserts: [], syncedAt: Fixture.start))
+        h.workspace.state.update { $0.baseSHA = moved }
+        let back = try await h.engine.rejectResult(task.id, note: "Rebase, please.")
+        #expect(back.state == .waitingForAgent)
+        #expect(h.workspace.state.get().removedWorktrees.isEmpty)
+        #expect(back.checkout?.worktreePath == task.checkout?.worktreePath)
+    }
+
     @Test("an unmoved head keeps the agent's worktree on a send-back")
     func sendBackKeepsTheWorktree() async throws {
         let h = try await Harness.make()

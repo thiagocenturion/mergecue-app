@@ -15,8 +15,8 @@ import Testing
     @Test("A grandchild that keeps the pipes open doesn't hold it")
     func grandchild() async throws {
         let start = Date()
-        let result = try await runProcess(shell, ["-c", "sleep 8 & echo done"], environment: ["PATH": "/bin:/usr/bin"])
-        #expect(result.stdout == "done\n" && Date().timeIntervalSince(start) < 6)
+        let result = try await runProcess(shell, ["-c", "sleep 60 & echo done"], environment: ["PATH": "/bin:/usr/bin"])
+        #expect(result.stdout == "done\n" && Date().timeIntervalSince(start) < 45, "it must not wait for the grandchild")
     }
 
     @Test("A process that ignores the polite stop is ended at the timeout")
