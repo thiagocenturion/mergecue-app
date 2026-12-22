@@ -42,7 +42,7 @@ Search the HTML for these comments:
 | --- | --- |
 | `PRICING: launch pricing` | Free; Pro $6/month or $48/year; 14-day trial; Founder lifetime $99 for the first 30 days. Add the checkout link. |
 | `DOWNLOAD_URL` | Every download button points at `download/MergeCue.dmg`. Put the notarized DMG from `scripts/release.sh` there, or change the links. |
-| `SITE_URL` | `https://example.com` is used for canonical and Open Graph URLs. `./rename.sh MergeCue https://your.domain` swaps it. |
+| `SITE_URL` | Filled in when staging from `config/site.local.conf` (see `config/site.example.conf`), like every owner detail. `https://example.com` is used for canonical and Open Graph URLs. `./rename.sh MergeCue https://your.domain` swaps it. |
 | `CONTACT` | `hello@example.com` is a placeholder support address (footer and privacy page). |
 | `LEGAL_ENTITY`, `PAYMENT_PROVIDER`, `HOSTING`, `EFFECTIVE_DATE` | In `privacy.html`. Fill in, then have the policy reviewed. |
 

@@ -10,7 +10,8 @@
 # Without --publish nothing leaves this Mac. Publishing is the owner's call: run --publish only when the owner has
 # said so for this release in the current conversation.
 #
-# Environment: PAGES_PROJECT (default mergecue), GH_REPO (default thiagocenturion/mergecue-app).
+# Environment: PAGES_PROJECT (default mergecue), GH_REPO (default thiagocenturion/mergecue-app), SITE_DETAILS (default
+# config/site.local.conf: the owner's name, address, domain and email, filled into the staged pages only).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -41,6 +42,14 @@ stage_site() {
         --exclude 'README.md' --exclude '*.sh' --exclude 'tools/' --exclude '.DS_Store' \
         website/ "$out/"
     cp docs/launch/release/site/_redirects "$out/_redirects"
+
+    # The owner's details, before the hashes: some of them sit in inline scripts. SITE_DETAILS picks another file.
+    local details="${SITE_DETAILS:-config/site.local.conf}"
+    if [[ -f "$details" ]]; then
+        python3 -I scripts/release-fill-site.py "$out" "$details"
+    else
+        echo "  no $details: the pages keep their placeholders (copy config/site.example.conf to fill them)"
+    fi
 
     # CSP: allow exactly the inline <script> blocks the HTML contains (sha256 of each body).
     local hashes

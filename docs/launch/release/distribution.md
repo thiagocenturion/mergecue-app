@@ -78,7 +78,8 @@ injects a script, which the CSP would block).
    address; **Add records and enable** (Cloudflare adds MX + SPF).
 2. Confirm the verification e-mail Cloudflare sends to your personal inbox.
 3. **Routing rules › Create address**: `hello@mergecue.app` -> same inbox (Paddle and the site may use either).
-4. Tell the lead which address to print on the site (Website/Legal placeholders `CONTACT`, `hello@example.com`).
+4. Put the addresses in `config/site.local.conf` (`support_email`, `privacy_email`, `contact_email`; see
+   `config/site.example.conf`): staging prints them on the site.
 
 ### D4. First download (2 min, at release, agent can run after your "publish")
 `scripts/release-deploy.sh dmg 1.0.0` (dry run) then `... --publish`. Check

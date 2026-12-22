@@ -10,7 +10,7 @@ the linked docs. Tell the lead session when each is done and it takes over from 
 - [ ] **Copyright / seller name:** your personal name (current default) or a company legal name; it must match the Paddle account (docs/legal/README.md placeholders).
 - [ ] **Pricing:** approve Free 1 account; Pro $6/mo or $48/yr; 14-day trial; Founder $99 lifetime for 30 days.
 - [ ] **RevenueCat:** may the lead create the "MergeCue" project, `pro` entitlement and offering in your account via the connected RevenueCat tools? (you paste the Paddle key yourself)
-- [ ] Close the old PR #1 (main → feature/test); it doubles every CI run.
+- [ ] Close the old PR #1 (main → feature/test). It no longer doubles the CI runs, so there is no hurry.
 
 ## Tuesday 12-22 (critical path: Paddle needs the live site)
 1. [ ] **Buy `mergecue.app`** (and `.dev` if you like) at Cloudflare Registrar, ~15 min, ~$10. **Security blocker S2-H2**: the app trusts this domain for updates; until you own it, release builds must ship with the update check off. (release/distribution.md D1)
@@ -25,7 +25,9 @@ the linked docs. Tell the lead session when each is done and it takes over from 
 - [ ] **OAuth apps** for browser sign-in (optional for launch; token paste and CLI login work without them), ~10 min:
   GitHub OAuth App with **Enable Device Flow**, GitLab application **not confidential** with `read_api` + `api`;
   put both client IDs in `config/release.local.xcconfig`. (BACKLOG "Owner only", D118)
-- [ ] Fill legal placeholders: legal name, CNPJ or individual, address, support/privacy email, city. (docs/legal/README.md)
+- [ ] Fill in `config/site.local.conf` (copy it from `config/site.example.conf`): domain, legal name, CNPJ or `none`, address,
+  emails, city, date, and `launch = free` if Paddle isn't approved. One file, ~10 min; it stays on your Mac and fills every
+  page when the site is staged. (docs/legal/README.md explains each value)
 - [ ] Grant Screen Recording (or computer-use) access so the lead can check Liquid Glass shadows on the live app (B8 follow-up), ~2 min.
 
 ## Thursday 12-24

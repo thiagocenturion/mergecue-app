@@ -16,8 +16,29 @@ permissions:
   contents: read
 
 jobs:
+  website:
+    name: Website stages for a paid and a free launch
+    if: github.event_name != 'pull_request' || github.head_ref != 'main' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage with invented details (publishes nothing)
+        run: |
+          sed -E 's/^(site_url) =$/\1 = https:\/\/site.invalid/; s/^([a-z]+_email) =$/\1 = help@site.invalid/;
+            s/^([a-z0-9_]+_confirmed) =$/\1 = yes/; s/^(seller_name|cnpj|address|city_state|email_provider|effective_date) =$/\1 = Test value/' \
+            config/site.example.conf > "$RUNNER_TEMP/site.conf"
+          for launch in paid free; do
+            sed "s/^launch =$/launch = $launch/" "$RUNNER_TEMP/site.conf" > "$RUNNER_TEMP/$launch.conf"
+            SITE_DETAILS="$RUNNER_TEMP/$launch.conf" scripts/release-deploy.sh site | tee "$RUNNER_TEMP/$launch.log"
+            grep -q "ok: no placeholders" "$RUNNER_TEMP/$launch.log"
+          done
+
   build-and-test:
     name: SwiftPM tests + app build (Xcode 26)
+    # A pull request from main (PR #1) has the same commit as the push to main: one run is enough, and macOS runners are
+    # scarce.
+    if: github.event_name != 'pull_request' || github.head_ref != 'main' || github.event.pull_request.head.repo.full_name != github.repository
     # Newest GitHub-hosted macOS image with Xcode 26 (arm64). Its default Xcode is 26.6, pinned explicitly below.
     runs-on: macos-26
     timeout-minutes: 45

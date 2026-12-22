@@ -150,7 +150,11 @@ Rules for whoever picks an item:
 - [x] Website: pricing copy for a paid or a free launch (release/payments.md §7; free block in a comment, swap step in release/checklist.md), `/thanks/` page showing `?app_user_id=` as the license code (§6); `/buy/` skipped (optional); Download buttons keep `download/MergeCue.dmg` — 412af0d
 - [x] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare keeps no per-request logs unless retention/Logpush is turned on (owner: keep them off) — 412af0d
 - [ ] Release (after owner keys): sandbox end-to-end purchase test, release/payments.md §5; record in release/sandbox-test.md
-- [ ] Website: fill placeholders (domain, contact, DMG link) once the owner gives them
+- [x] Website: every owner detail comes from one private file when the site is staged (`config/site.example.conf` →
+  `config/site.local.conf`, `scripts/release-fill-site.py`), and `launch = free` swaps all prices at once. The owner fills it in
+- [x] CI: a push to main runs once, not again for PR #1; a Linux job stages the site for both launches
+- [x] Header blur: the owner still saw a tint, from a window opened before the fix; the new build measures none (light, dark,
+  scrolled, Reviews), and a test keeps it out as the window or theme changes (D138)
 - [ ] QA: fresh-install walkthrough on macOS 15 and 26 (demo, live GitHub, Prompts only, No AI), report in docs/launch/qa/
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen

@@ -27,6 +27,10 @@ overflow on any page) and in light mode.
 
 ## 2. Placeholders the owner must fill
 
+Fill them in one place: copy `config/site.example.conf` to `config/site.local.conf` (never committed) and write the
+values there. `scripts/release-deploy.sh site` puts them into the staged site; the pages here keep their placeholders.
+For `[CNPJ]`, `none` removes the "registered in Brazil under" phrase.
+
 Placeholders are visible on the pages as highlighted `[LIKE THIS]` chips, so nothing ships unnoticed. Find them all:
 
 ```sh
