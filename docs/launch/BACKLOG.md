@@ -112,8 +112,8 @@ Rules for whoever picks an item:
 - [x] QA: release bundle re-checked at 004517e (F1, F3, F4, F5 confirmed in the bundle, isolated demo run, helper over MCP): docs/launch/qa/bundle-recheck.md, no blocker — 2f35e56
 - [x] QA: security review of D118 to D139 (docs/launch/qa/security-review-d118-d139.md): no blocker, three Low findings queued — 526aab9
 - [x] CI: the screen guide video test failed in every run since 0575944 because GitHub's runners have Reduce Motion on; the
-  tests set it themselves now and cover both modes — f76d210. Passes on this Mac; not seen green on GitHub yet (no macOS
-  runner was available on 2026-12-22, 20:38 to 20:53)
+  tests set it themselves now and cover both modes — f76d210. CI is green on GitHub with it
+  (run 51167598456, 2026-12-22)
 - [x] Release: `release-deploy.sh site --publish` refuses while any placeholder is left (`[COMPANY LEGAL NAME]`,
   `[SUPPORT EMAIL]`, example.com) — 8bb62fa. Site check the same day: no broken page link, anchor or asset, no em dash
 
