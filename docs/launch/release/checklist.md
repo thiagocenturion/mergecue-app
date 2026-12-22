@@ -41,6 +41,7 @@ only with `--publish`, and only on the owner's word).
   - universal binaries, DMG has `MergeCue.app` + `/Applications` link, same build inside
   - **licensing ON/OFF line matches the A decision**; fails if the checkout URL looks like a sandbox link
 - [ ] `scripts/release-version-json.sh` -> `website/version.json` (1.0.0, 100, sha256 of the DMG, GitHub URLs).
+- [ ] Keep `dist/MergeCue-<v>-dSYMs.zip` (made by release.sh, UUIDs checked) in a private place with each release, never uploaded: it is what symbolicates crash reports users send.
       `scripts/release-verify.sh 1.0.0` again: the version.json section says "matches".
 
 ## D. Smoke test on a clean macOS user (owner or QA, 20 min)

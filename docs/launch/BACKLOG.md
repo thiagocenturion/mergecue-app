@@ -104,6 +104,7 @@ Rules for whoever picks an item:
 - [x] Bundle audit F8: the two literal force unwraps use URL(staticString:) — f4f27e8; F9: the 7 release-build warnings fixed (Developer ID Release build: 0 warnings) — f4fe831
 
 ## In progress
+- lead (2026-12-22 03:20): Help center (website/help/) — website/help/, index.html help links
 
 ## Next: app (one at a time, in order)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
