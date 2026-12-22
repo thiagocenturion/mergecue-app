@@ -14,7 +14,7 @@ only with `--publish`, and only on the owner's word).
 - [ ] Legal lane: privacy (names RevenueCat, Paddle, the update check, Cloudflare/GitHub as hosts), terms, refund
       (unconditional window), EULA, acknowledgements (swift-sdk MIT) live under `/legal/`.
 - [ ] Website lane: placeholders filled (`SITE_URL`, `CONTACT`, pricing copy for paid or free launch, `/thanks/`
-      page if paid). `scripts/release-deploy.sh site` shows no `example.com` warning.
+      page if paid). `scripts/release-deploy.sh site` says "no placeholders" (`--publish` refuses them).
 - [ ] If launching free, swap the pricing block: in `website/index.html` replace the active
       `<section class="pricing">` with the one inside `<!-- PRICING-FREE ... /PRICING-FREE -->`, swap the FAQ line
       marked `PRICING-FAQ`, and reword the three other trial mentions (JSON-LD `offers` near line 46, hero

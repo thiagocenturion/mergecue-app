@@ -61,8 +61,25 @@ PY
     [[ -f "$out/index.html" ]] || fail "no index.html"
     [[ -f "$out/version.json" ]] && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$out/version.json" \
         && echo "  ok: version.json parses"
-    if grep -rIl --include='*.html' --include='*.xml' --include='*.txt' -E 'https?://example\.com|hello@example\.com' "$out" >/dev/null; then
-        echo "  warning: placeholders (example.com) still in:"; grep -rIl --include='*.html' --include='*.xml' --include='*.txt' -E 'example\.com' "$out" | sed 's/^/    /'
+    # Text only the owner can fill in: example.com addresses and [COMPANY LEGAL NAME]-style brackets. Not in comments,
+    # and not gitlab.example.com or [REDACTED], which the pages mean literally.
+    local unfilled
+    unfilled="$(python3 -I - "$out" <<'PY'
+import collections, pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+pattern = re.compile(r"(?:https?://|@)example\.com|\[(?!REDACTED\])[A-Z][A-Z0-9 :,/-]{2,}\]")
+for page in sorted(p for p in root.rglob("*") if p.suffix in (".html", ".xml", ".txt")):
+    text = re.sub(r"<!--.*?-->", "", page.read_text(encoding="utf-8"), flags=re.S)
+    found = collections.Counter(pattern.findall(text))
+    if found:
+        print(f"    {page.relative_to(root)}: " + ", ".join(f"{name} x{n}" for name, n in sorted(found.items())))
+PY
+)"
+    if [[ -n "$unfilled" ]]; then
+        echo "  warning: placeholders still to fill in (--publish refuses them):"; echo "$unfilled"
+        (( ! publish )) || fail "the site still has placeholders; nothing was published"
+    else
+        echo "  ok: no placeholders"
     fi
     if grep -rIl --include='*.html' --include='*.js' '—' "$out" >/dev/null; then
         echo "  warning: em dashes in user-facing files:"; grep -rIl --include='*.html' --include='*.js' '—' "$out" | sed 's/^/    /'

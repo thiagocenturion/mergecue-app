@@ -42,7 +42,8 @@ printed by `scripts/release-verify.sh`.
 Config files (release lane): `docs/launch/release/site/_redirects` and `docs/launch/release/site/_headers`.
 `scripts/release-deploy.sh site` copies `website/` into `dist/site` (without README, tooling and scripts), adds those
 two files, computes the CSP hash of every inline `<script>` (today one, the reduced-motion check), checks
-`version.json`, warns on `example.com` placeholders and em dashes, and refuses files over 25 MiB. Headers: nosniff,
+`version.json`, lists unfilled placeholders (`example.com`, `[SUPPORT EMAIL]` and the like; `--publish` refuses them), warns on em
+dashes, and refuses files over 25 MiB. Headers: nosniff,
 `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`, HSTS, COOP and a strict CSP
 (`default-src 'self'`, scripts only from the site plus the hashed inline block, no third-party anything).
 
