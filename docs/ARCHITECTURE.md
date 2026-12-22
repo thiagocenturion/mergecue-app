@@ -663,6 +663,13 @@ public final class StubTransport: HTTPTransport {  // Sendable via an internal M
     // unmatched request → 404 with body {"message":"stub: no route for METHOD path"}
 }
 ```
+Browser sign-in (D118): `OAuthClientConfiguration` (`.github(clientID:)`, `.gitlab(instance:clientID:wantsWrites:)`) and
+`OAuthDeviceFlowClient` (`requestDeviceAuthorization()`, `pollForToken(_:)`, `refresh(_:)` → `OAuthTokenGrant`) run RFC 8628
+with a client ID only; Core holds `DeviceAuthorization` (device code redacted) and `DeviceFlowError`. `MergeCueRuntime`
+exposes `beginDeviceSignIn` / `completeDeviceSignIn` (connects through `engine.connectAccount` with `.oauthDeviceFlow`) and
+renews expiring OAuth credentials with `OAuthTokenRefresher` (start, wake, timer); client IDs come from
+`RuntimeOptions.oauthClientIDs`.
+
 GET retries only on 5xx/timeout/offline (max `retry.maxAttempts`); writes are never retried automatically.
 304 responses with a cached ETag return the cached body with `status` 200 and header `x-mergecue-cache: hit`.
 

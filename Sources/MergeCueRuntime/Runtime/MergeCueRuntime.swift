@@ -46,6 +46,8 @@ public final class MergeCueRuntime: Sendable {
 
     let lifecycle = RuntimeLifecycle()
     let relay: ChangeRelay
+    /// Renews expiring OAuth sign-ins (D118). Idle in demo mode and when no client ID is configured.
+    let tokenRefresher: OAuthTokenRefresher
     let log = MCLog(category: "runtime")
 
     public var isDemo: Bool { mode == .demo }
@@ -69,6 +71,14 @@ public final class MergeCueRuntime: Sendable {
         self.demo = demo
         self.options = options
         self.relay = relay
+        let oauthClientIDs = mode == .live ? options.oauthClientIDs : OAuthClientIDs()
+        tokenRefresher = OAuthTokenRefresher(
+            accounts: { [database] in try await database.accounts() },
+            credentials: credentials, clientIDs: oauthClientIDs,
+            transport: { [providers] instance in providers.authTransport(for: instance) },
+            clock: options.clock, checkInterval: options.tokenRefreshCheckInterval,
+            onRenewed: { [sync] in await sync.accountsDidChange() }
+        )
     }
 
     // MARK: Factories
@@ -175,6 +185,9 @@ public final class MergeCueRuntime: Sendable {
         let preloaded = await LinkPreloader.preload(from: database)
         log.info("runtime (\(mode.rawValue)) starting; \(preloaded) stored change request(s) preloaded for deep links")
         await engine.start()
+        // Expired OAuth sign-ins are renewed before the first list, so it doesn't fail with 401 (D118).
+        await tokenRefresher.refreshDue()
+        await tokenRefresher.start()
         await sync.start()
         if options.monitorsNetwork, mode == .live {
             await sync.startNetworkMonitoring()
@@ -199,6 +212,7 @@ public final class MergeCueRuntime: Sendable {
         if let server = await lifecycle.takeServer() {
             await server.stop()
         }
+        await tokenRefresher.stop()
         await sync.stop()
         await engine.stop()
         await lifecycle.markStopped()
@@ -208,6 +222,7 @@ public final class MergeCueRuntime: Sendable {
     /// Call on `NSWorkspace.didWakeNotification`: every account refreshes (without advancing the demo scenario)
     /// and expired agent leases turn stale right away.
     public func handleSystemWake() async {
+        await tokenRefresher.refreshDue()
         await sync.handleSystemWake()
         _ = await engine.sweepExpiredLeases()
     }

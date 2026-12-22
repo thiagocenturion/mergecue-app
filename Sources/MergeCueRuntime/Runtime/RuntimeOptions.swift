@@ -47,6 +47,11 @@ public struct RuntimeOptions: Sendable {
     public var ids: IDGenerator
     /// Days off for "Pause on holidays". nil = the macOS calendars (EventKit) in live mode, none in demo mode.
     public var holidaySource: (any HolidaySource)?
+    /// OAuth app client IDs for browser sign-in (device flow, D118). Empty = the option is hidden and token paste
+    /// is the only way in. Never a client secret.
+    public var oauthClientIDs: OAuthClientIDs
+    /// How often OAuth credentials are checked for renewal at most (they are also checked at start and on wake).
+    public var tokenRefreshCheckInterval: TimeInterval
 
     public init(
         clock: any MCClock = SystemClock(),
@@ -62,7 +67,9 @@ public struct RuntimeOptions: Sendable {
         gitEnvironmentOverrides: [String: String] = [:],
         mappingSearchRoots: [String] = RuntimeOptions.defaultMappingSearchRoots,
         ids: IDGenerator = .system,
-        holidaySource: (any HolidaySource)? = nil
+        holidaySource: (any HolidaySource)? = nil,
+        oauthClientIDs: OAuthClientIDs = OAuthClientIDs(),
+        tokenRefreshCheckInterval: TimeInterval = 300
     ) {
         self.clock = clock
         self.syncConfiguration = syncConfiguration
@@ -78,6 +85,8 @@ public struct RuntimeOptions: Sendable {
         self.mappingSearchRoots = mappingSearchRoots
         self.ids = ids
         self.holidaySource = holidaySource
+        self.oauthClientIDs = oauthClientIDs
+        self.tokenRefreshCheckInterval = tokenRefreshCheckInterval
     }
 
     /// `~/Developer`, `~/Projects`, `~/Code`, `~/src`, `~/Documents/GitHub`, `~/Documents` — the default

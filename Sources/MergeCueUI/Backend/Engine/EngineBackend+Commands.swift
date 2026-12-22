@@ -152,6 +152,10 @@ extension EngineBackend {
             }
             return AppCommandResult(message: "Connected \(account.kind.displayName) · \(account.displayLabel). Remote writes stay off until you turn them on.\(demoNote)",
                                     tone: .success)
+        case .beginDeviceSignIn(let request):
+            return try await beginDeviceSignIn(request)
+        case .finishDeviceSignIn(let id, let label):
+            return try await finishDeviceSignIn(id: id, label: label)
         case .disconnectAccount(let key):
             try await engine.disconnectAccount(key)
             return AppCommandResult(message: "Disconnected \(key.kind.displayName). The token was removed from your Keychain. Revoke it on \(key.kind.displayName) too if you no longer need it.")
@@ -319,7 +323,7 @@ extension EngineBackend {
             guard request.kind == .github else { throw AppBackendError.invalidInput("The GitHub CLI can only connect GitHub.") }
             return try await runtime.connectGitHubFromCLI(label: label)
         case .oauthDeviceFlow:
-            throw AppBackendError.unsupported("Signing in with the browser isn't available yet. Paste a token instead.")
+            throw AppBackendError.invalidInput("Use Sign in with \(request.kind.displayName) to connect with the browser.")
         case .personalAccessToken, .bitbucketAccessToken, .bitbucketAPIToken:
             guard let token = request.token, !token.isEmpty else {
                 throw AppBackendError.invalidInput("Paste a token to connect \(request.kind.displayName).")

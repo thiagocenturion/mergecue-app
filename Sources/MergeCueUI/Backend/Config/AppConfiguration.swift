@@ -1,4 +1,6 @@
 import Foundation
+import MergeCueCore
+import MergeCueRuntime
 
 /// The build's release configuration, read in one place from the app's Info.plist (docs/legal/app-notices.md §1,
 /// docs/launch/release/updates.md, payments.md P1). Every value is optional: a missing, empty, non-https or
@@ -9,6 +11,8 @@ public nonisolated struct AppConfiguration: Sendable, Hashable {
     public static let websiteURLKey = "MCWebsiteURL"
     public static let updateFeedURLKey = "MCUpdateFeedURL"
     public static let supportEmailKey = "MCSupportEmail"
+    public static let githubOAuthClientIDKey = "MCGitHubOAuthClientID"
+    public static let gitlabOAuthClientIDKey = "MCGitLabOAuthClientID"
 
     /// The website, https, no trailing slash (`https://mergecue.app`). nil hides every web link.
     public var websiteURL: URL?
@@ -21,9 +25,12 @@ public nonisolated struct AppConfiguration: Sendable, Hashable {
     /// `CFBundleShortVersionString` / `CFBundleVersion`; nil outside an app bundle (tests, snapshots, `swift run`).
     public var version: String?
     public var build: String?
+    /// OAuth app client IDs for "Sign in with GitHub/GitLab" (device flow, D118). Empty hides the option.
+    public var oauthClientIDs: OAuthClientIDs
 
     public init(websiteURL: URL? = nil, updateFeedURL: URL? = nil, supportEmail: String? = nil, copyright: String? = nil,
-                version: String? = nil, build: String? = nil) {
+                version: String? = nil, build: String? = nil, oauthClientIDs: OAuthClientIDs = OAuthClientIDs()) {
+        self.oauthClientIDs = oauthClientIDs
         self.websiteURL = websiteURL
         self.updateFeedURL = updateFeedURL
         self.supportEmail = supportEmail
@@ -52,7 +59,8 @@ public nonisolated struct AppConfiguration: Sendable, Hashable {
             supportEmail: value(supportEmailKey).flatMap(emailAddress),
             copyright: value("NSHumanReadableCopyright"),
             version: value("CFBundleShortVersionString"),
-            build: value("CFBundleVersion")
+            build: value("CFBundleVersion"),
+            oauthClientIDs: OAuthClientIDs(github: value(githubOAuthClientIDKey), gitlab: value(gitlabOAuthClientIDKey))
         )
     }
 
@@ -75,6 +83,11 @@ public nonisolated struct AppConfiguration: Sendable, Hashable {
               !string.contains(where: { $0.isWhitespace || "<>\"(),;:\\[]?&=".contains($0) })
         else { return nil }
         return string
+    }
+
+    /// Whether "Sign in with GitHub/GitLab" is offered for `instance` (a client ID for its hosted service).
+    public func offersBrowserSignIn(for instance: ProviderInstance) -> Bool {
+        oauthClientIDs.configuration(for: instance) != nil
     }
 
     // MARK: Links

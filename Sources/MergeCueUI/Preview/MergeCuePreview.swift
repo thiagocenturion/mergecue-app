@@ -1,5 +1,6 @@
 import Foundation
 import MergeCueCore
+import MergeCueRuntime
 import SwiftUI
 
 /// Entry points for the synthetic preview (app shell without the engine, SwiftUI previews, snapshots, tests).
@@ -34,6 +35,13 @@ public enum MergeCuePreview {
     /// The connect-account sheet on its own (snapshots).
     public static func connectAccountSheet(model: AppModel, kind: ProviderKind) -> some View {
         ConnectAccountSheet(model: model, kind: kind)
+    }
+
+    /// The connect sheet with browser sign-in configured (sample client IDs, D118); `deviceCode` opens it on the
+    /// device-code step with a sample code.
+    public static func browserSignInSheet(model: AppModel, kind: ProviderKind, deviceCode: Bool) -> some View {
+        model.configuration.oauthClientIDs = OAuthClientIDs(github: "Ov23liPreviewOnly00", gitlab: "preview0000000000gitlab")
+        return ConnectAccountSheet(model: model, kind: kind, devicePrompt: deviceCode ? .sample(kind: kind, now: model.now) : nil)
     }
 
     /// The setup assistant at step `step` (0 welcome, 1 accounts, 2 AI choice) on its own (snapshots); `githubForm`

@@ -61,7 +61,7 @@ extension MergeCueEngine {
                 displayName: user.displayName,
                 avatarURL: user.avatarURL,
                 authMethod: request.method,
-                grantedScopes: user.grantedScopes,
+                grantedScopes: user.grantedScopes.isEmpty ? request.issuedScopes : user.grantedScopes,
                 writesEnabled: existing?.writesEnabled ?? false,
                 label: (label?.isEmpty ?? true) ? existing?.label : label,
                 selectedNamespaces: request.selectedNamespaces.isEmpty ? (existing?.selectedNamespaces ?? []) : request.selectedNamespaces,
@@ -80,7 +80,7 @@ extension MergeCueEngine {
             await appendAudit(
                 actor: "user", action: existing == nil ? "connect_account" : "reconnect_account",
                 target: "\(key.kind.rawValue):\(key.host)/\(user.username)", outcome: .succeeded,
-                detail: "Scopes: \(user.grantedScopes.joined(separator: " "))"
+                detail: "Scopes: \(account.grantedScopes.joined(separator: " "))"
             )
             await env.sync.accountsDidChange()
             emit(.accounts)

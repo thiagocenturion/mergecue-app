@@ -5,6 +5,8 @@ import SwiftUI
 struct ConnectAccountSheet: View {
     let model: AppModel
     let kind: ProviderKind
+    /// Snapshots: open on the device-code step with this prompt (no polling).
+    var devicePrompt: DeviceSignInPrompt? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -18,7 +20,7 @@ struct ConnectAccountSheet: View {
                 Spacer()
                 ModeBadge(mode: model.mode)
             }
-            ConnectAccountForm(model: model, kind: kind, showsCancel: true) {
+            ConnectAccountForm(model: model, kind: kind, showsCancel: true, devicePrompt: devicePrompt) {
                 model.connectSheetKind = nil
                 dismiss()
             }
@@ -31,7 +33,17 @@ struct ConnectAccountSheet: View {
 /// Per-provider connection form (sheet and setup assistant): least-privilege scopes, a link to create the token,
 /// and a `SecureField` whose value is handed over as an opaque `SecretValue` and cleared immediately. Tokens are
 /// never logged, echoed or shown again. Remote writes stay off for new accounts.
+///
+/// When the build has an OAuth client ID for the provider (D118), "Sign in with GitHub/GitLab" is the primary and
+/// the CLI login and token paste move behind "Other ways to connect"; without one the form is unchanged.
 struct ConnectAccountForm: View {
+    /// Browser sign-in progress.
+    enum DeviceStep: Equatable {
+        case idle
+        case requesting
+        case waiting(DeviceSignInPrompt)
+    }
+
     let model: AppModel
     let kind: ProviderKind
     var showsCancel: Bool
@@ -47,37 +59,77 @@ struct ConnectAccountForm: View {
     @State private var showsTokenForm: Bool
     /// The token field takes keyboard focus when the form appears (it is the one required input).
     @FocusState private var tokenFocused: Bool
+    @State private var deviceStep: DeviceStep
+    /// Polls for the owner's approval; cancelled by Cancel or when the form goes away.
+    @State private var deviceWait: Task<Void, Never>?
+    @State private var showsOtherWays = false
+    /// Snapshots freeze the countdown.
+    private let frozenNow: Date?
 
     init(model: AppModel, kind: ProviderKind, showsCancel: Bool, collapsesTokenForm: Bool = false,
-         onFinished: @escaping () -> Void) {
+         devicePrompt: DeviceSignInPrompt? = nil, onFinished: @escaping () -> Void) {
         self.model = model
         self.kind = kind
         self.showsCancel = showsCancel
         self.onFinished = onFinished
         _method = State(initialValue: ConnectGuide.methods(for: kind)[0])
-        _showsTokenForm = State(initialValue: !(collapsesTokenForm && kind == .github))
+        let offersBrowser = ConnectGuide.offersBrowserSignIn(kind: kind, configuration: model.configuration, mode: model.mode)
+        _showsTokenForm = State(initialValue: offersBrowser || !(collapsesTokenForm && kind == .github))
+        _deviceStep = State(initialValue: devicePrompt.map(DeviceStep.waiting) ?? .idle)
+        frozenNow = devicePrompt == nil ? nil : model.now
+    }
+
+    private var offersBrowser: Bool {
+        ConnectGuide.offersBrowserSignIn(kind: kind, configuration: model.configuration, mode: model.mode)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if !model.canConnectAnotherAccount {
-                // Free has one account (D96). Reconnecting the existing one still works, so the form stays.
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Label(LicenseCopy.upgradePrompt(for: .additionalAccounts, integration: model.state.agentIntegration)
-                          + " Reconnecting the account you have still works.", systemImage: "checkmark.seal")
-                        .scaledFont(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Button("See Pro") {
-                        finish()
-                        model.showSettings(.license)
+            if case .waiting(let prompt) = deviceStep {
+                DeviceCodeStep(
+                    prompt: prompt, now: frozenNow, showsCancel: true,
+                    copy: { model.copyToPasteboard(prompt.userCode, confirmation: "Code copied. Paste it on the page that opens.") },
+                    open: { model.openDeviceVerificationPage(prompt) },
+                    cancel: cancelBrowserSignIn
+                )
+            } else {
+                if offersBrowser {
+                    licenseNotice
+                    BrowserSignInStart(kind: kind, wantsWrites: $wantsWrites, isPrimary: !showsOtherWays,
+                                       isRequesting: deviceStep == .requesting, start: startBrowserSignIn)
+                    HStack(spacing: 10) {
+                        Button {
+                            withAnimation(.snappy) { showsOtherWays.toggle() }
+                        } label: {
+                            Label(DeviceSignInCopy.otherWays, systemImage: showsOtherWays ? "chevron.down" : "chevron.right")
+                        }
+                        .buttonStyle(.link)
+                        .accessibilityHint(kind == .github ? "Shows the GitHub CLI login and the token form" : "Shows the token form")
+                        Spacer()
+                        if showsCancel && !showsOtherWays {
+                            Button("Cancel", role: .cancel) { finish() }
+                                .keyboardShortcut(.cancelAction)
+                        }
                     }
-                    .buttonStyle(SecondaryButtonStyle(size: .small))
-                    .fixedSize()
+                    if showsOtherWays {
+                        tokenWays
+                    }
+                } else {
+                    tokenWays
                 }
-                .padding(10)
-                .cardBackground(Theme.surfaceSunken)
+            }
+        }
+        .onDisappear {
+            deviceWait?.cancel()
+            deviceWait = nil
+        }
+    }
+
+    /// The GitHub CLI login and the token form (with the license notice when browser sign-in is off).
+    private var tokenWays: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !offersBrowser {
+                licenseNotice
             }
             if kind == .github {
                 githubCLI
@@ -99,7 +151,32 @@ struct ConnectAccountForm: View {
         .task {
             // After the sheet's own first-responder pass.
             try? await Task.sleep(for: .milliseconds(150))
-            if showsTokenForm { tokenFocused = true }
+            if showsTokenForm, !offersBrowser { tokenFocused = true }
+        }
+    }
+
+    /// Free has one account (D96). Reconnecting the existing one still works, so the form stays.
+    @ViewBuilder
+    private var licenseNotice: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !model.canConnectAnotherAccount {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Label(LicenseCopy.upgradePrompt(for: .additionalAccounts, integration: model.state.agentIntegration)
+                          + " Reconnecting the account you have still works.", systemImage: "checkmark.seal")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Button("See Pro") {
+                        finish()
+                        model.showSettings(.license)
+                    }
+                    .buttonStyle(SecondaryButtonStyle(size: .small))
+                    .fixedSize()
+                }
+                .padding(10)
+                .cardBackground(Theme.surfaceSunken)
+            }
         }
     }
 
@@ -128,8 +205,10 @@ struct ConnectAccountForm: View {
             TextField("Instance URL", text: $instanceURL)
                 .textFieldStyle(.roundedBorder)
                 .help("GitLab.com is tested. The instance URL is part of the account's identity.")
-            Toggle("I want MergeCue to post replies and resolve threads (needs the api scope)", isOn: $wantsWrites)
-                .scaledFont(.callout)
+            if !offersBrowser {
+                Toggle("I want MergeCue to post replies and resolve threads (needs the api scope)", isOn: $wantsWrites)
+                    .scaledFont(.callout)
+            }
         }
         HStack(spacing: 16) {
             if let url = ConnectGuide.tokenPage(for: kind, method: tokenMethod, wantsWrites: wantsWrites, instance: gitlabInstance) {
@@ -263,12 +342,50 @@ struct ConnectAccountForm: View {
 
     private func finish() {
         token = ""
+        deviceWait?.cancel()
+        deviceWait = nil
         onFinished()
+    }
+
+    // MARK: Browser sign-in (D118)
+
+    private func startBrowserSignIn() {
+        guard deviceStep == .idle else { return }
+        deviceStep = .requesting
+        let request = DeviceSignInRequest(kind: kind, wantsWrites: kind == .gitlab && wantsWrites)
+        // One task for both steps, so Cancel or closing the form stops it wherever it is.
+        deviceWait = Task {
+            guard let prompt = await model.send(.beginDeviceSignIn(request))?.deviceSignIn, !Task.isCancelled else {
+                if !Task.isCancelled { deviceStep = .idle }
+                return
+            }
+            deviceStep = .waiting(prompt)
+            let result = await model.send(.finishDeviceSignIn(id: prompt.id, label: nil))
+            guard !Task.isCancelled else { return }
+            deviceWait = nil
+            if result != nil {
+                finish()
+            } else {
+                deviceStep = .idle
+            }
+        }
+    }
+
+    private func cancelBrowserSignIn() {
+        deviceWait?.cancel()
+        deviceWait = nil
+        deviceStep = .idle
     }
 }
 
 /// Provider-specific connection guidance (DECISIONS D8: PATs, GitHub CLI import, Atlassian API tokens; no app passwords).
 nonisolated enum ConnectGuide {
+    /// Whether the form leads with "Sign in with GitHub/GitLab" (D118): a client ID for the provider's hosted service
+    /// in this build, and not demo mode (which never contacts providers). The preview simulates it.
+    static func offersBrowserSignIn(kind: ProviderKind, configuration: AppConfiguration, mode: BackendMode) -> Bool {
+        mode != .demo && kind != .bitbucketCloud && configuration.offersBrowserSignIn(for: kind.defaultInstance)
+    }
+
     static func methods(for kind: ProviderKind) -> [AuthMethod] {
         switch kind {
         case .github: [.personalAccessToken, .githubCLIImport]

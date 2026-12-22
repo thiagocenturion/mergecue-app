@@ -93,6 +93,8 @@ public actor PreviewBackend: AppBackend {
     }
 
     public func perform(_ command: AppCommand) async throws -> AppCommandResult {
+        // Browser sign-in: a short simulated wait for the approval (cancellable like the real one).
+        if case .finishDeviceSignIn = command { try await Task.sleep(for: .seconds(3)) }
         let result = try execute(command)
         if command.mutatesState { broadcaster.notify() }
         return result
@@ -111,7 +113,7 @@ nonisolated extension AppCommand {
     var mutatesState: Bool {
         switch self {
         case .copyHandoffCommand, .openInAgent, .openPromptInAgent, .openReviewInAgent, .openThreadPromptInAgent, .loadCheckLog, .loadDiff, .cachedCheckLog, .cachedDiff, .openURL, .requestActionPreview, .requestFindingsPreview, .prepareAgentRegistration,
-             .findCheckouts, .exportDatabase, .requestNotificationPermission: false
+             .findCheckouts, .exportDatabase, .requestNotificationPermission, .beginDeviceSignIn: false
         default: true
         }
     }

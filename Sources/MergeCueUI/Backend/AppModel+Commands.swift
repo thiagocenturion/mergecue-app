@@ -23,6 +23,9 @@ extension AppModel {
             if case .markTaskDone(let id) = command { await acknowledgeConversations(coveredBy: id) }
             await reload()
             return result
+        } catch is CancellationError {
+            // The owner stopped it (Cancel on browser sign-in): nothing to report.
+            return nil
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             lastCommandError = message

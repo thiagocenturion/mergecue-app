@@ -52,6 +52,11 @@ public struct LiveProviderFactory: ProviderFactory {
         make(instance: instance, credential: credential, grantedScopes: nil, transport: transport(instance))
     }
 
+    /// The plain (uncounted) transport for `instance`: OAuth sign-in and token renewal (D118).
+    public func authTransport(for instance: ProviderInstance) -> any HTTPTransport {
+        transport(instance)
+    }
+
     public func capabilities(for kind: ProviderKind) -> CapabilityManifest {
         WriteCapabilityPolicy.staticManifest(for: kind)
     }

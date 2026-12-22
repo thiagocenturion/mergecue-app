@@ -43,6 +43,10 @@ settings:
     MC_WEBSITE_URL: https:/$()/mergecue.app
     MC_UPDATE_FEED_URL: https:/$()/mergecue.app/version.json
     MC_SUPPORT_EMAIL: ""
+    # Browser sign-in (OAuth device flow, D118): public client IDs, never a secret. Empty hides "Sign in with GitHub"
+    # / "Sign in with GitLab" and token paste stays the way in (docs/launch/release/payments.md P-D).
+    MC_GITHUB_OAUTH_CLIENT_ID: ""
+    MC_GITLAB_OAUTH_CLIENT_ID: ""
     # NSHumanReadableCopyright. The owner sets the seller's legal name before the release (docs/legal/README.md).
     MC_COPYRIGHT_HOLDER: Thiago R. Centurion
     SWIFT_VERSION: "6.0"

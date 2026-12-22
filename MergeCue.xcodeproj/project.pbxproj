@@ -51,6 +51,7 @@
 		D1AAEAF82FE4DE249B00CF9E /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		DBBEFA3E94DCF8DD0B830810 /* MergeCue.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MergeCue.entitlements; sourceTree = "<group>"; };
 		DCC483CE2745883A179EB8F8 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		FE855CC8AC66CA9467642FAD /* mergecue-app */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "mergecue-app"; path = .; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -96,6 +97,7 @@
 			children = (
 				E053225FCF38FBD06AED9F21 /* App */,
 				FED2914B09EAAC5AA45972B6 /* Sources */,
+				FE855CC8AC66CA9467642FAD /* mergecue-app */,
 				D1AAEAF82FE4DE249B00CF9E /* Package.swift */,
 				6A8D504BF843E477ED245329 /* project.yml */,
 				DCC483CE2745883A179EB8F8 /* README.md */,
@@ -336,6 +338,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0.0;
 				MC_COPYRIGHT_HOLDER = "Thiago R. Centurion";
+				MC_GITHUB_OAUTH_CLIENT_ID = "";
+				MC_GITLAB_OAUTH_CLIENT_ID = "";
 				MC_LICENSING_CHECKOUT_URL = "";
 				MC_LICENSING_RC_PUBLIC_KEY = "";
 				MC_SUPPORT_EMAIL = "";
@@ -412,6 +416,8 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.0.0;
 				MC_COPYRIGHT_HOLDER = "Thiago R. Centurion";
+				MC_GITHUB_OAUTH_CLIENT_ID = "";
+				MC_GITLAB_OAUTH_CLIENT_ID = "";
 				MC_LICENSING_CHECKOUT_URL = "";
 				MC_LICENSING_RC_PUBLIC_KEY = "";
 				MC_SUPPORT_EMAIL = "";

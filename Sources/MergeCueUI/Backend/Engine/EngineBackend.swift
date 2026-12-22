@@ -75,6 +75,8 @@ public actor EngineBackend: AppBackend {
     var checkoutScan = CheckoutScanState.idle
     var scanTask: Task<Void, Never>?
     var scanGeneration = 0
+    /// Browser sign-ins waiting for the owner (EngineBackend+DeviceSignIn.swift). Each is used once.
+    var deviceSignIns: [String: DeviceSignInSession] = [:]
 
     public init(runtime: MergeCueRuntime, options: Options = Options()) {
         self.runtime = runtime

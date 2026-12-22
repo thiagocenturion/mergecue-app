@@ -204,6 +204,12 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
 
     // MARK: Accounts
     case connectAccount(ConnectAccountRequest)
+    /// Browser sign-in, step 1 (D118): asks the provider for a code. The result's `deviceSignIn` is shown; nothing
+    /// opens in the browser until the owner clicks.
+    case beginDeviceSignIn(DeviceSignInRequest)
+    /// Step 2: waits for the owner's approval in the browser, then connects like a pasted token. Cancelling the
+    /// calling task stops waiting (no banner).
+    case finishDeviceSignIn(id: String, label: String?)
     case disconnectAccount(AccountKey)
     case setWritesEnabled(AccountKey, Bool)
     /// Settings ▸ Accounts ▸ "Repositories to watch": only these repositories are synced (nil follows the
@@ -329,6 +335,8 @@ public nonisolated enum AppCommand: Sendable, CustomStringConvertible {
         case .deleteRule: "deleteRule"
         case .activateRule: "activateRule"
         case .connectAccount(let request): "connectAccount(\(request.kind.rawValue))"
+        case .beginDeviceSignIn(let request): "beginDeviceSignIn(\(request.kind.rawValue))"
+        case .finishDeviceSignIn: "finishDeviceSignIn"
         case .disconnectAccount: "disconnectAccount"
         case .setWritesEnabled: "setWritesEnabled"
         case .setWatchedRepositories(_, let repos): "setWatchedRepositories(\(repos?.count ?? -1))"
@@ -389,6 +397,8 @@ public nonisolated struct AppCommandResult: Sendable {
     public var registrationPlan: MCPRegistrationPlan?
     /// Set by `.verifyAgent`.
     public var verification: AgentVerification?
+    /// Set by `.beginDeviceSignIn`: the code the owner types in the browser.
+    public var deviceSignIn: DeviceSignInPrompt?
     /// Set by `.findCheckouts`.
     public var mappingSuggestions: [MappingSuggestion]?
     /// Set by `.mapCheckoutFolder` when nothing was saved (mismatch / not a checkout): what was found vs expected.
@@ -413,8 +423,10 @@ public nonisolated struct AppCommandResult: Sendable {
         mappingSuggestions: [MappingSuggestion]? = nil,
         mappingPreview: MappingPreview? = nil,
         savedMapping: RepoMapping? = nil,
+        deviceSignIn: DeviceSignInPrompt? = nil,
         tone: Tone? = nil
     ) {
+        self.deviceSignIn = deviceSignIn
         self.mappingPreview = mappingPreview
         self.savedMapping = savedMapping
         self.message = message

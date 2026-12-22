@@ -26,6 +26,10 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>MCGitHubOAuthClientID</key>
+	<string>$(MC_GITHUB_OAUTH_CLIENT_ID)</string>
+	<key>MCGitLabOAuthClientID</key>
+	<string>$(MC_GITLAB_OAUTH_CLIENT_ID)</string>
 	<key>MCLicensingCheckoutURL</key>
 	<string>$(MC_LICENSING_CHECKOUT_URL)</string>
 	<key>MCLicensingRCPublicKey</key>

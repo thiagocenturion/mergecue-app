@@ -73,19 +73,24 @@ public struct AccountConnectionRequest: Sendable, Hashable, CustomStringConverti
     public var credential: Credential
     public var label: String?
     public var selectedNamespaces: [String]
+    /// Scopes the provider reported when it issued the credential (the OAuth token response). Used only when the
+    /// identity probe can't tell (GitLab reports scopes for personal access tokens only).
+    public var issuedScopes: [String]
 
     public init(
         instance: ProviderInstance,
         method: AuthMethod,
         credential: Credential,
         label: String? = nil,
-        selectedNamespaces: [String] = []
+        selectedNamespaces: [String] = [],
+        issuedScopes: [String] = []
     ) {
         self.instance = instance
         self.method = method
         self.credential = credential
         self.label = label
         self.selectedNamespaces = selectedNamespaces
+        self.issuedScopes = issuedScopes
     }
 
     public var kind: ProviderKind { instance.kind }

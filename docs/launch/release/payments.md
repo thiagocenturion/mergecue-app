@@ -132,6 +132,17 @@ MC_LICENSING_CHECKOUT_URL = https:/$()/pay.rev.cat/<production token>
 sandbox link for test builds. Both values are public by design; they still stay out of git so a forgotten sandbox
 link can't ship.
 
+### P-E. Browser sign-in client IDs (optional, D118)
+"Sign in with GitHub / GitLab" (OAuth device flow) appears only when the build has client IDs. After registering
+the two OAuth apps (BACKLOG "Owner only"), add to the same `config/release.local.xcconfig`:
+```
+MC_GITHUB_OAUTH_CLIENT_ID = <GitHub OAuth app Client ID, e.g. Ov23li...>
+MC_GITLAB_OAUTH_CLIENT_ID = <GitLab.com application ID (64 hex characters)>
+```
+Client IDs are public; never put a client secret anywhere (the device flow doesn't use one). Leaving either empty hides
+that provider's browser option and token paste works as before. Check: the connect sheet of a release build shows
+"Sign in with GitHub" first, and a sign-in on a test account ends with the account connected and writes off.
+
 ## 5. Sandbox end-to-end test (45 min, owner + agent)
 
 Needs: P-A, P-B, Gap P1 merged, a build made with `config/sandbox.local.xcconfig`. Use a **real-domain e-mail** at

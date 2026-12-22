@@ -138,6 +138,13 @@ extension PreviewBackend {
 
         case .connectAccount(let request):
             return try connect(request)
+        case .beginDeviceSignIn(let request):
+            // Simulated: no provider is contacted; the code is a fixed sample.
+            return AppCommandResult(deviceSignIn: .sample(kind: request.kind, now: now))
+        case .finishDeviceSignIn(let id, let label):
+            let kind: ProviderKind = id.hasSuffix(ProviderKind.gitlab.rawValue) ? .gitlab : .github
+            _ = try connect(ConnectAccountRequest(kind: kind, method: .oauthDeviceFlow, label: label))
+            return AppCommandResult(message: "Preview: \(kind.displayName) browser sign-in simulated. Nothing was sent.")
         case .disconnectAccount(let key):
             disconnect(key)
             return AppCommandResult(message: "Disconnected \(key.kind.displayName). Preview: no credential existed to delete.")
