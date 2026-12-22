@@ -110,16 +110,23 @@ helper_team="$(signature_field "$helper_signature" TeamIdentifier)"
 [[ "$helper_id" == "com.thiagocenturion.MergeCue.mcp" ]] || fail "unexpected helper identifier '$helper_id'"
 [[ "$app_team" == "$helper_team" ]] || fail "team mismatch: app '$app_team', helper '$helper_team'"
 runtime_flag='flags=0x[0-9a-f]*\([^)]*runtime'
-if [[ "$signing" == "development" ]]; then
-    [[ "$app_team" == "TTSKDZ455K" ]] || fail "expected team TTSKDZ455K, got '$app_team'"
-    [[ "$app_signature" =~ $runtime_flag ]] || fail "Hardened Runtime is not enabled on the app"
-    [[ "$helper_signature" =~ $runtime_flag ]] || fail "Hardened Runtime is not enabled on mergecue-mcp"
-    echo "  Hardened Runtime: on (app and helper)"
-else
-    # Xcode leaves Hardened Runtime off the app bundle when it signs to run locally (ad-hoc); only the development
-    # (and future Developer ID) builds are expected to carry it.
-    echo "  Ad-hoc signature: Hardened Runtime is not checked"
-fi
+case "$signing" in
+    development | developerid)
+        [[ "$app_team" == "TTSKDZ455K" ]] || fail "expected team TTSKDZ455K, got '$app_team'"
+        [[ "$app_signature" =~ $runtime_flag ]] || fail "Hardened Runtime is not enabled on the app"
+        [[ "$helper_signature" =~ $runtime_flag ]] || fail "Hardened Runtime is not enabled on mergecue-mcp"
+        echo "  Hardened Runtime: on (app and helper)"
+        if [[ "$signing" == "developerid" ]]; then
+            grep -q '^Authority=Developer ID Application: .*(TTSKDZ455K)' <<<"$(codesign -dvv "$app" 2>&1)" ||
+                fail "the app is not signed with Developer ID Application (TTSKDZ455K)"
+            echo "  Developer ID Application (TTSKDZ455K)"
+        fi
+        ;;
+    *)
+        # Xcode leaves Hardened Runtime off the app bundle when it signs to run locally (ad-hoc).
+        echo "  Ad-hoc signature: Hardened Runtime is not checked"
+        ;;
+esac
 # F4: the distributed helper carries no entitlement at all (App/mergecue-mcp.entitlements is empty). Development
 # and ad-hoc builds may get Xcode's injected get-task-allow for debugging, so only Developer ID builds are checked.
 if [[ "$signing" == "developerid" ]]; then
