@@ -96,6 +96,8 @@ Rules for whoever picks an item:
 - [x] S2-L1 bounded skill diff computed once; S2-L3 no MCP registration from a DMG or translocated copy (D122) — 11d9309; S2-L4 stale MergeCue.app untracked — d120675
 
 ## In progress
+- lead (2026-12-22 01:40): Legal privacy update (update check, RevenueCat) + website /thanks and pricing variants — website/legal/, website/thanks/, website/index.html pricing
+- lead (2026-12-22 01:40): Pre-launch audit of the app bundle (read-only) — docs/launch/qa/
 
 ## Next: app (one at a time, in order)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have

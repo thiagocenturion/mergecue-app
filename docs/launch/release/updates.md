@@ -29,9 +29,9 @@ Source file: `website/version.json`, written by `scripts/release-version-json.sh
 | `version` | string | `MAJOR.MINOR.PATCH`, shown to the user. |
 | `build` | int | Monotonic `CFBundleVersion`. **The comparison key.** 1.0.0 = 100, then +1 per release. |
 | `minimumSystemVersion` | string | `"15.0"`. If the running macOS is older, say so instead of offering the download. |
-| `downloadURL` | string | https only; host must be `github.com` or `mergecue.app` (allowlist in code). |
+| `downloadURL` | string | https only; must be on the configured site host (`MC_WEBSITE_URL`, its `www.` twin or the feed host) or under `https://github.com/thiagocenturion/mergecue-app/releases/` (D120). No `..`, encoded tricks, other ports or user info. |
 | `sha256` | string | 64 lowercase hex or empty. Not checked by V1 (the browser downloads); kept for a future in-app download and for users/support. |
-| `releaseNotesURL` | string | https only, same host allowlist. |
+| `releaseNotesURL` | string | https only, same rule as `downloadURL` (D120). |
 | `date` | string | `YYYY-MM-DD`, display only. |
 
 Unknown fields are ignored. Any parse or validation failure = "couldn't check", never an error dialog on an
