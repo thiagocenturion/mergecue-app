@@ -92,10 +92,12 @@ Rules for whoever picks an item:
 
 ## In progress
 - lead (2026-12-22 00:15): App wave 6: OAuth device flow sign-in (GitHub, GitLab) behind config — Sources/ (App lane busy)
-- lead (2026-12-22 00:15): Security re-audit of D106-D117 changes (read-only) — docs/launch/security-audit-2.md
 - lead (2026-12-22 00:15): Website: Send Back with Notes + morning digest on the page — website/sections/features-b.*, website/sections/day.*
 
 ## Next: app (one at a time, in order)
+- [ ] **S2-H1 (High, launch blocker)** security-audit-2.md: the diff the owner approves hides lines `git apply` writes. `DiffParser` (DiffView.swift:33,42) drops `+++ `/`--- ` lines inside hunks and doesn't split CRLF lines; an added line `++ 0; payload` is invisible in the Apply patch sheet, task review diff and pasted-patch preview. Fix: hunk-count state machine like `UnifiedDiffIndex`, split on the `\n` byte (also in `UnifiedDiffIndex`), show `\r` and mode/symlink lines, and block approval when `git apply --numstat` counts differ from the shown counts; tests for `+++ x`, `--- y`, CRLF, symlink
+- [ ] **S2-H2 (High, launch blocker)** security-audit-2.md: `mergecue.app` is unregistered (NXDOMAIN 2026-12-22) but is the default site/feed in project.yml and hard-coded in `UpdateFeed.allowedHosts`. App part: allowlist only the configured site's host (+ `www.`), drop hard-coded `mergecue.app`, accept `github.com` only under `/thiagocenturion/mergecue-app/releases/`; also stream the feed with a 64 KB cap (S2-L2). Owner part (Owner only list): register the domain before any build with these defaults ships, or ship with `MC_WEBSITE_URL`/`MC_UPDATE_FEED_URL` empty
+- [ ] **S2-M1 (Medium)** security-audit-2.md: skills (D106). Skip skills whose folder name fails `isValidName`; resolve global before repository and only the handed-off checkout's repository skills; never write "Read `<repo path>` and follow it" in the owner's voice for a repository skill (refuse or fence + label as untrusted); strip C0/C1 controls (except `\n`, `\t`) from the whole prompt in `PromptHandoffCommand`; show skill paths through `InvisibleText.revealed`
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 - [ ] M feature 2: browser sign-in (OAuth device flow) for GitHub and GitLab, behind config (needs owner OAuth apps to ship)
