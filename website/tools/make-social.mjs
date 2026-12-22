@@ -38,7 +38,7 @@ const FRAMES = {
   working: 22,   // Claude Code working over MergeCue MCP, terminal with mergecue.* tool calls
   patch: 34,     // Patch ready for review: diff, 63 passed, proposed reply
   approve: 43,   // "Post reply" approval sheet, its button reads "Post Reply"
-  fixall: 114,   // Fix all feedback: four replies approved together
+  fixall: 117,   // Fix all feedback: four replies approved together
 };
 // Satellites to leave out of a frame (the agent's terminal is still empty before the handoff).
 const HIDE = { inbox: ".sat-term", handoff: ".sat-term" };

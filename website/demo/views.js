@@ -55,11 +55,11 @@
   var ITEMS = {
     promo: { kind: "Changes requested", time: "3 min ago", icon: "bang", tone: "needs", title: "Tom&aacute;s requested changes", sub: "discount.go:139",
       who: "tomas", name: "Tom&aacute;s", quote: "This discounts the tax too: Promo.Apply runs on the taxed amount, so a 20% code also takes 20% off the VAT.", btn: "Fix now", n: 1 },
-    ledger: { kind: "CI failed", time: "6 min ago", icon: "xmarkFill", tone: "needs", title: "CI failed", sub: "test:unit &middot; 1 of 34 tests failed", btn: "Investigate", n: 0 },
+    ledger: { kind: "CI failed", time: "6 min ago", icon: "xmarkFill", tone: "needs", title: "CI failed", sub: "test:unit &middot; 1 of 34 tests failed", btn: "Investigate with AI", n: 0 },
     mobile: { kind: "Re-approval needed", time: "14 min ago", icon: "reapprove", tone: "wait", title: "Re-approval needed", sub: "New commits reset your approval", btn: "Approve", n: 0 },
     dashIngrid: { kind: "Review comment", time: "22 min ago", icon: "comment", tone: "acc", title: "New comment from Ingrid", sub: "PayoutsTable.tsx:142",
       who: "ingrid", name: "Ingrid", quote: "Keep the page and search in the URL, please. Support shares links to filtered views and they all reset to page 1.", btn: "Fix now", n: 1 },
-    dashCI: { kind: "CI failed", time: "24 min ago", icon: "xmarkFill", tone: "needs", title: "CI failed", sub: "ci / e2e (chromium) &middot; 1 of 42 tests failed", btn: "Investigate", n: 4, read: true },
+    dashCI: { kind: "CI failed", time: "24 min ago", icon: "xmarkFill", tone: "needs", title: "CI failed", sub: "ci / e2e (chromium) &middot; 1 of 42 tests failed", btn: "Investigate with AI", n: 4, read: true },
     dashAmara: { kind: "Review comment", time: "58 min ago", icon: "comment", tone: "acc", title: "New comment from Amara", sub: "exportCsv.ts:19",
       who: "amara", name: "Amara", quote: "Amounts go out as floats, so finance gets 2450.1 instead of 2450.10. Export a fixed two-decimal string from the minor units.", btn: "Fix now", n: 1 }
   };
@@ -173,11 +173,11 @@
   // ---------- Popover ----------
 
   var POP = {
-    promo: { g: "promo", lead: "tomas", meta: "Blocking comment &middot; 3m", title: "Tom&aacute;s requested changes", btn: "Fix now", tint: true },
-    ledger: { g: "ledger", meta: "test:unit failed &middot; 1 of 34 tests &middot; 6m", title: "CI failed", bang: true, btn: "Investigate" },
+    promo: { g: "promo", lead: "tomas", meta: "Changes requested &middot; 3m", title: "Tom&aacute;s requested changes", btn: "Fix now", tint: true },
+    ledger: { g: "ledger", meta: "test:unit failed &middot; 1 of 34 tests &middot; 6m", title: "CI failed", bang: true, btn: "Investigate with AI" },
     mobile: { g: "mobile", meta: "New commits reset your approval &middot; 14m", title: "Re-approval needed", btn: "Approve" },
-    wd: { g: { prov: "gh", title: "Dark mode for the settings panel", repo: "harborline/web-dashboard #918", n: 1 }, lead: "amara", meta: "Review requested &middot; now", title: "Amara requested your review", btn: "Review" },
-    gl2: { g: { prov: "gl", title: "Round FX before settlement", repo: "harborline/ledger !221", n: 1 }, lead: "joonho", meta: "Blocking comment &middot; now", title: "Joon-ho requested changes", btn: "Fix now", tint: true },
+    wd: { g: { prov: "gh", title: "Dark mode for the settings panel", repo: "harborline/web-dashboard #918", n: 1 }, lead: "amara", meta: "Review requested &middot; now", title: "Amara requested your review", btn: "Review with AI" },
+    gl2: { g: { prov: "gl", title: "Round FX before settlement", repo: "harborline/ledger !221", n: 1 }, lead: "joonho", meta: "Changes requested &middot; now", title: "Joon-ho requested changes", btn: "Fix now", tint: true },
     bb2: { g: { prov: "bb", title: "Remember last payment method", repo: "harborline/mobile-app #356", n: 1 }, lead: "aiko", meta: "Reviewer question &middot; now", title: "New review question", btn: "Draft reply" }
   };
   function popGroup(g, id) {

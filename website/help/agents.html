@@ -118,7 +118,7 @@
             <tr><td><span class="ui">Fix now</span></td><td>A review comment or requested change on your pull request</td><td>Address it in the code</td></tr>
             <tr><td><span class="ui">Address with AI</span></td><td>A code suggestion</td><td>Apply or adapt the suggestion</td></tr>
             <tr><td><span class="ui">Draft reply</span></td><td>A reviewer&rsquo;s question</td><td>Write a reply for you to approve</td></tr>
-            <tr><td><span class="ui">Investigate</span></td><td>A failed CI check</td><td>Find the cause from the check and its log, and fix it</td></tr>
+            <tr><td><span class="ui">Investigate with AI</span></td><td>A failed CI check</td><td>Find the cause from the check and its log, and fix it</td></tr>
             <tr><td><span class="ui">Review with AI</span></td><td>A review request on someone else&rsquo;s pull request</td><td>Review it read-only (see <a href="#review-with-ai">below</a>)</td></tr>
           </tbody>
         </table>
@@ -133,8 +133,9 @@
       <p>With MCP, the task moves on by itself: the agent claims it, MergeCue shows its progress, and the task ends up <span class="ui">Waiting for your review</span>. Without MCP, MergeCue doesn&rsquo;t track the agent: mark the task done when it&rsquo;s finished, or <a href="#paste">paste the answer</a>.</p>
 
       <h2 id="fix-all">Fix all feedback</h2>
-      <p>On your own open pull request, <span class="ui">Fix all feedback</span> creates one task for every open review thread and every failing check (up to 21 items). It&rsquo;s on the pull request&rsquo;s card and menu, its detail header and the Inbox group header; <kbd>F</kbd> on a board card does it too. Asking again opens the task that&rsquo;s already running.</p>
-      <p>The agent answers each thread separately. When it&rsquo;s done, <span class="ui">Review 4 replies&hellip;</span> (with your number) opens one sheet with every reply and a checkbox. Questions the agent couldn&rsquo;t answer come unchecked. <span class="ui">Post 4 Replies</span> posts the checked ones, one at a time: MergeCue reads the pull request and each thread again right before posting and stops at the first one that moved. Fix all feedback is part of <a href="license-and-billing.html#plans">Pro</a>.</p>
+      <p>On your own open pull request, <span class="ui">Fix all feedback</span> opens a list of every open review comment and failing check (up to 21 items). Everything is checked, except comments on code that has changed since. Uncheck what you don&rsquo;t want, then click the button that counts them, such as <span class="ui">Fix 3 Comments and 1 Check</span>: they go to your agent as one task. It&rsquo;s on the pull request&rsquo;s card and menu, its detail header and the Inbox group header; <kbd>F</kbd> on a board card does it too. Asking again opens the task that&rsquo;s already running.</p>
+      <p>It works both ways. <strong>With MCP</strong>, the agent claims the task and its replies come back by themselves. <strong>Without MCP</strong>, copy the one prompt, then <a href="#paste">paste the answer back</a>: MergeCue puts each reply on its comment.</p>
+      <p>The agent answers each comment separately. When it&rsquo;s done, <span class="ui">Review 4 replies&hellip;</span> (with your number) opens one sheet with every reply and a checkbox. Questions the agent couldn&rsquo;t answer come unchecked. <span class="ui">Post 4 Replies</span> posts the checked ones, one at a time: MergeCue reads the pull request and each thread again right before posting and stops at the first one that moved. Fix all feedback is part of <a href="license-and-billing.html#plans">Pro</a>.</p>
 
       <h2 id="worktrees">Worktrees and mapped checkouts</h2>
       <p>To work on code, MergeCue needs to know where the repository is on your Mac. Map it in <span class="path">Settings › Repositories</span> with <span class="ui">Choose Folder&hellip;</span> or <span class="ui">Find Checkouts</span>; when a task needs a checkout that isn&rsquo;t mapped, the handoff asks with <span class="ui">Map a checkout&hellip;</span>.</p>
@@ -163,7 +164,7 @@
       <p>When your agent ran from a prompt, its answer stays in its own window. Bring it back to post the reply or apply the patch with the usual approval:</p>
       <ol class="steps">
         <li>Open the task (it&rsquo;s waiting for the agent, with <span class="ui">Without MCP</span> selected) and click <span class="ui">Paste the Agent&rsquo;s Answer&hellip;</span>.</li>
-        <li>Click <span class="ui">Paste from Clipboard</span>, or paste into the field. MergeCue reads your clipboard only when you click. It splits the answer into the reply (the prompt asks the agent to put it last, after a <code>Reply:</code> line) and an optional patch.</li>
+        <li>Click <span class="ui">Paste from Clipboard</span>, or paste into the field. MergeCue reads your clipboard only when you click. It splits the answer into the reply (the prompt asks the agent to put it last, after a <code>Reply:</code> line) and an optional patch. For a task with several comments, the prompt asks for <code>Reply 1:</code>, <code>Reply 2:</code> and so on, and each one lands on its comment.</li>
         <li>Click <span class="ui">Review and Post&hellip;</span>. You get the same preview and approval as an agent&rsquo;s result.</li>
       </ol>
       <p>For a review task, the button is <span class="ui">Paste Findings&hellip;</span>, and <span class="ui">Add Findings</span> turns the agent&rsquo;s answer into <a href="#review-with-ai">draft comments</a>.</p>

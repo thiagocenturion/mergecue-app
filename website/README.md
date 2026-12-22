@@ -79,8 +79,8 @@ Never ship a render that greets the real Mac user by name.
 ## Hero demo (live HTML)
 
 - The hero plays a scripted "screen recording" of the app built from live HTML replicas, not video: `demo/views.js`
-  (popover, window, inbox, PR detail, handoff, AI working, ready, result review, reply and Fix all sheets, toast;
-  Harborline sample data), `demo/timeline.js` (cursor, clicks, typing, camera, four use cases, about 138 s per loop)
+  (popover, window, inbox, PR detail, handoff, AI working, ready, result review, reply, Fix all list and reply sheets, toast;
+  Harborline sample data), `demo/timeline.js` (cursor, clicks, typing, camera, four use cases, about 141 s per loop)
   and `demo/demo.css` (the app's tokens at its own point sizes on a 1600x900 screen, scaled to the desk).
 - Desktop only (901 px and wider). Phones keep the still desk scene. Paused off-screen and in hidden tabs; a still
   frame under reduced motion. The `.demo-host` is `aria-hidden`, with a text description next to it.

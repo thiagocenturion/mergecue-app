@@ -374,7 +374,7 @@
       </div>
       <div class="fb-card fb-side fb-tests"><div class="t">${ico("flask")}Tests${pill}</div><div class="d">${testsText}</div></div>
       ${c.moved ? `<div class="fb-card fb-side fb-head"><div class="t">${ico("branch")}${noun} head moved<i class="fb-i end">${I.warnFill}</i></div>
-        <div class="d">The patch was built on ${c.moved[0]}; ${esc(refNo)} is now at ${c.moved[1]}. Applying may conflict. Consider asking the agent to rebase.</div></div>` : ""}`;
+        <div class="d">The patch was built on ${c.moved[0]}; ${esc(refNo)} is now at ${c.moved[1]}. Send it back and the agent starts again from the newest commit.</div></div>` : ""}`;
   }
 
   function selectFile(st, c, k) {

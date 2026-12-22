@@ -90,7 +90,7 @@
           <span class="vg-line"><i>3 need you</i> · <i>2 ready to review</i> · <i>1 ready to merge</i> · <i>1 red build</i></span></div><time>now</time></div>
         <div class="vg-inbox"><div class="vg-ih"><b>Inbox</b><span class="vg-n">3</span></div>
           <div class="vg-row">${pv("gh")}<span><b>Tomás requested changes</b> #1287</span><span class="d-btn">Fix now</span></div>
-          <div class="vg-row">${pv("gl")}<span><b>CI failed</b> ledger !214</span><span class="d-btn">Fix now</span></div></div>
+          <div class="vg-row">${pv("gl")}<span><b>CI failed</b> ledger !214</span><span class="d-btn">Investigate with AI</span></div></div>
         </div>`,
       reset(v) { nt(v, () => { v.firstElementChild.className = "vg"; v.querySelector(".vg-clock").textContent = "08:59"; setOn(v, ".vg-line i", false); }); },
       still(v) { v.firstElementChild.classList.add("ban"); v.querySelector(".vg-clock").textContent = "09:00"; },
@@ -181,7 +181,7 @@
         <div class="vq-top"><span class="vq-clock mono">18:58</span><span class="vq-qh">${I.moon}Quiet hours until 07:00</span></div>
         <div class="vq-banner"><img src="assets/icon-256.png" alt="" width="26" height="26"><div><b>harborline/ledger !214</b><span>CI failed: test:unit</span></div><time>now</time></div>
         <div class="vq-ghost"><img src="assets/icon-256.png" alt="" width="26" height="26"><div><b>harborline/checkout-api #1291</b><span>New reply</span></div></div>
-        <div class="vq-held">${I.bellSlash}<span><b class="vq-n">0</b> alerts held. Still in your Inbox.</span></div>
+        <div class="vq-held">${I.bellSlash}<span><b class="vq-n">0</b> alerts silenced. Still in your Inbox.</span></div>
         </div>`,
       reset(v) { nt(v, () => { v.firstElementChild.className = "vq"; v.querySelector(".vq-clock").textContent = "18:58"; v.querySelector(".vq-n").textContent = "0"; }); },
       still(v) { v.firstElementChild.classList.add("night", "held"); v.querySelector(".vq-clock").textContent = "19:00"; v.querySelector(".vq-n").textContent = "3"; },
@@ -213,9 +213,9 @@
       build() {
         const nums = ["#1287", "!214", "#88", "#1290", "#301", "!57", "#302", "#77", "#1291", "!61", "#303", "#90"];
         return `<div class="vr">
-          <div class="vr-head"><span class="vr-sync">${I.sync}</span><span class="vr-l">Every 15 min</span><span class="vr-c"><b class="vr-n">0</b> read again</span></div>
+          <div class="vr-head"><span class="vr-sync">${I.sync}</span><span class="vr-l">Every 15 min</span><span class="vr-c"><b class="vr-n">0</b> read now</span></div>
           <div class="vr-grid">${nums.map((x, i) => `<span class="vr-pr mono" style="--i:${i}">${x}</span>`).join("")}</div>
-          <div class="vr-foot"><span class="vr-sk">12 listed in one request.</span><span class="vr-ok"><b class="vr-u">10</b> unchanged, skipped.</span></div>
+          <div class="vr-foot"><span class="vr-sk">Which ones are busy?</span><span class="vr-ok"><b class="vr-u">10</b> quiet ones wait their turn.</span></div>
           </div>`;
       },
       reset(v) { nt(v, () => { v.firstElementChild.className = "vr"; setOn(v, ".vr-pr", false); v.querySelector(".vr-n").textContent = "0"; v.querySelectorAll(".vr-pr").forEach((e) => e.classList.remove("hot")); }); },
@@ -277,7 +277,7 @@ so VAT is charged on the full price :thinking:
 | 20% VAT | €110.00 | €108.00 |</pre>
         <div class="vt-ren">
           <div class="vt-code mono"><div><i>138</i>total := cart.Subtotal()</div><div class="hl"><i>139</i>total = promo.Apply(total.WithTax())</div></div>
-          <div class="vt-hd">${av("Tomás")}<b>Tomás</b><span>requested changes · discount.go:139</span><span class="vt-re"><i>👍 2</i><i>🎯 1</i></span></div>
+          <div class="vt-hd">${av("Tomás")}<b>Tomás</b><span>requested changes · discount.go:139</span></div>
           <p><code>Promo.Apply</code> runs on the taxed amount, so VAT is charged on the full price. 🤔 <a>@sofia</a></p>
           <table><tr><th>€10 promo on €100</th><th>Charged</th><th>Expected</th></tr><tr><td>20% VAT</td><td>€110.00</td><td>€108.00</td></tr></table>
         </div></div>`,
@@ -335,16 +335,16 @@ so VAT is charged on the full price :thinking:
     { t: "Pause alerts", d: "For an hour, or until tomorrow morning.", v: `<div class="r-row"><span class="d-btn">Pause for 1 Hour</span><span class="d-btn">Until Tomorrow</span></div>` },
   ];
   const RING2 = [
-    ["reviews", "Review lanes", "To review, waiting, approved"], ["bubbles", "One card per conversation", "Replies grouped, never scattered"],
+    ["reviews", "Review lanes", "To review, changes, approved"], ["bubbles", "One card per conversation", "Replies grouped, never scattered"],
     ["tabs", "Pull requests in tabs", "⌘W closes one"], ["keyboard", "⌃⌥⌘M from anywhere", "The menu bar, one chord away"],
     ["conflict", "Merge conflicts flagged", "Before CI tells you"], ["checkCircle", "Re-approval needed", "Caught when an approval resets"],
     ["eye", "Updated since your review", "New commits, surfaced"], ["contrast", "Graphite or Midnight blue", "Two dark modes"],
     ["person", "Avatars everywhere", "Every author and reviewer"], ["tray", "A Mine filter", "Just your own pull requests"],
     ["paste", "Paste the agent's answer", "It becomes a reply you approve"], ["hash", "A handoff code per task", "Only your agent can claim it"],
-    ["folder", "The agent's own checkout", "Your working tree stays yours"], ["fence", "Untrusted text, fenced", "A log line stays a log line"],
+    ["folder", "The agent's own worktree", "With MCP, yours stays as it is"], ["fence", "Untrusted text, fenced", "A log line stays a log line"],
     ["bell", "One needs-you number", "Menu bar, sidebar and Inbox agree"], ["sparkles", "Code suggestions rendered", "As the reviewer wrote them"],
     ["layers", "Groups and stacks on boards", "Grid or list, per block"], ["columns", "Resizable columns", "The split line goes where you drag it"],
-    ["merge", "Ready to merge, surfaced", "Only your click is left"], ["clock", "Working hours for sync", "Quiet outside them"],
+    ["merge", "Ready to merge, surfaced", "On GitHub and GitLab"], ["clock", "Working hours for sync", "Quiet outside them"],
   ];
   I.reviews = I.checkCircle;
 

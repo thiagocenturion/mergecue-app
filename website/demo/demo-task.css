@@ -258,6 +258,13 @@
 .d-chk svg { width: 11px; height: 11px; opacity: 0; transition: opacity 0.12s ease; }
 .d-chk.on { background: var(--surf); color: var(--t1); box-shadow: inset 0 0 0 1px var(--ctrl); }
 .d-chk.on svg { opacity: 1; }
+.d-select .list { height: auto; margin-top: 20px; }
+.d-select .d-repsc { gap: 9px; grid-template-columns: minmax(0, 1fr); }
+.d-select .d-rep { padding: 14px 20px; }
+.d-select .d-rep .t i { width: 15px; height: 15px; color: var(--t2); margin-left: 4px; }
+.d-select .d-rep .t i.bad { color: var(--needsT); }
+.d-select .d-rep .t i svg { width: 100%; height: 100%; }
+.d-select .d-rep .c { margin-top: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .d-rep .c { margin-top: 12px; color: var(--t2); font-size: 12px; line-height: 15px; }
 .d-rep .a { margin-top: 10px; border-radius: 28px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line2); padding: 10px 12px; font-size: 13.5px; line-height: 16.5px; }
 

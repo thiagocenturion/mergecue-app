@@ -222,7 +222,7 @@
     const A = AGENTS[agent];
     return `<div class="ax-scene ax-mcp">
       <div class="ax-term idle" data-agent="${agent}">
-        <div class="ax-term-h"><span class="ax-term-mk">${A.mark()}</span><b>${A.name}</b><span class="ax-term-path">~/MergeCue/worktrees/${TASK.id}</span></div>
+        <div class="ax-term-h"><span class="ax-term-mk">${A.mark()}</span><b>${A.name}</b><span class="ax-term-path">…/MergeCue/worktrees/${TASK.id}</span></div>
         <div class="ax-term-body"><div class="ax-term-lines"><p class="ax-tl ax-dim ax-idle-line">Not open yet</p></div></div>
       </div>
       <div class="ax-wire">
@@ -394,7 +394,7 @@
           });
           await call(a, "claim_task", `task_id: "${TASK.id}", handoff_code: "${TASK.code}"`, {
             back: "claimed · lease held",
-            result: `working · lease granted · worktree <span class="d">~/MergeCue/worktrees/${TASK.id}</span>`,
+            result: `working · lease granted · worktree <span class="d">…/MergeCue/worktrees/${TASK.id}</span>`,
             onBack: () => { setPill("vio", I.sparkle, "In progress"); setView("work"); setStep(2); },
             after: 1100,
           });
@@ -514,7 +514,7 @@
     },
     {
       trigger: `<div class="ax-banner"><img src="assets/icon-256.png" alt="" width="34" height="34"><div><p><b>MergeCue</b><span>now</span></p><b>CI failed on harborline/ledger #412</b><span>go test ./settlement/... · TestSettlementRounding</span></div></div>
-        <div class="ax-btns ax-cibtn"><span class="ax-btn ax-primary ax-sm ax-go">${I.sparkles}<span>Fix now</span></span><span class="ax-btn ax-secondary ax-sm">See checks</span></div>`,
+        <div class="ax-btns ax-cibtn"><span class="ax-btn ax-primary ax-sm ax-go">${I.sparkles}<span>Investigate with AI</span></span><span class="ax-btn ax-secondary ax-sm">See checks</span></div>`,
       result: `<div class="ax-card ax-log">
           <p class="ax-lh"><b>Log excerpt</b><span>read by your agent through get_ci_failure</span></p>
           <pre><span class="ax-del">--- FAIL: TestSettlementRounding (0.02s)</span>

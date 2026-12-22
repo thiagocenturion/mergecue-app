@@ -517,7 +517,7 @@
     });
   }
 
-  /* ---- Tab 1: Sync. Each account pulses at its own cadence; only the changed pull request comes in. ---- */
+  /* ---- Tab 1: Sync. Each account pulses at its own cadence; only the busy pull request comes in. ---- */
   function moonPos(i, m, T) {
     const pr = PROVIDERS[i], a = provAngle(i);
     const cxp = R2 * Math.cos(a), cyp = R2 * Math.sin(a);
@@ -551,7 +551,7 @@
       strokeBez(c, star, P, 0, 1, 0.06, rgba("white", 0.07 * env(u, 0, 1600)), 1);
       comet(c, star, P, win(u, 0, 480), 0.06, "white", 1.8, 0.2);
       ring(c, P.x, P.y, 18 + easeOut(win(u, 420, 1200)) * 26, "white", 0.3 * (1 - win(u, 420, 1200)));
-      // ...and only the changed pull request is read in full and comes back.
+      // ...and only the busy pull request is read in full and comes back.
       const M = moonPos(i, changed, T);
       comet(c, M, star, win(u, 750, 1650), -0.12, "cyan", 2.2);
       if (u > 1650 && u < 2300) lit.star = Math.max(lit.star, 1 - win(u, 1650, 2300));
@@ -561,7 +561,7 @@
     });
     const gh = moonPos(0, 0, T);
     if (!small) label(c, "merged · never read again", gh.x + 10, gh.y - 10, { size: 10, color: rgba("gray", 0.85), alpha: A * 0.9 });
-    label(c, "changed first · quiet less often", star.x, star.y + 40, { align: "center", size: small ? 9.5 : 10.5, color: rgba("cyan", 0.85), alpha: A });
+    label(c, "busy more often · quiet less often", star.x, star.y + 40, { align: "center", size: small ? 9.5 : 10.5, color: rgba("cyan", 0.85), alpha: A });
   }
 
   /* ---- Tab 2: Signal. Events spiral down the well; noise is flung away; one alert per pull request. ---- */

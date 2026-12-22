@@ -458,13 +458,13 @@
   }
 
   /* =====================================================================================================
-     9. Fix all feedback: one task, one reply sheet (D99)
+     9. Fix all feedback: choose from the list, one task, one reply sheet (D99, D128)
      ===================================================================================================== */
   var FIXALL = [
     { provider: "github", repo: "harborline/web-dashboard", num: "#912", short: "harborline/web-dashboard#912", title: "Paginate and export payouts",
       meta: "Opened 7 h ago \u00b7 by sofiamarques \u00b7 2 commits", agentName: "Claude Code", task: "mc_7f3k2p",
       check: { name: "ci / e2e (chromium)", what: "1 of 42 tests failed", tests: "27 passed" },
-      status: ["Investigating: 4 review threads and the failing CSV e2e test", "Editing: page size cap, debounced search, CSV amounts, URL state", "Testing: npm run test:payouts"],
+      status: ["Investigating: 3 review threads and the failing CSV e2e test", "Editing: page size cap, debounced search, CSV amounts", "Testing: npm run test:payouts"],
       threads: [
         { who: "Mei", loc: "payouts.ts:23", q: "A crafted URL can ask for pageSize=50000. Cap it on the server too.", out: "addressed",
           reply: "Clamped `pageSize` to 200 on the server and in the hook, so a crafted URL can't pull 50k rows anymore." },
@@ -472,8 +472,7 @@
           reply: "Search now goes through the shared `useDebouncedValue` hook at 300 ms: one request per pause, not per keystroke." },
         { who: "Mei", loc: "exportCsv.ts:18", q: "amount / 100 gives 2450.1 in the CSV. Finance needs two decimals.", out: "addressed",
           reply: "Amounts are now exported as fixed two-decimal strings built from the minor units (2450.10). That also fixes the e2e export test." },
-        { who: "Tomás", loc: "PayoutsTable.tsx:84", q: "Keep page and search in the URL so a refresh doesn't lose them.", out: "addressed",
-          reply: "Page and search now live in the URL (`?page=3&q=refund`), so shared links and refreshes keep their place." }
+        { who: "Tomás", loc: "PayoutsTable.tsx:84", q: "Keep page and search in the URL so a refresh doesn't lose them.", skip: true }
       ] },
     { provider: "gitlab", repo: "harborline/ledger", num: "!231", short: "harborline/ledger!231", title: "Settle payouts in batches",
       meta: "Opened yesterday \u00b7 by sofiamarques \u00b7 4 commits", agentName: "Codex CLI", task: "mc_q8n4tz",
@@ -510,6 +509,9 @@
   async function sceneFixAll(A, c, root) {
     root.innerHTML = "";
     var total = c.threads.length + (c.check ? 1 : 0);
+    // What stays checked in the list; `skip` marks the comment Sofia unchecks and keeps for herself.
+    var covered = c.threads.filter(function (t) { return !t.skip; });
+    var plural = function (n, what) { return n + " " + what + (n === 1 ? "" : "s"); };
     var reviewers = c.threads.map(function (t) { return t.who; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var pr = MC.h('<div class="fc-card fc-prd fc-in">' +
       '<div class="fc-row top">' + mk(c.provider) + '<span class="ref">' + c.repo + ' <span class="num">' + c.num + "</span></span>" +
@@ -538,14 +540,41 @@
 
     var btn = $(pr, ".fixall");
     await A.press(btn);
+    // FeedbackSelectionSheet: every open comment and failing check, all checked; uncheck what stays out.
+    var fixTitle = function (n) { return "Fix " + plural(n, "Comment") + (c.check ? " and 1 Check" : ""); };
+    var pick = MC.h('<div class="fc-card fc-sheet fc-pick fc-in"><div class="hd"><span class="hdi">' + ic("wand") + "</span><div><h5>Fix feedback on " + c.short + "</h5>" +
+      "<p>Everything you check goes to your agent as one task. You approve each reply before it is posted.</p></div></div>" +
+      '<div class="scin">' + c.threads.map(function (t) {
+        return '<div class="fc-rb"><div class="fc-row"><span class="fc-cb on">' + ic("check") + "</span>" + ic("bubble") + '<span class="loc fc-grow fc-ell">' + esc(t.loc) +
+          ' <span class="fc-t2">\u00b7 ' + t.who + '</span></span></div><p class="quote">' + esc(t.q) + "</p></div>";
+      }).join("") + (c.check ? '<div class="fc-rb"><div class="fc-row"><span class="fc-cb on">' + ic("check") + '</span><span class="xo">' + ic("xOctagon") + '</span><span class="loc fc-grow fc-ell">' +
+        esc(c.check.name) + '</span></div><p class="quote">' + esc(c.check.what) + "</p></div>" : "") + "</div>" +
+      '<div class="ft"><span class="fc-btn lg all">Uncheck All</span><span class="fc-grow"></span><span class="fc-btn lg">Cancel</span><span class="fc-btn lg pri go">' + fixTitle(c.threads.length) + "</span></div></div>");
+    root.appendChild(pick);
+    show(pick);
+    await A.wait(1700);
+    for (var u = 0; u < c.threads.length; u++) {
+      if (!c.threads[u].skip) continue;
+      var box = pick.querySelectorAll(".fc-cb")[u];
+      await A.press(box);
+      box.classList.remove("on");
+      $(pick, ".all").textContent = "Check All";
+      $(pick, ".go").textContent = fixTitle(covered.length);
+      await A.wait(900);
+    }
+    await A.press($(pick, ".go"));
+    pick.classList.add("fc-gone");
+    await A.wait(350);
+    pick.remove();
     $(btn, ".lbl").textContent = "View Fix all task";
     for (var j = 0; j < rows.length; j++) {
+      if (c.threads[j] && c.threads[j].skip) continue;
       rows[j].classList.add("intask");
       $(rows[j], ".st").innerHTML = '<span class="fc-chip prog">' + ic("sparkle") + "In task</span>";
       await A.wait(110);
     }
     var task = MC.h('<div class="fc-card fc-task fc-in"><div class="fc-row"><span class="fc-agentring done" style="color:var(--vio)">' + ic("wand") + '</span><div class="fc-grow">' +
-      '<div class="ttl">Fix all feedback</div><div class="sub">Task ' + c.task + " covers " + c.threads.length + " review threads" + (c.check ? " and 1 failing check" : "") +
+      '<div class="ttl">Fix all feedback</div><div class="sub">Task ' + c.task + " covers " + covered.length + " review threads" + (c.check ? " and 1 failing check" : "") +
       '. Ready to start, awaiting an agent.</div></div><span class="fc-btn go">' + ic("sparkle") + "Open in " + c.agentName + "</span></div>" +
       '<div class="status fc-row"><span class="fc-chip prog ph">Waiting</span><span class="fc-ell txt fc-t2">One prompt, every thread, the diff and the CI log.</span></div>' +
       '<div class="fc-phases"><i></i><i></i><i></i><i></i><i></i></div></div>');
@@ -577,6 +606,7 @@
     $(task, ".ttl").textContent = "Ready for review";
     $(task, ".sub").textContent = "One patch for everything, and a reply for each thread. Nothing posted yet.";
     for (var r2 = 0; r2 < c.threads.length; r2++) {
+      if (c.threads[r2].skip) continue;
       var o = OUT[c.threads[r2].out];
       rows[r2].classList.remove("intask");
       $(rows[r2], ".st").innerHTML = '<span class="' + o[0] + '">' + ic(o[1]) + o[2] + "</span>";
@@ -584,7 +614,7 @@
     }
     if (c.check) rows[rows.length - 1].classList.remove("intask");
     if (c.check) $(rows[rows.length - 1], ".st").innerHTML = '<span class="fc-chip ok">' + ic("flask") + c.check.tests + "</span>";
-    var postable = c.threads.filter(function (t) { return t.reply; }).length;
+    var postable = covered.filter(function (t) { return t.reply; }).length;
     var status = $(task, ".status");
     status.innerHTML = '<span class="fc-btn rev">Review ' + postable + " replies\u2026</span>" +
       '<span class="fc-t2" style="font-size:12px">Every reply in one sheet. Each one is still previewed and approved.</span>';
@@ -592,15 +622,15 @@
     await A.press($(status, ".rev"));
 
     // ReplyBatchSheet.
-    var included = c.threads.map(function (t) { return t.out !== "needs"; });
+    var included = covered.map(function (t) { return t.out !== "needs"; });
     var count = function () { return included.filter(Boolean).length; };
-    var needs = c.threads.filter(function (t) { return t.out === "needs"; }).length;
+    var needs = covered.filter(function (t) { return t.out === "needs"; }).length;
     var summary = function () { return count() + " of " + postable + " replies checked" + (needs ? " \u00b7 " + needs + " need" + (needs === 1 ? "s" : "") + " your answer" : ""); };
     var sheet = MC.h('<div class="fc-card fc-sheet fc-in"><div class="hd"><span class="hdi">' + ic("bubbles") + '</span><div><h5>Approve replies on ' + c.short + "</h5>" +
       "<p>Only checked replies are posted, one at a time. MergeCue re-reads the head and each thread right before posting and stops if anything moved.</p></div></div>" +
       '<div class="sc"><div class="scin"></div></div><div class="ft"><span class="sum">' + summary() + '</span><span class="fc-btn lg">Cancel</span><span class="fc-btn lg pri post">' + (count() === 1 ? "Post 1 Reply" : "Post " + count() + " Replies") + "</span></div></div>");
     var scin = $(sheet, ".scin"), sc = $(sheet, ".sc");
-    var rbs = c.threads.map(function (t, i) {
+    var rbs = covered.map(function (t, i) {
       var o = OUT[t.out];
       var rb = MC.h('<div class="fc-rb"><div class="fc-row"><span class="fc-cb' + (included[i] ? " on" : "") + '">' + ic("check") + '</span><span class="loc fc-grow fc-ell">' + esc(t.loc) +
         ' <span class="fc-t2">\u00b7 ' + t.who + '</span></span><span class="' + o[0] + '">' + ic(o[1]) + o[2] + "</span></div>" +
@@ -645,7 +675,7 @@
   // folds, "o" the "[N lines omitted]" marker BoundedText.logExcerpt writes in its place.
   var CI = [
     { provider: "gitlab", repo: "harborline/ledger", num: "!214", system: "GitLab CI", job: "test:integration", status: "Failed", what: "Job failed: exit code 1",
-      finished: "3 min ago", sha: "3a7c9e1", dur: "7 min", size: "48 KB", agentName: "Codex CLI", kind: "Flaky test",
+      finished: "3 min ago", sha: "3a7c9e1", dur: "7 min", size: "48 KB", agentName: "Codex CLI",
       log: [
         ["$ go test ./internal/ledger/... -run Integration -count=1", ""],
         ["=== RUN   TestBatchWriterIntegration", ""],
@@ -669,7 +699,7 @@
       diff: [[85, " ", "w := NewBatchWriter(sink, WithClock(clock))"], [86, "-", "time.Sleep(250 * time.Millisecond)"], [86, "+", "clock.Advance(flushInterval)"], [87, " ", "require.Equal(t, 1, sink.Flushes())"]],
       cmd: "go test ./internal/ledger/... -count=20", passed: "140 passed" },
     { provider: "github", repo: "harborline/web-dashboard", num: "#931", system: "GitHub Actions", job: "typecheck", status: "Failed", what: "1 error in src/payouts/exportCsv.ts",
-      finished: "6 min ago", sha: "b81f0d2", dur: "1 min", size: "12 KB", agentName: "Claude Code", kind: "Type error",
+      finished: "6 min ago", sha: "b81f0d2", dur: "1 min", size: "12 KB", agentName: "Claude Code",
       log: [
         ["Run npm ci", ""],
         ["added 1,284 packages, and audited 1,285 packages in 21s", "z"],
@@ -693,7 +723,7 @@
       diff: [[15, " ", "export function toCsv(rows: Payout[]): string {"], [16, "-", "  const lines = rows.map((row) => ["], [16, "+", "  const lines = rows.filter(isSettled).map((row) => ["]],
       cmd: "npm run typecheck && npm test -- exportCsv", passed: "12 passed" },
     { provider: "bitbucket", repo: "harborline/receipts", num: "#64", system: "Bitbucket Pipelines", job: "Pipeline: lint", status: "Failed", what: "1 problem (1 error, 0 warnings)",
-      finished: "2 min ago", sha: "9e40c77", dur: "48 s", size: "6 KB", agentName: "Claude Code", kind: "Lint failure",
+      finished: "2 min ago", sha: "9e40c77", dur: "48 s", size: "6 KB", agentName: "Claude Code",
       log: [
         ["+ npx eslint . --max-warnings=0", ""],
         ["src/server: 0 errors", ""],
@@ -715,7 +745,7 @@
       diff: [[41, " ", "for (const receipt of pending) {"], [42, "-", "  syncReceipts(receipt);"], [42, "+", "  await syncReceipts(receipt).catch(queue.retryLater);"]],
       cmd: "npm run lint && npm test -- sync", passed: "9 passed" },
     { provider: "github", repo: "harborline/web-dashboard", num: "#940", system: "GitHub Actions", job: "test (jest)", status: "Failed", what: "1 snapshot failed from 1 test suite",
-      finished: "9 min ago", sha: "40ac2e8", dur: "3 min", size: "31 KB", agentName: "Codex CLI", kind: "Snapshot mismatch",
+      finished: "9 min ago", sha: "40ac2e8", dur: "3 min", size: "31 KB", agentName: "Codex CLI",
       log: [
         ["PASS src/payouts/__tests__/exportCsv.test.ts", "z"],
         ["PASS src/payouts/__tests__/PayoutsTable.test.tsx", "z"],
@@ -737,7 +767,7 @@
       diff: [[13, " ", "<span className=\"status pending\">"], [14, "-", "  Pending"], [14, "+", "  Pending review"], [15, " ", "</span>"]],
       cmd: "npx jest src/payouts", passed: "212 passed" },
     { provider: "gitlab", repo: "harborline/ledger", num: "!219", system: "GitLab CI", job: "test:unit", status: "Timed out", what: "Job exceeded the 15 minute timeout",
-      finished: "11 min ago", sha: "c5d1a90", dur: "15 min", size: "22 KB", agentName: "Claude Code", kind: "Timeout",
+      finished: "11 min ago", sha: "c5d1a90", dur: "15 min", size: "22 KB", agentName: "Claude Code",
       log: [
         ["$ pytest tests/settlement -q", ""],
         ["........................................ [ 97%]", ""],
@@ -793,7 +823,7 @@
     lin.style.transition = "transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1)";
     lin.style.transform = "";
     await A.wait(500);
-    // Classify: a scan line passes; failures turn red ("0 failures" stays plain), repeated context folds away.
+    // Classify: a scan line passes; failures turn red ("0 failures" stays plain), the rest folds away.
     scan.classList.add("on");
     var top = 6;
     for (var k = 0; k < els.length; k++) {
@@ -814,7 +844,7 @@
     await A.wait(900);
     await A.press(go, { at: [0.45, 0.5] });
     var work = MC.h('<div class="fc-card fc-work fc-in"><div class="fc-row"><span class="fc-agentring">' + ic("sparkle") + '</span><div class="fc-grow"><div class="ttl">' + c.agentName +
-      ' is working</div><div class="sub">Claimed just now \u00b7 last heartbeat just now \u00b7 with the log excerpt, the diff and your checkout</div></div></div>' +
+      ' is working</div><div class="sub">Claimed just now \u00b7 last heartbeat just now \u00b7 with the log excerpt and the diff, in its own worktree</div></div></div>' +
       '<div class="stl"><span class="fc-chip prog ph"></span><span class="fc-ell txt"></span></div>' +
       '<div class="fc-phases"><i></i><i></i><i></i><i></i><i></i></div>' +
       '<div class="fc-phases" style="margin-top:0"><span>Investigating</span><span>Planning</span><span>Editing</span><span>Testing</span><span>Finalizing</span></div></div>');
@@ -833,7 +863,7 @@
     await A.wait(300);
 
     var res = MC.h('<div class="fc-card fc-res fc-in"><div class="fc-row"><span class="ttl">Patch ready for review</span><span class="fc-chip stroke ok">' + ic("checkCircleFill") + 'Ready</span>' +
-      '<span class="fc-grow"></span><span class="fc-chip">' + esc(c.kind) + "</span></div>" +
+      '<span class="fc-grow"></span><span class="fc-chip">' + esc(c.job) + "</span></div>" +
       '<p class="why">' + esc(c.why) + '</p><p class="by">Summary reported by ' + c.agentName + "</p>" +
       codeCard(c.file.split("/").pop(), c.line, c.diff) +
       '<div class="tests">' + ic("flask") + '<b>Tests</b><span class="mono fc-ell fc-grow" style="font-size:11.5px">' + esc(c.cmd) + '</span><span class="fc-chip stroke ok pass"><span class="dot"></span>' + c.passed + "</span></div>" +

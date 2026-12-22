@@ -125,7 +125,7 @@
       <!-- HERO DEMO (desktop): MergeCue's window at near 1:1 playing four stories, with satellite windows that follow the
            page scroll (demo/timeline.js). Phones, no JS: the still desk scene below. -->
       <div class="hero-stage" aria-hidden="true" hidden></div>
-      <p class="visually-hidden">An animated demo of MergeCue with sample data from Harborline, a fictional company. Tomás requests changes on harborline/checkout-api #1287; Sofia presses Fix now, opens the task in Claude Code, which works through MergeCue MCP, then reviews the patch with 63 passing tests, applies it and approves the reply. A failing GitLab pipeline on harborline/ledger !214 is investigated by Codex. Fix all feedback on harborline/web-dashboard #912 turns five items into one task and four replies approved together. A Bitbucket question on harborline/mobile-app #356 gets its patch applied and its reply posted. Around the window, MergeCue's notifications, the agent's terminal, the checks and the menu bar popover follow along.</p>
+      <p class="visually-hidden">An animated demo of MergeCue with sample data from Harborline, a fictional company. Tomás requests changes on harborline/checkout-api #1287; Sofia presses Fix now, opens the task in Claude Code, which works through MergeCue MCP, then reviews the patch with 63 passing tests, applies it and approves the reply. A failing GitLab pipeline on harborline/ledger !214 is investigated by Codex. Fix all on harborline/web-dashboard #912 lists five items, all checked, and hands them over as one task, with four replies approved together. A Bitbucket question on harborline/mobile-app #356 gets its patch applied and its reply posted. Around the window, MergeCue's notifications, the agent's terminal, the checks and the menu bar popover follow along.</p>
 
       <!-- A Mac desktop: the menu bar with MergeCue's glyph, its popover, the window and one live task, each at its own depth. -->
       <div class="wrap desk-wrap">
@@ -185,7 +185,7 @@
     <section class="providers" aria-labelledby="providers-title">
       <div class="wrap">
         <h2 id="providers-title" class="visually-hidden">Supported providers</h2>
-        <p>One inbox for pull requests and merge requests on <strong>GitHub.com</strong>, <strong>GitLab.com</strong> and <strong>Bitbucket Cloud</strong>, with as many accounts as you have. <span>Self-managed GitLab over HTTPS can be added but is not officially supported yet; GitHub Enterprise Server and Bitbucket Data Center are not supported yet.</span></p>
+        <p>One inbox for pull requests and merge requests on <strong>GitHub.com</strong>, <strong>GitLab.com</strong> and <strong>Bitbucket Cloud</strong>, one account free and as many as you like with Pro. <span>Self-managed GitLab over HTTPS can be added but is not officially supported yet; GitHub Enterprise Server and Bitbucket Data Center are not supported yet.</span></p>
       </div>
     </section>
 
@@ -222,7 +222,7 @@
           <div class="feat-copy">
             <span class="step-num" aria-hidden="true">1</span>
             <h3>See only what needs you</h3>
-            <p>Change requests, reviewer questions, red pipelines and review requests from GitHub, GitLab and Bitbucket land in one short list in your menu bar, sorted by what they need: <strong>Needs you</strong>, <strong>In progress</strong>, <strong>Ready</strong>.</p>
+            <p>Change requests, reviewer questions and red pipelines from GitHub, GitLab and Bitbucket land in one short list in your menu bar, sorted by what they need: <strong>Needs you</strong>, <strong>In progress</strong>, <strong>Ready</strong>. Turn on <strong>Track my reviews</strong> and review requests join them.</p>
             <p>Grouped by pull request. Press S to snooze, E when it's done, or hand it off with <strong>Fix now</strong>. <kbd>&#8963;&#8997;&#8984;M</kbd> opens the list from any app.</p>
             <p class="saves">Saves you: checking three websites and an inbox every hour.</p>
           </div>
@@ -232,18 +232,18 @@
           <div class="feat-copy">
             <span class="step-num" aria-hidden="true">2</span>
             <h3>Notified once, about what matters</h3>
-            <p>One notification per pull request, not one per event. A requested change, a red pipeline, a review request, an approval, your agent's finished patch: each names the repository, the pull request and what happened.</p>
-            <p>Click one and MergeCue opens on that item, already selected. Your own comments and green re-runs never notify, and quiet hours hold alerts while the list keeps up.</p>
+            <p>One notification per pull request, not one per event. A requested change, a red pipeline, an approval, your agent's finished patch, a review request once you track reviews: each names the repository, the pull request and what happened.</p>
+            <p>Click one and MergeCue opens on that item, already selected. Your own comments and green re-runs never notify, and quiet hours silence alerts while the list keeps up.</p>
             <p class="saves">Saves you: forty notification emails to find the two that matter.</p>
           </div>
-          <div class="feat-stage" data-feat="notifications" role="img" aria-label="macOS notifications from MergeCue with sample data: Tom&aacute;s requested changes on checkout-api #1287, CI failed on ledger !214, three events on web-dashboard #912 collapsing into one notification, a review request, an approval, and Claude Code's result ready for review. Clicking it opens the menu bar list with the item selected. Later, quiet hours hold alerts back."></div>
+          <div class="feat-stage" data-feat="notifications" role="img" aria-label="macOS notifications from MergeCue with sample data: Tom&aacute;s requested changes on checkout-api #1287, CI failed on ledger !214, three events on web-dashboard #912 collapsing into one notification, a review request, an approval, and Claude Code's result ready for review. Clicking it opens the menu bar list with the item selected. Later, quiet hours silence alerts."></div>
         </article>
         <article class="feat fa-row" id="feat-handoff">
           <div class="feat-copy">
             <span class="step-num" aria-hidden="true">3</span>
             <h3>Hand it to your agent</h3>
             <p><strong>Fix now</strong>, <strong>Investigate with AI</strong> or <strong>Draft reply</strong> turns the item into a task for Claude Code or Codex. With MCP, the agent claims it and fetches the thread, the diff and the CI log itself. Without MCP, everything goes into one self-contained prompt.</p>
-            <p>The agent works only in the designated checkout and stops before publishing anything. The status changes when it actually picks the task up, and you watch its progress live.</p>
+            <p>With MCP, the agent works in a worktree of its own and stops before publishing anything. The status changes when it actually picks the task up, and you watch its progress live.</p>
             <p class="saves">Saves you: copying comments, file names, line numbers and logs into a terminal.</p>
           </div>
           <div class="feat-stage" data-feat="handoff" role="img" aria-label="The Fix now button, then MergeCue's Open in your coding agent card with sample data: the agent picker for Claude Code and Codex, With MCP and Without MCP, the command, Open in Claude Code and Copy command. After opening, the card shows Claude Code is working, with its phases and the files it changed."></div>
@@ -256,7 +256,7 @@
             <p>MergeCue reads only SKILL.md files, only after you allow it, and only on this Mac. Repository skills are shown as text and never run. Edit a skill in place and confirm the exact diff before anything is written.</p>
             <p class="saves">Saves you: typing &ldquo;use our test style&rdquo; into every prompt.</p>
           </div>
-          <div class="feat-stage" data-feat="prompts" role="img" aria-label="MergeCue's prompt editor with sample data. A consent card asks to use Claude Code and Codex skills; after Allow, the skills appear grouped by source. Typing a slash suggests go-table-tests, a flaky-test-triage skill is suggested for CI failures, review-reply-tone shows its details and is edited with a diff to confirm, secrets-audit joins a review prompt, and db-migration-checklist arrives with its inputs filled in."></div>
+          <div class="feat-stage" data-feat="prompts" role="img" aria-label="MergeCue's prompt editor with sample data. A consent card asks to use Claude Code and Codex skills; after Allow, the skills appear grouped by source. Typing a slash suggests go-table-tests, a flaky-test-triage skill is suggested for a CI task, review-reply-tone shows its details and is edited with a diff to confirm, secrets-audit joins a review prompt, and db-migration-checklist arrives with its inputs filled in."></div>
         </article>
         <!-- section:features-a end -->
         <!-- section:features-b start -->
@@ -264,7 +264,7 @@
           <div class="feat-copy">
             <span class="step-num" aria-hidden="true">5</span>
             <h3>Read the patch, then decide</h3>
-            <p>The agent's work comes back as a result you can judge in a minute: the diff, recomputed by MergeCue from the agent's worktree, the tests it says it ran, a summary that names the risks, and a draft reply.</p>
+            <p>With MCP, the agent's work comes back as a result you can judge in a minute: the diff, recomputed by MergeCue from the agent's worktree, the tests it says it ran, a summary that names the risks, and a draft reply.</p>
             <p>Failed tests stay red. Hidden characters are written out. If the pull request moved on, you know before anything is applied. Not quite right? Send it back with your notes, and the agent tries again.</p>
             <p class="saves">Saves you: digging through a terminal to find out what the agent actually did.</p>
           </div>
@@ -295,9 +295,9 @@
         <article class="feat" id="feat-review-ai">
           <div class="feat-copy">
             <span class="step-num" aria-hidden="true">8</span>
-            <h3>Review with AI, comments as drafts <span class="pro">Pro</span></h3>
+            <h3>Review with AI, comments as drafts</h3>
             <p>Asked to review a teammate&rsquo;s pull request? Click <strong>Review with AI</strong>. Your agent reads the diff, and its findings land on the exact lines as draft comments: blocking, question, suggestion or nit.</p>
-            <p>Fix the wording, discard the nitpick, post the rest. With MCP the findings come back on their own; without it, paste the agent&rsquo;s answer. Every line is checked against the diff, and nothing is posted until you approve it.</p>
+            <p>Fix the wording, discard the nitpick, post the rest. Free: copy the prompt, then paste the findings back. With MCP (Pro), they come back on their own. Every line is checked against the diff, and nothing is posted until you approve it.</p>
             <p class="saves">Saves you: copying a review out of a terminal into GitHub, GitLab or Bitbucket, one comment at a time.</p>
           </div>
           <div class="feat-stage" data-feat="review-ai" aria-hidden="true"></div>
@@ -306,8 +306,8 @@
           <div class="feat-copy">
             <span class="step-num" aria-hidden="true">9</span>
             <h3>Fix all feedback in one pass <span class="pro">Pro</span></h3>
-            <p>Four comments from three reviewers and a red check on your pull request? <strong>Fix all</strong> turns every open thread and failing check into one task for your agent.</p>
-            <p>It fixes them together and writes a reply for each thread. You read them in one sheet and post them in one click. Questions only you can answer stay unchecked.</p>
+            <p>Four comments from three reviewers and a red check on your pull request? <strong>Fix all</strong> lists them, all checked. Uncheck what you don&rsquo;t want, and the rest goes to your agent as one task.</p>
+            <p>You get a reply for each comment, read them in one sheet and post them in one click. No MCP? Copy one prompt, paste the answer back, and MergeCue puts each reply on its comment.</p>
             <p class="saves">Saves you: five handoffs, five copy-pastes and five reply boxes.</p>
           </div>
           <div class="feat-stage" data-feat="fix-all" aria-hidden="true"></div>
@@ -316,8 +316,8 @@
           <div class="feat-copy">
             <span class="step-num" aria-hidden="true">10</span>
             <h3>Red CI, explained</h3>
-            <p>When a pipeline fails, MergeCue reads the log for you. The failing test and the error stand out, the repetition folds away, and &ldquo;0 failures&rdquo; is never painted red.</p>
-            <p><strong>Investigate with AI</strong> hands Claude Code or Codex the log excerpt, the diff and your checkout. You get back the cause in plain words, a patch and the test run behind it. Flaky test, type error, lint, snapshot or timeout, on GitHub Actions, GitLab CI or Bitbucket Pipelines.</p>
+            <p>When a pipeline fails, MergeCue reads the log for you. The failing test and the error stand out, the rest folds away, and &ldquo;0 failures&rdquo; is never painted red.</p>
+            <p><strong>Investigate with AI</strong> hands Claude Code or Codex the log excerpt and the diff. With MCP, the cause in plain words, a patch and the test run come back on their own. Without MCP, you paste the agent&rsquo;s answer and patch back. Works with GitHub Actions, GitLab CI and Bitbucket Pipelines.</p>
             <p class="saves">Saves you: scrolling two thousand lines of CI output for one assertion.</p>
           </div>
           <div class="feat-stage" data-feat="red-ci" aria-hidden="true"></div>
@@ -355,12 +355,12 @@
             </article>
             <article class="dcard" data-viz="quiet">
               <div class="dc-copy"><h3>Quiet unless it matters</h3>
-                <p>One alert per pull request. Quiet hours hold alerts back; the Inbox still fills.</p></div>
+                <p>One alert per pull request. Quiet hours silence alerts; the Inbox still fills.</p></div>
               <div class="dv" aria-hidden="true"></div>
             </article>
             <article class="dcard" data-viz="rate">
               <div class="dc-copy"><h3>Easy on rate limits</h3>
-                <p>Only pull requests that changed are read again. Your API quota stays free.</p></div>
+                <p>Busy pull requests are read more often, quiet ones less, finished ones never again.</p></div>
               <div class="dv" aria-hidden="true"></div>
             </article>
             <article class="dcard" data-viz="rules">
@@ -443,7 +443,7 @@
               </div>
               <div class="ag-day-grid">
                 <ol class="ag-day-list" aria-label="Use cases">
-                  <li><button type="button" data-chapter="0"><span class="ag-time">09:10</span><b>Six comments overnight</b><span class="ag-ch-d">Fix all feedback hands every thread over in one task. A reply per thread comes back, drafted.</span><i class="ag-ch-bar"><i></i></i></button></li>
+                  <li><button type="button" data-chapter="0"><span class="ag-time">09:10</span><b>Six comments overnight</b><span class="ag-ch-d">Fix all lists them. What you keep checked goes over as one task, and a drafted reply per thread comes back.</span><i class="ag-ch-bar"><i></i></i></button></li>
                   <li><button type="button" data-chapter="1"><span class="ag-time">11:40</span><b>Mei asks for your review</b><span class="ag-ch-d">Review with AI. Findings land on the right lines as draft comments; you post the ones you agree with.</span><i class="ag-ch-bar"><i></i></i></button></li>
                   <li><button type="button" data-chapter="2"><span class="ag-time">16:02</span><b>CI goes red</b><span class="ag-ch-d">Your agent already has the log. A line in it that gives orders stays a line in a log.</span><i class="ag-ch-bar"><i></i></i></button></li>
                   <li><button type="button" data-chapter="3"><span class="ag-time">18:15</span><b>Your agent spots a pattern</b><span class="ag-ch-d">It can propose a rule. The rule stays off until you activate it, and never skips an approval.</span><i class="ag-ch-bar"><i></i></i></button></li>
@@ -482,6 +482,7 @@
             <ul>
               <li>Your agent claims the task and its status updates live</li>
               <li>Structured results: the diff, real test runs, one reply per thread</li>
+              <li>Fix all: one task, one drafted reply per comment</li>
               <li>Review findings arrive as draft inline comments</li>
               <li>It can propose rules; only you can activate them</li>
             </ul>
@@ -493,6 +494,7 @@
               <li>Nothing to install or register</li>
               <li>Copy into any coding agent, or open Claude Code or Codex directly</li>
               <li>Paste the answer back to review and post it</li>
+              <li>Fix all (Pro): one prompt, one paste, each reply on its comment</li>
               <li>No MCP server involved at all</li>
             </ul>
           </article>
@@ -548,6 +550,7 @@
               </thead>
               <tbody>
                 <tr><td>The Git providers you connect</td><td>API requests, with the token you gave or got by signing in with GitHub or GitLab</td><td>On each sync, and when you approve a reply, a resolved thread or a patch</td></tr>
+                <tr><td>Image hosts the providers name (GitHub avatars, Gravatar, Atlassian)</td><td>A request for a profile picture, without your token</td><td>When a picture is first shown, then rarely</td></tr>
                 <tr><td>RevenueCat, our license service</td><td>A random license code made on your Mac, and nothing else about you</td><td>At launch and about once a day, and for 30 minutes after you open the checkout</td></tr>
                 <tr><td>This website</td><td>A request for the newest version number, with no identifier</td><td>About once a week (Settings › General turns it off)</td></tr>
                 <tr class="nothing"><td>Anyone else, including us</td><td>Nothing</td><td>Never</td></tr>
@@ -579,7 +582,7 @@
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3h3M4 13a8 8 0 0 0 14.6 4.5M20 20v-3h-3"/></svg>
             <h3>Easy on rate limits.</h3>
-            <p>Busy pull requests first, quiet ones less often, finished ones never again.</p>
+            <p>Busy pull requests are read more often, quiet ones less, finished ones never again.</p>
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg>
@@ -611,12 +614,12 @@
           <div class="bh-tabs" role="tablist" aria-label="How MergeCue works" aria-orientation="vertical">
             <button class="bh-tab" type="button" role="tab" id="bh-tab-1" aria-controls="bh-panel" aria-selected="true">
               <span class="bh-tab-title">Sync</span>
-              <span class="bh-desc"><span>Each account keeps its own pace, from every 5 minutes to manual. Busy pull requests are checked first, quiet ones less often, merged ones never again. A rate limit waits for the provider&rsquo;s reset.</span></span>
+              <span class="bh-desc"><span>Each account keeps its own pace, from every 5 minutes to manual. Busy pull requests are read more often, quiet ones less, merged ones never again. A rate limit waits for the provider&rsquo;s reset.</span></span>
               <span class="bh-bar" aria-hidden="true"><i></i></span>
             </button>
             <button class="bh-tab" type="button" role="tab" id="bh-tab-2" aria-controls="bh-panel" aria-selected="false" tabindex="-1">
               <span class="bh-tab-title">Signal</span>
-              <span class="bh-desc"><span>Review comments, failed checks and review requests become cues. Your own replies and green re-runs stay silent, and each pull request gets one alert, replaced when there&rsquo;s news.</span></span>
+              <span class="bh-desc"><span>Review comments, failed checks and, once you track reviews, review requests become cues. Your own replies and green re-runs stay silent, and each pull request gets one alert, replaced when there&rsquo;s news.</span></span>
               <span class="bh-bar" aria-hidden="true"><i></i></span>
             </button>
             <button class="bh-tab" type="button" role="tab" id="bh-tab-3" aria-controls="bh-panel" aria-selected="false" tabindex="-1">
@@ -626,7 +629,7 @@
             </button>
             <button class="bh-tab" type="button" role="tab" id="bh-tab-4" aria-controls="bh-panel" aria-selected="false" tabindex="-1">
               <span class="bh-tab-title">Review</span>
-              <span class="bh-desc"><span>The work comes back as a diff, the tests the agent ran and the risks it noticed. An AI review lands on the diff as draft comments you edit, discard or post.</span></span>
+              <span class="bh-desc"><span>The work comes back as a diff and, with MCP, the tests the agent ran and the risks it noticed. An AI review lands on the diff as draft comments you edit, discard or post.</span></span>
               <span class="bh-bar" aria-hidden="true"><i></i></span>
             </button>
             <button class="bh-tab" type="button" role="tab" id="bh-tab-5" aria-controls="bh-panel" aria-selected="false" tabindex="-1">
@@ -729,15 +732,15 @@
           </details>
           <details>
             <summary>Which providers are supported?</summary>
-            <p>GitHub.com, GitLab.com and Bitbucket Cloud, with any number of accounts on each. A self-managed GitLab instance can be added by its https address, but only GitLab.com is tested so far. GitHub Enterprise Server and Bitbucket Data Center are not supported yet.</p>
+            <p>GitHub.com, GitLab.com and Bitbucket Cloud. Free connects one account; Pro connects any number, on all three. A self-managed GitLab instance can be added by its https address, but only GitLab.com is tested so far. GitHub Enterprise Server and Bitbucket Data Center are not supported yet.</p>
           </details>
           <details>
             <summary>Where are my tokens stored, and what leaves my Mac?</summary>
-            <p>Tokens live only in the macOS Keychain and pull request data in a local database. There is no telemetry and no usage data. The app talks to the Git providers you connect, to our license service to check a license (a random code, nothing else), and about once a week to this website for the newest version number (you can turn that off). The <a href="legal/privacy.html">privacy policy</a> lists every connection.</p>
+            <p>Tokens live only in the macOS Keychain and pull request data in a local database. There is no telemetry and no usage data. The app talks to the Git providers you connect, to the image hosts they name for profile pictures (without your token), to our license service to check a license (a random code, nothing else), and about once a week to this website for the newest version number (you can turn that off). The <a href="legal/privacy.html">privacy policy</a> lists every connection.</p>
           </details>
           <details>
             <summary>Can MergeCue or my agent push, merge or comment without me?</summary>
-            <p>No. Remote writes are off for every new account. When you turn them on, posting a reply, resolving a thread and applying a patch each wait for you to approve an exact preview. Push, merge and request changes are not offered. Your agent works in an isolated git worktree, never in your own checkout.</p>
+            <p>No. Remote writes are off for every new account. When you turn them on, posting a reply, resolving a thread and applying a patch each wait for you to approve an exact preview. Push, merge and request changes are not offered. With MCP, your agent works in an isolated git worktree, never in your own checkout.</p>
           </details>
           <details>
             <summary>Which coding agents work with it?</summary>
@@ -745,7 +748,7 @@
           </details>
           <details>
             <summary>Will it burn through my API rate limits?</summary>
-            <p>It is built not to. Each account syncs on its own schedule (every 5, 15, 30 or 60 minutes, or manually), only repositories you watch are synced, and only pull requests that changed are read again. It backs off when a provider asks it to.</p>
+            <p>It is built not to. Each account syncs on its own schedule (every 5, 15, 30 or 60 minutes, or manually), only repositories you watch are synced, busy pull requests are read more often than quiet ones, and finished ones are never read again. It backs off when a provider asks it to.</p>
           </details>
           <details>
             <summary>Can I try it without connecting my accounts?</summary>

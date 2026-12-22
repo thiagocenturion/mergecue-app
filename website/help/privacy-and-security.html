@@ -74,13 +74,14 @@
           <thead><tr><th scope="col">Destination</th><th scope="col">What is sent</th><th scope="col">When</th></tr></thead>
           <tbody>
             <tr><td>The Git providers you connect</td><td>API requests, with the token you gave or got by signing in with GitHub or GitLab</td><td>On each sync, and when you approve a reply, a resolved thread or a patch</td></tr>
+            <tr><td>Image hosts the providers name (GitHub avatars, Gravatar, Atlassian)</td><td>A request for a profile picture, without your token or any cookie</td><td>When a picture is first shown, then rarely</td></tr>
             <tr><td>RevenueCat, our license service</td><td>A random license code made on your Mac, and nothing else about you</td><td>At launch and about once a day, and for 30 minutes after you open the checkout</td></tr>
             <tr><td>This website</td><td>A request for the newest version number, with no identifier</td><td>About once a week (Settings › General turns it off)</td></tr>
             <tr><td>Anyone else, including us</td><td>Nothing</td><td>Never</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Profile pictures of people in your pull requests are loaded from the addresses the providers give (for example <code>avatars.githubusercontent.com</code>), without your token or any cookie. Demo mode contacts no Git provider and loads no profile pictures. The <a href="../legal/privacy.html#connections">privacy policy</a> lists every connection in full detail, including <a href="license-and-billing.html#check">what the license check sends</a>.</p>
+      <p>Demo mode contacts no Git provider and loads no profile pictures. The <a href="../legal/privacy.html#connections">privacy policy</a> lists every connection in full detail, including <a href="license-and-billing.html#check">what the license check sends</a>.</p>
       <p>To stop the weekly update check, turn off <span class="ui">Check for updates automatically</span> in <span class="path">Settings › General</span>. It sends nothing about you or your work, and nothing is ever installed without you.</p>
 
       <h2 id="keychain">Tokens stay in the Keychain</h2>

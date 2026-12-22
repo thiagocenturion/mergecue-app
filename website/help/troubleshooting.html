@@ -83,7 +83,7 @@
       <p>The provider asked MergeCue to slow down. The account shows &ldquo;Rate limited. Retrying at&rdquo; and a time; MergeCue waits for the provider&rsquo;s reset and continues on its own. The card also shows how many requests the account made in the last hour.</p>
       <p>To use fewer requests, on the account&rsquo;s card in <span class="path">Settings › Accounts</span>:</p>
       <ul>
-        <li>Pick the repositories you work on under <span class="ui">Repositories to watch</span> (<span class="ui">Add Repository&hellip;</span>). Until you do, all repositories are synced.</li>
+        <li>Pick the repositories you work on under <span class="ui">Repositories to watch</span> (<span class="ui">Add Repository&hellip;</span>). Until you change that list, it follows the checkouts you mapped in <span class="path">Settings › Repositories</span>. With no checkout mapped, or an empty list, all repositories are synced.</li>
         <li>Choose a longer <span class="ui">Check for updates</span> interval, or <span class="ui">Manually only</span>.</li>
       </ul>
       <p>Merged and closed pull requests are never read from the provider again, so your history costs nothing.</p>
@@ -97,7 +97,7 @@
         <li><strong>Only your own pull requests are tracked</strong> by default. To see review requests and pull requests you reviewed or commented on, turn on <span class="ui">Also track PRs/MRs that request my review</span> and <span class="ui">Also track PRs/MRs I&rsquo;ve reviewed or commented on</span> in <span class="path">Settings › General</span>.</li>
         <li><strong>A bot token.</strong> If the account&rsquo;s card warns that the token is a bot, group, project or workspace token, connect your own account instead.</li>
         <li><strong>Cleared items.</strong> Items you already cleared are hidden; <span class="ui">Show Cleared Items</span> brings them back.</li>
-        <li><strong>Watched repositories.</strong> Only repositories under <span class="ui">Repositories to watch</span> are synced once you pick some.</li>
+        <li><strong>Watched repositories.</strong> Only repositories under <span class="ui">Repositories to watch</span> are synced once you pick some or map a checkout.</li>
       </ul>
 
       <h2 id="git">&ldquo;Install the Command Line Tools&rdquo;</h2>

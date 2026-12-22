@@ -267,6 +267,10 @@
 .fc-rb .posted.on { height: 17px; opacity: 1; }
 .fc-rb .posted.decl { color: var(--t2); font-weight: 400; }
 .fc-rb .posted .fc-ic { width: 14px; height: 14px; }
+/* The list Fix all opens (FeedbackSelectionSheet): as tall as its rows. */
+.fc-pick { bottom: auto; }
+.fc-pick .scin { padding: 16px 0 4px; }
+.fc-pick .xo { color: var(--critT); display: inline-flex; }
 .fc-sheet .ft { display: flex; align-items: center; gap: 10px; padding-top: 12px; }
 .fc-sheet .ft .sum { font-size: 12px; color: var(--t2); margin-right: auto; }
 

@@ -215,15 +215,13 @@
 .day .vt-hd { display: flex; align-items: center; gap: 7px; font-size: 12px; }
 .day .vt-hd b { font-weight: 650; }
 .day .vt-hd { min-width: 0; }
-.day .vt-hd > span:not(.vt-re) { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.day .vt-hd > span { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .day .vt-ren p { margin: 0; font-size: 12.5px; line-height: 1.4; }
 .day .vt-ren p code { font-size: 11px; }
 .day .vt-ren p a { color: var(--accent-text); font-weight: 600; text-decoration: none; }
 .day .vt-ren table { border-collapse: collapse; font-size: 11.5px; width: 100%; }
 .day .vt-ren th, .day .vt-ren td { border: 1px solid var(--border-strong); padding: 2px 8px; text-align: left; white-space: nowrap; }
 .day .vt-ren th { font-weight: 600; background: var(--surface-sunken); }
-.day .vt-re { margin-left: auto; display: flex; gap: 4px; flex: none; }
-.day .vt-re i { font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 10px; color: var(--text-2); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--border); }
 
 /* ---------- 7. Demo mode ---------- */
 .day .vd { height: 104px; display: flex; flex-direction: column; gap: 8px; position: relative; }
@@ -366,7 +364,7 @@
   .day:not(.is-scroll) .day-world { width: min(100% - 36px, var(--max)); }
   .day:not(.is-scroll) .day-core { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .day:not(.is-scroll) .vt { height: 196px; }
-  .day:not(.is-scroll) .vt-hd > span:not(.vt-re) { display: none; }
+  .day:not(.is-scroll) .vt-hd > span { display: none; }
   .day:not(.is-scroll) .dc-wide { grid-column: auto; flex-direction: column; align-items: stretch; gap: 14px; }
   .day:not(.is-scroll) .dc-wide .dc-copy { flex: none; }
   .day:not(.is-scroll) .day-ring1 { gap: 12px; }

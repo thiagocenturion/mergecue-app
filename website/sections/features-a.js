@@ -278,12 +278,12 @@
   function needsHTML() {
     var inbox = chips + sec("needs", "Needs you", 6) +
       '<div class="fa-prows">' +
-      entry("promo", 1, [{ k: "tomas", av: "tomas", meta: "Blocking comment &middot; 3m", title: "Tom&aacute;s requested changes", btn: "Fix now", cls: "ai" }]) +
-      entry("ledger", 1, [{ k: "ci", meta: "test:unit failed &middot; 1 of 34 tests &middot; 6m", title: "CI failed", glyph: bangG, btn: "Investigate" }]) +
+      entry("promo", 1, [{ k: "tomas", av: "tomas", meta: "Changes requested &middot; 3m", title: "Tom&aacute;s requested changes", btn: "Fix now", cls: "ai" }]) +
+      entry("ledger", 1, [{ k: "ci", meta: "test:unit &middot; 1 of 34 failed &middot; 6m", title: "CI failed", glyph: bangG, btn: "Investigate with AI" }]) +
       entry("mobile", 1, [{ k: "reapprove", meta: "New commits reset your approval &middot; 14m", title: "Re-approval needed", btn: "Approve" }]) +
       entry("dash", 3, [
         { k: "ingrid", av: "ingrid", meta: "Review comment &middot; 22m", title: "New comment from Ingrid", btn: "Fix now", cls: "ai" },
-        { k: "dashci", meta: "ci / e2e (chromium) failed &middot; 24m", title: "CI failed", glyph: bangG, btn: "Investigate", read: true },
+        { k: "dashci", meta: "ci / e2e (chromium) failed &middot; 24m", title: "CI failed", glyph: bangG, btn: "Investigate with AI", read: true },
         { k: "amara", av: "amara", meta: "Review comment &middot; 58m", title: "New comment from Amara", btn: "Fix now", cls: "ai" }
       ], { closed: true, gone: true }) +
       '</div><div class="fa-viewall">View all <span class="c-needs">6</span>' + I.arrowR + "</div>" +
@@ -297,10 +297,10 @@
       prRow("gh", "Paginate and export payouts", "harborline/web-dashboard #912 &middot; 22m", bad + '<span class="appr">' + I.sealCheck + "1/2</span>" + comments(3)) +
       prRow("bb", "Remember last payment method", "harborline/mobile-app #356 &middot; 12m", ok + '<span class="appr">' + I.sealCheck + "1/1</span>") +
       "</div>";
-    var reviews = '<div class="fa-rvline"><span>1 to review &middot; 1 waiting &middot; 2 approved</span><b>Open Reviews' + I.chevR + "</b></div>" +
+    var reviews = '<div class="fa-rvline"><span>1 to review &middot; 1 changes requested &middot; 2 approved</span><b>Open Reviews' + I.chevR + "</b></div>" +
       '<div class="fa-psec" style="margin-left:4px">To review <span>&middot;</span> <span class="cnt">1</span>' + I.chevD + '</div><div class="fa-prows">' +
       rvRow("gh", "Dark mode for the settings panel", "harborline/web-dashboard #918 &middot; 25m", '<span class="tag vio">' + I.eye + "Review requested</span>", ok + thumbs("0/1")) +
-      '</div><div class="fa-psec" style="margin-left:4px">Waiting on author <span>&middot;</span> <span class="cnt">1</span>' + I.chevD + '</div><div class="fa-prows">' +
+      '</div><div class="fa-psec" style="margin-left:4px">Changes requested <span>&middot;</span> <span class="cnt">1</span>' + I.chevD + '</div><div class="fa-prows">' +
       rvRow("gl", "Round FX before settlement", "harborline/ledger !221 &middot; 1h", "", ok + thumbs("0/1")) + "</div>";
     return menubar(283) +
       '<div class="fa-pop off" style="left:80px;top:40px;height:640px"><div class="fa-paur"></div><div class="fa-pview">' + popHeader() + '<div class="fa-pscroll"><div class="fa-pin">' +
@@ -444,7 +444,7 @@
       entry("promo", 1, [{ k: "ready", av: "tomas", meta: "Claude Code finished &middot; 63 tests passed &middot; now", title: "Patch ready &middot; 63 tests passed", glyph: okG, btn: "Review patch", cls: "mint" }], { gray: true }) +
       '</div></div></div></div></div><div style="height:70px"></div>' + popFoot + "</div>";
     return menubar(203) + pop + '<div class="fa-ncol"></div>' +
-      '<div class="fa-quiet">' + I.moon + "<div><b>Quiet hours until 07:00</b><span>Alerts are held back. Items still appear in the inbox.</span></div></div>";
+      '<div class="fa-quiet">' + I.moon + "<div><b>Quiet hours until 07:00</b><span>Alerts stay silent. Items still appear in the inbox.</span></div></div>";
   }
   async function sceneNotifs(A) {
     var root = A.root, col = q(root, ".fa-ncol"), clock = q(root, ".fa-mb .clock");
@@ -558,12 +558,12 @@
     push("merged");
     A.cap("Your pull request merged.", "bottom");
     await A.wait(2800);
-    // Quiet hours: alerts wait, the inbox keeps up.
+    // Quiet hours: alerts stay silent, the inbox keeps up.
     list.forEach(function (b) { b.style.opacity = "0"; });
     tick("22:40");
     q(root, ".fa-quiet").classList.add("on");
     capAt(44 + q(root, ".fa-quiet").offsetHeight + 8);
-    A.cap("Quiet hours hold alerts back. Nothing is lost.", "bottom");
+    A.cap("Quiet hours silence alerts. Your inbox keeps up.", "bottom");
     A.mark("quiet");
     await A.wait(3400);
     q(root, ".fa-quiet").classList.remove("on");
@@ -603,7 +603,7 @@
       (v.ci ? '<div class="q"><span class="si si-needs" style="width:20px;height:20px">' + I.bang + '</span><code style="white-space:pre-wrap;font-size:11.5px;line-height:16px">' + v.quote + "</code></div>"
         : '<div class="q">' + av(v.who) + "<p><b>" + v.name + "</b> " + v.quote + "</p></div>") + "</div>";
     var split = '<div class="fa-split"><span class="main">' + I.sparkle + "<span>" + v.btn + '</span></span><span class="sep"></span><span class="chev">' + I.chevD + "</span></div>";
-    var menu = '<div class="fa-menu"><h6>Task</h6><div data-m="fix">Fix now</div><div data-m="address">Address with AI</div><div data-m="reply">Draft reply</div><div>Investigate CI</div><hr>' +
+    var menu = '<div class="fa-menu"><h6>Task</h6><div data-m="fix">Fix now</div><div data-m="address">Address with AI</div><div data-m="reply">Draft reply</div><div>Investigate with AI</div><hr>' +
       '<h6>Agent</h6><div class="chk">Claude Code</div><div>Codex</div></div>';
     var head = '<div class="fa-th off"><div class="r1"><b>' + v.title + '</b><span class="fa-pill">' + I.clock + "<span>Waiting for agent</span></span></div>" +
       '<div class="r2">' + Mk[v.prov] + "<span>" + PROV[v.prov] + " &middot; " + v.repo + " <u>" + v.num + "</u></span><i></i>" + v.anchorIcon + "<span>" + v.anchor + "</span><code>&middot; " + v.id + "</code></div></div>";
@@ -816,8 +816,8 @@
       '<div class="foot"><span>Delete</span><span class="sp"></span><span>Cancel</span><span class="pri">Save</span></div></div>' +
       '<div class="fa-sugg"></div><div class="fa-det"></div>' +
       '<div class="fa-skx"><div class="sh"><b>' + Mk.claude + 'review-reply-tone</b><div class="pth">~/.claude/skills/review-reply-tone/SKILL.md</div>' +
-      '<div class="md"></div><div class="warn"></div><div class="bt"><span>Cancel</span><span class="pri">Save</span></div>' +
-      '<div class="saved">' + I.checkCircleFill + "Saved to SKILL.md</div></div></div>";
+      '<div class="md"></div><div class="warn"></div><div class="bt"><span class="sec">Cancel</span><span class="pri">Review Changes&hellip;</span></div>' +
+      '<div class="saved">' + I.checkCircleFill + "Saved the review-reply-tone skill.</div></div></div>";
   }
   var USED = {
     address: I.sparkles + "Address feedback on yours" + icon(I.updown, "ud"),
@@ -922,7 +922,7 @@
     // 3. Suggested for the task: flaky tests on a red pipeline.
     setForm("Investigate red CI", "address", [tok("context"), "", "Find out why CI failed before changing code."]);
     var slot = q(list, ".sug-slot");
-    slot.innerHTML = '<h5 class="sug">' + I.sparkles + "Suggested for CI failures</h5>" + skRow("flaky-test-triage").replace("fa-sk-row", "fa-sk-row sug");
+    slot.innerHTML = '<h5 class="sug">' + I.sparkles + "Suggested for this task</h5>" + skRow("flaky-test-triage").replace("fa-sk-row", "fa-sk-row sug");
     A.cap(sparkleCap + "<i>flaky-test-triage</i> Red CI gets your playbook for flaky tests, not a guess.");
     await A.wait(1400);
     A.mark("suggested");
@@ -950,7 +950,8 @@
       "<div># Replying to reviewers</div>", "<div>- Say what changed and link the commit.</div>", "<div>- Thank the reviewer once, at most.</div>", '<div class="new"></div>'];
     md.innerHTML = mdLines.join("");
     warn.innerHTML = "";
-    q(skx, ".bt .pri").textContent = "Save";
+    q(skx, ".bt .sec").textContent = "Cancel";
+    q(skx, ".bt .pri").textContent = "Review Changes\u2026";
     skx.classList.add("on");
     A.cap(sparkleCap + "Tune the skill where you use it. You confirm the exact diff first.");
     await A.wait(900);
@@ -965,6 +966,7 @@
     md.innerHTML = '<div class="fm">@@ SKILL.md, line 7 @@</div>' + "<div>  - Say what changed and link the commit.</div><div>  - Thank the reviewer once, at most.</div>" +
       '<div class="add">+ - Never open with \u201cGreat catch\u201d.</div>';
     warn.innerHTML = I.info + "<span>MergeCue writes this one line to ~/.claude/skills/review-reply-tone/SKILL.md and changes nothing else.</span>";
+    q(skx, ".bt .sec").textContent = "Back to Editing";
     save.textContent = "Save SKILL.md";
     A.mark("diff");
     await A.wait(2400);

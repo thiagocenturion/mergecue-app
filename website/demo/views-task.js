@@ -221,6 +221,16 @@
       }).join("") + "</div></div>" +
       '<div class="ft"><span class="muted"><span class="d-chkn">4</span> of 4 replies checked</span><span class="d-btn sec">Cancel</span><span class="d-btn pri" data-hit="postall">Post 4 Replies</span></div></div>';
   }
+  // FeedbackSelectionSheet: what Fix all opens, every open comment and failing check, all checked.
+  function selectSheet() {
+    var row = function (icon, cls, title, who, text) {
+      return '<div class="d-rep"><div class="t"><span class="d-chk on">' + I.check + '</span><i class="' + cls + '">' + icon + "</i><b>" + title + "</b>" + (who ? "<span>&middot; " + who + "</span>" : "") + '</div><div class="c">' + text + "</div></div>";
+    };
+    return '<div class="d-sheet d-batch d-select"><div class="h"><i>' + I.rules + "</i><div><b>Fix feedback on harborline/web-dashboard#912</b><span>Everything you check goes to your agent as one task. You approve each reply before it is posted.</span></div></div>" +
+      '<div class="list"><div class="d-repsc">' + S.dash.replies.map(function (r) { return row(I.bubble, "", r[0], r[1], r[2].replace(/`/g, "")); }).join("") +
+      row(I.xmarkFill, "bad", "ci / e2e (chromium)", "", "1 of 42 tests failed") + "</div></div>" +
+      '<div class="ft"><span class="d-btn sec">Uncheck All</span><span class="muted"></span><span class="d-btn sec">Cancel</span><span class="d-btn pri" data-hit="fixchosen">Fix 4 Comments and 1 Check</span></div></div>';
+  }
   function banner(text) {
     return '<div class="d-banner">' + I.checkCircleFill + "<span>" + text + "</span>" + I.x + "</div>";
   }
@@ -235,10 +245,11 @@
     m = name.match(/^(review|applied)-(\w+)$/);
     if (m) return win('<div class="d-review">' + reviewView(m[2], m[1] === "applied") + "</div>");
     if (name === "sheet-promo" || name === "sheet-card") return '<div class="d-sheethost">' + approvalSheet(name.slice(6)) + "</div>";
+    if (name === "select") return '<div class="d-sheethost">' + selectSheet() + "</div>";
     if (name === "batch") return '<div class="d-sheethost">' + batchSheet() + "</div>";
     return "";
   }
 
   window.MCDemoTask = { S: S, CMD: CMD, taskView: taskView, workingCard: workingCard, doneCard: doneCard, handoffCard: handoffCard, statusPill: statusPill,
-    stepper: stepper, reviewView: reviewView, approvalSheet: approvalSheet, batchSheet: batchSheet, banner: banner, publishMenu: publishMenu, debug: debug };
+    stepper: stepper, reviewView: reviewView, approvalSheet: approvalSheet, batchSheet: batchSheet, selectSheet: selectSheet, banner: banner, publishMenu: publishMenu, debug: debug };
 })();

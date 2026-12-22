@@ -217,7 +217,6 @@
   });
   at(tReady + 13.8, function () {
     setHTML(".d-sheetslot", ""); task("promo", "done", true); banner(S.promo.posted);
-    notify({ title: "Reply posted", body: "@tomasherrera on harborline/checkout-api #1287" });
     popShow(POP0);
   });
   at(tReady + 17.2, bannerOff);
@@ -259,7 +258,7 @@
   click(tReady + 6.2, "[data-hit=apply]", function () { review("ledger", true); banner("Patch applied to ~/Code/ledger."); });
   at(tReady + 9.0, bannerOff);
 
-  // 3. Fix all on web-dashboard #912: one task for five items, four replies approved together.
+  // 3. Fix all on web-dashboard #912: the list, one task for five items, four replies approved together.
   t0 = tReady + 10.0;
   at(t0, function () {
     inbox({ list: ["promo", "ledger", "mobile"], needs: 4, prog: 0, ready: 3 }, true);
@@ -278,7 +277,10 @@
     inbox({ list: ["ledger", "dash"], sel: "dashCI", detail: "dash", needs: 4, prog: 0, ready: 3, query: "payouts" });
     q(".d-detail").classList.add("fadein");
   }, { dx: -30 });
-  click(tType + 4.6, "[data-hit=fixall]", function () { task("dash", "wait", true); });
+  click(tType + 4.6, "[data-hit=fixall]", function () { sheet(T.selectSheet()); });
+  // The list has everything checked; she keeps it all.
+  tType += 2.8;
+  click(tType + 4.6, "[data-hit=fixchosen]", function () { sheetClose(); task("dash", "wait", true); });
   click(tType + 7.0, "[data-hit=openagent]", null);
   termOpen(tType + 7.6, "claude", "web-dashboard");
   tt = termLine(tType + 7.8, "u", "&gt; " + T.CMD("mc_f1xa11"), 70);
@@ -306,7 +308,6 @@
   click(tReady + 13.4, "[data-hit=postall]", function () { sheetClose(); });
   at(tReady + 13.8, function () {
     setHTML(".d-sheetslot", ""); banner(S.dash.posted);
-    notify({ title: "4 replies posted", body: "harborline/web-dashboard #912 &middot; Ingrid, Rahul, Amara" });
   });
   at(tReady + 16.6, bannerOff);
 
@@ -326,7 +327,6 @@
   click(t0 + 12.2, "[data-hit=postreply]", function () { sheetClose(); });
   at(t0 + 12.6, function () {
     setHTML(".d-sheetslot", ""); task("card", "done", true); banner(S.card.posted);
-    notify({ title: "Reply posted", body: "@aiko.t on harborline/mobile-app #356" });
   });
   at(t0 + 16.0, bannerOff);
   var DURATION = t0 + 17.5;
