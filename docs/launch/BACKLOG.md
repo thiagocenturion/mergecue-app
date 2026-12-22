@@ -91,6 +91,9 @@ Rules for whoever picks an item:
 - [x] N7, N8, N12, N14 UX nice-to-haves (D117); N3 already met; N4, N5, N6, N9, N10, N11, N13 deferred (D117 says why) — 4040df1
 
 ## In progress
+- lead (2026-12-22 00:15): App wave 6: OAuth device flow sign-in (GitHub, GitLab) behind config — Sources/ (App lane busy)
+- lead (2026-12-22 00:15): Security re-audit of D106-D117 changes (read-only) — docs/launch/security-audit-2.md
+- lead (2026-12-22 00:15): Website: Send Back with Notes + morning digest on the page — website/sections/features-b.*, website/sections/day.*
 
 ## Next: app (one at a time, in order)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
