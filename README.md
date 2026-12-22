@@ -69,8 +69,8 @@ It needs the Developer ID certificate in the login keychain and notarization cre
 comes from `project.yml`; release keys and URLs (licensing, site, update feed, support e-mail) come from a gitignored
 xcconfig: `XCCONFIG=config/release.local.xcconfig scripts/release.sh` (D111). The whole release (build, notarize,
 DMG, `version.json`, site deploy, rollback) is in `docs/launch/release/` (start with `README.md` and
-`checklist.md`). The repo-root `MergeCue.app`
-is the latest notarized release build. On another Mac change the team for
+`checklist.md`). Releases are the only supported download (the old repo-root `MergeCue.app` is no longer tracked,
+D122). On another Mac change the team for
 both targets (`MergeCue`, `mergecue-mcp`) or build ad-hoc with `SIGNING=adhoc scripts/build-app.sh`. Copy
 `dist/MergeCue.app` to `/Applications` to install it; agents are then registered with
 `/Applications/MergeCue.app/Contents/MacOS/mergecue-mcp`.

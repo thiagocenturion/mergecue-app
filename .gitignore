@@ -12,3 +12,6 @@ xcuserdata/
 
 # Release keys (RevenueCat public key, checkout link): docs/launch/release/payments.md P-D
 /config/*.local.xcconfig
+
+# Stale local app bundle (security-audit-2 S2-L4): releases are the only supported download.
+/MergeCue.app/
