@@ -96,9 +96,11 @@ Rules for whoever picks an item:
 - [x] S2-L1 bounded skill diff computed once; S2-L3 no MCP registration from a DMG or translocated copy (D122) — 11d9309; S2-L4 stale MergeCue.app untracked — d120675
 
 ## In progress
-- lead (2026-12-22 01:40): Pre-launch audit of the app bundle (read-only) — docs/launch/qa/
 
 ## Next: app (one at a time, in order)
+- [ ] Bundle audit F1 (High, before launch): App/Info.plist has no Files and Folders purpose strings; the checkout search walks ~/Documents and git runs in mapped checkouts, so macOS shows an unexplained Documents/Desktop/Downloads prompt. Add NSDocumentsFolderUsageDescription, NSDesktopFolderUsageDescription, NSDownloadsFolderUsageDescription, NSRemovableVolumesUsageDescription, NSNetworkVolumesUsageDescription (texts in docs/launch/qa/bundle-audit.md F1) + a test that usage strings have no em dash
+- [ ] Bundle audit F2 (Medium, before launch): running from the DMG or an AppTranslocation copy is only caught when registering. Show a move-to-Applications banner at launch, make AgentSetup.genericCommand use /Applications/MergeCue.app/Contents/MacOS/mergecue-mcp (with the note) in that state, disable Launch at login there (bundle-audit.md F2)
+- [ ] Bundle audit F8 + F9 (Low, after launch): URL(staticString:) for the two literal force unwraps (LicenseSettings.swift:158, LicensingConfiguration.swift:18); clear the 7 release-build warnings; F6 plain message when git (Command Line Tools) is missing; F7 reject http:// hosts in the connect form (ATS)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 
@@ -114,7 +116,10 @@ Rules for whoever picks an item:
 - [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26
 - [ ] Website: fill placeholders (domain, contact, DMG link) once the owner gives them
 - [ ] QA: fresh-install walkthrough on macOS 15 and 26 (demo, live GitHub, Prompts only, No AI), report in docs/launch/qa/
-- [ ] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run)
+- [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
+- [ ] Release (bundle audit F3, before launch): build-app.sh Release passes DEPLOYMENT_POSTPROCESSING=YES (binaries unstripped: 117 MB app, ~57 MB stripped); release.sh zips the two dSYMs to dist/MergeCue-<v>-dSYMs.zip (kept private) and release-verify.sh fails on unstripped binaries
+- [ ] Release (bundle audit F4, before launch): mergecue-mcp is signed with com.apple.application-identifier and no profile (Xcode-generated .xcent); give it an empty CODE_SIGN_ENTITLEMENTS file or re-sign it without entitlements in build-app.sh developerid, and fail release-verify.sh if the helper has any entitlement. F5: build-app.sh labels developerid builds "Ad-hoc" and skips their hardened-runtime check
+- [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size)
 
 ## Owner only (agents list these, never do them)
 - Buy/confirm the domain (mergecue.com is registered by an unknown party since 2026-06-30; mergecue.app / .dev were free on 2026-12-21) and the `mergecue` GitHub handle.
