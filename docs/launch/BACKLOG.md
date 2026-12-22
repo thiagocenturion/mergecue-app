@@ -89,9 +89,10 @@ Rules for whoever picks an item:
 - [x] BP-M7 (c): sync-status-only changes re-read just the statuses in `EngineBackend` (loadState 1.93 ms → 0.13 ms on demo data; full path grows with history, this one doesn't) (D115) — 6855e5e
 - [x] M feature 5: morning digest (on at 9:00, Settings › Notifications), keyboard settings lists triage keys and a taken global shortcut (D116) — a2e9d45
 - [x] N7, N8, N12, N14 UX nice-to-haves (D117); N3 already met; N4, N5, N6, N9, N10, N11, N13 deferred (D117 says why) — 4040df1
+- [x] M feature 2: browser sign-in (OAuth device flow) for GitHub.com and GitLab.com behind `MC_GITHUB_OAUTH_CLIENT_ID` / `MC_GITLAB_OAUTH_CLIENT_ID`, token renewal, device-code step (D118) — 67578bb (ships once the owner registers the OAuth apps)
 
 ## In progress
-- lead (2026-12-22 00:15): App wave 6: OAuth device flow sign-in (GitHub, GitLab) behind config — Sources/ (App lane busy)
+- lead (2026-12-22 00:15): App wave 6: OAuth device flow done (67578bb); now S2-H1, S2-H2 (app part), S2-M1 — Sources/ (App lane busy)
 
 ## Next: app (one at a time, in order)
 - [ ] **S2-H1 (High, launch blocker)** security-audit-2.md: the diff the owner approves hides lines `git apply` writes. `DiffParser` (DiffView.swift:33,42) drops `+++ `/`--- ` lines inside hunks and doesn't split CRLF lines; an added line `++ 0; payload` is invisible in the Apply patch sheet, task review diff and pasted-patch preview. Fix: hunk-count state machine like `UnifiedDiffIndex`, split on the `\n` byte (also in `UnifiedDiffIndex`), show `\r` and mode/symlink lines, and block approval when `git apply --numstat` counts differ from the shown counts; tests for `+++ x`, `--- y`, CRLF, symlink
@@ -99,7 +100,6 @@ Rules for whoever picks an item:
 - [ ] **S2-M1 (Medium)** security-audit-2.md: skills (D106). Skip skills whose folder name fails `isValidName`; resolve global before repository and only the handed-off checkout's repository skills; never write "Read `<repo path>` and follow it" in the owner's voice for a repository skill (refuse or fence + label as untrusted); strip C0/C1 controls (except `\n`, `\t`) from the whole prompt in `PromptHandoffCommand`; show skill paths through `InvisibleText.revealed`
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
-- [ ] M feature 2: browser sign-in (OAuth device flow) for GitHub and GitLab, behind config (needs owner OAuth apps to ship)
 
 ## Next: other lanes
 - [x] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard. Done: row 5 loop case 6 (footer, sheet, "Sent back with your notes" handoff, improved result), plus the morning digest card in the day sequence (D116)
@@ -120,7 +120,18 @@ Rules for whoever picks an item:
 - Paddle seller account (confirm Brazil onboarding), RevenueCat project + public key, put keys in the app config.
 - Approve final pricing (proposed: Free 1 account; Pro $6/mo or $48/yr; 14-day trial; $99 Founder lifetime for 30 days).
 - Publish the website (host choice) and set up the support email; legal review of privacy, terms, refund and EULA drafts.
-- Register GitHub/GitLab OAuth apps for browser sign-in.
+- Register the OAuth apps for browser sign-in (D118; until then the option stays hidden):
+  - **GitHub**: github.com › Settings › Developer settings › OAuth Apps › New OAuth App. Application name `MergeCue`;
+    Homepage URL `https://mergecue.app` (or the GitHub repo URL until the domain is live); Authorization callback URL
+    `https://mergecue.app/oauth/callback` (required by the form, never used by the device flow); tick **Enable Device
+    Flow**; Register. Copy the **Client ID**. Do not generate a client secret (not needed, never ship one). Apps
+    registered from 2027-01-05 get expiring tokens only; the app renews them either way.
+  - **GitLab.com**: gitlab.com › Edit profile › Applications › Add new application. Name `MergeCue`; Redirect URI
+    `https://mergecue.app/oauth/callback` (required, unused); **untick Confidential**; scopes **read_api** and **api**
+    (the app asks for one of them); Save. Copy the **Application ID** (ignore the secret).
+  - Put both in `config/release.local.xcconfig` as `MC_GITHUB_OAUTH_CLIENT_ID = …` and `MC_GITLAB_OAUTH_CLIENT_ID = …`
+    (docs/launch/release/payments.md P-E), build, and sign in once with each on a test account. For GitLab, check the
+    account still syncs after 2 hours (confirms the refresh token works without a secret).
 - Connect live GitLab and Bitbucket accounts for the live acceptance gate; authorize live test writes.
 - Decide on an auto-updater (Sparkle would be a new dependency, which CLAUDE.md forbids today).
 - Approve the automatic update check default (recommended: on, weekly, toggle in Settings; release/updates.md).
