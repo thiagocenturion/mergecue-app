@@ -108,6 +108,7 @@ Rules for whoever picks an item:
 - [x] App wave 8: bot-token warning in each provider's words (GitHub bot or machine account, GitLab group or project access token, Bitbucket workspace or repository token) — a1b53f5
 - [x] App wave 8: one label per AI action; the CI action is "Investigate with AI" on cards, menus, popover and the board's Failing button; board signals wrap in narrow stack rows (D126) — 38b206e. Website sections/help/demo already matched; homepage screenshot alt text (website/index.html) and the popover/inbox screenshots still show "Investigate" until they are regenerated
 - [x] App matches the website (owner request): Fix all as a list you choose from, everything without MCP, audit fixes (D127 to D129); With / Without MCP tabs replaced by automatic detection (D130); website 1:1 rule (D131)
+- [ ] Tests: the integration suite hung once (2026-12-22, run next to the core suite; idle process, every remaining test waiting on a continuation). 14 repeats since were clean. If it returns, run it under `script -q` for complete logs and look at `runProcess` in IntegrationSupport first (its termination handler has no fallback)
 
 ## In progress
 
