@@ -79,7 +79,7 @@ struct InboxSummaryCards: View {
                 ForEach(ReviewQueue.lanes.filter { $0 != .aiReviewing }, id: \.self) { lane in
                     card(title: Self.cardTitle(lane), spokenTitle: lane.title, symbol: Self.symbol(lane), count: queue.entries(lane).count,
                          color: Self.color(lane), iconSize: iconSize, flexibleText: flexibleText, hint: "Shows this group") {
-                        withAnimation(Motion.smooth) { model.collapsedReviewLanes.remove(lane) }
+                        withAnimation(Motion.smooth) { _ = model.collapsedReviewLanes.remove(lane) }
                         model.selectedChangeRequestID = queue.entries(lane).first?.id ?? model.selectedChangeRequestID
                     }
                 }

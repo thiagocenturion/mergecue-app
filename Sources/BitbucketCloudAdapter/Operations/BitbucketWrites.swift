@@ -207,7 +207,7 @@ extension BitbucketCloudProvider {
         }
         let (path, pr) = try await fetchPullRequest(changeRequest)
         let mapper = try await mapper()
-        let head = try mapper.headInfo(pr)
+        let head = mapper.headInfo(pr)
         guard head.state == .open else {
             throw ProviderError.conflict("The pull request is \(head.state.rawValue), not open.")
         }

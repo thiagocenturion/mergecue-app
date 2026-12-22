@@ -55,8 +55,9 @@ public actor DispatchStdioTransport: Transport {
 
     public func send(_ data: Data) async throws {
         guard isConnected else { throw MCPError.transportError(POSIXError(.ENOTCONN)) }
-        var frame = data
-        frame.append(UInt8(ascii: "\n"))
+        var line = data
+        line.append(UInt8(ascii: "\n"))
+        let frame = line
         let output = output
         // Enqueued before the first suspension, so frames keep the order of the `send` calls.
         let failure: Int32? = await withCheckedContinuation { done in

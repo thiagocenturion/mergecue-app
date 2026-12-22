@@ -21,7 +21,7 @@ struct SkillEditSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
-            if let original {
+            if original != nil {
                 if reviewing {
                     SkillDiffView(lines: diffLines)
                 } else {

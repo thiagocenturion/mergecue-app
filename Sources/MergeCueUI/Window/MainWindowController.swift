@@ -158,7 +158,7 @@ public enum MainWindowMetrics {
     /// navigation and accounts in height (D48). Fits a 13" display.
     public static let minimumSize = NSSize(width: 1_080, height: 700)
     /// Window widths below this use the icon-only sidebar.
-    public static let compactSidebarThreshold: CGFloat = 1_140
+    public nonisolated static let compactSidebarThreshold: CGFloat = 1_140
     /// Height reserved at the top of the sidebar for the traffic lights (transparent 28 pt title bar + margin).
     static let titlebarInset: CGFloat = 40
     /// Top padding of the content columns (below the invisible title bar).

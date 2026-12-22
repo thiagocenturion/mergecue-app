@@ -104,7 +104,7 @@ struct ChangeRequestSchedule: Sendable {
         // all (a submitted Bitbucket review publishes its pending comments, D80).
         if hints.isManualRefresh, tracker.failures == 0, !tracker.isFinished,
            tracker.checksPending || hints.isHot(summary.key)
-            || tracker.lastAttemptAt.map { hints.now.timeIntervalSince($0) >= Self.manualRefreshMinAge } ?? true {
+            || tracker.lastAttemptAt.map({ hints.now.timeIntervalSince($0) >= Self.manualRefreshMinAge }) ?? true {
             return true
         }
         guard let due = dueDate(tracker, hints: hints, configuration: configuration) else { return false }
