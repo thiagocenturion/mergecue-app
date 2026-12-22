@@ -84,7 +84,7 @@ nonisolated extension PreviewWorld {
 
         let promo = catalog.promo
         ids.promo = add(promo, dedupe: AttentionItem.dedupeKey(thread: promo.threads[0].key), reason: .changesRequested,
-                        summary: "Blocking comment", thread: promo.threads[0].key, at: ago(minutes: 3), unread: true)
+                        summary: "Changes requested", thread: promo.threads[0].key, at: ago(minutes: 3), unread: true)
         let settlement = catalog.settlement
         let unit = settlement.failingCheck
         ids.settlementCI = add(settlement, dedupe: AttentionItem.dedupeKey(changeRequest: settlement.key, checkName: unit.name), reason: .ciFailed,

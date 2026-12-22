@@ -26,6 +26,8 @@
     check: S('<path d="m5.2 12.6 4.4 4.5 9.2-10.4"/>', 2.4),
     clock: S('<circle cx="12" cy="12" r="8.6"/><path d="M12 6.8v5.4H8.2"/>', 1.8),
     arrowR: S('<path d="M4.4 12h14.6M13.2 5.8l6.2 6.2-6.2 6.2"/>', 1.9),
+    plug: S('<path d="M2.6 12h4.2M16.4 9.4h5M16.4 14.6h5M16.4 7v10h-3.2a5 5 0 0 1 0-10z"/><path d="M6.8 12h1.6"/>', 1.6),
+    listPick: S('<path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><path d="M4.2 5.2h2.2v2.6H4.2zM4.2 10.7h2.2v2.6H4.2zM4.2 16.2h2.2v2.6H4.2z" stroke-width="1.3"/>', 1.8),
     copy: S('<path d="M9.6 6.8V5.4a2 2 0 0 1 2-2h4.6l4.2 4.2v8.6a2 2 0 0 1-2 2h-1.2"/><path d="M5.6 6.9h4.6l4.2 4.2v8.6a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2V8.9a2 2 0 0 1 2-2z"/>', 1.6),
     doc: S(`<path d="${docPath}"/><path d="M13.4 3.8v3.4a1.2 1.2 0 0 0 1.2 1.2h3.4"/><path d="M8.8 13.2h6.4M8.8 16.4h6.4"/>`, 1.6),
     flask: S('<path d="M9.4 3.6h5.2M10.4 3.8v5.1L5 18.4c-.6 1 .1 2.2 1.3 2.2h11.4c1.2 0 1.9-1.2 1.3-2.2l-5.4-9.5V3.8"/><path d="M7.4 14.4h9.2"/>', 1.6),
@@ -689,9 +691,9 @@ FAIL  harborline/ledger/settlement  0.31s</pre>
         <div class="ax-card ax-hand ax-pa on">
           <div class="ax-hd"><span class="ax-step1">1</span><div><b>Open in your coding agent</b><p>MergeCue has prepared the context for your agent to work on this task.</p></div></div>
           <div class="ax-pick"><span class="on">${mark("claude", "#D97757")}Claude Code</span><span>${mark("codex", "currentColor")}Codex</span></div>
-          <div class="ax-setup"><p>MCP isn't set up for Claude Code. With it, the agent reports back here on its own.</p><span class="ax-btn ax-secondary ax-xs">Set Up…</span></div>
-          <p class="ax-toggle"><i class="ax-switch on"><i></i></i>Include pull request details</p>
+          <div class="ax-setup">${I.plug}<p>MCP isn't set up for Claude Code. With it, the agent reports back here on its own.</p><span class="ax-btn ax-secondary ax-xs">Set Up…</span></div>
           <p class="ax-lbl">Prompt</p>
+          <div class="ax-pickrow"><span class="ax-tpl">${I.listPick}MergeCue default${I.chevD}</span><p class="ax-toggle">Include pull request details<i class="ax-switch on"><i></i></i></p></div>
           <div class="ax-pbox"><div class="ax-plines"></div></div>
           <div class="ax-embeds">${[["comment", "Comment"], ["file", "File and lines"], ["diff", "Diff hunk"], ["log", "CI log"]].map(([k, t]) => `<span data-k="${k}">${I.check}${t}</span>`).join("")}</div>
           <div class="ax-btns"><span class="ax-btn ax-primary ax-sm">${mark("claude", "#fff")}<span>Open in Claude Code</span>${I.arrowR}</span><span class="ax-btn ax-secondary ax-sm ax-copyp">${I.copy}<span>Copy prompt</span></span></div>
