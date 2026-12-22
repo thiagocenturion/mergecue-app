@@ -52,6 +52,7 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
                     // Headers make room for the panels so their filters and menus stay reachable (cheap: only they
                     // lay out again); cards keep their places under the panels.
                     .environment(\.boardPanelInset, covered)
+                    .clipShape(BoardViewport(covered: covered - (showsDetail ? SplitDivider.thickness / 2 : 0)))
                 HStack(spacing: 0) {
                     if showsDetail {
                         HStack(spacing: 0) {
@@ -68,7 +69,7 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
                                 .frame(width: width)
                         }
                         .frame(maxHeight: .infinity)
-                        .background { PanelBackdrop() }
+                        .contentShape(Rectangle())
                         .transition(.move(edge: .trailing))
                     }
                     if showsInspector {
@@ -76,7 +77,7 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
                             .padding(.top, MainWindowMetrics.contentTopInset - 8)
                             .frame(width: inspectorWidth)
                             .frame(maxHeight: .infinity)
-                            .background { PanelBackdrop() }
+                            .contentShape(Rectangle())
                             .transition(.move(edge: .trailing))
                     }
                 }
@@ -87,15 +88,20 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
     }
 }
 
-/// What a panel sliding over the board stands on (D87): a standard material, or the window's background in offscreen
-/// snapshots, with a soft shadow on the board beside it.
-private struct PanelBackdrop: View {
-    @Environment(\.isLiveRendering) private var isLiveRendering
+/// The part of the board left of the panels. The panels have no background of their own, so the window's one glow runs
+/// behind the whole screen as in the Inbox (owner request); the board ends at the split line, moving with their slide.
+private nonisolated struct BoardViewport: Shape {
+    var covered: CGFloat
+    var animatableData: CGFloat {
+        get { covered }
+        set { covered = newValue }
+    }
 
-    var body: some View {
-        Rectangle().fill(isLiveRendering ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(Theme.windowBackground))
-            .shadow(color: .black.opacity(0.18), radius: 18, x: -4)
-            .ignoresSafeArea()
+    func path(in rect: CGRect) -> Path {
+        // Open at the other sides: the cards scroll up under the title bar, and their shadows reach outside.
+        let room: CGFloat = 200
+        return Path(CGRect(x: rect.minX - room, y: rect.minY - room,
+                           width: max(0, rect.width - covered) + room, height: rect.height + 2 * room))
     }
 }
 

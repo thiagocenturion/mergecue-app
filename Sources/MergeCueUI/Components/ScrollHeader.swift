@@ -14,10 +14,22 @@ extension View {
     }
 }
 
+/// What a blurring header and the scroll view under it tell each other.
+@MainActor
+@Observable
+final class BlurredHeader {
+    /// How far the content runs up under the header, up to the top of the area it may use.
+    var reach: CGFloat { height + safeTop }
+    fileprivate var height: CGFloat = 0
+    fileprivate var safeTop: CGFloat = 0
+    /// Something is scrolled behind the header. At rest there is no blur, so the first row under it stays sharp.
+    var coversContent = false
+}
+
 extension EnvironmentValues {
-    /// How far the content runs up under a blurring header, up to the top of the area it may use; nil without one.
-    /// `scrollEdgeFade()` lets it through and softens only its far end.
-    @Entry var blurredHeaderReach: CGFloat?
+    /// The blurring header above this scroll view; nil without one. `scrollEdgeFade()` reports to it, lets the content
+    /// through and softens only its far end.
+    @Entry var blurredHeader: BlurredHeader?
 }
 
 private struct ScrollHeaderModifier<Header: View>: ViewModifier {
@@ -25,22 +37,21 @@ private struct ScrollHeaderModifier<Header: View>: ViewModifier {
     let fills: Bool
     let header: Header
     @Environment(\.isLiveRendering) private var isLiveRendering
-    @State private var headerHeight: CGFloat = 0
-    @State private var safeTop: CGFloat = 0
+    @State private var state = BlurredHeader()
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *), isLiveRendering {
             content
                 .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
-                .environment(\.blurredHeaderReach, headerHeight + safeTop)
+                .environment(\.blurredHeader, state)
                 .scrollEdgeEffectHidden(true, for: .top)
                 .safeAreaInset(edge: .top, alignment: .leading, spacing: 0) {
                     header
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background { HeaderBlur().padding(.horizontal, -overhang) }
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+                        .background { HeaderBlur(state: state).padding(.horizontal, -overhang) }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.height = $0 }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { safeTop = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { state.safeTop = $0 }
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 header
@@ -53,6 +64,7 @@ private struct ScrollHeaderModifier<Header: View>: ViewModifier {
 /// Glass without visible edges: full blur behind the header, easing out over its last points and a little below it.
 @available(macOS 26.0, *)
 private struct HeaderBlur: View {
+    let state: BlurredHeader
     /// The transition's height, and how much of it lies below the header.
     private static let transition: CGFloat = 42
     private static let below: CGFloat = 24
@@ -67,6 +79,8 @@ private struct HeaderBlur: View {
             // Larger than the mask, so the glass's own lit rim stays outside it.
             .padding(-40)
             .mask { mask }
+            .opacity(state.coversContent ? 1 : 0)
+            .animation(.easeOut(duration: 0.18), value: state.coversContent)
             .padding(.bottom, -Self.below)
             .ignoresSafeArea()
             .allowsHitTesting(false)

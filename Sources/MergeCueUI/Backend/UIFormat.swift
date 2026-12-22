@@ -40,16 +40,18 @@ public nonisolated enum UIFormat {
         }
     }
 
-    /// "just now", "6 min ago", "2 h ago", "3 days ago".
-    public static func relative(from date: Date, now: Date) -> String {
+    /// "just now", "6 min ago", "2 h ago", "yesterday", "3 days ago". From a day on it counts calendar days, so
+    /// "yesterday" is never the day before it.
+    public static func relative(from date: Date, now: Date, calendar: Calendar = .current) -> String {
         let seconds = now.timeIntervalSince(date)
         if seconds < 0 { return "in " + duration(from: now, to: date) }
         switch seconds {
         case ..<45: return "just now"
         case ..<3_600: return "\(max(1, Int((seconds / 60).rounded()))) min ago"
         case ..<86_400: return "\(Int(seconds / 3_600)) h ago"
-        case ..<(86_400 * 2): return "yesterday"
-        default: return "\(Int(seconds / 86_400)) days ago"
+        default:
+            let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 1
+            return days <= 1 ? "yesterday" : "\(days) days ago"
         }
     }
 

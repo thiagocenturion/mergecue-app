@@ -117,9 +117,7 @@ Rules for whoever picks an item:
 ## Next: app (one at a time, in order)
 - [ ] Scrolling, what is left after D139: the first scroll down after opening the Inbox still drops 17 to 31% of frames
   (cause not found; the main thread mostly waits); a heavy conversation thread stalls the detail panel for about 50 ms
-  once. Run `mergecue-snapshots --bench-live` on an unlocked Mac, with the pointer mid-screen, for the numbers with D138.
-- [ ] Look once in the running app, light and dark: the "In progress" symbol and ring (D139), and the blurred header
-  (D138) over Finished tasks, Review with AI and Full activity. The Mac was locked; the other screens were checked.
+  once; Reviews drops 9 to 13%. Measured 2026-12-22 with D138's blur on: after the first scroll the Inbox drops under 1%.
 - [ ] S3-L1 (qa/security-review-d118-d139.md): a sign-in renewal in flight can save a token back after Disconnect or over a
   newer sign-in. Fix before the OAuth client IDs are set
 - [ ] S3-L2, S3-L3 (same report): worktree replacement ignores unreported edits past 256 KiB; notification text keeps

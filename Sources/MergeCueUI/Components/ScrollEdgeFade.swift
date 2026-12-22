@@ -44,19 +44,24 @@ struct ScrollEdgeFade: ViewModifier {
     var axis: Axis
     var length: CGFloat
     @State private var hidden = ScrollHiddenEdges()
-    @Environment(\.blurredHeaderReach) private var blurredHeaderReach
+    @Environment(\.blurredHeader) private var blurredHeader
 
     func body(content: Content) -> some View {
         content
+            // A scroll view inside this one isn't under the header.
+            .environment(\.blurredHeader, axis == .vertical ? nil : blurredHeader)
             .onScrollGeometryChange(for: ScrollHiddenEdges.self) { ScrollHiddenEdges($0, axis: axis) } action: { _, edges in
                 hidden = edges
+                if axis == .vertical { blurredHeader?.coversContent = edges.leading }
             }
+            // A new list under the same header (another tab or pull request) starts at its own place.
+            .onAppear { if axis == .vertical { blurredHeader?.coversContent = hidden.leading } }
             .mask { mask.padding(.top, -headerReach) }
     }
 
     /// The content continues under a blurring header (`scrollHeader`), beyond the scroll view's own frame: the mask
     /// reaches up there too and fades the far end, behind the header.
-    private var headerReach: CGFloat { axis == .vertical ? blurredHeaderReach ?? 0 : 0 }
+    private var headerReach: CGFloat { axis == .vertical ? blurredHeader?.reach ?? 0 : 0 }
 
     @ViewBuilder private var mask: some View {
         let layout = axis == .vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
