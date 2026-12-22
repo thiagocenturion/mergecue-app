@@ -76,6 +76,19 @@ struct ProcessOutput: Sendable {
     var timedOut: Bool
 }
 
+/// Everything a pipe holds right now.
+private func readAvailable(_ pipe: Pipe) -> Data {
+    let descriptor = pipe.fileHandleForReading.fileDescriptor
+    _ = fcntl(descriptor, F_SETFL, fcntl(descriptor, F_GETFL) | O_NONBLOCK)
+    var data = Data()
+    var buffer = [UInt8](repeating: 0, count: 65_536)
+    while true {
+        let count = read(descriptor, &buffer, buffer.count)
+        guard count > 0 else { return data }
+        data.append(contentsOf: buffer[0..<count])
+    }
+}
+
 /// Runs `executable` to completion (bounded by `timeout`), capturing stdout/stderr.
 func runProcess(_ executable: URL, _ arguments: [String], environment: [String: String], timeout: TimeInterval = 120) async throws -> ProcessOutput {
     let process = Process()
@@ -99,13 +112,14 @@ func runProcess(_ executable: URL, _ arguments: [String], environment: [String: 
     }
     let finished = Mutex(false)
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-        process.terminationHandler = { _ in
+        let finish: @Sendable () -> Void = {
             let first = finished.withLock { done -> Bool in
                 defer { done = true }
                 return !done
             }
             if first { continuation.resume() }
         }
+        process.terminationHandler = { _ in finish() }
         do {
             try process.run()
         } catch {
@@ -113,24 +127,28 @@ func runProcess(_ executable: URL, _ arguments: [String], environment: [String: 
             continuation.resume(throwing: error)
             return
         }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
-            if process.isRunning { process.terminate() }
+        // Foundation can lose the termination callback, which once left the whole suite waiting: look at the process
+        // itself too, and never wait past the timeout, whatever its state.
+        let deadline = Date().addingTimeInterval(timeout)
+        Thread.detachNewThread {
+            while process.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+            if process.isRunning {
+                process.terminate()
+                Thread.sleep(forTimeInterval: 2)
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+                while process.isRunning { Thread.sleep(forTimeInterval: 0.05) }
+            }
+            finish()
         }
     }
     // Let the readability handlers drain.
     try? await Task.sleep(for: .milliseconds(200))
     out.fileHandleForReading.readabilityHandler = nil
     err.fileHandleForReading.readabilityHandler = nil
-    // Read the rest on GCD, never on the cooperative pool: a grandchild still holding a pipe would otherwise block a
-    // pool thread the in-process runtime needs (deadlocked the suite on 2-3 core CI runners).
-    let rest = await withCheckedContinuation { (continuation: CheckedContinuation<(Data, Data), Never>) in
-        DispatchQueue.global(qos: .userInitiated).async {
-            continuation.resume(returning: (out.fileHandleForReading.readDataToEndOfFile(), err.fileHandleForReading.readDataToEndOfFile()))
-        }
-    }
-    outData.withLock { $0.append(rest.0) }
-    errData.withLock { $0.append(rest.1) }
-    let timedOut = process.terminationReason == .uncaughtSignal && process.terminationStatus == SIGTERM
+    // What is still in the pipes, without waiting: a grandchild that keeps a pipe open must not hold the suite.
+    outData.withLock { $0.append(readAvailable(out)) }
+    errData.withLock { $0.append(readAvailable(err)) }
+    let timedOut = process.terminationReason == .uncaughtSignal && [SIGTERM, SIGKILL].contains(process.terminationStatus)
     return ProcessOutput(
         status: process.terminationStatus,
         stdout: String(decoding: outData.withLock { $0 }, as: UTF8.self),
