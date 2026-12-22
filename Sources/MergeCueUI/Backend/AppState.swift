@@ -153,6 +153,8 @@ public nonisolated struct AgentStatus: Sendable, Hashable, Identifiable {
 /// Launch-at-login state (mirrors `MergeCueRuntime.LoginItemStatus`).
 public nonisolated enum LoginItemState: String, Sendable, Hashable {
     case enabled, disabled, requiresApproval, unavailable
+    /// Running from a disk image or a translocated copy: waits until MergeCue is in Applications (F2).
+    case notInstalled
 }
 
 /// Where the running backend keeps its data and how agents reach it (Settings › Data, onboarding, agent setup).

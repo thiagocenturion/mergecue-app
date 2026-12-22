@@ -50,6 +50,11 @@ public struct AppEnvironment {
     /// Delivers the morning digest (D116). nil in tests and snapshots unless injected; `withSystemServices()`
     /// posts a macOS notification.
     public var deliverMorningDigest: ((MorningDigestNotification) async -> Void)?
+    /// Where the running app bundle lives (F2): `.installed` in tests and snapshots unless injected;
+    /// `withSystemServices()` reads `Bundle.main`.
+    public var installLocation: InstallLocation = .installed
+    /// The running app bundle, shown in Finder by the move-to-Applications banner. nil in tests and snapshots.
+    public var appBundleURL: URL?
     /// The running macOS, for the feed's minimum system version.
     public var systemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
 
@@ -116,6 +121,8 @@ extension AppEnvironment {
         environment.skillDiscovery = SkillDiscovery(configuration: .live())
         environment.revealInFinder = { url in NSWorkspace.shared.activateFileViewerSelecting([url]) }
         environment.deliverMorningDigest = { await MorningDigestNotification.deliver($0) }
+        environment.appBundleURL = Bundle.main.bundleURL
+        environment.installLocation = .of(bundleURL: Bundle.main.bundleURL)
         environment.desktopAppURL = { scheme in
             URL(string: scheme + "://").flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
         }

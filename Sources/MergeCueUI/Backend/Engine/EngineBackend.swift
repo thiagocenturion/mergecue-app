@@ -269,6 +269,7 @@ public actor EngineBackend: AppBackend {
         case .disabled: .disabled
         case .requiresApproval: .requiresApproval
         case .unavailable: .unavailable
+        case .notInstalled: .notInstalled
         }
         return RuntimeInfo(
             dataRoot: MergeCuePaths.fileSystemPath(data.root),

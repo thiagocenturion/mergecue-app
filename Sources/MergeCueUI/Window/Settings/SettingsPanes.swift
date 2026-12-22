@@ -178,10 +178,10 @@ struct GeneralSettings: View {
                         set: { enabled in Task { await model.send(.setLaunchAtLogin(enabled)) } }
                     ))
                     .toggleStyle(.switch)
-                    .disabled(loginItem == nil || loginItem == .unavailable)
+                    .disabled(loginItem == nil || loginItem == .unavailable || loginItem == .notInstalled)
                     Text(loginItemNote)
                         .scaledFont(.caption)
-                        .foregroundStyle(loginItem == .requiresApproval ? Theme.waitingText : Theme.textSecondary)
+                        .foregroundStyle(loginItem == .requiresApproval || loginItem == .notInstalled ? Theme.waitingText : Theme.textSecondary)
                     if model.updatesConfigured {
                         Toggle("Check for updates automatically", isOn: $model.automaticUpdateChecks)
                             .toggleStyle(.switch)
@@ -356,6 +356,7 @@ struct GeneralSettings: View {
         case .requiresApproval: "Waiting for your approval in System Settings › General › Login Items."
         case .disabled: "Off. MergeCue opens only when you start it."
         case .unavailable: "Available in the installed app (not in development builds run from SwiftPM)."
+        case .notInstalled: InstallLocationCopy.loginItemNote
         case nil: "Not available with preview data."
         }
     }

@@ -281,7 +281,7 @@ if !arguments.contains("--no-engine-demo"), filter.map({ $0.hasPrefix("engine") 
 
 // Scenes made before the board (D74) document the list: they keep it. The board has its own scenes.
 let boardScenes = Set(d74Scenes().map(\.name))
-for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() + d88Scenes() + skillScenes() + appWave3Scenes() + sendBackScenes() + approvalCopyScenes() + legalScenes() + updateScenes() + fixAllScenes() + findingsScenes() + marketingScenes() + digestScenes() + uxPolishScenes() + signInScenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
+for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() + d88Scenes() + skillScenes() + appWave3Scenes() + sendBackScenes() + approvalCopyScenes() + legalScenes() + updateScenes() + fixAllScenes() + findingsScenes() + marketingScenes() + digestScenes() + uxPolishScenes() + signInScenes() + installLocationScenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
     for (suffix, appearance) in [("dark", NSAppearance.Name.darkAqua), ("light", NSAppearance.Name.aqua)] {
         let model: AppModel
         if let prepare = scene.prepare {

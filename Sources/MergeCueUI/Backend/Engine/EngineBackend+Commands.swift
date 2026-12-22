@@ -288,8 +288,9 @@ extension EngineBackend {
             case .disabled: "MergeCue no longer opens at login"
             case .requiresApproval: "Approve MergeCue in System Settings › General › Login Items to finish"
             case .unavailable: "Launch at login is available only in the installed app"
+            case .notInstalled: InstallLocationCopy.loginItemNote
             }
-            return AppCommandResult(message: message, tone: status == .requiresApproval ? .attention : nil)
+            return AppCommandResult(message: message, tone: status == .requiresApproval || status == .notInstalled ? .attention : nil)
         case .requestNotificationPermission:
             let granted = await options.requestNotificationAuthorization()
             return AppCommandResult(message: granted

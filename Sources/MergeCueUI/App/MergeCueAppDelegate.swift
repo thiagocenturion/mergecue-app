@@ -129,7 +129,8 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
             && !UserDefaults.standard.bool(forKey: LaunchPreferences.onboardingCompletedKey)
         if needsOnboarding {
             model.showOnboarding()
-        } else if showsWindowOnLaunch {
+        } else if showsWindowOnLaunch || !model.installLocation.isInstalled {
+            // Opened from the disk image (F2): show the window, so the move-to-Applications banner is seen at launch.
             model.showScreen(.inbox)
         }
         if let pending = pendingNotification {

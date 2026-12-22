@@ -143,8 +143,14 @@ struct AgentSetupCard: View {
                         .scaledFont(.callout)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    CommandBlock(text: genericCommand)
-                    Button("Copy command") { model.copyToPasteboard(genericCommand, confirmation: "Command copied") }
+                    CommandBlock(text: genericCommand.command)
+                    if let note = genericCommand.note {
+                        Text(note)
+                            .scaledFont(.caption)
+                            .foregroundStyle(Theme.waitingText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Copy command") { model.copyToPasteboard(genericCommand.command, confirmation: "Command copied") }
                         .buttonStyle(SecondaryButtonStyle(size: .small))
                 }
             }
@@ -336,13 +342,9 @@ struct AgentSetupCard: View {
         }
     }
 
-    private var genericCommand: String {
-        let helper = model.state.runtime?.helperPath ?? "/Applications/MergeCue.app/Contents/MacOS/mergecue-mcp"
-        let quoted = "'" + helper.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        switch kind {
-        case .claudeCode: return "claude mcp add --scope user mergecue -- \(quoted)"
-        case .codex: return "codex mcp add mergecue -- \(quoted)"
-        }
+    /// The manual route (F2): never a disk image or translocated helper path.
+    private var genericCommand: (command: String, note: String?) {
+        ManualMCPCommand.make(for: kind, runningHelper: model.state.runtime?.helperPath)
     }
 }
 

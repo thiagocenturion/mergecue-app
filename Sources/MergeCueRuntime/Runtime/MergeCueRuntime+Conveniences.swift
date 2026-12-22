@@ -144,11 +144,18 @@ extension MergeCueRuntime {
         case requiresApproval
         /// Not running from an app bundle (development builds, tests).
         case unavailable
+        /// Running from a mounted disk image or a translocated copy (bundle audit F2): registering would point the
+        /// login item at a copy that goes away, so it waits until MergeCue is in Applications.
+        case notInstalled
     }
 
     public func loginItemStatus() -> LoginItemStatus {
         guard Bundle.main.bundleURL.pathExtension == "app" else { return .unavailable }
-        switch SMAppService.mainApp.status {
+        let registered = SMAppService.mainApp.status
+        if MCPHelperLocator.isTransientLocation(Bundle.main.bundleURL), registered != .enabled, registered != .requiresApproval {
+            return .notInstalled
+        }
+        switch registered {
         case .enabled: return .enabled
         case .requiresApproval: return .requiresApproval
         case .notRegistered, .notFound: return .disabled
@@ -161,6 +168,8 @@ extension MergeCueRuntime {
     public func setLaunchAtLogin(_ enabled: Bool) throws -> LoginItemStatus {
         guard Bundle.main.bundleURL.pathExtension == "app" else { return .unavailable }
         if enabled {
+            // Never register a disk image or translocated copy (F2); switching it off stays possible.
+            if MCPHelperLocator.isTransientLocation(Bundle.main.bundleURL) { return loginItemStatus() }
             if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
         } else if SMAppService.mainApp.status != .notRegistered {
             try SMAppService.mainApp.unregister()

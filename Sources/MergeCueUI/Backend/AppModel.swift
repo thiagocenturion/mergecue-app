@@ -236,6 +236,10 @@ public final class AppModel {
     public var showsAcknowledgements = false
     /// Check for Updates (B11): idle, checking, or the last result (Settings › About).
     public var updateStatus: UpdateStatus = .idle
+    /// Where the running app lives (F2); anything but `.installed` shows the move-to-Applications banner.
+    public var installLocation: InstallLocation
+    /// The move-to-Applications banner was closed (this launch only: the next launch from the disk image asks again).
+    public var moveToApplicationsDismissed = false
     /// A newer version found by an automatic check and not dismissed: the bottom-right banner.
     public var updateBanner: UpdateOffer?
     /// Settings › General › "Check for updates automatically" (on by default, weekly; updates.md).
@@ -348,6 +352,7 @@ public final class AppModel {
         self.mode = backend.mode
         self.environment = environment
         self.configuration = environment.configuration
+        self.installLocation = environment.installLocation
         let now = environment.now()
         let state = initialState ?? .empty
         self.now = now

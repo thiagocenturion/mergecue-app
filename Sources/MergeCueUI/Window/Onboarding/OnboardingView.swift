@@ -64,9 +64,12 @@ struct OnboardingView: View {
             // The step scrolls; the footer (Back / Close / Continue) stays pinned at the bottom.
             VStack(spacing: 0) {
                 ScrollView {
-                    content
-                        .padding(28)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 20) {
+                        MoveToApplicationsBanner(model: model)
+                        content
+                    }
+                    .padding(28)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ThemeDivider()
                 footer
