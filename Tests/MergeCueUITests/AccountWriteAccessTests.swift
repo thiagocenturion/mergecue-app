@@ -87,6 +87,11 @@ struct AccountWriteAccessTests {
             #expect(text.contains("Use a personal token"))
             #expect(!text.contains("\u{2014}"))
         }
+        #expect(AccountBotWarning.text(.github).hasPrefix("This is a bot or machine account, not you."))
+        #expect(AccountBotWarning.text(.gitlab).hasPrefix("This is a group or project access token, not you."))
+        #expect(AccountBotWarning.text(.bitbucketCloud).hasPrefix("This is a workspace or repository token, not you."))
+        #expect(!AccountBotWarning.text(.github).contains("token, not you"), "GitHub has no group or project tokens")
+        #expect(AccountBotWarning.text(.gitlab).contains("merge requests"))
     }
 
     @Test("GitHub read-only token link asks for read permissions only")

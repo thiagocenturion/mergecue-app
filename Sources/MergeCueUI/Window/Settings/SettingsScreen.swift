@@ -323,7 +323,8 @@ struct AccountTokenAbilitiesRow: View {
     }
 }
 
-/// The token signs in as a bot (group or workspace access token): the inbox will stay empty (access modes §4.3).
+/// The token signs in as a bot (a GitHub bot or machine account, a GitLab group or project access token, a Bitbucket
+/// workspace or repository token): the inbox will stay empty (access modes §4.3).
 struct AccountBotWarning: View {
     let kind: ProviderKind
 
@@ -335,7 +336,15 @@ struct AccountBotWarning: View {
     }
 
     nonisolated static func text(_ kind: ProviderKind) -> String {
-        let token = kind == .bitbucketCloud ? "a workspace or repository token" : "a group or project token"
-        return "This is \(token), not you. MergeCue finds \(kind.changeRequestNoun)s by who wrote or reviews them, so it will show none. Use a personal token."
+        "This is \(botNoun(kind)), not you. MergeCue finds \(kind.changeRequestNoun)s by who wrote or reviews them, so it will show none. Use a personal token."
+    }
+
+    /// What the bot is called on each provider, in its own terms.
+    nonisolated static func botNoun(_ kind: ProviderKind) -> String {
+        switch kind {
+        case .github: "a bot or machine account"
+        case .gitlab: "a group or project access token"
+        case .bitbucketCloud: "a workspace or repository token"
+        }
     }
 }
