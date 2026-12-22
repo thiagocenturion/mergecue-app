@@ -16,6 +16,7 @@ lawyer. Have them reviewed (section 4) before or soon after launch, and at the l
 | `website/legal/acknowledgements.html` | Open-source notices with full license texts (verbatim from `.build/checkouts`), trademarks. |
 | `website/legal/legal.css` | Small additions to `styles.css` (placeholder highlight, legal nav pills, summary box, license text blocks). |
 | `website/privacy.html` | **Now a redirect** (meta refresh, `noindex`, canonical) to `legal/privacy.html`, so the existing links in `index.html` keep working. One source of truth. |
+| `website/thanks/index.html` (+ `thanks.css`, `thanks.js`) | Post-checkout page (RevenueCat's success redirect, `payments.md` §6): shows `?app_user_id=` as the license code with Copy, says Pro turns on by itself within a minute (D112) and how to use the code on another Mac. `noindex`, `no-referrer`, not in the sitemap, no external requests, nothing stored or sent. |
 | `docs/legal/app-notices.md` | Spec for the App lane: About window, Settings › License consent line, Privacy links, bundled notices, Help menu. |
 | `docs/legal/THIRD-PARTY-NOTICES.txt` | Plain-text notices for the app bundle. Regenerate with `python3 -I docs/legal/gen-notices.py` after `swift build`. |
 
@@ -44,12 +45,11 @@ grep -rn 'example.com' website/legal website/privacy.html
 | `[DOMAIN]` | privacy (update check row), terms §1 | e.g. `mergecue.app`. |
 | `https://example.com` | `<link rel="canonical">` and `og:` tags | The site URL; same placeholder `website/rename.sh` swaps (see section 6, that script does not cover `legal/` yet). |
 | `[CITY, STATE]` | terms §14 | Courts of the seller's domicile, e.g. "São Paulo, SP". |
-| `[HOSTING PROVIDER]` | privacy §5 | e.g. Cloudflare Pages, Netlify, GitHub Pages. |
-| `[HOST LOG RETENTION]` | privacy §4 | From the host's docs, e.g. "30 days". |
+| Cloudflare request logging | privacy §4, §5 | Filled in (2026-12-22): Cloudflare Pages, no per-request log kept for us. **Owner: keep it true**: don't turn on Logpush, Logpull retention or Cloudflare Web Analytics for the site; if you ever do, update privacy §4 first. |
 | `[EMAIL PROVIDER]` | privacy §5 | e.g. Fastmail, Google Workspace, Zoho. |
 | `[CONFIRM WITH ACCOUNTANT]` | privacy §4 | How long purchase records are kept (Brazil: generally 5 years). Remove the chip once confirmed. |
 | `[OWNER: CONFIRM THIS COMMITMENT]` | EULA §5 | Founder license continuity promise (see decision 3.4). Remove the chip once decided. |
-| `<!-- UPDATE_CHECK -->` row | privacy §3 | Keep the row once "Check for Updates" (B11) ships; delete it if it doesn't ship at launch. |
+| `[DOMAIN]` in the update-check row | privacy §3 | Check for Updates shipped (D110). A build with an empty `MC_UPDATE_FEED_URL` (D120) makes no update check; the row stays true either way ("when the app has them"). |
 | `<!-- EU_REPRESENTATIVE -->` | privacy §1 | Only if a lawyer advises appointing a GDPR Art. 27 representative. |
 | `NSHumanReadableCopyright` | app, see `app-notices.md` | Same legal name. |
 
@@ -149,14 +149,16 @@ Sources: Paddle help "What is domain approval", Paddle's seller-policy guidance 
 - Pricing section, under the buy buttons: "Payments are handled by Paddle.com, our reseller and merchant of record.
   By buying you agree to the <a href=legal/terms.html>Terms</a> and the <a href=legal/eula.html>License
   Agreement</a>. Full refund within 30 days (<a href=legal/refund.html>Refund policy</a>)."
-- **Factual fix** in the "What leaves your Mac" table (`index.html` around line 508): the row "Our payment and license
-  provider / Your license key and the minimum device details needed to validate it / When you activate or renew Pro"
-  is not what the code does. Correct text: **To:** "RevenueCat, our license service". **What:** "A random license code
-  made on your Mac, and nothing else about you". **When:** "At launch, about once a day, and when you press I've Paid".
-  Same fix in the FAQ answer around line 648 ("to our payment and license provider" → "to our license service").
-  No device details are sent (`RevenueCatEntitlementClient.request`).
-- `rename.sh` only rewrites `index.html`, `privacy.html` and `README.md`; add `legal/*.html` so the name and
-  `https://example.com` are swapped there too.
+- Done earlier: footer links, the pricing consent line and the RevenueCat row of "What leaves your Mac".
+- **Still open (privacy section owner, `index.html` `#privacy`):** the "What leaves your Mac" table lists only the Git
+  providers and RevenueCat. Add two rows to match privacy §3: **This website** / "A request for the newest version
+  number, with no identifier" / "About once a week (Settings › General turns it off)"; and fold browser sign-in into
+  the providers row ("...with the token you gave or got by signing in with GitHub or GitLab"). Also "At launch and
+  about once a day" for RevenueCat could add "and for 30 minutes after you open the checkout". The FAQ answer was
+  updated by the Legal lane (2026-12-22).
+- `rename.sh` covers `legal/*.html` now; it does not cover `thanks/index.html` (brand name only; the page has no
+  `example.com` URL because it is `noindex` and has no canonical). Add `"$dir"/thanks/*.html` to its loop if the
+  product is ever renamed.
 - Link `privacy.html` users directly to `legal/privacy.html` once the footer changes (the redirect stays for old links).
 
 **App lane:** everything in `docs/legal/app-notices.md`.
@@ -185,8 +187,29 @@ so the website itself stays cookie-free.
 - Linked open-source code: MCP swift-sdk 0.12.1, swift-system 1.8.1, swift-log 1.15.1, eventsource 1.5.1
   (swift-nio, swift-atomics, swift-collections are resolved but not linked: no NIO symbols in `mergecue-mcp`).
   Simple Icons path data (CC0) for brand marks (`Design/THIRD-PARTY-MARKS.md`).
-- "Check for Updates" (version JSON on the website) is **not implemented yet** (backlog B11); the privacy row is
-  marked to confirm.
+- Check for Updates (D110, D120): `UpdateChecker` GETs `<site>/version.json` with an ephemeral session, no cookies,
+  no query, `Accept: application/json`, 15 s, body capped at 64 KB; its User-Agent is URLSession's default (app
+  name, build number, CFNetwork and Darwin versions). Automatic checks are on by default, at most once every 7 days
+  (looked at on launch and hourly), toggle "Check for updates automatically" in Settings › General; also App menu ›
+  Check for Updates…. Download and Release Notes only open the browser. Hidden when the build has no feed URL.
+  Last check time and a dismissed build are stored in UserDefaults.
+- License checks (D104, D112): `RevenueCatEntitlementClient` over `URLSessionTransport` (User-Agent
+  `MergeCue/<version>`), at launch, then `refreshIfDue` (24 h) from an hourly timer and on wake, on I've Paid /
+  Check Again / pasting a code (Settings › License › License code › "Paste a license code from another Mac", Use Code),
+  and after Buy Pro every 20 s, on app activation and on popover open for up to 30 minutes until Pro.
+- Browser sign-in (D118): GitHub `https://github.com/login/device/code` + `/login/oauth/access_token`, GitLab.com
+  `/oauth/authorize_device` + `/oauth/token`; client ID only (no secret); tokens and refresh tokens in the Keychain;
+  `OAuthTokenRefresher` looks at start, on wake and every 5 min and renews only tokens expiring within 10 min.
+  Hidden without client IDs; never in demo mode.
+- Demo mode (`AppModel.avatarImages` is nil for `.demo`; demo transport serves fixtures): no provider requests, no
+  avatar loads. The license and update checks come from `AppEnvironment.withSystemServices()` for every mode, so
+  they do run in demo mode when the build configures them; the policy says so.
+- Website: Cloudflare Pages (`docs/launch/release/site/_redirects`, `_headers`); the DMG is a 302 to GitHub
+  Releases. Cloudflare keeps no HTTP request logs for a zone unless retention is turned on (Logpull, Enterprise) or
+  Logpush is configured (https://developers.cloudflare.com/logs/logpull/enabling-log-retention/); the dashboard
+  shows aggregated counts. The `/thanks/` URL carries `?app_user_id=` (RevenueCat's success redirect,
+  https://www.revenuecat.com/docs/web/web-billing/web-purchase-links), so the code reaches Cloudflare as part of the
+  request; the page itself reads it client-side and sends nothing.
 
 ## 8. Research notes and sources
 

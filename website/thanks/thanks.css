@@ -1,0 +1,61 @@
+/* /thanks/ page, on top of ../styles.css and ../legal/legal.css. Owned by the Legal lane. */
+.thanks .wrap { max-width: 680px; }
+.thanks-icon { display: block; width: 72px; height: 72px; margin: 0 0 18px; border-radius: 16px; }
+.thanks-lead { font-size: 1.15rem; margin: 0 0 28px; }
+
+.thanks-code {
+  margin: 0 0 28px;
+  padding: 22px 24px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.35);
+}
+.thanks-code h2 { font-size: 0.95rem; letter-spacing: 0; color: var(--text-2); margin: 0 0 10px; font-weight: 600; }
+.code-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.code-value {
+  flex: 1 1 320px;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 1.08rem;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.code-row .btn { flex: none; min-width: 92px; }
+.code-status { min-height: 1.4em; margin: 10px 0 0; font-size: 0.9rem; color: var(--accent-text, var(--accent)); }
+.code-status:empty { margin-top: 4px; }
+.code-note { margin: 4px 0 0; font-size: 0.92rem; }
+
+.thanks-missing { margin: 0 0 28px; }
+.thanks-missing p { margin: 0; }
+
+.thanks-steps { list-style: none; counter-reset: step; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.thanks-steps li { counter-increment: step; position: relative; padding-left: 44px; }
+.thanks-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-text, var(--accent));
+  background: var(--surface-selected, var(--surface));
+  border: 1px solid var(--accent);
+}
+.thanks-steps h2 { font-size: 1.1rem; margin: 0 0 6px; padding-top: 3px; }
+.thanks-steps p { margin: 0 0 18px; }
+
+.thanks-help { margin-top: 18px; }
+.thanks-privacy { font-size: 0.88rem; color: var(--text-3); }
+.thanks-privacy a { color: inherit; }

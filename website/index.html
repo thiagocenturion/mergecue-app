@@ -673,10 +673,47 @@
             <a class="btn btn-primary" href="download/MergeCue.dmg">Start the 14-day trial</a>
           </article>
         </div>
-        <p class="founder"><strong>Founder license, first 30 days only:</strong> Pro for life, $99 once. Prices in USD; sales tax is handled by our payment provider.</p>
+        <p class="founder"><strong>Founder license, first 30 days only:</strong> Pro for life, $99 once. Buy any plan in the app, from Settings, License. Prices in USD; sales tax is handled by our payment provider.</p>
         <p class="pricing-legal">Payments are handled by Paddle.com, our reseller and merchant of record. By buying you agree to the <a href="legal/terms.html">Terms</a> and the <a href="legal/eula.html">License Agreement</a>. Full refund within 30 days (<a href="legal/refund.html">Refund policy</a>).</p>
       </div>
     </section>
+    <!-- PRICING-FREE: free-launch variant (docs/launch/release/payments.md §7). For a free launch, replace the whole active
+         pricing section above with the section inside this comment (remove the comment markers around it), and swap
+         the FAQ line marked PRICING-FAQ below. No checkout links, no Paddle consent line.
+    <section class="pricing" id="pricing" aria-labelledby="pricing-title">
+      <div class="wrap">
+        <div class="pricing-head">
+          <h2 id="pricing-title">Free while we launch.</h2>
+          <p>MergeCue 1.0 is free, with every feature. Pro arrives in an update in January: $6 a month or $48 a year, with a 14-day trial. Founder lifetime licenses ($99 once) open the same day, for the first 30 days.</p>
+        </div>
+        <div class="pricing-grid">
+          <article class="card price-card featured">
+            <h3>MergeCue 1.0</h3>
+            <p class="price">$0 <span class="price-unit">with every feature</span></p>
+            <p class="plan-for">Everything Pro will include, free during the launch.</p>
+            <ul>
+              <li>Unlimited accounts across GitHub, GitLab and Bitbucket Cloud</li>
+              <li>The MCP task loop: your agent claims, works and reports, you approve</li>
+              <li>Rules, and Fix all feedback in one handoff</li>
+              <li>No card, no account, no sign-up</li>
+            </ul>
+            <a class="btn btn-primary" href="download/MergeCue.dmg">Download for Mac</a>
+          </article>
+          <article class="card price-card">
+            <h3>Pro, from the January update</h3>
+            <p class="price">$6 <span class="price-unit">a month, or $48 a year</span></p>
+            <p class="plan-for">When Pro arrives, every Mac starts a 14-day trial first.</p>
+            <ul>
+              <li>Free keeps one account, the inbox, boards and copy-prompt handoff</li>
+              <li>Pro keeps unlimited accounts, the MCP task loop, rules and Fix all</li>
+              <li>Founder license: Pro for life, $99 once, for the first 30 days</li>
+            </ul>
+          </article>
+        </div>
+        <p class="founder">Your agent subscription stays yours: MergeCue never resells AI usage. Prices in USD.</p>
+      </div>
+    </section>
+    /PRICING-FREE -->
     <!-- /PRICING -->
 
     <!-- FAQ -->
@@ -694,7 +731,7 @@
           </details>
           <details>
             <summary>Where are my tokens stored, and what leaves my Mac?</summary>
-            <p>Tokens live only in the macOS Keychain and pull request data in a local database. There is no telemetry and no usage data. The app talks only to the Git providers you connect and, to check a license, to our license service. The <a href="legal/privacy.html">privacy policy</a> has the details.</p>
+            <p>Tokens live only in the macOS Keychain and pull request data in a local database. There is no telemetry and no usage data. The app talks to the Git providers you connect, to our license service to check a license (a random code, nothing else), and about once a week to this website for the newest version number (you can turn that off). The <a href="legal/privacy.html">privacy policy</a> lists every connection.</p>
           </details>
           <details>
             <summary>Can MergeCue or my agent push, merge or comment without me?</summary>
@@ -714,6 +751,9 @@
           </details>
           <details>
             <summary>What do I need to run it?</summary>
+            <!-- PRICING-FAQ: paid launch line. Free launch: replace this <p> with the one in the comment below.
+            <p>A Mac with macOS 15 or later and at least one GitHub, GitLab or Bitbucket Cloud account. A coding agent is optional, but it is where most of the value is. MergeCue 1.0 is free with every feature during the launch; Pro arrives in an update in January.</p>
+            -->
             <p>A Mac with macOS 15 or later and at least one GitHub, GitLab or Bitbucket Cloud account. A coding agent is optional, but it is where most of the value is. MergeCue is free for one account; Pro is $6 a month or $48 a year, and every download starts with a 14-day Pro trial.</p>
           </details>
         </div>

@@ -15,6 +15,10 @@ only with `--publish`, and only on the owner's word).
       (unconditional window), EULA, acknowledgements (swift-sdk MIT) live under `/legal/`.
 - [ ] Website lane: placeholders filled (`SITE_URL`, `CONTACT`, pricing copy for paid or free launch, `/thanks/`
       page if paid). `scripts/release-deploy.sh site` shows no `example.com` warning.
+- [ ] If launching free, swap the pricing block: in `website/index.html` replace the active
+      `<section class="pricing">` with the one inside `<!-- PRICING-FREE ... /PRICING-FREE -->`, swap the FAQ line
+      marked `PRICING-FAQ`, and reword the three other trial mentions (JSON-LD `offers` near line 46, hero
+      `cta-note`, `day-note`: "Free with every feature during the launch."). `/thanks/` can stay (unlinked, noindex).
 - [ ] Paid launch only: sandbox end-to-end test passed (`payments.md` §5), results in `sandbox-test.md`.
 
 ## B. Version and build

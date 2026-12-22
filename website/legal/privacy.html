@@ -66,10 +66,12 @@
         <ul>
           <li>MergeCue has no telemetry, no analytics, no crash reporting and no ads. We don't know which features you use or which repositories you work on.</li>
           <li>Your access tokens stay in the macOS Keychain. Your pull requests, comments, CI results and tasks stay in a folder on your Mac. We never receive them.</li>
-          <li>The app talks directly to GitHub, GitLab and Bitbucket Cloud for the accounts you connect. There is no MergeCue server in between.</li>
-          <li>To check whether you have Pro, the app sends a random license code (made on your Mac, not linked to your name or accounts) to our license service, RevenueCat.</li>
+          <li>The app talks directly to GitHub, GitLab and Bitbucket Cloud for the accounts you connect, including when you sign in with GitHub or GitLab in your browser. There is no MergeCue server in between.</li>
+          <li>To check whether you have Pro, the app sends a random license code (made on your Mac, not linked to your name or accounts) to our license service, RevenueCat: at launch, about once a day, and for up to 30 minutes after you open the checkout.</li>
+          <li>About once a week the app asks this website for the newest version number. The request carries no identifier, only what every web request shows: your IP address, the app's version and your macOS version. You can turn it off in Settings, General.</li>
+          <li>Demo mode contacts no Git provider and loads no profile pictures.</li>
           <li>If you buy Pro, Paddle (our reseller) handles the payment and we receive what we need to deliver and support your license: mainly your email address, country and order details.</li>
-          <li>This website sets no cookies and loads nothing from other sites.</li>
+          <li>This website sets no cookies, loads nothing from other sites and keeps no log of your visit for us. Our host, Cloudflare, shows us only total counts.</li>
         </ul>
       </div>
 
@@ -87,12 +89,13 @@
             <tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">Why</th></tr>
           </thead>
           <tbody>
-            <tr><td>Access tokens for GitHub, GitLab and Bitbucket Cloud</td><td>macOS Keychain only</td><td>To read your pull requests and, if you allow it, to post replies you approved.</td></tr>
+            <tr><td>Access tokens for GitHub, GitLab and Bitbucket Cloud, including the tokens (and renewal tokens) you get when you sign in with GitHub or GitLab in your browser</td><td>macOS Keychain only</td><td>To read your pull requests and, if you allow it, to post replies you approved.</td></tr>
             <tr><td>Pull requests, review threads, CI results, tasks, rules, settings and a log of the actions you approved</td><td>A local database in <code>~/Library/Application Support/MergeCue/</code></td><td>To show your inbox and boards, and to keep a record of what was approved.</td></tr>
             <tr><td>Agent worktrees and handoff files</td><td>The same folder</td><td>So a coding agent works on an isolated copy, not in your own checkout.</td></tr>
             <tr><td>Profile pictures of people in your pull requests</td><td>A cache in <code>~/Library/Caches/</code> (capped at 25 MB)</td><td>To show avatars without downloading them again.</td></tr>
             <tr><td>Logs</td><td><code>~/Library/Logs/MergeCue/</code></td><td>For troubleshooting on your Mac. Tokens are never written to logs.</td></tr>
             <tr><td>Your license code, trial start date and the last license answer</td><td>macOS Keychain</td><td>To know whether you are on Free, the trial or Pro, also when you are offline.</td></tr>
+            <tr><td>When the app last checked for updates, and an update you chose to hide</td><td>The app's preferences on your Mac</td><td>So the check runs at most once a week and a hidden update doesn't come back.</td></tr>
           </tbody>
         </table>
       </div>
@@ -107,14 +110,16 @@
           </thead>
           <tbody>
             <tr><td>GitHub.com, GitLab.com and Bitbucket Cloud</td><td>API requests with the token you gave, for the accounts you connected. Replies and other changes only after you approve a preview.</td><td>While syncing, and when you approve an action</td></tr>
-            <tr><td>Image hosts named by those providers (for example <code>avatars.githubusercontent.com</code>, Gravatar or Atlassian's avatar service)</td><td>A request for a profile picture, at the address the provider gave. No token is sent.</td><td>When an avatar is first shown, then rarely</td></tr>
-            <tr><td>RevenueCat (<code>api.revenuecat.com</code>), our license service</td><td>Your random license code and the app's public key. Nothing about your code, repositories, accounts or usage.</td><td>At launch, about once a day, and when you press &ldquo;I've Paid&rdquo; or paste a license code</td></tr>
-            <!-- UPDATE_CHECK: confirm this row once "Check for Updates" ships (backlog B11). -->
-            <tr><td>This website (<span class="ph">[DOMAIN]</span>)</td><td>A request for a small file with the latest version number. It contains no identifier.</td><td>When the app checks for updates</td></tr>
+            <tr><td>GitHub.com or GitLab.com, when you choose &ldquo;Sign in with GitHub&rdquo; or &ldquo;Sign in with GitLab&rdquo;</td><td>MergeCue's public app identifier and the permissions it asks for, then, every few seconds, the one-time sign-in code to see whether you have approved it. You type your password only on the provider's own page in your browser, which opens when you click its button; MergeCue never sees it. The provider sends back a token, which goes straight into your Keychain. Tokens that expire (GitLab's last 2 hours) are renewed with the renewal token the provider gave.</td><td>While you sign in, and when a signed-in token is about to expire</td></tr>
+            <tr><td>Image hosts named by those providers (for example <code>avatars.githubusercontent.com</code>, Gravatar or Atlassian's avatar service)</td><td>A request for a profile picture, at the address the provider gave. No token and no cookie is sent.</td><td>When an avatar is first shown, then rarely</td></tr>
+            <tr><td>RevenueCat (<code>api.revenuecat.com</code>), our license service</td><td>Your random license code and the app's public key, with the app's name and version (for example <code>MergeCue/1.0.0</code>). Nothing about your code, repositories, accounts or usage.</td><td>At launch; then once every 24 hours (looked at hourly and when your Mac wakes); when you press &ldquo;I've Paid&rdquo; or &ldquo;Check Again&rdquo;, or paste a license code; and after you press &ldquo;Buy Pro&rdquo;, every 20 seconds and when you come back to the app, for up to 30 minutes or until Pro is active. Only in versions where Pro can be bought (Settings shows a License pane).</td></tr>
+            <tr><td>This website (<span class="ph">[DOMAIN]</span>), hosted by Cloudflare</td><td>A request for one small file, <code>version.json</code>, with the newest version number. No cookie, no identifier, nothing about your accounts, license or work. Like every request made through macOS's standard network library, it names the app, its build number and the macOS version.</td><td>At most once every 7 days (at launch or later, once a week has passed) while &ldquo;Check for updates automatically&rdquo; is on (the default; turn it off in Settings, General), and whenever you choose &ldquo;Check for Updates&hellip;&rdquo;</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Like any internet request, each of these lets the receiving server see your IP address and basic technical details such as the app's network library. There are no other network connections. The bundled MCP server talks to the running app over a private connection on your Mac and opens no network port. Notifications are created on your Mac by macOS; no push server is involved.</p>
+      <p>Like any internet request, each of these lets the receiving server see your IP address and basic technical details such as the app's version and network library. There are no other network connections. When you click &ldquo;Download&rdquo; or &ldquo;Release Notes&rdquo; for an update, MergeCue only opens the page in your browser (on GitHub or this website); it never downloads or installs anything itself.</p>
+      <p><strong>Demo mode.</strong> Demo mode runs on sample data bundled with the app. It makes no requests to GitHub, GitLab or Bitbucket and loads no profile pictures. The license check and the update check above belong to the app, not to your accounts, so they still run in demo mode when the app has them.</p>
+      <p>The bundled MCP server talks to the running app over a private connection on your Mac and opens no network port. Notifications are created on your Mac by macOS; no push server is involved.</p>
       <p><strong>Coding agents.</strong> When you hand a task to Claude Code, Codex or another agent, that agent reads the task (a review thread, the relevant diff, a CI failure) from MergeCue on your Mac. What the agent then sends to its own AI provider is governed by that provider's terms and privacy policy, not by this policy. MergeCue has no AI model of its own and sends nothing to any AI service.</p>
 
       <h2 id="what-we-receive">4. Personal data we receive, why, and for how long</h2>
@@ -143,10 +148,10 @@
               <td>Up to 24 months after the conversation ends, unless needed longer for a legal claim.</td>
             </tr>
             <tr>
-              <td><strong>Website requests</strong>: IP address, browser type, page requested and time, in our host's standard server logs.</td>
-              <td>Deliver the website, keep it secure, stop abuse.</td>
+              <td><strong>Website requests</strong>, including the app's update check: IP address, browser or app name and version, the address requested (with anything in it, such as the license code in the address of the thank-you page after a purchase), the referring page and the time. Our host, Cloudflare, processes them to deliver the page.</td>
+              <td>Deliver the website and the update file, keep them secure, stop abuse. We see only totals, such as requests per page or per country.</td>
               <td>Our legitimate interest in running a secure website.</td>
-              <td>As set by our host, usually no more than <span class="ph">[HOST LOG RETENTION]</span>.</td>
+              <td>No per-request log is kept for us: Cloudflare's request-log retention is off by default and we have not turned it on, and we use no request-log export or analytics script. Cloudflare keeps security and operational data for a limited time under its own privacy policy. The totals stay in our Cloudflare dashboard.</td>
             </tr>
           </tbody>
         </table>
@@ -157,7 +162,8 @@
       <ul>
         <li><strong>Paddle</strong> (Paddle.com Market Limited and its affiliates) is our reseller and the merchant of record for every order. Paddle collects your payment and billing details at checkout, handles tax, invoices and refunds, and acts as an independent controller for that data under <a href="https://www.paddle.com/legal/privacy">Paddle's privacy policy</a>.</li>
         <li><strong>RevenueCat</strong> (RevenueCat, Inc., United States) stores license codes and purchase status for us and answers the app's license checks, as our processor under a data processing agreement. See <a href="https://www.revenuecat.com/privacy">RevenueCat's privacy policy</a>.</li>
-        <li><strong>Our website host</strong>, <span class="ph">[HOSTING PROVIDER]</span>, which serves this site and keeps standard server logs.</li>
+        <li><strong>Cloudflare</strong> (Cloudflare, Inc., United States) hosts this website and the update file on Cloudflare Pages, as our processor under its data processing addendum. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</li>
+        <li><strong>GitHub</strong> (GitHub, Inc., United States) hosts the app's download files (GitHub Releases), which the Download buttons lead to. When you download MergeCue, GitHub receives that request under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</li>
         <li><strong>Our email provider</strong>, <span class="ph">[EMAIL PROVIDER]</span>, which carries and stores support email.</li>
         <li><strong>Professional advisers</strong> such as accountants and lawyers, when they need it to advise us.</li>
         <li><strong>Authorities</strong>, only when the law requires it.</li>
@@ -165,7 +171,7 @@
       <p>Your Git providers and your coding agents' AI providers are not our recipients: the app connects to them on your behalf with your own accounts, and nothing passes through us.</p>
 
       <h2 id="cookies">6. Cookies and tracking</h2>
-      <p>This website sets no cookies, uses no analytics and loads no third-party scripts, fonts or trackers. The app contains no analytics or advertising code. The checkout page opened by &ldquo;Buy Pro&rdquo; is run by Paddle and RevenueCat on their own websites and may use cookies needed for payment and fraud prevention, under their own policies.</p>
+      <p>This website sets no cookies, uses no analytics and loads no third-party scripts, fonts or trackers. The app contains no analytics or advertising code. The checkout page opened by &ldquo;Buy Pro&rdquo; is run by Paddle and RevenueCat on their own websites and may use cookies needed for payment and fraud prevention, under their own policies. After a purchase they send you back to our thank-you page with your license code in its address; the page shows the code from that address in your browser, stores nothing and sends it nowhere.</p>
 
       <h2 id="transfers">7. International transfers</h2>
       <p>We are based in Brazil and our service providers operate in other countries, including the United States, the United Kingdom and the European Union. When personal data moves between countries we rely on the safeguards the law provides: for transfers from the European Union to Brazil, the European Commission's adequacy decision for Brazil (Implementing Decision (EU) 2026/179); for other transfers, our providers' standard contractual clauses (including the clauses approved by Brazil's ANPD and the UK addendum) or other lawful mechanisms. You can ask us for a copy of the relevant safeguards.</p>
