@@ -109,7 +109,11 @@ public final class MergeCueRuntime: Sendable {
         let dataPaths = MergeCuePaths(root: demoRoot, logs: paths.logs, socketOverride: paths.socket)
         try paths.ensureDirectories()
         try dataPaths.ensureDirectories()
-        let scenario = try DemoScenario(directory: demoRoot.appending(path: "scenario", directoryHint: .isDirectory))
+        // F6: without the Command Line Tools the demo starts anyway, without its synthetic checkout.
+        let scenario = try DemoScenario(
+            directory: demoRoot.appending(path: "scenario", directoryHint: .isDirectory),
+            gitAvailable: GitAvailability.current() == .available
+        )
         let database = try MergeCueDatabase(url: dataPaths.database)
         let credentials = options.credentials ?? InMemoryCredentialStore()
         for account in DemoScenario.accounts {

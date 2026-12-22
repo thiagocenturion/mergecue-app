@@ -25,6 +25,14 @@ func installLocationScenes() -> [Scene] {
             model.installLocation = .translocated
             return AnyView(MergeCuePreview.onboarding(model: model, step: 0))
         }),
+        // F6: no Command Line Tools.
+        Scene(name: "window-git-missing", size: windowSize, configure: { model in
+            model.gitMissing = true
+            model.screen = .inbox
+        }, kind: window),
+        Scene(name: "popover-git-missing", configure: { model in
+            model.gitMissing = true
+        }, kind: popover),
         Scene(name: "window-settings-general-not-installed", size: windowSize, configure: { model in
             model.installLocation = .diskImage
             model.moveToApplicationsDismissed = true

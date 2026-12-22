@@ -55,6 +55,11 @@ public struct AppEnvironment {
     public var installLocation: InstallLocation = .installed
     /// The running app bundle, shown in Finder by the move-to-Applications banner. nil in tests and snapshots.
     public var appBundleURL: URL?
+    /// Whether git can run (F6). Always available in tests and snapshots unless injected; `withSystemServices()` asks
+    /// `GitAvailability.current()` (never the /usr/bin/git shim itself).
+    public var gitAvailability: () -> GitAvailability = { .available }
+    /// Opens Apple's Command Line Tools installer (`xcode-select --install`). Inert unless `withSystemServices()`.
+    public var installCommandLineTools: () -> Void = {}
     /// The running macOS, for the feed's minimum system version.
     public var systemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
 
@@ -123,6 +128,15 @@ extension AppEnvironment {
         environment.deliverMorningDigest = { await MorningDigestNotification.deliver($0) }
         environment.appBundleURL = Bundle.main.bundleURL
         environment.installLocation = .of(bundleURL: Bundle.main.bundleURL)
+        environment.gitAvailability = { GitAvailability.current() }
+        environment.installCommandLineTools = {
+            let process = Process()
+            process.executableURL = URL(filePath: "/usr/bin/xcode-select")
+            process.arguments = ["--install"]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try? process.run()
+        }
         environment.desktopAppURL = { scheme in
             URL(string: scheme + "://").flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
         }

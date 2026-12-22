@@ -37,9 +37,9 @@ public struct PopoverView: View {
                 PopoverHeader(model: model)
                 ThemeDivider().padding(.horizontal, 20)
                 AccountProblemsStrip(model: model)
-                if !model.banners.isEmpty || model.handoffOffer != nil || model.showsMoveToApplications {
+                if !model.banners.isEmpty || model.handoffOffer != nil || model.showsMoveToApplications || model.showsGitNotice {
                     VStack(spacing: 8) {
-                        MoveToApplicationsBanner(model: model)
+                        SetupNoticeBanner(model: model)
                         ForEach(model.banners) { banner in
                             BannerView(banner: banner, onHold: { model.setBannerHeld(banner.id, $0) },
                                        onAction: { withAnimation(Motion.smooth) { model.performBannerAction(banner) } }) {

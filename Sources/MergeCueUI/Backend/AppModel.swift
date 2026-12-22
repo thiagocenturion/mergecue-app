@@ -240,6 +240,10 @@ public final class AppModel {
     public var installLocation: InstallLocation
     /// The move-to-Applications banner was closed (this launch only: the next launch from the disk image asks again).
     public var moveToApplicationsDismissed = false
+    /// No Command Line Tools, so no git (F6): the install notice shows. Checked at start and on every tick while true.
+    public var gitMissing = false
+    /// The git notice was closed (this launch only).
+    public var gitNoticeDismissed = false
     /// A newer version found by an automatic check and not dismissed: the bottom-right banner.
     public var updateBanner: UpdateOffer?
     /// Settings › General › "Check for updates automatically" (on by default, weekly; updates.md).
@@ -416,6 +420,7 @@ public final class AppModel {
                 }
             }
         }
+        refreshGitAvailability()
         await reload()
         await startLicensing()
         startUpdateChecks()
@@ -523,6 +528,7 @@ public final class AppModel {
         let derived = PopoverDerivation.derive(from: state, now: now)
         if derived != sections { sections = derived }
         checkMorningDigest()
+        if gitMissing { refreshGitAvailability() }
     }
 
 }

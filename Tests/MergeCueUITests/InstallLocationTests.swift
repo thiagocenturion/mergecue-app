@@ -70,6 +70,32 @@ struct InstallLocationTests {
         #expect(opened.value.count == 2)
     }
 
+    /// F6: no Command Line Tools. A notice instead of Apple's dialog; it goes away once git is there.
+    @Test func gitNoticeFollowsAvailabilityAndInstallsOnlyOnClick() {
+        let missing = LockedBox<[Bool]>([true])
+        let installs = LockedBox<[Int]>([])
+        var environment = AppEnvironment.fixed(now: testNow)
+        environment.gitAvailability = { missing.value.last == true ? .missingCommandLineTools : .available }
+        environment.installCommandLineTools = { installs.append(1) }
+        let model = AppModel(backend: MergeCuePreview.makeBackend(variant: .standard, now: testNow), environment: environment)
+        #expect(!model.showsGitNotice, "not checked before start")
+        model.refreshGitAvailability()
+        #expect(model.showsGitNotice)
+        #expect(installs.value.isEmpty, "nothing is installed without a click")
+        model.installCommandLineTools()
+        #expect(installs.value.count == 1)
+        missing.append(false)
+        model.tick()
+        #expect(!model.showsGitNotice && !model.gitMissing)
+
+        let dismissed = AppModel(backend: MergeCuePreview.makeBackend(variant: .standard, now: testNow), environment: environment)
+        missing.append(true)
+        dismissed.refreshGitAvailability()
+        dismissed.dismissGitNotice()
+        #expect(!dismissed.showsGitNotice && dismissed.gitMissing)
+        #expect(!GitNoticeCopy.body.contains("\u{2014}"))
+    }
+
     @Test func copyIsCalmAndSaysWhatToDo() {
         #expect(InstallLocationCopy.body(.installed).isEmpty)
         for location in [InstallLocation.diskImage, .translocated] {

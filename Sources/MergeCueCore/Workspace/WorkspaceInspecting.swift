@@ -53,7 +53,7 @@ public enum WorkspaceError: Error, Sendable, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .gitUnavailable: "git is not available."
+        case .gitUnavailable: GitAvailability.missingMessage
         case .notARepository(let path): "\(path) is not a git repository."
         case .missingPath(let path): "\(path) does not exist."
         case .unsafeCheckout(let safety, let path): "Blocked: map a safe checkout (\(safety.displayName) at \(path))."

@@ -47,6 +47,10 @@ struct DemoScenarioTests {
         let a = try DemoRepository.prepare(in: first)
         let b = try DemoRepository.prepare(in: second)
         #expect(a.headSHA == b.headSHA && a.baseSHA == b.baseSHA)
+        // Demo mode without git reports exactly these SHAs (F6).
+        #expect(a.baseSHA == DemoRepository.knownBaseSHA, "\(a.baseSHA)")
+        #expect(a.headSHA == DemoRepository.knownHeadSHA, "\(a.headSHA)")
+        #expect(a.isOnDisk)
         #expect(a.headSHA != a.baseSHA)
         // Reused on relaunch.
         #expect(try DemoRepository.prepare(in: first).headSHA == a.headSHA)
@@ -82,6 +86,20 @@ struct DemoScenarioTests {
         #expect(reloaded.steps == scenario.steps)
         #expect(DemoScenario.accounts.filter { !$0.isDemo }.isEmpty)
         #expect(Set(DemoScenario.accounts.map(\.kind)) == Set(ProviderKind.allCases))
+    }
+
+    /// F6: a Mac without the Command Line Tools still gets the demo, with the same SHAs and no checkout on disk;
+    /// nothing runs git (which would open Apple's install dialog).
+    @Test func demoStartsWithoutGit() throws {
+        let home = try makeTemporaryHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let scenario = try DemoScenario(directory: home, git: URL(filePath: "/nonexistent/git"), gitAvailable: false)
+        #expect(scenario.repository.baseSHA == DemoRepository.knownBaseSHA)
+        #expect(scenario.repository.headSHA == DemoRepository.knownHeadSHA)
+        #expect(!scenario.repository.isOnDisk)
+        #expect(throws: DemoRepository.Failure.gitMissing) { try scenario.simulateForcePush(.github) }
+        scenario.advance([.github])
+        #expect(scenario.step(for: .github) == 1)
     }
 
     @Test func transportRewritesFixtureSHAsBothWays() async throws {

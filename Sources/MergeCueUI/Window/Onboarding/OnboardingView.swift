@@ -65,7 +65,7 @@ struct OnboardingView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-                        MoveToApplicationsBanner(model: model)
+                        SetupNoticeBanner(model: model)
                         content
                     }
                     .padding(28)

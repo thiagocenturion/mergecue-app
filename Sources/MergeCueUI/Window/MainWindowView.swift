@@ -50,7 +50,7 @@ public struct MainWindowView: View {
         // Trial days left / trial ended / couldn't verify (D104): small, dismissible, never in the way of reading.
         .overlay(alignment: .bottomTrailing) {
             VStack(alignment: .trailing, spacing: 8) {
-                MoveToApplicationsBanner(model: model)
+                SetupNoticeBanner(model: model)
                 UpdateBanner(model: model)
                 LicenseBanner(model: model)
             }
