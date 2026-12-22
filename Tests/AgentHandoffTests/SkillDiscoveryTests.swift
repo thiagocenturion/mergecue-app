@@ -264,6 +264,17 @@ struct SkillUseTests {
         #expect(catalog.skipped.filter { $0.reason == .invalidName }.count == 2)
     }
 
+    @Test func lineDiffStaysSmallForLargeEdits() {
+        // S2-L1: 1,500 differing lines a side would need a 2.25M-cell table; the middle falls back to removed + added.
+        let old = (0..<1_500).map { "old \($0)" }.joined(separator: "\n")
+        let new = (0..<1_500).map { "new \($0)" }.joined(separator: "\n")
+        let diff = LineDiff.lines(old: "head\n" + old + "\ntail", new: "head\n" + new + "\ntail")
+        #expect(diff.first == LineDiff.Line(kind: .same, text: "head"))
+        #expect(diff.last == LineDiff.Line(kind: .same, text: "tail"))
+        #expect(diff.filter { $0.kind == .removed }.count == 1_500)
+        #expect(diff.filter { $0.kind == .added }.count == 1_500)
+    }
+
     @Test func lineDiff() {
         let diff = LineDiff.lines(old: "a\nb\nc", new: "a\nB\nc\nd")
         #expect(diff.map { "\($0.kind.rawValue):\($0.text)" } == ["same:a", "added:B", "removed:b", "same:c", "added:d"])

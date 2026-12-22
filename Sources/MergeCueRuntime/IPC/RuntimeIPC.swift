@@ -62,6 +62,13 @@ public enum MCPHelperLocator {
         }
     }
 
+    /// Whether `helper` runs from a place that goes away (S2-L3): a mounted disk image (`/Volumes/…`) or a quarantined
+    /// app macOS translocated (`…/AppTranslocation/…`). Registering such a path would break after eject or relaunch.
+    public static func isTransientLocation(_ helper: URL) -> Bool {
+        let path = MergeCuePaths.fileSystemPath(helper.standardizedFileURL)
+        return path.hasPrefix("/Volumes/") || path.contains("/AppTranslocation/")
+    }
+
     public static func candidates(bundle: Bundle, environment: [String: String], packageRoot: URL?) -> [URL] {
         var result: [URL] = []
         #if DEBUG

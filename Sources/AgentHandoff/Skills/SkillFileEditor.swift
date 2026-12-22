@@ -12,6 +12,9 @@ public enum LineDiff {
 
     /// Lines compared beyond this are shown as removed and added (the LCS table stays small).
     static let maxLines = 4_000
+    /// Largest LCS table (rows × columns of the differing middle) built (S2-L1): about 1,000 × 1,000. Beyond it the
+    /// middle shows as removed then added, which is still exact about what is written.
+    static let maxTableCells = 1_000_000
 
     public static func lines(old: String, new: String) -> [Line] {
         let a = split(old), b = split(new)
@@ -24,6 +27,10 @@ public enum LineDiff {
         var tail = 0
         while tail < a.count - head, tail < b.count - head, a[a.count - 1 - tail] == b[b.count - 1 - tail] { tail += 1 }
         let midA = Array(a[head..<(a.count - tail)]), midB = Array(b[head..<(b.count - tail)])
+        guard (midA.count + 1) * (midB.count + 1) <= maxTableCells else {
+            return a[..<head].map { Line(kind: .same, text: $0) } + midA.map { Line(kind: .removed, text: $0) }
+                + midB.map { Line(kind: .added, text: $0) } + a[(a.count - tail)...].map { Line(kind: .same, text: $0) }
+        }
         var table = [[Int]](repeating: [Int](repeating: 0, count: midB.count + 1), count: midA.count + 1)
         for i in stride(from: midA.count - 1, through: 0, by: -1) {
             for j in stride(from: midB.count - 1, through: 0, by: -1) {

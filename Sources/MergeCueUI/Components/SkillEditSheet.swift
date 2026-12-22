@@ -13,6 +13,8 @@ struct SkillEditSheet: View {
     @State private var original: String?
     @State private var edited = ""
     @State private var reviewing = false
+    /// The change, computed once when the review step opens (S2-L1), not on every body evaluation.
+    @State private var diffLines: [LineDiff.Line] = []
     @State private var error: String?
     @State private var saving = false
 
@@ -21,7 +23,7 @@ struct SkillEditSheet: View {
             header
             if let original {
                 if reviewing {
-                    SkillDiffView(lines: LineDiff.lines(old: original, new: edited))
+                    SkillDiffView(lines: diffLines)
                 } else {
                     TextEditor(text: $edited)
                         .font(.system(size: 12.5, design: .monospaced))
@@ -99,7 +101,7 @@ struct SkillEditSheet: View {
                 Button("Cancel") { dismiss() }
                     .buttonStyle(SecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                Button("Review Changes…") { reviewing = true }
+                Button("Review Changes…") { startReview() }
                     .buttonStyle(GradientButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(original == nil || original == edited)
@@ -111,7 +113,17 @@ struct SkillEditSheet: View {
         guard original == nil else { return }
         original = model.skillFileText(skill)
         edited = previewEdit ?? original ?? ""
+        if previewEdit != nil, let original { diffLines = LineDiff.lines(old: original, new: edited) }
         reviewing = previewEdit != nil
+    }
+
+    private func startReview() {
+        guard let original else { return }
+        let old = original, new = edited
+        Task {
+            diffLines = await Task.detached(priority: .userInitiated) { LineDiff.lines(old: old, new: new) }.value
+            reviewing = true
+        }
     }
 
     private func save() {

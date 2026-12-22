@@ -117,3 +117,16 @@ struct LinkPreloadTests {
         #expect(provider.deepLink(to: .changeRequest(key)) == mrURL)
     }
 }
+
+@Suite("Helper location (S2-L3)")
+struct HelperLocationTests {
+    @Test func diskImagesAndTranslocatedCopiesAreTransient() {
+        #expect(MCPHelperLocator.isTransientLocation(URL(filePath: "/Volumes/MergeCue/MergeCue.app/Contents/MacOS/mergecue-mcp")))
+        #expect(MCPHelperLocator.isTransientLocation(URL(filePath:
+            "/private/var/folders/xy/T/AppTranslocation/1A2B/d/MergeCue.app/Contents/MacOS/mergecue-mcp")))
+        #expect(!MCPHelperLocator.isTransientLocation(URL(filePath: "/Applications/MergeCue.app/Contents/MacOS/mergecue-mcp")))
+        #expect(!MCPHelperLocator.isTransientLocation(URL(filePath: "/Users/me/Applications/MergeCue.app/Contents/MacOS/mergecue-mcp")))
+        #expect(RuntimeError.helperNotInstalled.errorDescription?.contains("Move MergeCue to Applications") == true)
+        #expect(RuntimeError.helperNotInstalled.errorDescription?.contains("\u{2014}") == false)
+    }
+}

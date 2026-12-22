@@ -102,6 +102,8 @@ public struct RuntimeOptions: Sendable {
 public enum RuntimeError: Error, Sendable, Equatable, LocalizedError {
     /// The bundled `mergecue-mcp` could not be found.
     case helperNotFound
+    /// MergeCue runs from a disk image or a translocated copy, so its helper path would not last (S2-L3).
+    case helperNotInstalled
     /// Another MergeCue instance already serves the IPC socket.
     case alreadyRunning(socketPath: String)
     case ipcFailed(String)
@@ -112,6 +114,8 @@ public enum RuntimeError: Error, Sendable, Equatable, LocalizedError {
         switch self {
         case .helperNotFound:
             "The MergeCue MCP helper (mergecue-mcp) was not found next to the app. Reinstall MergeCue."
+        case .helperNotInstalled:
+            "Move MergeCue to Applications first, then open it from there and register again. It's running from a disk image or a temporary copy, which agents can't keep using."
         case .alreadyRunning(let path):
             "Another MergeCue instance is already running (socket \(path)). Quit it first."
         case .ipcFailed(let message):

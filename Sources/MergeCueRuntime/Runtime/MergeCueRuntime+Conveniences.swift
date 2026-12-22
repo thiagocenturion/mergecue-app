@@ -57,6 +57,8 @@ extension MergeCueRuntime {
         guard let helper = mcpHelperURL else { throw RuntimeError.helperNotFound }
         switch action {
         case .register:
+            // S2-L3: never write a disk image or translocated path into an agent's configuration.
+            if MCPHelperLocator.isTransientLocation(helper) { throw RuntimeError.helperNotInstalled }
             return try MCPRegistrationPlan.register(agent, helper: helper, paths: dataPaths)
         case .unregister:
             return try MCPRegistrationPlan.unregister(
