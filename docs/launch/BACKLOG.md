@@ -96,6 +96,7 @@ Rules for whoever picks an item:
 - [x] S2-L1 bounded skill diff computed once; S2-L3 no MCP registration from a DMG or translocated copy (D122) — 11d9309; S2-L4 stale MergeCue.app untracked — d120675
 
 ## In progress
+- lead (2026-12-22 02:20): App wave 7: bundle audit F1-F9 (purpose strings, DMG launch, strip + dSYMs, helper entitlements, git missing, http URLs, unwraps, warnings) — Sources/, App/, scripts/build-app.sh, scripts/release*.sh
 
 ## Next: app (one at a time, in order)
 - [ ] Bundle audit F1 (High, before launch): App/Info.plist has no Files and Folders purpose strings; the checkout search walks ~/Documents and git runs in mapped checkouts, so macOS shows an unexplained Documents/Desktop/Downloads prompt. Add NSDocumentsFolderUsageDescription, NSDesktopFolderUsageDescription, NSDownloadsFolderUsageDescription, NSRemovableVolumesUsageDescription, NSNetworkVolumesUsageDescription (texts in docs/launch/qa/bundle-audit.md F1) + a test that usage strings have no em dash
