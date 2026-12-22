@@ -105,12 +105,14 @@ Rules for whoever picks an item:
 - [x] Help center at website/help/ (index, getting started, GitHub, GitLab, Bitbucket, agents, notifications, license and billing, privacy and security, troubleshooting), linked from the homepage nav and footer, in sitemap.xml and rename.sh (see the commit "Website: help center")
 
 ## In progress
+- lead (2026-12-22 02:40): App wave 8: Help menu to /help/, bot warning per provider, Investigate naming — Sources/ (App lane busy), website/help/ + sections copy if labels change
 
 ## Next: app (one at a time, in order)
 - [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 - [ ] Help menu: "MergeCue Help" opens `<site>/#faq` (`AppConfiguration.helpURL`); point it at `<site>/help/` now that the help center exists (website/help/, linked from the FAQ footer and nav)
 - [ ] Bot-token warning copy: `AccountBotWarning.text` says "a group or project token" for every non-Bitbucket provider, so a GitHub bot account reads as a GitLab term; say "a bot account" (or similar) for GitHub
+- [ ] Naming: the CI action is "Investigate" on cards, "Investigate with AI" as the action title and "Investigate CI" in the split-button menu; pick one family (e.g. "Investigate" on cards and "Investigate with AI" elsewhere, matching "Fix now"/"Review with AI") and use it everywhere, including the website loops and help pages
 
 ## Next: other lanes
 - [x] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard. Done: row 5 loop case 6 (footer, sheet, "Sent back with your notes" handoff, improved result), plus the morning digest card in the day sequence (D116)
