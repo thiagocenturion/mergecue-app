@@ -47,7 +47,78 @@ struct UpdateCheckTests {
         #expect(throws: UpdateFeed.ParseError.invalid("build")) { try UpdateFeed.parse(Data(#"{"version":"1.0.0"}"#.utf8)) }
         #expect(throws: UpdateFeed.ParseError.tooLarge) { try UpdateFeed.parse(Data(count: UpdateFeed.maxBytes + 1)) }
         // The configured website's own host is allowed too.
-        #expect((try? UpdateFeed.parse(Self.feed(download: "https://get.example.dev/MergeCue.dmg"), extraHosts: ["get.example.dev"])) != nil)
+        #expect((try? UpdateFeed.parse(Self.feed(download: "https://get.example.dev/MergeCue.dmg"), siteHosts: ["get.example.dev"])) != nil)
+    }
+
+    // MARK: Trust (S2-H2)
+
+    @Test func noSiteHostIsBuiltIn() {
+        // An unconfigured build trusts no website, not even the planned domain.
+        #expect(throws: UpdateFeed.ParseError.invalid("downloadURL")) {
+            try UpdateFeed.parse(Self.feed(download: "https://mergecue.app/download/1.0.1"))
+        }
+        let site = UpdateFeed.siteHosts(website: URL(string: "https://mergecue.app"), feed: URL(string: "https://mergecue.app/version.json"))
+        #expect(site == ["mergecue.app", "www.mergecue.app"])
+        #expect((try? UpdateFeed.parse(Self.feed(download: "https://www.mergecue.app/download/1.0.1"), siteHosts: site)) != nil)
+        #expect(UpdateFeed.siteHosts(website: nil, feed: nil).isEmpty)
+        #expect(UpdateFeed.siteHosts(website: URL(string: "https://www.example.dev"), feed: nil) == ["www.example.dev", "example.dev"])
+    }
+
+    @Test func githubOnlyUnderThisProjectsReleases() {
+        let refused = [
+            "https://github.com/someone-else/mergecue-app/releases/download/v1.0.1/MergeCue.dmg",
+            "https://github.com/thiagocenturion/mergecue-app/archive/main.zip",
+            "https://github.com/thiagocenturion/mergecue-app/releases/../../evil/x.dmg",
+            "https://github.com/thiagocenturion/mergecue-app/releases/%2E%2E/%2E%2E/evil/x.dmg",
+            "https://github.com/thiagocenturion/mergecue-app/releases%2F..%2F..%2Fevil",
+            "https://github.com:8443/thiagocenturion/mergecue-app/releases/download/v1.0.1/MergeCue.dmg",
+            "https://user@github.com/thiagocenturion/mergecue-app/releases/download/v1.0.1/MergeCue.dmg",
+            "https://gist.github.com/thiagocenturion/mergecue-app/releases/x",
+        ]
+        for link in refused {
+            #expect(UpdateFeed.allowedURL(link, hosts: []) == nil, "\(link)")
+        }
+        #expect(UpdateFeed.allowedURL("https://github.com/thiagocenturion/mergecue-app/releases/download/v1.0.1/MergeCue-1.0.1.dmg", hosts: []) != nil)
+        #expect(UpdateFeed.allowedURL("https://github.com/thiagocenturion/mergecue-app/releases/tag/v1.0.1", hosts: []) != nil)
+    }
+
+    @Test func feedBodyIsCappedWhileStreaming() async throws {
+        struct Bytes: AsyncSequence {
+            typealias Element = UInt8
+            let count: Int
+            struct AsyncIterator: AsyncIteratorProtocol {
+                var left: Int
+                mutating func next() async -> UInt8? {
+                    guard left > 0 else { return nil }
+                    left -= 1
+                    return 0x20
+                }
+            }
+            func makeAsyncIterator() -> AsyncIterator { AsyncIterator(left: count) }
+        }
+        let small = try await UpdateChecker.boundedBody(Bytes(count: 10), expectedLength: 10)
+        #expect(small.count == 10)
+        await #expect(throws: URLError.self) {
+            try await UpdateChecker.boundedBody(Bytes(count: UpdateFeed.maxBytes + 1), expectedLength: -1)
+        }
+        await #expect(throws: URLError.self) {
+            try await UpdateChecker.boundedBody(Bytes(count: 1), expectedLength: Int64(UpdateFeed.maxBytes) + 1)
+        }
+    }
+
+    @Test func emptyReleaseValuesHideUpdatesAndWebLinks() {
+        let configuration = AppConfiguration.fromInfoDictionary([
+            "MCWebsiteURL": "", "MCUpdateFeedURL": "", "MCSupportEmail": "",
+        ])
+        #expect(configuration.websiteURL == nil)
+        #expect(configuration.updateFeedURL == nil)
+        #expect(configuration.legal == nil)
+        #expect(configuration.helpURL == nil)
+        #expect(configuration.supportMailURL == nil)
+        var environment = EnvironmentRecorder().environment
+        environment.configuration = configuration
+        let model = AppModel(backend: MergeCuePreview.makeBackend(variant: .standard, now: testNow), environment: environment)
+        #expect(!model.updatesConfigured)
     }
 
     // MARK: Comparison

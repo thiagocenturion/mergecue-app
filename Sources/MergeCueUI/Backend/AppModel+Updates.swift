@@ -18,8 +18,9 @@ extension AppModel {
         return UpdateChecker(feedURL: url, fetch: fetch)
     }
 
-    private var extraUpdateHosts: Set<String> {
-        Set([configuration.websiteURL?.host, configuration.updateFeedURL?.host].compactMap { $0?.lowercased() })
+    /// The build's own site hosts (S2-H2): nothing is trusted that the build doesn't configure.
+    private var updateSiteHosts: Set<String> {
+        UpdateFeed.siteHosts(website: configuration.websiteURL, feed: configuration.updateFeedURL)
     }
 
     /// App menu › Check for Updates…: Settings › About shows the result inline (no alert).
@@ -86,7 +87,7 @@ extension AppModel {
     private func runUpdateCheck() async -> UpdateAvailability {
         guard let checker = updateChecker else { return .failed }
         let result = await checker.check(currentVersion: configuration.version, currentBuild: configuration.build,
-                                         system: environment.systemVersion, extraHosts: extraUpdateHosts)
+                                         system: environment.systemVersion, siteHosts: updateSiteHosts)
         if result != .failed {
             environment.preferences.save(UIPreferenceKeys.lastUpdateCheckAt, String(environment.now().timeIntervalSince1970))
         }

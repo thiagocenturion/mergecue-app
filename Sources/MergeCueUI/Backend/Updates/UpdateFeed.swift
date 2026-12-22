@@ -18,8 +18,23 @@ public nonisolated struct UpdateFeed: Sendable, Hashable {
     public static let supportedSchema = 1
     /// A larger response is refused.
     public static let maxBytes = 64 * 1024
-    /// Hosts a download or release-notes link may point to, besides the configured website's.
-    public static let allowedHosts: Set<String> = ["github.com", "mergecue.app", "www.mergecue.app"]
+    /// The only GitHub location a download or release-notes link may point to: this project's releases (S2-H2). No
+    /// website host is built in: links on a site are trusted only when the build configures that site.
+    public static let githubHost = "github.com"
+    public static let githubReleasesPath = "/thiagocenturion/mergecue-app/releases/"
+
+    /// The hosts a build trusts for links: its configured website (and the `www.` / bare twin) and the feed's host.
+    /// Empty when neither is configured.
+    public static func siteHosts(website: URL?, feed: URL?) -> Set<String> {
+        var hosts = Set<String>()
+        for host in [website?.host, feed?.host].compactMap({ $0?.lowercased() }) where !host.isEmpty {
+            hosts.insert(host)
+        }
+        if let site = website?.host?.lowercased(), !site.isEmpty {
+            hosts.insert(site.hasPrefix("www.") ? String(site.dropFirst(4)) : "www." + site)
+        }
+        return hosts
+    }
 
     public init(schema: Int = 1, version: String, build: Int, minimumSystemVersion: String, downloadURL: URL,
                 sha256: String? = nil, releaseNotesURL: URL? = nil, date: String? = nil) {
@@ -49,9 +64,9 @@ public nonisolated struct UpdateFeed: Sendable, Hashable {
         var date: String?
     }
 
-    /// Strict parse: https links on allowed hosts, a MAJOR.MINOR.PATCH version, a positive build. Unknown fields are
-    /// ignored.
-    public static func parse(_ data: Data, extraHosts: Set<String> = []) throws(ParseError) -> UpdateFeed {
+    /// Strict parse: https links on the build's own site hosts (`siteHosts`) or under this project's GitHub releases,
+    /// a MAJOR.MINOR.PATCH version, a positive build. Unknown fields are ignored.
+    public static func parse(_ data: Data, siteHosts: Set<String> = []) throws(ParseError) -> UpdateFeed {
         guard data.count <= maxBytes else { throw .tooLarge }
         let wire: Wire
         do { wire = try JSONDecoder().decode(Wire.self, from: data) } catch { throw .notJSON }
@@ -60,7 +75,7 @@ public nonisolated struct UpdateFeed: Sendable, Hashable {
         guard let version = wire.version, SemanticVersion(version) != nil else { throw .invalid("version") }
         guard let build = wire.build, build > 0 else { throw .invalid("build") }
         guard let minimum = wire.minimumSystemVersion, SemanticVersion(minimum, allowShort: true) != nil else { throw .invalid("minimumSystemVersion") }
-        let hosts = allowedHosts.union(extraHosts.map { $0.lowercased() })
+        let hosts = Set(siteHosts.map { $0.lowercased() })
         guard let download = wire.downloadURL.flatMap({ allowedURL($0, hosts: hosts) }) else { throw .invalid("downloadURL") }
         var notes: URL?
         if let raw = wire.releaseNotesURL, !raw.isEmpty {
@@ -78,7 +93,13 @@ public nonisolated struct UpdateFeed: Sendable, Hashable {
 
     static func allowedURL(_ string: String, hosts: Set<String>) -> URL? {
         guard let url = URL(string: string), url.scheme?.lowercased() == "https", let host = url.host?.lowercased(),
-              hosts.contains(host), url.user == nil, url.password == nil else { return nil }
+              url.user == nil, url.password == nil, url.port == nil || url.port == 443 else { return nil }
+        if hosts.contains(host) { return url }
+        // GitHub only under this project's releases; no `..` or encoded separators that could leave that path.
+        let path = url.path(percentEncoded: true)
+        guard host == githubHost, path.hasPrefix(githubReleasesPath), !path.contains("%2F"), !path.contains("%2f"),
+              !path.split(separator: "/").contains(where: { $0 == ".." || $0 == "." || $0.contains("%2E") || $0.contains("%2e") })
+        else { return nil }
         return url
     }
 }
@@ -181,7 +202,8 @@ public nonisolated struct UpdateChecker: Sendable {
         return request
     }
 
-    /// The live fetch: an ephemeral session (no cookies, no cache on disk).
+    /// The live fetch: an ephemeral session (no cookies, no cache on disk), streamed and stopped past
+    /// `UpdateFeed.maxBytes` (S2-L2), so a hostile host can't push a large body into memory.
     public static let liveFetch: Fetch = { request in
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
@@ -190,16 +212,29 @@ public nonisolated struct UpdateChecker: Sendable {
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 20
         let session = URLSession(configuration: configuration)
-        defer { session.finishTasksAndInvalidate() }
-        return try await session.data(for: request)
+        defer { session.invalidateAndCancel() }
+        let (bytes, response) = try await session.bytes(for: request)
+        return (try await boundedBody(bytes, expectedLength: response.expectedContentLength), response)
+    }
+
+    /// Reads at most `limit` bytes; a longer (or announced-longer) body throws instead of being buffered.
+    static func boundedBody<S: AsyncSequence>(_ bytes: S, expectedLength: Int64, limit: Int = UpdateFeed.maxBytes) async throws -> Data
+        where S.Element == UInt8 {
+        if expectedLength > Int64(limit) { throw URLError(.dataLengthExceedsMaximum) }
+        var data = Data()
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > limit { throw URLError(.dataLengthExceedsMaximum) }
+        }
+        return data
     }
 
     public func check(currentVersion: String?, currentBuild: String?, system: OperatingSystemVersion,
-                      extraHosts: Set<String> = []) async -> UpdateAvailability {
+                      siteHosts: Set<String> = []) async -> UpdateAvailability {
         do {
             let (data, response) = try await fetch(Self.request(for: feedURL))
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { return .failed }
-            let feed = try UpdateFeed.parse(data, extraHosts: extraHosts)
+            let feed = try UpdateFeed.parse(data, siteHosts: siteHosts)
             return UpdateComparison.availability(feed: feed, currentVersion: currentVersion, currentBuild: currentBuild, system: system)
         } catch {
             return .failed
