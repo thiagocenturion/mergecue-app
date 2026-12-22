@@ -241,7 +241,9 @@ struct UpdateCheckTests {
         #expect(bare == ["Acknowledgements"], "only the bundled notices without a website")
         let full = AppMenuContent.helpItems(.preview).map { $0?.title }
         #expect(full == ["MergeCue Help", "Contact Support…", nil, "Privacy Policy", "Terms and License Agreement", "Acknowledgements"])
-        #expect(AppConfiguration.preview.helpURL?.absoluteString == "https://mergecue.app/#faq")
+        #expect(AppConfiguration.preview.helpURL?.absoluteString == "https://mergecue.app/help/")
+        let slashed = AppConfiguration.fromInfoDictionary(["MCWebsiteURL": "https://example.test/"])
+        #expect(slashed.helpURL?.absoluteString == "https://example.test/help/", "the help center, one slash")
         let mail = AppConfiguration.preview.supportMailURL?.absoluteString ?? ""
         #expect(mail.hasPrefix("mailto:support@mergecue.app?subject="))
         #expect(mail.contains("1.0.0"))

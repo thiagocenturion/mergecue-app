@@ -95,8 +95,8 @@ public nonisolated struct AppConfiguration: Sendable, Hashable {
     /// Legal pages (paths fixed by the Legal lane); nil when the website isn't configured.
     public var legal: LegalLinks? { websiteURL.map(LegalLinks.init(base:)) }
 
-    /// The website's FAQ (Help menu).
-    public var helpURL: URL? { websiteURL.flatMap { URL(string: $0.absoluteString + "/#faq") } }
+    /// The website's help center (Help menu); nil when the website isn't configured (D120).
+    public var helpURL: URL? { websiteURL.flatMap { URL(string: $0.absoluteString + "/help/") } }
 
     /// `mailto:` for Contact Support, with a subject naming the version (nothing else).
     public var supportMailURL: URL? {
