@@ -21,6 +21,7 @@ Rules for whoever picks an item:
 - Owner-visible behaviour changes get a `DECISIONS.md` entry (next free D number).
 - Never use an em dash in user-facing copy. No new third-party dependencies. No analytics (owner decision 2026-12-21).
 - Items under "Owner only" are never done by an agent: list them in the run summary instead.
+- **Code freeze from Wed 2026-12-23:** only fixes, copy, docs and release work. No new features or refactors until after launch; post-launch ideas go under "Later".
 
 ## Critical path to launch (in order)
 1. Owner: domain (mergecue.app), host for the static site, Paddle seller account (verification needs the live
@@ -110,8 +111,7 @@ Rules for whoever picks an item:
 ## In progress
 
 ## Next: app (one at a time, in order)
-- [ ] B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
-- [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
+- [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 
 ## Next: other lanes
 - [ ] Website: regenerate the phone-fallback screenshots assets/inbox-*.webp and popover-*.webp from the marketing renders so they show "Investigate with AI" (D126); alt text and the ⌘↩ timeline line were fixed by the lead
@@ -123,11 +123,16 @@ Rules for whoever picks an item:
 - [x] Website: pricing copy for a paid or a free launch (release/payments.md §7; free block in a comment, swap step in release/checklist.md), `/thanks/` page showing `?app_user_id=` as the license code (§6); `/buy/` skipped (optional); Download buttons keep `download/MergeCue.dmg` — 412af0d
 - [x] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare keeps no per-request logs unless retention/Logpush is turned on (owner: keep them off) — 412af0d
 - [ ] Release (after owner keys): sandbox end-to-end purchase test, release/payments.md §5; record in release/sandbox-test.md
-- [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26
 - [ ] Website: fill placeholders (domain, contact, DMG link) once the owner gives them
 - [ ] QA: fresh-install walkthrough on macOS 15 and 26 (demo, live GitHub, Prompts only, No AI), report in docs/launch/qa/
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size)
+
+## Later (post-launch, not before 2026-12-28)
+- [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
+- [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26
+- [ ] N4, N6 (navigation and panel design), N5, N9, N11 (layout rework), N10 (copy pass with the website), N13 (Settings window): ux-audit.md §8, skipped in D117
+- [ ] Comparison pages (gtm/seo.md), Claude Code plugin wrapper, Homebrew tap
 
 ## Owner only (agents list these, never do them)
 - Buy/confirm the domain (mergecue.com is registered by an unknown party since 2026-06-30; mergecue.app / .dev were free on 2026-12-21) and the `mergecue` GitHub handle.
