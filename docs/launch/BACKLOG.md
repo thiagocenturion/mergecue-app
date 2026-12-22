@@ -109,11 +109,12 @@ Rules for whoever picks an item:
 - [x] App wave 8: one label per AI action; the CI action is "Investigate with AI" on cards, menus, popover and the board's Failing button; board signals wrap in narrow stack rows (D126) — 38b206e. Website sections/help/demo already matched; homepage screenshot alt text (website/index.html) and the popover/inbox screenshots still show "Investigate" until they are regenerated
 - [x] App matches the website (owner request): Fix all as a list you choose from, everything without MCP, audit fixes (D127 to D129); With / Without MCP tabs replaced by automatic detection (D130); website 1:1 rule (D131)
 - [x] Tests: the integration suite hung once (2026-12-22). `runProcess` waited only for Foundation's termination callback; it now checks the process itself, stops at its timeout whatever happens, and never waits on a pipe a grandchild holds (RunProcessTests)
+- [x] QA: release bundle re-checked at 004517e (F1, F3, F4, F5 confirmed in the bundle, isolated demo run, helper over MCP): docs/launch/qa/bundle-recheck.md, no blocker — 2f35e56
 
 ## In progress
-- routine (2026-12-22 12:57): re-check the release bundle at HEAD after the F1 to F9 fixes and the screen guides, isolated first run — QA (docs/launch/qa/)
 
 ## Next: app (one at a time, in order)
+- [ ] R1 (qa/bundle-recheck.md): two compiler warnings at Presentation.swift:118, drop the two `?? .distantPast`
 - [ ] (needs owner access; skip unless the owner granted Screen Recording) B8 follow-up (QA lane + owner): 2× crops of the live app on macOS 26 (Liquid Glass shadows). Use `swift run mergecue-snapshots --app standard` (preview data); capturing its window needs Screen Recording or computer-use access, which the 2026-12-22 run did not have
 
 ## Next: other lanes
@@ -131,7 +132,7 @@ Rules for whoever picks an item:
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen
   guides' videos) and carries the prompt texts; the guide opens on the first launch only. Rest needs a clean Mac or VM:
-- [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size)
+- [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size, now about 67 MB), and play a screen guide video on macOS 15 and on an Intel Mac
 
 ## Later (post-launch, not before 2026-12-28)
 
