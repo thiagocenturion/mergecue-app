@@ -123,6 +123,7 @@ Rules for whoever picks an item:
 
 ## In progress
 - routine (2026-12-23 04:40): release candidate check at HEAD (full tests, release bundle) and help pages fact-checked against the app — docs/launch/qa/, website/help/
+- routine (2026-12-23 04:55): review tasks opened from Tasks or the popover start the agent read-only too (audit M3 gap) — App lane (Sources/, Tests/)
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
