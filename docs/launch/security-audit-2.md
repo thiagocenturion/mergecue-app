@@ -196,6 +196,8 @@ and the repository is now public. It predates the D98 fixes (first audit H1, M1 
 anyone who downloads it from GitHub runs a build with known, fixed holes and never hears of 1.0.
 **Fix:** `git rm -r --cached MergeCue.app` and add it to `.gitignore`; it stays in history, which is acceptable, but
 say in the README that releases are the only supported download.
+**Update 2026-12-23:** the owner tracks it again until launch, to test on another Mac, knowing that the repository is
+public (D143). It is now the current notarized 1.0.0 build; it goes away again before launch.
 
 ---
 

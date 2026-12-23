@@ -164,6 +164,8 @@ Rules for whoever picks an item:
   `config/site.local.conf`, the website's file, and stops when the domain isn't registered or a paid launch has no keys (D142)
 - [x] Website: pricing copy for a paid or a free launch (release/payments.md §7; free block in a comment, swap step in release/checklist.md), `/thanks/` page showing `?app_user_id=` as the license code (§6); `/buy/` skipped (optional); Download buttons keep `download/MergeCue.dmg` — 412af0d
 - [x] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare keeps no per-request logs unless retention/Logpush is turned on (owner: keep them off) — 412af0d
+- [ ] Release, right before publishing 1.0: stop tracking the repo-root `MergeCue.app` again (`git rm -r --cached`, back in
+  `.gitignore`, README line) (D143)
 - [ ] Release (after owner keys): sandbox end-to-end purchase test, release/payments.md §5; record in release/sandbox-test.md
 - [x] Website: every owner detail comes from one private file when the site is staged (`config/site.example.conf` →
   `config/site.local.conf`, `scripts/release-fill-site.py`), and `launch = free` swaps all prices at once. The owner fills it in

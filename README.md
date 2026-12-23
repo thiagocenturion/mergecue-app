@@ -70,8 +70,8 @@ comes from `project.yml`; the site address, support e-mail, seller name and paid
 file as the website's (`config/site.local.conf`), and the licensing keys and OAuth client IDs from
 `config/release.local.xcconfig` (both gitignored; `release.sh` reads them by itself, D142). The whole release (build, notarize,
 DMG, `version.json`, site deploy, rollback) is in `docs/launch/release/` (start with `README.md` and
-`checklist.md`). Releases are the only supported download (the old repo-root `MergeCue.app` is no longer tracked,
-D122). On another Mac change the team for
+`checklist.md`). Until the public launch, the repo-root `MergeCue.app` is the latest notarized
+test build (D143); after it, releases are the only supported download. On another Mac change the team for
 both targets (`MergeCue`, `mergecue-mcp`) or build ad-hoc with `SIGNING=adhoc scripts/build-app.sh`. Copy
 `dist/MergeCue.app` to `/Applications` to install it; agents are then registered with
 `/Applications/MergeCue.app/Contents/MacOS/mergecue-mcp`.

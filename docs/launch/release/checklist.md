@@ -66,6 +66,8 @@ System Settings › Users & Groups › add a Standard user "Fresh", log in as Fr
 ## E. Publish (owner's explicit go, then agent or owner)
 - [ ] `scripts/release-deploy.sh dmg 1.0.0` (dry run) -> `--publish`: GitHub release `v1.0.0` with
       `MergeCue-1.0.0.dmg`, `MergeCue-1.0.0.zip`, `MergeCue.dmg`, `SHA256SUMS`.
+- [ ] Stop tracking the repo-root `MergeCue.app` (test builds, D143): `git rm -r -q --cached MergeCue.app`, add
+      `/MergeCue.app/` to `.gitignore`, fix the README line.
 - [ ] Commit `website/version.json` (and the release commit) and push.
 - [ ] `scripts/release-deploy.sh site` -> `--publish` (site + `version.json` + redirects + headers).
 - [ ] Checks: `curl -sIL https://mergecue.app/download/MergeCue.dmg` ends 200 with ~40 MB;
