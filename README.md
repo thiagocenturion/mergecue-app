@@ -66,8 +66,9 @@ scripts/release.sh    # -> dist/MergeCue-<version>.zip and .dmg (notarized; open
 
 It needs the Developer ID certificate in the login keychain and notarization credentials stored once with
 `xcrun notarytool store-credentials mergecue` (override with `NOTARY_PROFILE=<name>`). Version 1.0.0 (build 100)
-comes from `project.yml`; release keys and URLs (licensing, site, update feed, support e-mail) come from a gitignored
-xcconfig: `XCCONFIG=config/release.local.xcconfig scripts/release.sh` (D111). The whole release (build, notarize,
+comes from `project.yml`; the site address, support e-mail, seller name and paid or free launch come from the same private
+file as the website's (`config/site.local.conf`), and the licensing keys and OAuth client IDs from
+`config/release.local.xcconfig` (both gitignored; `release.sh` reads them by itself, D142). The whole release (build, notarize,
 DMG, `version.json`, site deploy, rollback) is in `docs/launch/release/` (start with `README.md` and
 `checklist.md`). Releases are the only supported download (the old repo-root `MergeCue.app` is no longer tracked,
 D122). On another Mac change the team for

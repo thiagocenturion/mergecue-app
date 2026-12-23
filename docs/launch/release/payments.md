@@ -189,7 +189,8 @@ RevenueCat › Customers (search by the buyer's e-mail or the Paddle `txn_` ID) 
 ## 7. Fallback: Paddle live not approved by Thu 2026-12-24
 
 Ship 1.0.0 **free** and turn Pro on in 1.1:
-- **Code: nothing.** Build without `config/release.local.xcconfig` (or with empty values): licensing is off, no
+- **Code: nothing.** Write `launch = free` in `config/site.local.conf`; `scripts/release.sh` then leaves the licensing keys
+  out, whatever `config/release.local.xcconfig` holds (D142): licensing is off, no
   network call to RevenueCat, Settings › License hidden, every feature open (`LicenseState.licensingOff`).
   `scripts/release-verify.sh` prints "licensing: OFF" so it can't happen by accident in the other direction.
 - When 1.1 turns licensing on, every existing user's 14-day trial starts at their first launch of 1.1 (the record is

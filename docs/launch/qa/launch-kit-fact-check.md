@@ -33,7 +33,7 @@ first table is corrected in the drafts.** The second table needs the owner or a 
 | --- | --- | --- |
 | K16 | **Making `thiagocenturion/mergecue-app` private breaks every download.** The site's redirects, `version.json` and `scripts/release-*.sh` point at that repository's releases, and a private repository answers 404. Update links to any other GitHub repository are refused by the app (`UpdateFeed.githubReleasesPath`, D120). If the owner picks the private repository, before the release build: create the public one, set `GH_REPO`, and change `docs/launch/release/site/_redirects`, `UpdateFeed.githubReleasesPath` and its tests. Links on the site's own host are always accepted, so pointing `version.json` at `https://mergecue.app/download/…` would keep 1.0 working whatever happens to the repository later | Owner decides, then Release + App |
 | K17 | GitLab.com and Bitbucket Cloud have never run on a live account. If that is still so on Sunday, the Show HN comment must carry the "GitHub is what I use daily" line that `show-hn.md` has ready | Owner |
-| K18 | The `?` shortcut list calls F "Fix with AI", a name no button has since D126. One row covers four actions, so it isn't wrong, just a different word (`Triage.swift`) | App, after launch |
+| K18 | The `?` shortcut list calls F "Fix with AI", a name no button has since D126. One row covers four actions, so it isn't wrong, just a different word (`Triage.swift`) | Fixed 2026-12-23: "Fix with your agent", like Settings and the help page |
 
 ## Checked and right
 

@@ -51,6 +51,9 @@ else
 fi
 feed="$(plist "$info" MCUpdateFeedURL)"
 [[ -n "$feed" ]] && ok "update feed $feed" || warn "no MCUpdateFeedURL (Check for Updates not configured)"
+support="$(plist "$info" MCSupportEmail)"
+[[ -n "$support" ]] && ok "support address $support" || warn "no support address in the app"
+ok "copyright: $(plist "$info" NSHumanReadableCopyright)"
 
 section "Signatures"
 codesign --verify --deep --strict "$app" || fail "codesign --verify failed"

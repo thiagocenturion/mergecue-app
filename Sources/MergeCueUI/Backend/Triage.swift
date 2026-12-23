@@ -47,7 +47,7 @@ public nonisolated enum TriageCommand: String, CaseIterable, Sendable, Identifia
         case .done: "Done"
         case .snooze: "Snooze"
         case .toggleRead: "Mark read or unread"
-        case .fixWithAI: "Fix with AI"
+        case .fixWithAI: "Fix with your agent"
         case .openOnProvider: "Open on the provider"
         case .next: "Next"
         case .previous: "Previous"
@@ -61,7 +61,7 @@ public nonisolated enum TriageCommand: String, CaseIterable, Sendable, Identifia
         case .done: "Clears it from the inbox, like the check mark"
         case .snooze: "1 hour, tomorrow 9:00 or Monday 9:00"
         case .toggleRead: "Toggles the unread dot"
-        case .fixWithAI: "Hands it to your coding agent"
+        case .fixWithAI: "On a board card: Fix all feedback, or Review with AI"
         case .openOnProvider: "GitHub, GitLab or Bitbucket in your browser"
         case .next: "Moves down the list (↓ works too)"
         case .previous: "Moves up the list (↑ works too)"
@@ -75,7 +75,7 @@ public nonisolated enum TriageCommand: String, CaseIterable, Sendable, Identifia
         [.done, .snooze, .toggleRead, .fixWithAI, .openOnProvider].filter { showsAI || $0 != .fixWithAI }
     }
 
-    /// Rows of the `?` cheat sheet; Fix with AI only while AI actions are on.
+    /// Rows of the `?` cheat sheet; Fix with your agent only while AI actions are on.
     public static func cheatSheet(showsAI: Bool) -> [TriageCommand] {
         [.next, .previous, .open, .done, .snooze, .toggleRead, .fixWithAI, .openOnProvider, .cheatSheet]
             .filter { showsAI || $0 != .fixWithAI }
@@ -140,7 +140,7 @@ public nonisolated struct SnoozeRequest: Sendable, Hashable, Identifiable {
 }
 
 extension AppModel {
-    /// Whether AI actions (Fix with AI, Fix all feedback) show. Off when the owner turned AI off in Settings.
+    /// Whether AI actions (Fix with your agent, Fix all feedback) show. Off when the owner turned AI off in Settings.
     public var showsAIActions: Bool { aiEnabled }
 
     /// The selected row of the Inbox as a triage target.

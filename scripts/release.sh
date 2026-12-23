@@ -8,6 +8,10 @@
 #   - notarization credentials stored with `xcrun notarytool store-credentials mergecue`
 #     (override the profile name with NOTARY_PROFILE=<name>).
 #
+# The app's domain, support address, seller name and paid or free launch come from the same file as the website's
+# (SITE_DETAILS, default config/site.local.conf); keys and OAuth client IDs from config/release.local.xcconfig when it
+# exists. Without a site address the app has no update check and no help links. XCCONFIG=<file> replaces all of it.
+#
 # Steps: Release build signed with Developer ID + secure timestamp (scripts/build-app.sh; stripped binaries) -> keep
 # the dSYMs privately as dist/MergeCue-<version>-dSYMs.zip (UUIDs checked against the shipped binaries; never
 # uploaded) -> check the signature is distribution-ready (Developer ID authority, hardened runtime, timestamp, no
@@ -24,12 +28,36 @@ fail() { echo "error: $*" >&2; exit 1; }
 security find-identity -v -p codesigning | grep -q 'Developer ID Application: .*(TTSKDZ455K)' \
     || fail 'no "Developer ID Application (TTSKDZ455K)" certificate in the keychain'
 
+if [[ -z "${XCCONFIG:-}" ]]; then
+    section "Settings from the owner's files"
+    details="${SITE_DETAILS:-config/site.local.conf}"
+    mkdir -p build
+    XCCONFIG="build/release-settings.xcconfig"
+    python3 -I scripts/release-fill-site.py --app-settings "$details" config/release.local.xcconfig > "$XCCONFIG"
+    export XCCONFIG
+    [[ -f "$details" ]] || echo "  warning: no $details: no update check, help links or support address in this build"
+fi
+
 SIGNING=developerid scripts/build-app.sh Release
 
 app="dist/MergeCue.app"
 helper="$app/Contents/MacOS/mergecue-mcp"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
 build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+
+section "Checking the domain the app trusts (S2-H2)"
+# The app follows links and updates from this domain, so nobody else may be able to register it after the release.
+for key in MCWebsiteURL MCUpdateFeedURL; do
+    address="$(/usr/libexec/PlistBuddy -c "Print :$key" "$app/Contents/Info.plist" 2>/dev/null || true)"
+    [[ -n "$address" ]] || { echo "  $key: none"; continue; }
+    host="${address#https://}"; host="${host%%/*}"
+    domain="$host"
+    while [[ -z "$(dig +short NS "$domain" 2>/dev/null || true)" ]]; do
+        [[ "$domain" == *.*.* ]] || fail "$host isn't registered (or this Mac is offline). Register it, or leave site_url empty in config/site.local.conf"
+        domain="${domain#*.}"
+    done
+    echo "  ok: $key $address ($domain is registered; check that it is yours)"
+done
 
 section "Keeping the dSYMs (private: symbolicating crash reports, never uploaded)"
 # The shipped binaries are stripped (bundle audit F3); these dSYMs are the only way back to symbol names. dist/ is

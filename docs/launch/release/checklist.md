@@ -25,8 +25,11 @@ only with `--publish`, and only on the owner's word).
 - [ ] `project.yml` › `settings.base`: `MARKETING_VERSION: 1.0.0`, `CURRENT_PROJECT_VERSION: 100` (then +1 every
       release; `version.json` compares `build`). Run `scripts/generate-project.sh`, commit both `project.yml` and
       `MergeCue.xcodeproj` ("Release 1.0.0 (100)").
+- [ ] `scripts/release.sh` takes the app's site address, update feed, support address, seller name and paid or free launch
+      from `config/site.local.conf`, the same file as the website (D142). It stops when the domain isn't registered and
+      when the launch is paid but the keys are missing. With no site address the app has no update check or help links.
 - [ ] Paid launch: `config/release.local.xcconfig` holds the **production** RevenueCat public key and the
-      **production** `pay.rev.cat` link (never the sandbox link). Free launch: the file is absent.
+      **production** `pay.rev.cat` link (never the sandbox link). Free launch: `launch = free` leaves them out of the build.
 - [ ] Release notes: `docs/launch/release/notes/1.0.0.md` (draft exists; switch the Plans paragraph for a free
       launch; no em dashes).
 

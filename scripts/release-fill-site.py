@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Fills the owner's details into a staged copy of the website (called by release-deploy.sh site).
+"""Fills the owner's details into a staged copy of the website (called by release-deploy.sh site), and into the app's
+build settings (called by release.sh), so the site and the app can't disagree.
 
     release-fill-site.py <staged site folder> <details file>
+    release-fill-site.py --app-settings <details file> <the owner's xcconfig>    prints an xcconfig
+
+Either file of --app-settings may be missing.
 
 The details file is config/site.local.conf; config/site.example.conf explains each line. Only the staged copy changes.
 Details left empty stay as placeholders, which release-deploy.sh reports and refuses to publish.
@@ -159,7 +163,40 @@ def make_free(site):
         page.write_text(text, encoding="utf-8")
 
 
+def app_settings(path, extra):
+    """The release build's settings. Without a site address the app gets none: the project.yml default names a domain
+    that has to belong to the owner before an app trusts it for updates (S2-H2)."""
+    details = read_details(path) if path.is_file() else {}
+    seller = details.get("seller_name", "")
+    if re.search(r"[$\\\"]|//", seller):
+        fail(f"{path}: seller_name can't contain $, a quote, a backslash or //")
+    free = details.get("launch") == "free"
+    licensing = ("MC_LICENSING_RC_PUBLIC_KEY", "MC_LICENSING_CHECKOUT_URL")
+    if path.is_file() and not free:
+        given = extra.read_text(encoding="utf-8") if extra.is_file() else ""
+        missing = [key for key in licensing if not re.search(rf"^[ \t]*{key}[ \t]*=[ \t]*[^\s/]", given, re.M)]
+        if missing:
+            fail(f"{path} is a paid launch, but {extra} has no {' or '.join(missing)}: the site would sell Pro and the "
+                 "app would not. Add them, or write launch = free")
+    lines = ["// Written by scripts/release.sh. Don't edit: change config/site.local.conf instead.",
+             "MC_WEBSITE_URL =", "MC_UPDATE_FEED_URL ="]
+    if extra.is_file():
+        lines.append(f'#include "{extra.resolve()}"')
+    if details.get("site_url"):
+        address = details["site_url"].replace("//", "/$()/")  # "//" starts a comment in an xcconfig
+        lines += [f"MC_WEBSITE_URL = {address}", f"MC_UPDATE_FEED_URL = {address}/version.json"]
+    if details.get("support_email"):
+        lines.append(f"MC_SUPPORT_EMAIL = {details['support_email']}")
+    if seller:
+        lines.append(f"MC_COPYRIGHT_HOLDER = {seller.rstrip('.')}")  # the app adds ". All rights reserved."
+    if free:
+        lines += [f"{key} =" for key in licensing]
+    print("\n".join(lines))
+
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "--app-settings":
+        return app_settings(pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]))
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     site, path = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])

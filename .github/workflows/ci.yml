@@ -33,6 +33,16 @@ jobs:
             SITE_DETAILS="$RUNNER_TEMP/$launch.conf" scripts/release-deploy.sh site | tee "$RUNNER_TEMP/$launch.log"
             grep -q "ok: no placeholders" "$RUNNER_TEMP/$launch.log"
           done
+      - name: The app takes the same details, and refuses a paid launch without keys
+        run: |
+          settings() { python3 -I scripts/release-fill-site.py --app-settings "$RUNNER_TEMP/$1.conf" "$RUNNER_TEMP/$2.xcconfig"; }
+          printf 'MC_LICENSING_RC_PUBLIC_KEY = rcb_test\nMC_LICENSING_CHECKOUT_URL = https:/$()/pay.site.invalid/x\n' > "$RUNNER_TEMP/keys.xcconfig"
+          settings free none | tee "$RUNNER_TEMP/free.out"
+          grep -qF 'MC_UPDATE_FEED_URL = https:/$()/site.invalid/version.json' "$RUNNER_TEMP/free.out"
+          settings free keys | tail -1 | grep -qx 'MC_LICENSING_CHECKOUT_URL ='
+          settings paid keys | grep -q '^#include'
+          if settings paid none; then echo "a paid launch without keys must stop"; exit 1; fi
+          settings missing none | grep -qx 'MC_UPDATE_FEED_URL ='
 
   build-and-test:
     name: SwiftPM tests + app build (Xcode 26)

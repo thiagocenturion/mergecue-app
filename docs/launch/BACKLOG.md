@@ -159,7 +159,8 @@ Rules for whoever picks an item:
 - [x] (lead) Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
 - [x] (lead) Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
 - [ ] Website (Jan 12): Product Hunt badge on the site; "Compare" footer link once the seo.md comparison pages exist
-- [ ] Release: payments.md P1 is done in the app (1bad20e): keys and URLs via `XCCONFIG=config/<name>.local.xcconfig scripts/build-app.sh`; add `MC_WEBSITE_URL`, `MC_UPDATE_FEED_URL`, `MC_SUPPORT_EMAIL`, `MC_COPYRIGHT_HOLDER` to the release xcconfig once the domain, support address and seller name are final
+- [x] Release: the 1.0 build takes its site address, update feed, support address, seller name and paid or free launch from
+  `config/site.local.conf`, the website's file, and stops when the domain isn't registered or a paid launch has no keys (D142)
 - [x] Website: pricing copy for a paid or a free launch (release/payments.md §7; free block in a comment, swap step in release/checklist.md), `/thanks/` page showing `?app_user_id=` as the license code (§6); `/buy/` skipped (optional); Download buttons keep `download/MergeCue.dmg` — 412af0d
 - [x] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare keeps no per-request logs unless retention/Logpush is turned on (owner: keep them off) — 412af0d
 - [ ] Release (after owner keys): sandbox end-to-end purchase test, release/payments.md §5; record in release/sandbox-test.md
@@ -174,6 +175,7 @@ Rules for whoever picks an item:
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen
   guides' videos) and carries the prompt texts; the guide opens on the first launch only. Rest needs a clean Mac or VM:
+- [x] App: the `?` shortcut list calls F "Fix with your agent", like Settings and the help page (K18)
 - [ ] QA (a person, 1 minute): start Review with AI, open that task from Tasks in Claude Code, check it says plan mode (D140)
 - [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size, now about 67 MB), and play a screen guide video on macOS 15 and on an Intel Mac
 
@@ -181,7 +183,6 @@ Rules for whoever picks an item:
 
 - [ ] App: notice damage in the middle of the database (K1), and clear tokens left in the Keychain after starting over (K2):
   qa/damaged-data-check.md
-- [ ] App: the `?` shortcut list calls F "Fix with AI", a name no button has since D126 (K18)
 - [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 - [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26
@@ -194,7 +195,7 @@ Rules for whoever picks an item:
   `com.thiagocenturion.MergeCue`: turn on Communication Notifications, create a "Developer ID" provisioning profile for
   it, save it as `release.local.provisionprofile` in the repository root (gitignored). `scripts/build-app.sh` does the
   rest. Then check one real notification of each kind on macOS 15 and 26: the title must stay the action.
-- **S2-H2 (launch blocker, owner part):** register `mergecue.app` before any build with the project.yml defaults (`MC_WEBSITE_URL`, `MC_UPDATE_FEED_URL` = mergecue.app) ships; otherwise ship with both set empty in `config/release.local.xcconfig` (that hides update checks, help and legal links; tested in D120).
+- **S2-H2 (launch blocker, owner part):** register `mergecue.app` before any build with the project.yml defaults (`MC_WEBSITE_URL`, `MC_UPDATE_FEED_URL` = mergecue.app) ships; otherwise leave `site_url` empty in `config/site.local.conf` (that hides update checks, help and legal links; tested in D120). `scripts/release.sh` now refuses a build whose domain nobody has registered (D142).
 - Paddle seller account (confirm Brazil onboarding), RevenueCat project + public key, put keys in the app config.
 - Approve final pricing (proposed: Free 1 account; Pro $6/mo or $48/yr; 14-day trial; $99 Founder lifetime for 30 days).
 - Publish the website (host choice) and set up the support email; legal review of privacy, terms, refund and EULA drafts.
