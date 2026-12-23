@@ -235,6 +235,12 @@ let scenes: [Scene] = [
             $0.providerKind == .github && $0.number == 42 && $0.reason == .changesRequested
         }?.id
     }, kind: window),
+    // D146: the split line saved far to the left, then the smallest window; both columns keep their room.
+    Scene(name: "window-inbox-review-minimum-size", size: MainWindowMetrics.minimumSize, configure: { model in
+        model.screen = .inbox
+        model.setSplitWidth("inbox", 360)
+        model.selectedAttentionID = model.state.attention.first { $0.reason == .reviewRequested }?.id
+    }, kind: window),
     Scene(name: "a11y-inbox-larger-text", size: windowSize, configure: { model in
         model.textSize = .larger
         model.screen = .inbox

@@ -13,6 +13,7 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
     var detail: Detail
     var inspector: Inspector
     @State private var dragWidth: CGFloat?
+    @Environment(\.textScale) private var textScale
 
     /// One column of cards and its margins.
     static var minBoardWidth: CGFloat { 360 }
@@ -31,15 +32,16 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
     }
 
     /// How wide the detail panel may be dragged in a screen `width` wide: the board keeps one column of cards.
-    static func detailRange(width: CGFloat, inspector: CGFloat) -> ClosedRange<CGFloat> {
-        minDetailWidth...max(minDetailWidth, width - inspector - minBoardWidth)
+    static func detailRange(width: CGFloat, inspector: CGFloat, textScale: CGFloat = 1) -> ClosedRange<CGFloat> {
+        let minDetail = SplitMetrics.minimum(minDetailWidth, textScale: textScale)
+        return minDetail...max(minDetail, width - inspector - SplitDivider.thickness - minBoardWidth)
     }
 
     var body: some View {
         GeometryReader { proxy in
             let total = proxy.size.width
             let inspectorWidth = showsInspector ? TwoColumnScreen<EmptyView, EmptyView, EmptyView>.inspectorWidth(for: total) : 0
-            let range = Self.detailRange(width: total, inspector: inspectorWidth)
+            let range = Self.detailRange(width: total, inspector: inspectorWidth, textScale: textScale)
             let width = min(max(dragWidth ?? model.splitWidth(key) ?? Self.defaultDetailWidth, range.lowerBound), range.upperBound)
             // The panels slide in over the board (D87): the board keeps its width, so opening or closing a pull
             // request builds the panel and nothing else. (The board used to reflow into fewer columns, rebuilding
@@ -66,7 +68,7 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
                             )
                             detail
                                 .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                                .frame(width: width)
+                                .frame(width: width, alignment: .leading)
                         }
                         .frame(maxHeight: .infinity)
                         .contentShape(Rectangle())

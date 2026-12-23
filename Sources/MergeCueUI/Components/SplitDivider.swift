@@ -78,6 +78,14 @@ struct SplitDivider: View {
     }
 }
 
+/// The narrowest a split view's column gets (D146). `base` is measured at the default text size; larger text needs about
+/// half of its growth in width (the rest wraps).
+nonisolated enum SplitMetrics {
+    static func minimum(_ base: CGFloat, textScale: CGFloat) -> CGFloat {
+        (base * (1 + max(0, textScale - 1) / 2)).rounded(.up)
+    }
+}
+
 extension AppModel {
     /// The saved width of a split pane (`key` per screen), nil for the default.
     public func splitWidth(_ key: String) -> CGFloat? {

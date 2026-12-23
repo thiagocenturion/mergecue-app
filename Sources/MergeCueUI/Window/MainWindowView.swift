@@ -6,10 +6,14 @@ import SwiftUI
 public struct MainWindowView: View {
     @Bindable var model: AppModel
     /// Icon-only sidebar below `MainWindowMetrics.compactSidebarThreshold`.
-    /// The window is too narrow for the full sidebar.
-    @State private var narrowWindow = false
+    /// The window's width, held inside the range where the sidebar switches so a resize updates nothing else.
+    @State private var thresholdWidth: CGFloat = .infinity
     /// When the window's aurora drifts: a few seconds per screen, and again back at the top of a list (D63).
     @State private var aurora = AuroraActivity()
+    /// The window is too narrow for the full sidebar beside the Inbox's two columns.
+    private var narrowWindow: Bool {
+        thresholdWidth < MainWindowMetrics.compactSidebarThreshold(textScale: Theme.textScale(for: model.textSize.dynamicTypeSize))
+    }
     /// Icon-only sidebar: chosen with the title bar toggle (D48), or forced by a narrow window.
     private var compactSidebar: Bool { model.sidebarCollapsed || narrowWindow }
 
@@ -50,7 +54,9 @@ public struct MainWindowView: View {
         }
         .ignoresSafeArea()
         .frame(minWidth: MainWindowMetrics.minimumSize.width, minHeight: MainWindowMetrics.minimumSize.height)
-        .onGeometryChange(for: Bool.self) { $0.size.width < MainWindowMetrics.compactSidebarThreshold } action: { narrowWindow = $0 }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            min(max(proxy.size.width, MainWindowMetrics.compactSidebarThreshold - 1), MainWindowMetrics.compactSidebarThreshold + 200)
+        } action: { thresholdWidth = $0 }
         .sheet(item: $model.pendingPreview) { preview in
             ApprovalSheet(model: model, preview: preview)
                 .dynamicTypeSize(model.textSize.dynamicTypeSize)
@@ -191,7 +197,7 @@ struct ScreenContent: View {
                 RuleDetail(model: model)
             }
         case .settings:
-            TwoColumnScreen(model: model, key: "settings", listWidth: 250, minListWidth: 230) {
+            TwoColumnScreen(model: model, key: "settings", listWidth: 250, minListWidth: 230, minDetailWidth: 600) {
                 SettingsList(model: model)
             } detail: {
                 SettingsDetail(model: model)
@@ -227,12 +233,15 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
     var listWidth: CGFloat
     /// The narrowest the list content fits in (its filters and rows); dragging stops there.
     var minListWidth: CGFloat
+    /// The narrowest the detail content fits in, when it needs more than `Self.minDetailWidth`.
+    var minDetailWidth: CGFloat
     var showsInspector: Bool
     var list: List
     var detail: Detail
     var inspector: Inspector
     /// The width while the split line is being dragged (saved when the drag ends).
     @State private var dragWidth: CGFloat?
+    @Environment(\.textScale) private var textScale
 
     /// The narrowest the detail gets when the split line is dragged right (D49, D50, D73). The pull request panel
     /// still reads at this width: its header, tabs and action bar wrap or stack.
@@ -240,12 +249,14 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
     /// While the inspector shows, the detail keeps a little more, so the list folds away before the detail is cramped.
     static var minDetailWidthWithInspector: CGFloat { 420 }
 
-    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, showsInspector: Bool = false,
+    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = Self.minDetailWidth,
+         showsInspector: Bool = false,
          @ViewBuilder list: () -> List, @ViewBuilder detail: () -> Detail, @ViewBuilder inspector: () -> Inspector) {
         self.model = model
         self.key = key
         self.listWidth = listWidth
         self.minListWidth = minListWidth
+        self.minDetailWidth = minDetailWidth
         self.showsInspector = showsInspector
         self.list = list()
         self.detail = detail()
@@ -258,25 +269,30 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
     }
 
     /// Whether the list fits beside the detail and the inspector.
-    static func showsList(width: CGFloat, minListWidth: CGFloat, inspector: Bool) -> Bool {
+    static func showsList(width: CGFloat, minListWidth: CGFloat, inspector: Bool, textScale: CGFloat = 1) -> Bool {
         guard inspector else { return true }
-        return width - inspectorWidth(for: width) - minListWidth >= minDetailWidthWithInspector
+        return width - inspectorWidth(for: width) - SplitDivider.thickness - SplitMetrics.minimum(minListWidth, textScale: textScale)
+            >= SplitMetrics.minimum(minDetailWidthWithInspector, textScale: textScale)
     }
 
     /// How far the split line moves in a screen `width` wide: the list keeps what its content needs, the detail
-    /// keeps its minimum; nothing else caps it (D73).
-    static func listRange(width: CGFloat, minListWidth: CGFloat, inspector: Bool) -> ClosedRange<CGFloat> {
+    /// keeps its minimum; nothing else caps it (D73). Both minimums grow with the text size, and the line itself takes
+    /// its share of the screen (D146).
+    static func listRange(width: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = Self.minDetailWidth,
+                          inspector: Bool, textScale: CGFloat = 1) -> ClosedRange<CGFloat> {
         let inspectorWidth = inspector ? inspectorWidth(for: width) : 0
-        let minDetail = inspector ? minDetailWidthWithInspector : minDetailWidth
-        return minListWidth...max(minListWidth, width - inspectorWidth - minDetail)
+        let minDetail = SplitMetrics.minimum(inspector ? max(minDetailWidth, minDetailWidthWithInspector) : minDetailWidth, textScale: textScale)
+        let minList = SplitMetrics.minimum(minListWidth, textScale: textScale)
+        return minList...max(minList, width - inspectorWidth - SplitDivider.thickness - minDetail)
     }
 
     var body: some View {
         GeometryReader { proxy in
             let total = proxy.size.width
             let inspectorWidth = showsInspector ? Self.inspectorWidth(for: total) : 0
-            let showsList = Self.showsList(width: total, minListWidth: minListWidth, inspector: showsInspector)
-            let range = Self.listRange(width: total, minListWidth: minListWidth, inspector: showsInspector)
+            let showsList = Self.showsList(width: total, minListWidth: minListWidth, inspector: showsInspector, textScale: textScale)
+            let range = Self.listRange(width: total, minListWidth: minListWidth, minDetailWidth: minDetailWidth,
+                                       inspector: showsInspector, textScale: textScale)
             let width = min(max(dragWidth ?? model.splitWidth(key) ?? listWidth, range.lowerBound), range.upperBound)
             HStack(spacing: 0) {
                 if showsList {
@@ -298,7 +314,8 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
                 VStack(alignment: .leading, spacing: 4) {
                     // With the list folded away its chevron goes too: the detail carries it (D135).
                     if !showsList { ScreenBackButton(model: model).padding(.leading, 16) }
-                    detail.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Anchored at the line: content wider than the pane never spills over the list.
+                    detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
                 .padding(.top, MainWindowMetrics.contentTopInset - 8)
                 if showsInspector {
@@ -316,9 +333,10 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
 }
 
 extension TwoColumnScreen where Inspector == EmptyView {
-    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat,
+    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = Self.minDetailWidth,
          @ViewBuilder list: () -> List, @ViewBuilder detail: () -> Detail) {
-        self.init(model: model, key: key, listWidth: listWidth, minListWidth: minListWidth, showsInspector: false,
+        self.init(model: model, key: key, listWidth: listWidth, minListWidth: minListWidth, minDetailWidth: minDetailWidth,
+                  showsInspector: false,
                   list: list, detail: detail, inspector: { EmptyView() })
     }
 }

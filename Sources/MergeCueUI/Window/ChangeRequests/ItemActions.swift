@@ -137,10 +137,20 @@ struct FocusActionBar: View {
             AITaskSplitButton(model: model, attentionID: attentionID, defaultType: type)
         } else if Self.reviewReasons.contains(item.reason), model.showsReviewWithAI(item.changeRequest) {
             // Reviews (D59, D60): one primary action, Review with AI; Approve and Acknowledge beside it as secondary
-            // buttons. A narrow panel shows Acknowledge as an icon.
+            // buttons. A narrower panel shows Acknowledge as an icon, and the narrowest puts both under Review with
+            // AI, as on the Reviews screen (D73): one row needs 503 pt, more than the detail's minimum (D146).
             ViewThatFits(in: .horizontal) {
                 reviewRow(compactAcknowledge: false)
                 reviewRow(compactAcknowledge: true)
+                VStack(spacing: 10) {
+                    AIReviewSplitButton(model: model, changeRequest: item.changeRequest)
+                    HStack(spacing: 10) {
+                        if model.showsApprove(item.changeRequest) {
+                            ApproveButton(model: model, changeRequest: item.changeRequest, prominent: false, compact: true)
+                        }
+                        acknowledgeButton(size: .regular)
+                    }
+                }
             }
         } else if Self.reviewReasons.contains(item.reason), model.showsApprove(item.changeRequest) {
             // Reviews (D59): Approve first, Acknowledge beside it.
@@ -184,13 +194,15 @@ struct FocusActionBar: View {
         }
     }
 
-    private var acknowledge: some View {
+    private var acknowledge: some View { acknowledgeButton(size: .large) }
+
+    private func acknowledgeButton(size: ButtonSize) -> some View {
         Button {
             Task { await model.acknowledgeConversation(item) }
         } label: {
-            Label("Acknowledge", systemImage: "checkmark")
+            Label("Acknowledge", systemImage: "checkmark").lineLimit(1)
         }
-        .buttonStyle(SecondaryButtonStyle(size: .large, fullWidth: true))
+        .buttonStyle(SecondaryButtonStyle(size: size, fullWidth: true))
         .disabled(!item.isActionable(now: model.now))
     }
 

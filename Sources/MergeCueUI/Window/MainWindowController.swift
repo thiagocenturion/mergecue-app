@@ -152,6 +152,11 @@ public enum MainWindowMetrics {
     public static let minimumSize = NSSize(width: 1_080, height: 700)
     /// Window widths below this use the icon-only sidebar.
     public nonisolated static let compactSidebarThreshold: CGFloat = 1_140
+    /// Larger text needs a wider detail, so the sidebar steps aside earlier and the Inbox keeps both columns whole (D146).
+    @MainActor static func compactSidebarThreshold(textScale: CGFloat) -> CGFloat {
+        let inbox = InboxScreen.minListWidth + SplitDivider.thickness + InboxScreen.detailRange(width: 0, textScale: textScale).lowerBound
+        return max(compactSidebarThreshold, Theme.sidebarWidth + 2 * Sidebar.floatingInset + inbox)
+    }
     /// Height reserved at the top of the sidebar for the traffic lights (transparent 28 pt title bar + margin).
     static let titlebarInset: CGFloat = 40
     /// Top padding of the content columns (below the invisible title bar).

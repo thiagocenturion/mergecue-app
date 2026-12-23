@@ -87,12 +87,13 @@ struct WindowAndPopoverTests {
 
     @Test func splitLineMovesUntilTheDetailIsAtItsMinimum() {
         typealias Screen = TwoColumnScreen<EmptyView, EmptyView, EmptyView>
-        // Default window minus the sidebar: the list can grow until the detail is 360 pt (it stopped at 440 before).
-        #expect(Screen.listRange(width: 1_128, minListWidth: 380, inspector: false) == 380...768)
+        // Default window minus the sidebar: the list can grow until the detail is 360 pt (it stopped at 440 before), the
+        // 12 pt line counted (D146).
+        #expect(Screen.listRange(width: 1_128, minListWidth: 380, inspector: false) == 380...756)
         // A wide window: no fixed 720 pt cap on the list any more.
-        #expect(Screen.listRange(width: 2_000, minListWidth: 380, inspector: false).upperBound == 1_640)
+        #expect(Screen.listRange(width: 2_000, minListWidth: 380, inspector: false).upperBound == 1_628)
         // The Inbox detail narrows to 360 pt too; its list keeps 500.
-        #expect(InboxScreen.detailRange(width: 1_128) == 360...628)
+        #expect(InboxScreen.detailRange(width: 1_128) == 360...616)
     }
 
     @Test func sidebarCollapseAndTabChoiceArePersisted() async {

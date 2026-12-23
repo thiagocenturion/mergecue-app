@@ -135,9 +135,10 @@ Rules for whoever picks an item:
 - [x] QA: review of D140 to D143 (docs/launch/qa/review-d140-d143.md): three defects fixed. The release's domain check passed
   offline and for any `.com.br` name, a checkout link written with `//` lost its address without a word, and a damaged demo
   database could still leave only Quit. 1,964 tests passed. CI's red run 51354142381 was GitHub assigning no macOS runner
+- [x] App: the Inbox detail no longer covers the list in a small window, and every split screen keeps both columns whole in
+  every text size (D146, `SplitFitTests`). 1,967 tests passed
 
 ## In progress
-- lead (2026-12-23 17:20): Inbox split view covers the list in a small window (owner report) — App (Sources, Tests)
 - lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 Apple silicon and
   Intel, macOS 26), a workflow started by hand — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 
