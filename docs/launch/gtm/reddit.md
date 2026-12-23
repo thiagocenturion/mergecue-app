@@ -70,6 +70,12 @@ categories go to the monthly "App Pile" thread instead.
 >
 > Happy to answer anything, especially from Bitbucket and GitLab users.
 
+**Free-during-launch variant**, replace the pricing paragraph with (no MACAPPS code: there is nothing to buy yet):
+
+> **Pricing:** Everything is free during the launch. Pro (unlimited accounts, the live MCP task loop, Fix all feedback,
+> rules) arrives in an update in January at $6/month or $48/year, with a 14-day trial. One account stays free.
+> https://mergecue.app/r
+
 **Owner check:** the Trust template needs a LinkedIn link or Dev flair. If the owner doesn't want a personal
 LinkedIn linked, ask the mods for Dev flair first (message the mods a few days ahead).
 
@@ -83,6 +89,9 @@ language is minimal, and there are no referral links. Feed posts need karma abov
 Flair required (use "Built with Claude" if present, else "Productivity"/"Showcase"-type flair per the sidebar).
 
 **Title:** `I built a Mac menu bar app with Claude Code that hands PR review comments back to Claude Code (free to try)`
+
+**Free during launch?** Write "(free with every feature during the launch; a paid Pro comes in January)" instead of
+"(free for one account, 14 days of Pro with every download)".
 
 **Body (the "how Claude helped" part must be the owner's own, truthful account; facts below are from the repo):**
 
@@ -149,6 +158,8 @@ AI-generated promo text gets a ban; astroturfing a permanent ban. Write this one
 projects in Weekly Project Feedback. Standalone posts only for AI coding tools with mod approval ("Approved Project"
 flair). No referral links. Use the weekly thread.
 
+**Free during launch?** Write "(Mac, free during the launch, paid Pro from January, I'm the dev)".
+
 **Comment for the weekly thread:**
 
 > **MergeCue** (Mac, free tier + paid Pro, I'm the dev): a menu bar inbox for PR review comments and failed CI across
@@ -179,6 +190,9 @@ high-information; flair required; low-karma posts may be delayed.
 > https://mergecue.app/r
 >
 > Curious how others feed CI failures to Codex today.
+
+**Free during launch?** Write "Free with every feature during the launch; demo mode with sample data. Disclosure: I'm the
+developer, and a paid Pro comes in January."
 
 ---
 

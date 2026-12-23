@@ -123,6 +123,9 @@ a PR inbox first). Backlog with no stated date.
 
 Claim the developer page after approval.
 
+**Free launch:** leave out ": one account free, any number with Pro" and pick the license "Free / Proprietary"; change both when
+Pro arrives.
+
 ## 5. MacUpdate
 
 [macupdate.com/help/submit-app](https://www.macupdate.com/help/submit-app) ("Add App" in the footer). Login may be
@@ -136,6 +139,7 @@ required; whether there's a fee is unclear (check before paying anything; skip i
 | Price | Free (in-app Pro subscription $6/month or $48/year) |
 | Short description | Your PR inbox for GitHub, GitLab and Bitbucket, one click from your coding agent. |
 | Description | Use the AlternativeTo description, plus: "Free for one account. Pro adds unlimited accounts, the live MCP task loop, rules and Fix all feedback. 14-day Pro trial, no account needed. Demo mode with sample data." |
+| Free launch | Price: Free. Instead of the plan sentences: "Free with every feature during the launch. Demo mode with sample data." |
 | Version changes | First public release. |
 | System requirements | macOS 15 or later, Apple silicon or Intel |
 

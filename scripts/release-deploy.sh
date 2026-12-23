@@ -125,7 +125,28 @@ release_dmg() {
     (cd "$up" && shasum -a 256 MergeCue-"$version".dmg MergeCue-"$version".zip MergeCue.dmg > SHA256SUMS)
     cat "$up/SHA256SUMS"
     local notes="docs/launch/release/notes/$version.md"
-    [[ -f "$notes" ]] || echo "  warning: no release notes at $notes (gh will get a one-line body)"
+    if [[ -f "$notes" ]]; then
+        # The notes sell Pro only when the app does: without a licensing key the paragraph before FALLBACK is replaced.
+        local key
+        key="$(/usr/libexec/PlistBuddy -c 'Print :MCLicensingRCPublicKey' dist/MergeCue.app/Contents/Info.plist 2>/dev/null || true)"
+        python3 -I - "$notes" "$up/notes.md" "$key" <<'PY'
+import pathlib, re, sys
+source, target, key = sys.argv[1:4]
+text = pathlib.Path(source).read_text(encoding="utf-8")
+paragraph = r'[^\n]+\n<!-- FALLBACK \(licensing off\): replace the paragraph above with: "(.*?)" -->'
+if key:
+    text = re.sub(r"\n<!--.*?-->", "", text, flags=re.S)
+else:
+    text, count = re.subn(paragraph, lambda match: match.group(1), text)
+    if count != 1 and re.search(r"\bPro\b", text):
+        sys.exit(f"error: this app is free, but {source} mentions Pro and has no FALLBACK paragraph")
+pathlib.Path(target).write_text(text, encoding="utf-8")
+print("  release notes: " + ("with the plans" if key else "free launch"))
+PY
+        notes="$up/notes.md"
+    else
+        echo "  warning: no release notes at $notes (gh will get a one-line body)"
+    fi
 
     if (( publish )); then
         section "Publishing GitHub release v$version on $gh_repo"

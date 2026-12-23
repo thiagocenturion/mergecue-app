@@ -176,6 +176,8 @@ Rules for whoever picks an item:
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen
   guides' videos) and carries the prompt texts; the guide opens on the first launch only. Rest needs a clean Mac or VM:
+- [x] Free launch: Reddit, X, press kit and directory texts have a free version like Show HN and Product Hunt, and
+  `release-deploy.sh dmg` picks the release notes' free paragraph by itself when the app has no licensing keys
 - [x] App: the `?` shortcut list calls F "Fix with your agent", like Settings and the help page (K18)
 - [ ] QA (a person, 1 minute): start Review with AI, open that task from Tasks in Claude Code, check it says plan mode (D140)
 - [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size, now about 67 MB), and play a screen guide video on macOS 15 and on an Intel Mac

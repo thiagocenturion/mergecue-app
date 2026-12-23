@@ -30,8 +30,8 @@ only with `--publish`, and only on the owner's word).
       when the launch is paid but the keys are missing. With no site address the app has no update check or help links.
 - [ ] Paid launch: `config/release.local.xcconfig` holds the **production** RevenueCat public key and the
       **production** `pay.rev.cat` link (never the sandbox link). Free launch: `launch = free` leaves them out of the build.
-- [ ] Release notes: `docs/launch/release/notes/1.0.0.md` (draft exists; switch the Plans paragraph for a free
-      launch; no em dashes).
+- [ ] Release notes: `docs/launch/release/notes/1.0.0.md` (draft exists; `release-deploy.sh dmg` uses the free
+      launch's Plans paragraph by itself when the app has no licensing keys; no em dashes).
 
 ## C. Build, notarize, verify (agent can run; ~15 min; needs the Mac unlocked)
 - [ ] Working tree clean for Sources/ (no other lane's WIP in the build): `git status --short Sources App`.
