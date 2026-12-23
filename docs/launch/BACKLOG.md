@@ -120,10 +120,12 @@ Rules for whoever picks an item:
   15 wrong or outdated claims corrected in the drafts and on the site; K16 to K18 left open — 579ec4e
 - [x] Press page video and poster show the current design (c0e1842); all 18 light launch clips re-recorded into
   dist/launch-assets/captures-2026-12-23/ (local, not committed). The dark set in captures/ is still from 2026-12-21
+- [x] Security: a review opened from Tasks or the popover starts the agent read-only, like the side panel (gap in audit M3
+  since D101) (D140) — bd719fd
+- [x] QA: release build of 2a1e176 re-checked and all help pages compared with the app
+  (docs/launch/qa/release-candidate-check.md): no bundle blocker, three help pages corrected — bd719fd
 
 ## In progress
-- routine (2026-12-23 04:40): release candidate check at HEAD (full tests, release bundle) and help pages fact-checked against the app — docs/launch/qa/, website/help/
-- routine (2026-12-23 04:55): review tasks opened from Tasks or the popover start the agent read-only too (audit M3 gap) — App lane (Sources/, Tests/)
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
@@ -167,6 +169,7 @@ Rules for whoever picks an item:
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen
   guides' videos) and carries the prompt texts; the guide opens on the first launch only. Rest needs a clean Mac or VM:
+- [ ] QA (a person, 1 minute): start Review with AI, open that task from Tasks in Claude Code, check it says plan mode (D140)
 - [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size, now about 67 MB), and play a screen guide video on macOS 15 and on an Intel Mac
 
 ## Later (post-launch, not before 2026-12-28)
