@@ -66,6 +66,7 @@
           <li><a href="#another-copy">&ldquo;Points to another copy of MergeCue&rdquo;</a></li>
           <li><a href="#notifications">Notifications don&rsquo;t show</a></li>
           <li><a href="#updates">Checking for updates</a></li>
+          <li><a href="#damaged-data">&ldquo;MergeCue can&rsquo;t read its data&rdquo;</a></li>
           <li><a href="#reset">Where data lives, and resetting it</a></li>
           <li><a href="#contact">Contact support</a></li>
         </ul>
@@ -140,6 +141,14 @@
         <li>Turn the weekly check off with <span class="ui">Check for updates automatically</span> in <span class="path">Settings › General</span>.</li>
         <li>If you don&rsquo;t see any update option, your copy was built without an update check; get new versions from the <a href="../index.html">home page</a>.</li>
       </ul>
+
+      <h2 id="damaged-data">&ldquo;MergeCue can&rsquo;t read its data&rdquo;</h2>
+      <p>MergeCue&rsquo;s database on your Mac is damaged, so the app can&rsquo;t open. Your code and your pull requests are not affected.</p>
+      <ul>
+        <li>If you have a backup, for example in Time Machine, click <span class="ui">Show in Finder</span>, then <span class="ui">Quit</span>. Move <code>mergecue.sqlite</code> and the files whose names start with it out of the folder, put the ones from the backup there, and open MergeCue again.</li>
+        <li>Otherwise click <span class="ui">Start with a New Database</span>. You connect your accounts again, and tasks, rules, checkout mappings and most settings start over. MergeCue keeps the damaged files in a folder named &ldquo;Damaged database&rdquo; and the date, in its data folder. Delete that folder when you no longer need it; resetting local data leaves it there.</li>
+      </ul>
+      <p>If the message says <b>this version of MergeCue is too old for your data</b>, a newer version saved it. Install the latest version. Your data was not changed.</p>
 
       <h2 id="reset">Where data lives, and resetting it</h2>
       <p><span class="path">Settings › Data</span> lists every folder MergeCue uses, with <span class="ui">Show in Finder</span>:</p>

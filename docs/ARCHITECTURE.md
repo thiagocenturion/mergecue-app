@@ -596,7 +596,8 @@ Implementation notes (binding for callers):
   `insertTask` and retry. A row that needs a missing parent (account for repositories/tasks/mappings/batches, task
   for activities/artifacts/approvals/links, rule for firings) throws `notFound`.
 - `init(path:)`/`init(url:)` create the file (0600; a missing parent 0700) and migrate it; a non-database file throws
-  `corrupted` → `MergeCueDatabase.removeDatabaseFiles(atPath:)` is the recovery path. `resetAll()` recreates the file.
+  `corrupted` → `MergeCueDatabase.setAsideDatabaseFiles(atPath:)` (keeps the files in a folder) is the recovery path;
+  `removeDatabaseFiles(atPath:)` deletes them. `resetAll()` recreates the file.
 - `updateTask(_:expectedVersion:)` requires `task.version > expectedVersion` (normally `+ 1`).
 - `applySyncBatch` rejects rows of another account; removals are applied after upserts; events use
   `INSERT … ON CONFLICT(id) DO NOTHING` (only duplicate ids are skipped).

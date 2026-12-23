@@ -123,6 +123,42 @@ struct MaintenanceTests {
         #expect(try await fresh.schemaVersion() == MergeCueDatabase.latestSchemaVersion)
     }
 
+    @Test func settingADamagedDatabaseAsideKeepsEveryFileAndMakesRoomForANewOne() async throws {
+        let path = try StoreFixture.temporaryDatabasePath("aside")
+        let garbage = Data(repeating: 0x42, count: 8_192)
+        let wal = Data("wal".utf8)
+        for _ in 0..<2 {
+            try garbage.write(to: URL(filePath: path))
+            try wal.write(to: URL(filePath: path + "-wal"))
+            let folder = try MergeCueDatabase.setAsideDatabaseFiles(atPath: path, now: StoreFixture.date)
+            let kept = (folder as NSString).appendingPathComponent((path as NSString).lastPathComponent)
+            #expect(try Data(contentsOf: URL(filePath: kept)) == garbage)
+            #expect(try Data(contentsOf: URL(filePath: kept + "-wal")) == wal)
+            #expect(DatabaseFile.permissions(atPath: folder) == 0o700)
+            #expect(!FileManager.default.fileExists(atPath: path))
+            #expect(!FileManager.default.fileExists(atPath: path + "-wal"))
+        }
+        // The second one, in the same second, got its own folder.
+        let parent = (path as NSString).deletingLastPathComponent
+        #expect(try FileManager.default.contentsOfDirectory(atPath: parent).filter { $0.hasPrefix("Damaged database") }.count == 2)
+        #expect(try await MergeCueDatabase(path: path).integrityCheck())
+    }
+
+    @Test func aFailedMovePutsEverythingBack() throws {
+        let path = try StoreFixture.temporaryDatabasePath("aside-fails")
+        try Data("db".utf8).write(to: URL(filePath: path))
+        try Data("wal".utf8).write(to: URL(filePath: path + "-wal"))
+        // The new folder is inside the "database", which is moved last and can't move into itself.
+        let database = (path as NSString).deletingLastPathComponent
+        try Data("companion".utf8).write(to: URL(filePath: database + "-wal"))
+        defer { try? FileManager.default.removeItem(atPath: database + "-wal") }
+        let folder = (database as NSString).appendingPathComponent("aside")
+        #expect(throws: StoreError.self) { try DatabaseFile.moveFiles(atPath: database, toNewDirectory: folder) }
+        #expect(FileManager.default.fileExists(atPath: database + "-wal"))
+        #expect(FileManager.default.fileExists(atPath: path))
+        #expect(!FileManager.default.fileExists(atPath: folder))
+    }
+
     // MARK: Export
 
     @Test func exportCopyIsAComplete0600Snapshot() async throws {

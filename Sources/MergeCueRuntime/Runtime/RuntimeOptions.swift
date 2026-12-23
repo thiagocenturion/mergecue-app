@@ -107,6 +107,10 @@ public enum RuntimeError: Error, Sendable, Equatable, LocalizedError {
     /// Another MergeCue instance already serves the IPC socket.
     case alreadyRunning(socketPath: String)
     case ipcFailed(String)
+    /// The database at `path` can't be read. `MergeCueRuntime.setAsideDatabase(atPath:)` makes room for a new one.
+    case databaseDamaged(path: String, isDemo: Bool)
+    /// A newer MergeCue wrote the database. It is left unchanged.
+    case databaseTooNew
     case notDemo
     case failed(String)
 
@@ -120,6 +124,10 @@ public enum RuntimeError: Error, Sendable, Equatable, LocalizedError {
             "Another MergeCue instance is already running (socket \(path)). Quit it first."
         case .ipcFailed(let message):
             "The private agent channel could not start: \(SecretRedactor.redact(message))"
+        case .databaseDamaged(let path, _):
+            "MergeCue can't read its database (\(path))."
+        case .databaseTooNew:
+            "A newer version of MergeCue saved your data, and this version can't read it. Install the latest version. Your data was not changed."
         case .notDemo:
             "This action is only available in demo mode."
         case .failed(let message):

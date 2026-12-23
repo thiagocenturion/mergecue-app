@@ -32,7 +32,7 @@ public actor MergeCueDatabase {
     let decoder = MergeCueCoding.storageDecoder()
 
     /// Opens (creating with mode 0600 if needed) and migrates the database at `path`. A file that is not a
-    /// database, or whose schema cannot be read, throws `StoreError.corrupted`; see `removeDatabaseFiles(atPath:)`.
+    /// database, or whose schema cannot be read, throws `StoreError.corrupted`; see `setAsideDatabaseFiles(atPath:now:)`.
     public init(path: String) throws {
         try self.init(location: .file(path), migrations: Schema.migrations)
     }
@@ -127,10 +127,29 @@ public actor MergeCueDatabase {
         connection = fresh
     }
 
-    /// Removes a database file and its companions without opening it — the recovery path when `init(path:)`
-    /// throws `StoreError.corrupted` (offer to keep a copy of the damaged file first).
+    /// Removes a database file and its companions without opening it. When `init(path:)` throws
+    /// `StoreError.corrupted`, the app uses `setAsideDatabaseFiles(atPath:now:)` instead, which keeps them.
     public static func removeDatabaseFiles(atPath path: String) throws {
         try DatabaseFile.removeFiles(atPath: path)
+    }
+
+    /// Moves a damaged database and its companions, unopened and unchanged, into a new private folder next to it, so
+    /// `init(path:)` can start a new one and the owner still has the old file. Returns the folder's path.
+    @discardableResult
+    public static func setAsideDatabaseFiles(atPath path: String, now: Date = Date()) throws -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        let parent = (path as NSString).deletingLastPathComponent
+        let base = (parent as NSString).appendingPathComponent("Damaged database \(formatter.string(from: now))")
+        var folder = base
+        var suffix = 2
+        while FileManager.default.fileExists(atPath: folder) {
+            folder = "\(base) (\(suffix))"
+            suffix += 1
+        }
+        try DatabaseFile.moveFiles(atPath: path, toNewDirectory: folder)
+        return folder
     }
 
     // MARK: Shared helpers (used by the feature extensions)

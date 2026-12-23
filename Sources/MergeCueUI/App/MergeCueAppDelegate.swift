@@ -86,7 +86,13 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         do {
             backend = try await backendFactory()
         } catch {
-            presentLaunchError(error)
+            if resolveLaunchError(error) {
+                // A new database has no accounts: show the window, not just the menu bar icon.
+                showsWindowOnLaunch = true
+                await launch()
+            } else {
+                NSApp.terminate(nil)
+            }
             return
         }
         self.backend = backend
@@ -230,25 +236,34 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
 
     // MARK: Launch errors
 
-    private func presentLaunchError(_ error: any Error) {
+    /// Explains why MergeCue can't open. Returns true when the owner chose a way out and launching can be tried again.
+    private func resolveLaunchError(_ error: any Error) -> Bool {
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+        let problem = LaunchProblem(error, otherCopyIsRunning: !others.isEmpty)
         NSApp.activate()
-        let alert = NSAlert()
-        if case RuntimeError.alreadyRunning(let socketPath)? = error as? RuntimeError {
-            alert.messageText = "MergeCue is already running"
-            alert.informativeText = "Another copy of MergeCue is serving the local agent channel (\(socketPath)). Use the MergeCue icon in the menu bar, or quit the other copy and open MergeCue again."
-            alert.addButton(withTitle: "Quit")
-            alert.runModal()
-            let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-                .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
-            others.first?.activate()
-        } else {
-            alert.alertStyle = .critical
-            alert.messageText = "MergeCue couldn't start"
-            alert.informativeText = SecretRedactor.redact((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
-            alert.addButton(withTitle: "Quit")
-            alert.runModal()
+        while true {
+            let alert = NSAlert()
+            alert.alertStyle = problem.isCritical ? .critical : .warning
+            alert.messageText = problem.title
+            alert.informativeText = problem.message
+            for action in problem.actions { alert.addButton(withTitle: action.title) }
+            let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            switch problem.actions.indices.contains(index) ? problem.actions[index] : .quit {
+            case .startNewDatabase(let path):
+                do {
+                    try MergeCueRuntime.setAsideDatabase(atPath: path)
+                    return true
+                } catch {
+                    return resolveLaunchError(error)
+                }
+            case .showInFinder(let path):
+                NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
+            case .quit:
+                if case RuntimeError.alreadyRunning? = error as? RuntimeError { others.first?.activate() }
+                return false
+            }
         }
-        NSApp.terminate(nil)
     }
 
     // MARK: Notifications

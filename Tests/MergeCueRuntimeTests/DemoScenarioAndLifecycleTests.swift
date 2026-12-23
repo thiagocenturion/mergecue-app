@@ -161,6 +161,22 @@ struct RuntimeLifecycleTests {
         await #expect(throws: IPCError.self) { _ = try await client.ping() }
         #expect(runtime.loginItemStatus() == .unavailable)
     }
+
+    @Test func aDamagedDatabaseIsReportedAndANewOneOpensOnceItIsSetAside() async throws {
+        let home = try makeTemporaryHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let paths = MergeCuePaths(root: home, fallbackSocketParent: home)
+        let options = RuntimeOptions(credentials: InMemoryCredentialStore(), monitorsNetwork: false, mappingSearchRoots: [])
+        try paths.ensureDirectories()
+        try Data(repeating: 0x42, count: 8_192).write(to: paths.database)
+        let path = MergeCuePaths.fileSystemPath(paths.database)
+        await #expect(throws: RuntimeError.databaseDamaged(path: path, isDemo: false)) {
+            _ = try await MergeCueRuntime.makeLive(paths: paths, appVersion: "9.9.9", options: options)
+        }
+        let folder = try MergeCueRuntime.setAsideDatabase(atPath: path)
+        #expect(FileManager.default.fileExists(atPath: folder))
+        _ = try await MergeCueRuntime.makeLive(paths: paths, appVersion: "9.9.9", options: options)
+    }
 }
 
 extension String {

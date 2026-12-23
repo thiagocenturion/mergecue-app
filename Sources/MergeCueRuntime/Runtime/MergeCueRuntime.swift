@@ -90,7 +90,7 @@ public final class MergeCueRuntime: Sendable {
         options: RuntimeOptions = RuntimeOptions()
     ) async throws -> MergeCueRuntime {
         try paths.ensureDirectories()
-        let database = try MergeCueDatabase(url: paths.database)
+        let database = try openDatabase(paths.database, isDemo: false)
         let credentials = options.credentials ?? KeychainCredentialStore()
         let providers = LiveProviderFactory(clock: options.clock, appVersion: appVersion)
         return try await assemble(
@@ -114,7 +114,7 @@ public final class MergeCueRuntime: Sendable {
             directory: demoRoot.appending(path: "scenario", directoryHint: .isDirectory),
             gitAvailable: GitAvailability.current() == .available
         )
-        let database = try MergeCueDatabase(url: dataPaths.database)
+        let database = try openDatabase(dataPaths.database, isDemo: true)
         let credentials = options.credentials ?? InMemoryCredentialStore()
         for account in DemoScenario.accounts {
             if let credential = DemoScenario.credentials[account.id] {
@@ -143,6 +143,34 @@ public final class MergeCueRuntime: Sendable {
             mode: .demo, appVersion: appVersion, paths: paths, dataPaths: dataPaths, database: database,
             credentials: credentials, providers: providers, demo: scenario, options: options
         )
+    }
+
+    /// Opens the database; a damaged or too new one becomes a `RuntimeError` the app can offer a way out of.
+    private static func openDatabase(_ url: URL, isDemo: Bool) throws -> MergeCueDatabase {
+        do {
+            return try MergeCueDatabase(url: url)
+        } catch StoreError.corrupted(let detail) {
+            MCLog.core.error("The database can't be read: \(detail)")
+            throw RuntimeError.databaseDamaged(path: MergeCuePaths.fileSystemPath(url), isDemo: isDemo)
+        } catch StoreError.schemaTooNew {
+            throw RuntimeError.databaseTooNew
+        } catch let error as StoreError where error.isDiskFull || (error.sqlitePrimaryCode == 14 && hasNoFreeSpace(at: url)) {
+            throw RuntimeError.failed("There's no free space on the disk. Free up some space, then open MergeCue again.")
+        }
+    }
+
+    /// On a completely full disk SQLite can't create its journal and says "can't open" (14) instead of "full".
+    private static func hasNoFreeSpace(at url: URL) -> Bool {
+        let folder = url.deletingLastPathComponent()
+        guard let free = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity else { return false }
+        return free < 1_048_576
+    }
+
+    /// Moves the damaged database of `RuntimeError.databaseDamaged` into a folder next to it, so the next launch
+    /// starts a new one. Nothing is deleted. Returns the folder's path.
+    @discardableResult
+    public static func setAsideDatabase(atPath path: String) throws -> String {
+        try MergeCueDatabase.setAsideDatabaseFiles(atPath: path)
     }
 
     private static func assemble(
