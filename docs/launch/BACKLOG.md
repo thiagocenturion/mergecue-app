@@ -137,6 +137,7 @@ Rules for whoever picks an item:
   database could still leave only Quit. 1,964 tests passed. CI's red run 51354142381 was GitHub assigning no macOS runner
 
 ## In progress
+- lead (2026-12-23 17:20): Inbox split view covers the list in a small window (owner report) — App (Sources, Tests)
 - lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 Apple silicon and
   Intel, macOS 26), a workflow started by hand — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 
