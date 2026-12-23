@@ -31,17 +31,20 @@ quarantine() { xattr -r -w com.apple.quarantine "0083;$(printf %x "$(date +%s)")
 ui() { osascript -e "$1" 2>&1; }
 crashes() { find "$reports" /Library/Logs/DiagnosticReports \( -name 'MergeCue*' -o -name 'mergecue-mcp*' \) 2>/dev/null; }
 
-# Opens a quarantined app the way a double click does and answers "downloaded from the internet" with Open.
+# macOS starts the app's process before it asks "downloaded from the internet", so a running process isn't an open app:
+# it counts as open once the question was asked, answered with Open and gone.
+asking() { [[ "$(ui 'tell application "System Events" to tell process "CoreServicesUIAgent" to count windows')" =~ ^[1-9] ]]; }
+not_asking() { ! asking; }
+opened() { not_asking && running; }
 open_first_time() {
     local app="$1" name="$2"; shift 2
     open "$app" --args "$@" >"$out/open-$name.txt" 2>&1 &
-    sleep 8; shot "$name-prompt"
-    if ! running; then
-        ui 'tell application "System Events" to tell process "CoreServicesUIAgent" to get {name, value of static texts, name of buttons} of windows' >"$out/$name-prompt.txt"
-        say "  prompt: $(tr '\n' ' ' <"$out/$name-prompt.txt")"
-        ui 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' >"$out/$name-click.txt"
-    fi
-    if wait_for 25 running; then ok "$name: opens after the standard prompt"; return 0; fi
+    if ! wait_for 40 asking; then shot "$name-no-prompt"; bad "$name: macOS never asked about the download"; return 1; fi
+    sleep 2; shot "$name-prompt"
+    ui 'tell application "System Events" to tell process "CoreServicesUIAgent" to get {name, value of static texts, name of buttons} of windows' >"$out/$name-prompt.txt"
+    say "  prompt: $(tr '\n' ' ' <"$out/$name-prompt.txt")"
+    ui 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1' >"$out/$name-click.txt"
+    if wait_for 40 opened; then ok "$name: opens after the standard prompt"; return 0; fi
     shot "$name-not-open"
     bad "$name: did not open ($(tr '\n' ' ' <"$out/$name-click.txt"))"
     return 1
