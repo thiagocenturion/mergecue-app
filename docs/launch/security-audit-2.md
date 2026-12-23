@@ -191,13 +191,13 @@ unnotarized executables mitigates the second part.
 
 ### S2-L4. Old app bundle in the public repository
 
-`MergeCue.app/` (167 files, `CFBundleShortVersionString` 0.1.0, build 1, last changed in `0955b85`) is still tracked,
+`MergeCue.app/` (167 files, `CFBundleShortVersionString` 0.1.0, build 1, last changed in `7c96382`) is still tracked,
 and the repository is now public. It predates the D98 fixes (first audit H1, M1 to M3) and has no update check, so
 anyone who downloads it from GitHub runs a build with known, fixed holes and never hears of 1.0.
 **Fix:** `git rm -r --cached MergeCue.app` and add it to `.gitignore`; it stays in history, which is acceptable, but
 say in the README that releases are the only supported download.
 **Update 2026-12-23:** the owner tracks it again until launch, to test on another Mac, knowing that the repository is
-public (D143). It is now the current notarized 1.0.0 build; it goes away again before launch.
+public (D143). Closed later that day: no app is in the repository or its history any more (D144).
 
 ---
 
@@ -211,7 +211,7 @@ public (D143). It is now the current notarized 1.0.0 build; it goes away again b
 - **S2-I2. D103 access modes: enforced in the engine.** Every IPC call goes through `MergeCueEngine.handle`
   (`IPCDispatch.swift:15`), which calls `checkAgentIntegration` before dispatch; only `ping` passes under Prompts only
   or No AI; no IPC method changes the setting; rule actions that create tasks are refused under No AI. No bypass found.
-- **S2-I3. D101/D102 were not in the first audit** (they landed after D98, in `fcd7100`). Reviewed now: findings are
+- **S2-I3. D101/D102 were not in the first audit** (they landed after D98, in `298ebae`). Reviewed now: findings are
   validated against the provider diff (paths, new-side lines, ≤ 50, bodies ≤ 4,000, summary bounded and multiline
   text validated), the preview shows exactly the sanitized text that is posted and is fingerprinted, the head is
   re-read before posting and each posted finding is recorded at once. `thread_replies` must name threads the task

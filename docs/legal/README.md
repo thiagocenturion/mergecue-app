@@ -8,15 +8,15 @@ lawyer. Have them reviewed (section 4) before or soon after launch, and at the l
 
 | File | What it covers |
 | --- | --- |
-| `website/legal/index.html` | Legal hub: links to every page, company details block, the Paddle merchant-of-record sentence. |
-| `website/legal/privacy.html` | Privacy policy. On-device data (table), every network connection the app makes (table), the personal data we receive with purpose, legal basis and retention (table), recipients (Paddle, RevenueCat, host, email provider), cookies (none), international transfers, GDPR / UK GDPR / LGPD / CCPA rights, security, children, changes, contact. |
-| `website/legal/terms.html` | Terms of service: contracting party, Paddle as reseller and merchant of record, plans (Free, 14-day trial, Pro subscription, Founder), renewals and price changes, cancellation, acceptable use, third-party services, coding agents and their output, IP, availability, suspension and termination, disclaimer, liability cap, governing law, export and sanctions, changes, contact. |
-| `website/legal/refund.html` | Refund policy: 30 days from any payment (first, renewal, Founder), no reason needed, how to ask (paddle.net or us), what happens after, EU/UK 14-day withdrawal and Brazil CDC art. 49 7-day right, chargebacks. |
-| `website/legal/eula.html` | License to the app: Free, trial, Pro (one named person, any of their Macs), restrictions, how license checks work (exact data sent, 7-day offline grace), Founder license continuity, updates, open-source components, third-party services, termination, warranty and liability by reference to the terms. |
-| `website/legal/acknowledgements.html` | Open-source notices with full license texts (verbatim from `.build/checkouts`), trademarks. |
-| `website/legal/legal.css` | Small additions to `styles.css` (placeholder highlight, legal nav pills, summary box, license text blocks). |
-| `website/privacy.html` | **Now a redirect** (meta refresh, `noindex`, canonical) to `legal/privacy.html`, so the existing links in `index.html` keep working. One source of truth. |
-| `website/thanks/index.html` (+ `thanks.css`, `thanks.js`) | Post-checkout page (RevenueCat's success redirect, `payments.md` §6): shows `?app_user_id=` as the license code with Copy, says Pro turns on by itself within a minute (D112) and how to use the code on another Mac. `noindex`, `no-referrer`, not in the sitemap, no external requests, nothing stored or sent. |
+| `mergecue-web/site/legal/index.html` | Legal hub: links to every page, company details block, the Paddle merchant-of-record sentence. |
+| `mergecue-web/site/legal/privacy.html` | Privacy policy. On-device data (table), every network connection the app makes (table), the personal data we receive with purpose, legal basis and retention (table), recipients (Paddle, RevenueCat, host, email provider), cookies (none), international transfers, GDPR / UK GDPR / LGPD / CCPA rights, security, children, changes, contact. |
+| `mergecue-web/site/legal/terms.html` | Terms of service: contracting party, Paddle as reseller and merchant of record, plans (Free, 14-day trial, Pro subscription, Founder), renewals and price changes, cancellation, acceptable use, third-party services, coding agents and their output, IP, availability, suspension and termination, disclaimer, liability cap, governing law, export and sanctions, changes, contact. |
+| `mergecue-web/site/legal/refund.html` | Refund policy: 30 days from any payment (first, renewal, Founder), no reason needed, how to ask (paddle.net or us), what happens after, EU/UK 14-day withdrawal and Brazil CDC art. 49 7-day right, chargebacks. |
+| `mergecue-web/site/legal/eula.html` | License to the app: Free, trial, Pro (one named person, any of their Macs), restrictions, how license checks work (exact data sent, 7-day offline grace), Founder license continuity, updates, open-source components, third-party services, termination, warranty and liability by reference to the terms. |
+| `mergecue-web/site/legal/acknowledgements.html` | Open-source notices with full license texts (verbatim from `.build/checkouts`), trademarks. |
+| `mergecue-web/site/legal/legal.css` | Small additions to `styles.css` (placeholder highlight, legal nav pills, summary box, license text blocks). |
+| `mergecue-web/site/privacy.html` | **Now a redirect** (meta refresh, `noindex`, canonical) to `legal/privacy.html`, so the existing links in `index.html` keep working. One source of truth. |
+| `mergecue-web/site/thanks/index.html` (+ `thanks.css`, `thanks.js`) | Post-checkout page (RevenueCat's success redirect, `payments.md` §6): shows `?app_user_id=` as the license code with Copy, says Pro turns on by itself within a minute (D112) and how to use the code on another Mac. `noindex`, `no-referrer`, not in the sitemap, no external requests, nothing stored or sent. |
 | `docs/legal/app-notices.md` | Spec for the App lane: About window, Settings › License consent line, Privacy links, bundled notices, Help menu. |
 | `docs/legal/THIRD-PARTY-NOTICES.txt` | Plain-text notices for the app bundle. Regenerate with `python3 -I docs/legal/gen-notices.py` after `swift build`. |
 
@@ -27,15 +27,15 @@ overflow on any page) and in light mode.
 
 ## 2. Placeholders the owner must fill
 
-Fill them in one place: copy `config/site.example.conf` to `config/site.local.conf` (never committed) and write the
+Fill them in one place: copy `mergecue-web/config/site.example.conf` to `mergecue-web/config/site.local.conf` (never committed) and write the
 values there. `scripts/release-deploy.sh site` puts them into the staged site; the pages here keep their placeholders.
 For `[CNPJ]`, `none` removes the "registered in Brazil under" phrase.
 
 Placeholders are visible on the pages as highlighted `[LIKE THIS]` chips, so nothing ships unnoticed. Find them all:
 
 ```sh
-grep -rnoE '\[[A-Z][A-Z0-9 ,.:/()-]*\]' website/legal docs/legal/app-notices.md | sort | uniq -c
-grep -rn 'example.com' website/legal website/privacy.html
+grep -rnoE '\[[A-Z][A-Z0-9 ,.:/()-]*\]' ../mergecue-web/site/legal docs/legal/app-notices.md | sort | uniq -c
+grep -rn 'example.com' ../mergecue-web/site/legal ../mergecue-web/site/privacy.html
 ```
 
 | Placeholder | Where | What to put |
@@ -47,7 +47,7 @@ grep -rn 'example.com' website/legal website/privacy.html
 | `[PRIVACY EMAIL]` | privacy, hub (`mailto:privacy@example.com`) | Can be the same as support. It is also the LGPD data-subject channel. |
 | `[EFFECTIVE DATE]` | top of every page | The publication date, e.g. "27 December 2026". |
 | `[DOMAIN]` | privacy (update check row), terms §1 | e.g. `mergecue.app`. |
-| `https://example.com` | `<link rel="canonical">` and `og:` tags | The site URL; same placeholder `website/rename.sh` swaps (see section 6, that script does not cover `legal/` yet). |
+| `https://example.com` | `<link rel="canonical">` and `og:` tags | The site URL; same placeholder `mergecue-web/tools/rename.sh` swaps (see section 6, that script does not cover `legal/` yet). |
 | `[CITY, STATE]` | terms §14 | Courts of the seller's domicile, e.g. "São Paulo, SP". |
 | Cloudflare request logging | privacy §4, §5 | Filled in (2026-12-22): Cloudflare Pages, no per-request log kept for us. **Owner: keep it true**: don't turn on Logpush, Logpull retention or Cloudflare Web Analytics for the site; if you ever do, update privacy §4 first. |
 | `[EMAIL PROVIDER]` | privacy §5 | e.g. Fastmail, Google Workspace, Zoho. |
@@ -208,7 +208,7 @@ so the website itself stays cookie-free.
 - Demo mode (`AppModel.avatarImages` is nil for `.demo`; demo transport serves fixtures): no provider requests, no
   avatar loads. The license and update checks come from `AppEnvironment.withSystemServices()` for every mode, so
   they do run in demo mode when the build configures them; the policy says so.
-- Website: Cloudflare Pages (`docs/launch/release/site/_redirects`, `_headers`); the DMG is a 302 to GitHub
+- Website: Cloudflare Pages (`mergecue-web/deploy/_redirects`, `_headers`); the DMG is a 302 to GitHub
   Releases. Cloudflare keeps no HTTP request logs for a zone unless retention is turned on (Logpull, Enterprise) or
   Logpush is configured (https://developers.cloudflare.com/logs/logpull/enabling-log-retention/); the dashboard
   shows aggregated counts. The `/thanks/` URL carries `?app_user_id=` (RevenueCat's success redirect,

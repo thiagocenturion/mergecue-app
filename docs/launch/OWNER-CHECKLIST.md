@@ -27,14 +27,14 @@ the linked docs. Tell the lead session when each is done and it takes over from 
 - [ ] **OAuth apps** for browser sign-in (optional for launch; token paste and CLI login work without them), ~10 min:
   GitHub OAuth App with **Enable Device Flow**, GitLab application **not confidential** with `read_api` + `api`;
   put both client IDs in `config/release.local.xcconfig`. (BACKLOG "Owner only", D118)
-- [ ] Fill in `config/site.local.conf` (copy it from `config/site.example.conf`): domain, legal name, CNPJ or `none`, address,
+- [ ] Fill in `mergecue-web/config/site.local.conf` (copy it from `mergecue-web/config/site.example.conf`): domain, legal name, CNPJ or `none`, address,
   emails, city, date, and `launch = free` if Paddle isn't approved. One file, ~10 min; it stays on your Mac and fills every
   page when the site is staged, and the app when the release is built. (docs/legal/README.md explains each value)
 - [ ] Grant Screen Recording (or computer-use) access so the lead can check Liquid Glass shadows on the live app (B8 follow-up), ~2 min.
 
 ## Thursday 12-24
 - [ ] **Paddle go / no-go.** Live keys into `config/release.local.xcconfig`, or launch free: write `launch = free` in
-  `config/site.local.conf`.
+  `mergecue-web/config/site.local.conf`.
 - [ ] Sandbox purchase test together with the lead, ~45 min. (payments.md §5)
 
 ## Saturday 12-26

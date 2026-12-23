@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Read-only checks of a release in dist/: signatures, notarization tickets, Gatekeeper, architectures, Info.plist
-# version and licensing configuration, DMG contents, checksums, and website/version.json consistency.
+# version and licensing configuration, DMG contents, checksums, and the website's version.json (../mergecue-web, or WEBSITE_DIR).
 # Release & payments lane. Never uploads or changes anything (it mounts the DMG read-only).
 #
 #   scripts/release-verify.sh            # version read from dist/MergeCue.app
@@ -108,9 +108,10 @@ for f in "$dmg" "$zip"; do
     [[ "$f" == "$dmg" ]] && sha="${line%% *}"
 done
 
-section "website/version.json"
-if [[ -f website/version.json ]]; then
-    python3 -I - website/version.json "$version" "$build" "$sha" <<'PY'
+feed="${WEBSITE_DIR:-../mergecue-web}/site/version.json"
+section "The website's version.json"
+if [[ -f "$feed" ]]; then
+    python3 -I - "$feed" "$version" "$build" "$sha" <<'PY'
 import json, sys
 path, version, build, sha = sys.argv[1:5]
 feed = json.load(open(path))
@@ -130,6 +131,6 @@ for field in ("downloadURL", "releaseNotesURL"):
 print("\n".join("  warning: " + p for p in problems) if problems else "  ok: matches the build and the DMG")
 PY
 else
-    warn "no website/version.json"
+    warn "no $feed"
 fi
 printf '\nDone: MergeCue %s (%s)\n' "$version" "$build"

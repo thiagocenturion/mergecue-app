@@ -58,13 +58,13 @@ MergeCue runs no AI model, has no telemetry and keeps tokens in the macOS Keycha
 | Asset | File | Size |
 | --- | --- | --- |
 | App icon (source) | `Design/MergeCue-AppIcon.png` | 1254x1254 PNG |
-| App icon (web) | `website/assets/icon-256.png` | 256x256 |
+| App icon (web) | `mergecue-web/site/assets/icon-256.png` | 256x256 |
 | Menu bar glyph | `Design/menubar/menubar-glyph.svg`, `menubar-glyph-alert.svg` | vector |
-| Main window, light/dark | `website/assets/inbox-light.webp`, `inbox-dark.webp` | 1800x1138 |
-| Popover, light/dark | `website/assets/popover-{light,dark}.webp` | 613 wide |
-| Agent handoff, light/dark | `website/assets/handoff-{light,dark}.webp` | 1400 wide |
-| Patch review, light/dark | `website/assets/review-{light,dark}.webp` | 1400 wide |
-| Social card | `website/assets/og-image.jpg` | 1200x630 |
+| Main window, light/dark | `mergecue-web/site/assets/inbox-light.webp`, `inbox-dark.webp` | 1800x1138 |
+| Popover, light/dark | `mergecue-web/site/assets/popover-{light,dark}.webp` | 613 wide |
+| Agent handoff, light/dark | `mergecue-web/site/assets/handoff-{light,dark}.webp` | 1400 wide |
+| Patch review, light/dark | `mergecue-web/site/assets/review-{light,dark}.webp` | 1400 wide |
+| Social card | `mergecue-web/site/assets/og-image.jpg` | 1200x630 |
 | Full-resolution renders | `swift run mergecue-snapshots --only marketing` (PNG, light and dark) | window size |
 | Demo video (30 to 60 s) | to record, see `assets-needed.md` | 1920x1080 MP4 |
 

@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Fresh-install checks of the notarized MergeCue.app on a Mac that never had MergeCue (QA lane).
+# Fresh-install checks of the notarized MergeCue DMG on a Mac that never had MergeCue (QA lane).
 # Runs only on GitHub's hosted Macs (.github/workflows/fresh-install.yml): it installs into /Applications, answers
 # Gatekeeper's prompt and quits MergeCue, so it refuses to run on anyone's own Mac. No account is connected: the app
 # runs empty (live mode) and with its own sample data (demo mode).
 #
-#   scripts/fresh-install-check.sh MergeCue.app OUT_DIR
+#   scripts/fresh-install-check.sh MergeCue.dmg OUT_DIR
 #
 # Every check runs even after a failure. OUT_DIR gets results.txt, app.log and the screenshots. Exit 1 if any failed.
 set -uo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] ||
     { echo "Only for GitHub's hosted Macs: it changes /Applications." >&2; exit 2; }
 
-source_app="$1"; out="$2"; mkdir -p "$out"
+source_dmg="$1"; out="$2"; mkdir -p "$out"
 installed="/Applications/MergeCue.app"
 helper="$installed/Contents/MacOS/mergecue-mcp"
 data="$HOME/Library/Application Support/MergeCue"
@@ -50,8 +50,7 @@ say "== $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVers
 [[ ! -e "$installed" && ! -e "$data" ]] && ok "no MergeCue on this Mac before" || bad "this Mac already had MergeCue"
 
 say "== Gatekeeper"
-staging="$(mktemp -d)"; ditto "$source_app" "$staging/MergeCue.app"; ln -s /Applications "$staging/Applications"
-check "disk image made" hdiutil create -quiet -volname MergeCue -srcfolder "$staging" -format UDZO "$out/test.dmg"
+cp "$source_dmg" "$out/test.dmg"
 quarantine "$out/test.dmg"
 check "disk image mounts" hdiutil attach -quiet -nobrowse -readonly -mountpoint /Volumes/MergeCue "$out/test.dmg"
 check "signature valid" codesign --verify --deep --strict /Volumes/MergeCue/MergeCue.app

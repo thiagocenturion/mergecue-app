@@ -9,14 +9,14 @@ real Mac user by name.
 | Asset | Path | Size | Good for |
 | --- | --- | --- | --- |
 | App icon source | `Design/MergeCue-AppIcon.png` | 1254x1254 | Every listing icon (downscale) |
-| App icon web | `website/assets/icon-256.png` | 256x256 | MCP registry icon, PH thumbnail (resize to 240) |
-| Favicons, touch icon | `website/assets/favicon-32.png`, `favicon-64.png`, `apple-touch-icon.png` | small | Site |
+| App icon web | `mergecue-web/site/assets/icon-256.png` | 256x256 | MCP registry icon, PH thumbnail (resize to 240) |
+| Favicons, touch icon | `mergecue-web/site/assets/favicon-32.png`, `favicon-64.png`, `apple-touch-icon.png` | small | Site |
 | Menu bar glyphs | `Design/menubar/*.svg` | vector | Press kit |
-| Screenshots light/dark | `website/assets/{inbox,inbox-list,popover,handoff,review}-{light,dark}.webp` | 613 to 1800 wide | Press kit, r/macapps, AlternativeTo, MacUpdate |
-| Social card | `website/assets/og-image.jpg` | 1200x630 | Link previews everywhere |
+| Screenshots light/dark | `mergecue-web/site/assets/{inbox,inbox-list,popover,handoff,review}-{light,dark}.webp` | 613 to 1800 wide | Press kit, r/macapps, AlternativeTo, MacUpdate |
+| Social card | `mergecue-web/site/assets/og-image.jpg` | 1200x630 | Link previews everywhere |
 | Full-res app renders | `swift run mergecue-snapshots --only marketing` → `marketing-1a..5d-{light,dark}.png` | window size @2x | Stills for PH gallery, press, directories |
 | Owner mockups | `Design/mockups/*.png` | | Not for publishing (early concepts) |
-| Animated website sections | `website/index.html` hero (`website/demo/`) and sections `#feat-*`, `#features`, `#agents`, `#behind` (`website/sections/`) | live HTML | **Record these** with `capture-loops.mjs` (below) |
+| Animated website sections | `mergecue-web/site/index.html` hero (`mergecue-web/site/demo/`) and sections `#feat-*`, `#features`, `#agents`, `#behind` (`mergecue-web/site/sections/`) | live HTML | **Record these** with `capture-loops.mjs` (below) |
 
 ## What each channel needs
 
@@ -44,7 +44,7 @@ real Mac user by name.
 
 ## Recording the website loops: `capture-loops.mjs`
 
-`docs/launch/gtm/capture-loops.mjs` serves `website/` on 127.0.0.1, drives headless Chrome over the DevTools
+`docs/launch/gtm/capture-loops.mjs` serves `mergecue-web/site/` on 127.0.0.1, drives headless Chrome over the DevTools
 protocol (Node's built-in WebSocket, no npm packages), records each section with real timing, and uses ffmpeg to
 write, per shot:
 
@@ -70,7 +70,7 @@ with a throwaway profile and background networking off; nothing leaves the machi
 **In a free launch** take `hero`, `feat-review-ai`, `feat-fix-all` and `day` from its `free-launch/` folder: the normal ones
 say Pro. They were recorded with `--site` from a site staged with `launch = free`.
 The folder also has `ph-thumb-240.png` and `icon-512.png`. **Re-run after any change to a scene**: shot selectors are the section ids in
-`website/index.html` (`#top`, `#feat-needs-you` ... `#feat-red-ci`, `#features`, `#ag-mcp-title`, `#ag-nomcp-title`,
+`mergecue-web/site/index.html` (`#top`, `#feat-needs-you` ... `#feat-red-ci`, `#features`, `#ag-mcp-title`, `#ag-nomcp-title`,
 `#privacy`, `#behind`); a missing id is skipped with a warning, so update `SHOTS` at the top of the script if the
 Website lane renames one. Outputs are build artifacts; don't commit them (put the chosen finals in the press kit
 location the Website lane picks).

@@ -94,7 +94,7 @@ You already have a RevenueCat account (14 projects, none for MergeCue yet).
 5. **Product catalog › Offerings › + New**: identifier `default`, mark *current*. Packages: `$rc_monthly` -> monthly
    product, `$rc_annual` -> yearly, `$rc_lifetime` -> Founder.
 6. **Web › Purchase Links** (in some dashboards **Funnels › Purchase Links**) › **+ New**: offering `default`,
-   payment provider = the Paddle config. Appearance: MergeCue icon, accent = the site's primary color from `website/styles.css`.
+   payment provider = the Paddle config. Appearance: MergeCue icon, accent = the site's primary color from `mergecue-web/site/styles.css`.
    Success behaviour: **Redirect to a custom success page** = `https://mergecue.app/thanks/` (RevenueCat adds
    `?app_user_id=…`). Save. Copy the **sandbox URL** (`https://pay.rev.cat/sandbox/…` or as shown) and later the
    **production URL** `https://pay.rev.cat/<token>`.
@@ -189,7 +189,7 @@ RevenueCat › Customers (search by the buyer's e-mail or the Paddle `txn_` ID) 
 ## 7. Fallback: Paddle live not approved by Thu 2026-12-24
 
 Ship 1.0.0 **free** and turn Pro on in 1.1:
-- **Code: nothing.** Write `launch = free` in `config/site.local.conf`; `scripts/release.sh` then leaves the licensing keys
+- **Code: nothing.** Write `launch = free` in `mergecue-web/config/site.local.conf`; `scripts/release.sh` then leaves the licensing keys
   out, whatever `config/release.local.xcconfig` holds (D142): licensing is off, no
   network call to RevenueCat, Settings › License hidden, every feature open (`LicenseState.licensingOff`).
   `scripts/release-verify.sh` prints "licensing: OFF" so it can't happen by accident in the other direction.

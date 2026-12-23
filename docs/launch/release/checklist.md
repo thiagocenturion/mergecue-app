@@ -13,7 +13,7 @@ only with `--publish`, and only on the owner's word).
       `scripts/test.sh` green. P3 should; P5/P6 can wait.
 - [ ] Legal lane: privacy (names RevenueCat, Paddle, the update check, Cloudflare/GitHub as hosts), terms, refund
       (unconditional window), EULA, acknowledgements (swift-sdk MIT) live under `/legal/`.
-- [ ] Website details: `cp config/site.example.conf config/site.local.conf` and fill it in (domain, seller, address,
+- [ ] Website details: `cp ../mergecue-web/config/site.example.conf ../mergecue-web/config/site.local.conf` and fill it in (domain, seller, address,
       emails, dates; never committed, the repository is public). `scripts/release-deploy.sh site` puts the values into
       the staged copy and says "no placeholders" (`--publish` refuses them).
 - [ ] If launching free, write `launch = free` in that file: the pricing section, the FAQ, the hero, the day section, the
@@ -26,7 +26,7 @@ only with `--publish`, and only on the owner's word).
       release; `version.json` compares `build`). Run `scripts/generate-project.sh`, commit both `project.yml` and
       `MergeCue.xcodeproj` ("Release 1.0.0 (100)").
 - [ ] `scripts/release.sh` takes the app's site address, update feed, support address, seller name and paid or free launch
-      from `config/site.local.conf`, the same file as the website (D142). It stops when the domain isn't registered and
+      from `mergecue-web/config/site.local.conf`, the same file as the website (D142). It stops when the domain isn't registered and
       when the launch is paid but the keys are missing. With no site address the app has no update check or help links.
 - [ ] Paid launch: `config/release.local.xcconfig` holds the **production** RevenueCat public key and the
       **production** `pay.rev.cat` link (never the sandbox link). Free launch: `launch = free` leaves them out of the build.
@@ -43,7 +43,7 @@ only with `--publish`, and only on the owner's word).
   - stapled tickets, `spctl` accepts app (`execute`) and DMG (`open`, primary signature), `hdiutil verify`
   - universal binaries, DMG has `MergeCue.app` + `/Applications` link, same build inside
   - **licensing ON/OFF line matches the A decision**; fails if the checkout URL looks like a sandbox link
-- [ ] `scripts/release-version-json.sh` -> `website/version.json` (1.0.0, 100, sha256 of the DMG, GitHub URLs).
+- [ ] `scripts/release-version-json.sh` -> `mergecue-web/site/version.json` (1.0.0, 100, sha256 of the DMG, GitHub URLs).
 - [ ] Keep `dist/MergeCue-<v>-dSYMs.zip` (made by release.sh, UUIDs checked) in a private place with each release, never uploaded: it is what symbolicates crash reports users send.
       `scripts/release-verify.sh 1.0.0` again: the version.json section says "matches".
 
@@ -66,9 +66,7 @@ System Settings › Users & Groups › add a Standard user "Fresh", log in as Fr
 ## E. Publish (owner's explicit go, then agent or owner)
 - [ ] `scripts/release-deploy.sh dmg 1.0.0` (dry run) -> `--publish`: GitHub release `v1.0.0` with
       `MergeCue-1.0.0.dmg`, `MergeCue-1.0.0.zip`, `MergeCue.dmg`, `SHA256SUMS`.
-- [ ] Stop tracking the repo-root `MergeCue.app` (test builds, D143): `git rm -r -q --cached MergeCue.app`, add
-      `/MergeCue.app/` to `.gitignore`, fix the README line.
-- [ ] Commit `website/version.json` (and the release commit) and push.
+- [ ] Commit `mergecue-web/site/version.json` (and the release commit) and push.
 - [ ] `scripts/release-deploy.sh site` -> `--publish` (site + `version.json` + redirects + headers).
 - [ ] Checks: `curl -sIL https://mergecue.app/download/MergeCue.dmg` ends 200 with ~40 MB;
       `curl -s https://mergecue.app/version.json` is 1.0.0/100; download + `shasum -a 256` equals `SHA256SUMS`;
@@ -80,7 +78,7 @@ System Settings › Users & Groups › add a Standard user "Fresh", log in as Fr
   follows "latest" back to the previous release; for 1.0.0 there is none, so instead put the site's Download buttons
   on a "back soon" anchor and redeploy). Fix, bump to 1.0.1 (101), release normally. Never re-upload a different
   file under the same version: checksums and caches would disagree.
-- **Bad version.json** (people told to update to a broken build): restore the previous `website/version.json` from
+- **Bad version.json** (people told to update to a broken build): restore the previous `mergecue-web/site/version.json` from
   git and redeploy the site; clients only ever see "newer build" prompts, so a lower build silences the prompt
   within 5 minutes of cache.
 - **Licensing misconfigured in the shipped build** (wrong key, sandbox link): the app never downgrades on 401/5xx,

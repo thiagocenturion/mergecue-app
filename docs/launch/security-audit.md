@@ -190,8 +190,8 @@ Exploitability is negligible under the documented same-uid trust boundary. **Fix
 
 ## Info
 
-- **I1. Built app committed.** `MergeCue.app/` (167 files) is tracked in git (commits `7cfb44b`, `7a3f31f`,
-  `d1b1f0f`, …). Not a secret leak, but it bloats history and, if the repository becomes public, is a distribution
+- **I1. Built app committed.** `MergeCue.app/` (167 files) is tracked in git (commits `793c676`, `c7a4efa`,
+  `cd4cee1`, …). Not a secret leak, but it bloats history and, if the repository becomes public, is a distribution
   channel outside the notarized `dist/` flow. Prefer release artifacts.
 - **Git history secret scan.** `git log --all -p` was grepped for GitHub, GitLab, Atlassian, Anthropic, Slack, AWS
   and PEM private-key shapes. Every hit is a fixture or documented example: `AKIAIOSFODNN7EXAMPLE` (AWS docs) in

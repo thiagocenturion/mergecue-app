@@ -39,8 +39,8 @@ Every release uploads three assets: `MergeCue-<v>.dmg`, `MergeCue-<v>.zip`, and 
 stable "latest" name), plus `SHA256SUMS`. Checksums are also in `version.json` (`sha256` of the versioned DMG) and
 printed by `scripts/release-verify.sh`.
 
-Config files (release lane): `docs/launch/release/site/_redirects` and `docs/launch/release/site/_headers`.
-`scripts/release-deploy.sh site` copies `website/` into `dist/site` (without README, tooling and scripts), adds those
+Config files (release lane): `mergecue-web/deploy/_redirects` and `mergecue-web/deploy/_headers`.
+`scripts/release-deploy.sh site` runs `mergecue-web/tools/deploy.sh`, which copies `site/` into its `dist/site`, adds those
 two files, computes the CSP hash of every inline `<script>` (today one, the reduced-motion check), checks
 `version.json`, lists unfilled placeholders (`example.com`, `[SUPPORT EMAIL]` and the like; `--publish` refuses them), warns on em
 dashes, and refuses files over 25 MiB. Headers: nosniff,
@@ -78,8 +78,8 @@ injects a script, which the CSP would block).
    address; **Add records and enable** (Cloudflare adds MX + SPF).
 2. Confirm the verification e-mail Cloudflare sends to your personal inbox.
 3. **Routing rules › Create address**: `hello@mergecue.app` -> same inbox (Paddle and the site may use either).
-4. Put the addresses in `config/site.local.conf` (`support_email`, `privacy_email`, `contact_email`; see
-   `config/site.example.conf`): staging prints them on the site.
+4. Put the addresses in `mergecue-web/config/site.local.conf` (`support_email`, `privacy_email`, `contact_email`; see
+   `mergecue-web/config/site.example.conf`): staging prints them on the site.
 
 ### D4. First download (2 min, at release, agent can run after your "publish")
 `scripts/release-deploy.sh dmg 1.0.0` (dry run) then `... --publish`. Check

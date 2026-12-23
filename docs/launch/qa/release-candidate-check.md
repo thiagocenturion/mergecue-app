@@ -6,7 +6,7 @@ pages corrected.**
 
 ## Release build
 
-`git archive` of `main` (app code as of `2a1e176`) in a scratch folder, full test suite, then
+`git archive` of `main` (app code as of `72e4769`) in a scratch folder, full test suite, then
 `SIGNING=developerid scripts/build-app.sh Release`. Not notarized, nothing uploaded, the shared `dist/` was not touched.
 macOS 27.2.1, Apple silicon. **H1 was fixed after this build**, so the final build still has to go through
 `scripts/release.sh`, which repeats the signature checks.

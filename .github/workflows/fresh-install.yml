@@ -1,12 +1,12 @@
 name: Fresh install
 
-# The notarized MergeCue.app from the repository root (D143) on clean Macs: Gatekeeper, first launch, agent helper,
-# sample data, crashes. Started by hand; see scripts/fresh-install-check.sh. No secrets, no accounts.
+# The notarized test build from the private draft release (D144) on clean Macs: Gatekeeper, first launch, agent helper,
+# sample data, crashes. Started by hand; see scripts/fresh-install-check.sh. No accounts.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # only people who can write see a draft release; nothing here writes
 
 jobs:
   check:
@@ -19,8 +19,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Download the test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download test-build -p MergeCue-test.dmg -D "$RUNNER_TEMP"
       - name: Check
-        run: scripts/fresh-install-check.sh MergeCue.app "$RUNNER_TEMP/fresh-install"
+        run: scripts/fresh-install-check.sh "$RUNNER_TEMP/MergeCue-test.dmg" "$RUNNER_TEMP/fresh-install"
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4

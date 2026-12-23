@@ -5,7 +5,7 @@ Follow-up to `bundle-audit.md`: does a real release bundle contain the F1 to F9 
 
 ## Method
 
-- `git archive` of `004517e` in a scratch folder, `SIGNING=developerid scripts/build-app.sh Release` (Xcode 27.3).
+- `git archive` of `7b635a4` in a scratch folder, `SIGNING=developerid scripts/build-app.sh Release` (Xcode 27.3).
   **Not notarized, not stapled, nothing uploaded.** The shared `dist/` was not touched. Defaults apply: no
   `config/*.local.xcconfig`, so licensing is off.
 - First run on macOS 27.2.1, Apple silicon: an ad-hoc signed copy with its own bundle identifier, started with `--demo`

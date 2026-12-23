@@ -1,7 +1,7 @@
 # Review of D140 to D143 (QA lane, 2026-12-23)
 
 Code review of the changes made on 2026-12-23: read-only review tasks (D140), damaged database recovery (D141), one file for
-the owner's details (D142) and the free launch texts (3f460b4). **Result: three defects found and fixed, no open blocker.**
+the owner's details (D142) and the free launch texts (4e0472c). **Result: three defects found and fixed, no open blocker.**
 
 | | Finding | Fix |
 |---|---|---|

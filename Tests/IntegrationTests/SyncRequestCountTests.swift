@@ -13,7 +13,7 @@ import Testing
 /// (`CountingTransport`: redirect hops included, Bitbucket 304s included). The request lists are printed
 /// (`[request-count]`) and the counts asserted, so a regression in the polling model shows up as a failing number.
 ///
-/// Before DECISIONS D36 (same scenarios, main 6d6e57e, transport requests without redirect hops):
+/// Before DECISIONS D36 (same scenarios, main 58a3340, transport requests without redirect hops):
 /// Bitbucket 500 repositories / 2 authored PRs: 19 / 2 / 10; with review requests on: 520 / 502 / 510;
 /// GitHub fixtures: 5 / 1 / 4; GitLab fixtures: 23 / 2 / 12.
 @Suite("Sync request counts", .serialized)

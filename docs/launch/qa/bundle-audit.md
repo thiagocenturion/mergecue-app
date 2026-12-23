@@ -5,7 +5,7 @@ Sources/, App/, scripts/ or website/ was changed; fixes are queued in `docs/laun
 
 ## How the bundle was built and checked
 
-- Source: `git archive` of `2268cec` exported into a scratch directory (no local WIP, no `config/*.local.xcconfig`,
+- Source: `git archive` of `5c41539` exported into a scratch directory (no local WIP, no `config/*.local.xcconfig`,
   so the project.yml defaults apply: licensing off, site and feed `https://mergecue.app`, support e-mail empty).
 - Build: `SIGNING=developerid scripts/build-app.sh Release` (the exact build step `scripts/release.sh` runs), with
   Xcode 27.3 (`DTXcode 2730`, SDK macosx27.3). Developer ID (TTSKDZ455K) signature with a secure timestamp. **Not

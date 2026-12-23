@@ -55,7 +55,7 @@ individual.
 - Copy `docs/legal/THIRD-PARTY-NOTICES.txt` into the app bundle's Resources (for example
   `Sources/MergeCueUI/Resources/ThirdPartyNotices.txt`, loaded with `Bundle.module`).
 - Regenerate it whenever `Package.resolved` changes: `swift build && python3 -I docs/legal/gen-notices.py`, then copy
-  again. The Legal lane keeps `website/legal/acknowledgements.html` in step.
+  again. The Legal lane keeps `mergecue-web/site/legal/acknowledgements.html` in step.
 - Test (Swift Testing): the resource exists, is non-empty, and contains `MCP Swift SDK`, `Swift System`, `SwiftLog`,
   `EventSource`, `Apache License` and `MIT License`. Do **not** run the em-dash source scanner on this file (license
   texts are verbatim; today they contain none, but that is not ours to change).

@@ -6,7 +6,7 @@
 //   node docs/launch/gtm/capture-loops.mjs --only hero,day   exactly these shots
 //   node docs/launch/gtm/capture-loops.mjs --scheme dark    dark appearance
 //   node docs/launch/gtm/capture-loops.mjs --list           print the shot list and exit
-//   node docs/launch/gtm/capture-loops.mjs --site dist/site  a staged site instead of website/ (a free launch has no Pro badges)
+//   node docs/launch/gtm/capture-loops.mjs --site ../mergecue-web/dist/site  a staged site instead of ../mergecue-web/site (a free launch has no Pro badges)
 //   node docs/launch/gtm/capture-loops.mjs --out DIR        output folder (default: dist/launch-assets/captures, gitignored)
 //   node docs/launch/gtm/capture-loops.mjs --seconds 4      cap every shot's length (quick test)
 //   node docs/launch/gtm/capture-loops.mjs --no-stills      skip the reduced-motion stills pass
@@ -16,16 +16,16 @@
 // use case of a site scene, cropped to the scene, as a master in dist/launch-assets/guides/<scheme>/. Then
 // scripts/encode-guides.sh trims the masters into the app's resources. Re-run both when a scene changes.
 //
-// How: serves website/ on 127.0.0.1, drives headless Google Chrome over the DevTools protocol (Node's built-in
+// How: serves ../mergecue-web/site on 127.0.0.1, drives headless Google Chrome over the DevTools protocol (Node's built-in
 // WebSocket, no npm packages) at a 1600x900 viewport and 2x, and records with Page.startScreencast in real time
 // (headless Chrome runs requestAnimationFrame normally). ffmpeg then
 // re-times the frames by their real timestamps into constant 60 fps video (frames only arrive when something moves;
 // during motion the screencast delivers close to 60 a second).
 //
 // Loops come out as exactly one cycle, so MP4s and GIFs loop seamlessly: an init script wraps the motion kit's
-// MC.loop (website/sections/kit.js) and logs every scene start; a "loop" shot records from its stage's first scene
+// MC.loop (site/sections/kit.js) and logs every scene start; a "loop" shot records from its stage's first scene
 // start to the start after `cycles` runs (sections that show one use case per run need one cycle per use case).
-// The hero is trimmed to one pass of its own timeline (window.MCDemo, website/demo/timeline.js). Scroll-driven
+// The hero is trimmed to one pass of its own timeline (window.MCDemo, site/demo/timeline.js). Scroll-driven
 // sections (day, behind's horizon) are scrolled smoothly down and held at the end.
 // Stills come from a second pass with prefers-reduced-motion, where every section renders its designed still frame.
 // The site's nav bar is hidden for section shots. Nothing is uploaded; Chrome runs with a throwaway profile.
@@ -99,7 +99,7 @@ const flag = (n) => args.includes(n);
 const opt = (n, d) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : d);
 const only = opt("--only", "");
 const scheme = opt("--scheme", "light");
-const siteRoot = resolve(opt("--site", join(repo, "website")));
+const siteRoot = resolve(opt("--site", join(repo, "../mergecue-web/site")));
 const guides = flag("--guides");
 const outDir = resolve(opt("--out", join(repo, guides ? "dist/launch-assets/guides" : "dist/launch-assets/captures")), scheme);
 const cap = opt("--seconds", null) ? Number(opt("--seconds")) : null;
@@ -109,7 +109,7 @@ if (flag("--list")) {
   for (const s of SHOTS) console.log(`${s.name.padEnd(20)} ${s.kind.padEnd(7)} ${(s.frame || "#top").padEnd(30)} ${s.use}`);
   process.exit(0);
 }
-for (const [what, ok] of [["Google Chrome", existsSync(CHROME)], ["ffmpeg", spawnSync("ffmpeg", ["-version"]).status === 0], ["website/index.html", existsSync(join(siteRoot, "index.html"))]]) {
+for (const [what, ok] of [["Google Chrome", existsSync(CHROME)], ["ffmpeg", spawnSync("ffmpeg", ["-version"]).status === 0], ["the website (clone mergecue-web next to this repository, or --site DIR)", existsSync(join(siteRoot, "index.html"))]]) {
   if (!ok) { console.error(`missing: ${what}`); process.exit(1); }
 }
 mkdirSync(outDir, { recursive: true });

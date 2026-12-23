@@ -1,6 +1,6 @@
 # MergeCue access modes: one app for every company policy
 
-Audit date 2026-12-21, code at `d2f514e` plus the uncommitted working tree. Read-only audit: nothing was built or
+Audit date 2026-12-21, code at `83445f6` plus the uncommitted working tree. Read-only audit: nothing was built or
 run. Findings marked **(verify live)** depend on provider behaviour that fixtures do not cover.
 
 The pitch this has to back up: *whatever your company allows (full agent integration, prompts only, read-only

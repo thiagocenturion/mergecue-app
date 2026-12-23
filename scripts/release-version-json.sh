@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Writes website/version.json (the update feed read by "Check for Updates", docs/launch/release/updates.md) from a
+# Writes site/version.json in ../mergecue-web, or in WEBSITE_DIR (the update feed read by "Check for Updates", docs/launch/release/updates.md) from a
 # built release: version and build from dist/MergeCue.app, sha256 of dist/MergeCue-<version>.dmg, today's date.
-# Release & payments lane. Local file only; publishing is scripts/release-deploy.sh site --publish.
+# Release & payments lane. Local file only; publishing is mergecue-web's tools/deploy.sh --publish.
 #
 #   scripts/release-version-json.sh            # from dist/
 #   scripts/release-version-json.sh --check    # print what would be written, change nothing
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+feed="${WEBSITE_DIR:-../mergecue-web}/site/version.json"
 repo="${GH_REPO:-thiagocenturion/mergecue-app}"
 info="dist/MergeCue.app/Contents/Info.plist"
 [[ -f "$info" ]] || { echo "error: no dist/MergeCue.app (run scripts/release.sh)" >&2; exit 1; }
@@ -37,6 +38,7 @@ PY
 if [[ "${1:-}" == "--check" ]]; then
     echo "$json"
 else
-    printf '%s\n' "$json" > website/version.json
-    echo "wrote website/version.json for $version ($build)"
+    [[ -d "$(dirname "$feed")" ]] || { echo "error: no website repository for $feed (clone mergecue-web next to this folder)" >&2; exit 1; }
+    printf '%s\n' "$json" > "$feed"
+    echo "wrote $feed for $version ($build)"
 fi

@@ -35,14 +35,17 @@ module you are working on before writing code. Decisions and open questions: `DE
 ## Design: the website mirrors the app 1:1
 - Every design change in the app (layout, components, labels, colors, icons, states, flows, motion) also updates the
   website so it shows the same thing, with no differences. The change isn't done until both match.
-- Look everywhere the site draws or describes that UI: the hero demo (`website/demo/`), feature scenes
-  (`website/sections/`), `website/index.html` (copy, alt text and aria-labels), help pages (`website/help/`), the press
-  page, static screenshots (`website/assets/`) and `docs/launch/FEATURES.md`.
+- The website is its own private repository, `mergecue-web`, next to this one (`../mergecue-web`; pages in `site/`).
+- Look everywhere the site draws or describes that UI: the hero demo (`site/demo/`), feature scenes
+  (`site/sections/`), `site/index.html` (copy, alt text and aria-labels), help pages (`site/help/`), the press
+  page, static screenshots (`site/assets/`) and `docs/launch/FEATURES.md`.
 - Compare an app snapshot (`swift run mergecue-snapshots`) with the site scene side by side, light and dark where the
-  site shows both, before calling it done. Commit the app and website changes in the same push.
+  site shows both, before calling it done. Commit in both repositories and push both together.
 - If something can't be updated right away (e.g. a screenshot that needs a new capture), add it to
   `docs/launch/BACKLOG.md` and say so. Never leave a silent mismatch, and never show on the site what the app doesn't do.
 
 ## Git
 - Commit messages end with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- Never commit apps, disk images or files over 3 MB (`scripts/check-large-files.sh`): git keeps every version forever.
+  Test builds go to the private draft release (`scripts/test-build.sh`, D144).
 - Never commit secrets, `.build/`, DerivedData, or personal data.

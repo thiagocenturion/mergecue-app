@@ -1,6 +1,0 @@
-# MergeCue website. Everything is public; nothing to hide from crawlers.
-# SITE_URL: https://example.com is replaced by rename.sh with the real domain.
-User-agent: *
-Allow: /
-
-Sitemap: https://example.com/sitemap.xml

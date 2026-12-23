@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Stages (and, only with --publish, publishes) the website and the release downloads.
+# Publishes the release downloads, only with --publish. The website is in its own repository, mergecue-web, next to this
+# one (or in WEBSITE_DIR); "site" runs its tools/deploy.sh.
 # Release & payments lane; docs/launch/release/distribution.md explains the hosting choice.
 #
-#   scripts/release-deploy.sh site                 # dry run: stage website/ into dist/site, show what would deploy
-#   scripts/release-deploy.sh site --publish       # wrangler pages deploy dist/site (Cloudflare Pages)
+#   scripts/release-deploy.sh site                 # mergecue-web: tools/deploy.sh, a dry run
+#   scripts/release-deploy.sh site --publish       # mergecue-web: tools/deploy.sh --publish
 #   scripts/release-deploy.sh dmg 1.0.0            # dry run: check dist/ artifacts, write dist/SHA256SUMS
 #   scripts/release-deploy.sh dmg 1.0.0 --publish  # gh release create v1.0.0 with the DMG, zip and checksums
 #
 # Without --publish nothing leaves this Mac. Publishing is the owner's call: run --publish only when the owner has
 # said so for this release in the current conversation.
 #
-# Environment: PAGES_PROJECT (default mergecue), GH_REPO (default thiagocenturion/mergecue-app), SITE_DETAILS (default
-# config/site.local.conf: the owner's name, address, domain and email, filled into the staged pages only).
+# Environment: GH_REPO (default thiagocenturion/mergecue-app), WEBSITE_DIR (default ../mergecue-web).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-pages_project="${PAGES_PROJECT:-mergecue}"
 gh_repo="${GH_REPO:-thiagocenturion/mergecue-app}"
 section() { printf '\n==> %s\n' "$*"; }
 fail() { echo "error: $*" >&2; exit 1; }
 usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 
 target="${1:-}"; shift || true
+[[ "$target" != site ]] || exec "${WEBSITE_DIR:-../mergecue-web}/tools/deploy.sh" "$@"
 publish=0
 args=()
 for arg in "$@"; do
@@ -31,82 +31,6 @@ for arg in "$@"; do
         *) args+=("$arg") ;;
     esac
 done
-
-stage_site() {
-    local out="dist/site"
-    section "Staging website/ into $out"
-    rm -rf "$out"
-    mkdir -p "$out"
-    # Ship the public site only: no READMEs, scripts or tooling.
-    rsync -a --delete \
-        --exclude 'README.md' --exclude '*.sh' --exclude 'tools/' --exclude '.*' \
-        website/ "$out/"
-    cp docs/launch/release/site/_redirects "$out/_redirects"
-
-    # The owner's details, before the hashes: some of them sit in inline scripts. SITE_DETAILS picks another file.
-    local details="${SITE_DETAILS:-config/site.local.conf}"
-    if [[ -f "$details" ]]; then
-        python3 -I scripts/release-fill-site.py "$out" "$details"
-    else
-        echo "  no $details: the pages keep their placeholders (copy config/site.example.conf to fill them)"
-    fi
-
-    # CSP: allow exactly the inline <script> blocks the HTML contains (sha256 of each body).
-    local hashes
-    hashes="$(python3 -I - "$out" <<'PY'
-import base64, hashlib, pathlib, re, sys
-root = pathlib.Path(sys.argv[1])
-found = set()
-for page in root.rglob("*.html"):
-    for body in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", page.read_text(encoding="utf-8"), re.S):
-        found.add("'sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode() + "'")
-print(" ".join(sorted(found)))
-PY
-)"
-    sed "s|__INLINE_SCRIPT_HASHES__|${hashes}|" docs/launch/release/site/_headers > "$out/_headers"
-    echo "  inline script hashes: ${hashes:-none}"
-
-    section "Checks"
-    [[ -f "$out/index.html" ]] || fail "no index.html"
-    [[ -f "$out/404.html" ]] || fail "no 404.html (Cloudflare Pages would answer wrong addresses with the homepage)"
-    [[ -f "$out/version.json" ]] && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$out/version.json" \
-        && echo "  ok: version.json parses"
-    # Text only the owner can fill in: example.com addresses and [COMPANY LEGAL NAME]-style brackets. Not in comments,
-    # and not gitlab.example.com or [REDACTED], which the pages mean literally.
-    local unfilled
-    unfilled="$(python3 -I - "$out" <<'PY'
-import collections, pathlib, re, sys
-root = pathlib.Path(sys.argv[1])
-pattern = re.compile(r"(?:https?://|@)example\.com|\[(?!REDACTED\])[A-Z][A-Z0-9 :,/-]{2,}\]")
-for page in sorted(p for p in root.rglob("*") if p.suffix in (".html", ".xml", ".txt")):
-    text = re.sub(r"<!--.*?-->", "", page.read_text(encoding="utf-8"), flags=re.S)
-    found = collections.Counter(pattern.findall(text))
-    if found:
-        print(f"    {page.relative_to(root)}: " + ", ".join(f"{name} x{n}" for name, n in sorted(found.items())))
-PY
-)"
-    if [[ -n "$unfilled" ]]; then
-        echo "  warning: placeholders still to fill in (--publish refuses them):"; echo "$unfilled"
-        (( ! publish )) || fail "the site still has placeholders; nothing was published"
-    else
-        echo "  ok: no placeholders"
-    fi
-    if grep -rIl --include='*.html' --include='*.js' '—' "$out" >/dev/null; then
-        echo "  warning: em dashes in user-facing files:"; grep -rIl --include='*.html' --include='*.js' '—' "$out" | sed 's/^/    /'
-    fi
-    local big
-    big="$(find "$out" -type f -size +25M)"
-    [[ -z "$big" ]] || fail "files over Cloudflare Pages' 25 MiB limit: $big"
-    echo "  $(find "$out" -type f | wc -l | tr -d ' ') files, $(du -sh "$out" | cut -f1)"
-
-    if (( publish )); then
-        section "Publishing to Cloudflare Pages project '$pages_project'"
-        wrangler pages deploy "$out" --project-name "$pages_project" --branch main --commit-dirty=true
-    else
-        section "Dry run. To publish: scripts/release-deploy.sh site --publish"
-        echo "  would run: wrangler pages deploy $out --project-name $pages_project --branch main"
-    fi
-}
 
 release_dmg() {
     local version="${args[0]:-}"
@@ -162,7 +86,6 @@ PY
 }
 
 case "$target" in
-    site) stage_site ;;
     dmg) release_dmg ;;
     *) usage ;;
 esac

@@ -8,7 +8,7 @@ then installs.
 ## Feed
 
 `https://mergecue.app/version.json` (Cloudflare Pages, `Cache-Control: max-age=300`, see `distribution.md`).
-Source file: `website/version.json`, written by `scripts/release-version-json.sh` from the notarized build.
+Source file: `mergecue-web/site/version.json`, written by `scripts/release-version-json.sh` from the notarized build.
 
 ```json
 {

@@ -12,7 +12,7 @@ xcuserdata/
 
 # Release keys (RevenueCat public key, checkout link): docs/launch/release/payments.md P-D
 /config/*.local.xcconfig
-# The owner's name, address and email for the website: config/site.example.conf
-/config/*.local.conf
+# Test builds: scripts/test-build.sh (D144)
+/MergeCue.app/
 
 *.provisionprofile

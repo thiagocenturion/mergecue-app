@@ -9,7 +9,7 @@
 #     (override the profile name with NOTARY_PROFILE=<name>).
 #
 # The app's domain, support address, seller name and paid or free launch come from the same file as the website's
-# (SITE_DETAILS, default config/site.local.conf); keys and OAuth client IDs from config/release.local.xcconfig when it
+# (SITE_DETAILS, default config/site.local.conf in ../mergecue-web, or in WEBSITE_DIR); keys and OAuth client IDs from config/release.local.xcconfig when it
 # exists. Without a site address the app has no update check and no help links. XCCONFIG=<file> replaces all of it.
 #
 # Steps: Release build signed with Developer ID + secure timestamp (scripts/build-app.sh; stripped binaries) -> keep
@@ -30,10 +30,12 @@ security find-identity -v -p codesigning | grep -q 'Developer ID Application: .*
 
 if [[ -z "${XCCONFIG:-}" ]]; then
     section "Settings from the owner's files"
-    details="${SITE_DETAILS:-config/site.local.conf}"
+    web="${WEBSITE_DIR:-../mergecue-web}"
+    [[ -f "$web/tools/fill-site.py" ]] || fail "no website repository at $web: clone mergecue-web next to this folder, or set WEBSITE_DIR"
+    details="${SITE_DETAILS:-$web/config/site.local.conf}"
     mkdir -p build
     XCCONFIG="build/release-settings.xcconfig"
-    python3 -I scripts/release-fill-site.py --app-settings "$details" config/release.local.xcconfig > "$XCCONFIG"
+    python3 -I "$web/tools/fill-site.py" --app-settings "$details" config/release.local.xcconfig > "$XCCONFIG"
     export XCCONFIG
     [[ -f "$details" ]] || echo "  warning: no $details: no update check, help links or support address in this build"
 fi
@@ -50,7 +52,7 @@ section "Checking the domain the app trusts (S2-H2)"
 for key in MCWebsiteURL MCUpdateFeedURL; do
     address="$(/usr/libexec/PlistBuddy -c "Print :$key" "$app/Contents/Info.plist" 2>/dev/null || true)"
     [[ -n "$address" ]] || { echo "  $key: none"; continue; }
-    scripts/release-check-domain.sh "$address" || fail "$key can't ship. Register the domain, or leave site_url empty in config/site.local.conf"
+    scripts/release-check-domain.sh "$address" || fail "$key can't ship. Register the domain, or leave site_url empty in the website's config/site.local.conf"
 done
 
 section "Keeping the dSYMs (private: symbolicating crash reports, never uploaded)"
@@ -124,12 +126,12 @@ rm -rf "$staging" "$(dirname "$submission")"
 section "Forgetting build copies in LaunchServices"
 # Every build copy of the bundle (DerivedData, dist/, staging) registers com.thiagocenturion.MergeCue with
 # LaunchServices. Stale or duplicate entries make Notification Center resolve the wrong (or a deleted) copy, so only
-# the copy you install and run (/Applications or the repository root) should stay registered.
+# the copy you install and run (/Applications) should stay registered.
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 for copy in "$app" build/DerivedData/Build/Products/*/MergeCue.app; do
     [[ -e "$copy" ]] && "$lsregister" -u "$copy" >/dev/null 2>&1 || true
 done
-echo "  unregistered build copies (install with: ditto MergeCue.app /Applications/MergeCue.app)"
+echo "  unregistered build copies (install with: ditto dist/MergeCue.app /Applications/MergeCue.app)"
 
 section "Verifying the release (scripts/release-verify.sh)"
 scripts/release-verify.sh "$version"

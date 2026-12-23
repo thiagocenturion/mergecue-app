@@ -1,6 +1,6 @@
 # Fact-check of the launch kit
 
-Date: 2026-12-23 · Checked against: dd59db2 · Method: every factual claim in `docs/launch/gtm/`, `FEATURES.md` and the
+Date: 2026-12-23 · Checked against: 5d793cb · Method: every factual claim in `docs/launch/gtm/`, `FEATURES.md` and the
 1.0.0 release notes compared with the source, `DECISIONS.md`, `docs/TESTING.md` and the website; the rivals' claims
 compared with their public READMEs on GitHub, read the same day. Nothing was posted or sent.
 

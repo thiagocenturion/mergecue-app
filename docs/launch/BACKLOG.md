@@ -12,7 +12,8 @@ Rules for whoever picks an item:
 - **Lock first.** Put the item under "In progress" with your name (lead, a department agent, or routine) and the
   date-time before starting. Don't take a locked item; a lock older than 8 hours with no commit is free again.
 - **One writer per area.** Lanes below say which files each lane owns. Sources/ has ONE writer at a time (the app
-  build and test suite are shared); website/ sections each have one owner. If `git status` shows uncommitted
+  build and test suite are shared); the website (`../mergecue-web`, its own repository since D145) has one
+  owner per section. If `git status` shows uncommitted
   changes you didn't make in an area, that area is busy: pick something else.
 - One item (or a few small related ones) per commit. Tests first-class: Swift Testing, deterministic, no network,
   never the real `~/Library/Application Support/MergeCue` or Keychain.
@@ -37,99 +38,100 @@ Rules for whoever picks an item:
 
 ## Lanes (who owns which files)
 - **App (Sources/, Tests/, DECISIONS.md)**: one writer at a time. Queue = "Next: app" below.
-- **Website (website/)**: hero = website/demo/; sections = website/sections/<name>.* + their index.html markers.
-- **Legal (website/legal/, docs/legal/)**.
-- **Release & payments (docs/launch/release/, scripts/release*, website/version.json)**.
+- **Website (`../mergecue-web`, D145)**: hero = site/demo/; sections = site/sections/<name>.* + their index.html markers.
+  Older items below say `website/…` for what is now `site/…` there.
+- **Legal (`../mergecue-web/site/legal/`, docs/legal/)**.
+- **Release & payments (docs/launch/release/, scripts/release*, the website's version.json and deploy tool)**.
 - **Go-to-market (docs/launch/gtm/)**.
 - **QA & design (docs/launch/qa/, docs/evidence/)**: reports and screenshots; fixes go through the App lane.
 
 ## Done
-- [x] CI hang on 3-core runners (blocking pipe reads, SDK client spin) — b8ea0f4
-- [x] Audits: security, bugs/perf, UX, market and business — b8ea0f4
+- [x] CI hang on 3-core runners (blocking pipe reads, SDK client spin) — 03990f0
+- [x] Audits: security, bugs/perf, UX, market and business — 03990f0
 
-- [x] Licensing core (`MergeCueLicensing`, D96) — 7881159
-- [x] CI: runs on main finish instead of being cancelled — fac5d2b
-- [x] Access-mode audit (`docs/launch/access-modes.md`) — 6a59d10
-- [x] B2 em dashes in app copy + source-scanning test — 5efd3fa
-- [x] Security fixes S-H1, S-M1..M3, S-L1, L2, L4, L6 (D98) — 5efd3fa
-- [x] Bug/perf fixes BP-H1 (D97), M1, M2, M3, M4 (sheen), M5, M8..M10 — 5efd3fa
-- [x] CI: process-timing tests in their own pass — 9eba3d6
+- [x] Licensing core (`MergeCueLicensing`, D96) — a251d10
+- [x] CI: runs on main finish instead of being cancelled — b7f7afa
+- [x] Access-mode audit (`docs/launch/access-modes.md`) — ec8d355
+- [x] B2 em dashes in app copy + source-scanning test — 8e0657f
+- [x] Security fixes S-H1, S-M1..M3, S-L1, L2, L4, L6 (D98) — 8e0657f
+- [x] Bug/perf fixes BP-H1 (D97), M1, M2, M3, M4 (sheen), M5, M8..M10 — 8e0657f
+- [x] CI: process-timing tests in their own pass — fcc32d8
 
-- [x] Lane A: review findings as draft inline comments (D101); paste the agent's answer (D102) — fcd7100
-- [x] Lane B: AgentIntegration modes, token capabilities, SSO, bot warnings, licensing wired in (D103, D104) — fcd7100
-- [x] Lane C: one needs-you count, no focus ring, 0-failures fix, keyboard triage, Fix all feedback (D99, D100) — fcd7100
-- [x] Naming check: keep MergeCue — 1cf9b5b
-- [x] Website redesign, Harborline marketing data, renders and hero clips — 7cad2d4
-- [x] AM1-AM6 access modes, token-aware writes, SSO, bot warnings (D103); licensing wired in (D104) — fcd7100
-- [x] B1 setup assistant in three steps (D105) — 7297ae3
-- [x] Release & payments plan: payments, distribution, updates, checklist (docs/launch/release/), release-verify/version-json/deploy scripts, website/version.json, dry run — 96b453a
+- [x] Lane A: review findings as draft inline comments (D101); paste the agent's answer (D102) — 298ebae
+- [x] Lane B: AgentIntegration modes, token capabilities, SSO, bot warnings, licensing wired in (D103, D104) — 298ebae
+- [x] Lane C: one needs-you count, no focus ring, 0-failures fix, keyboard triage, Fix all feedback (D99, D100) — 298ebae
+- [x] Naming check: keep MergeCue — eee6956
+- [x] Website redesign, Harborline marketing data, renders and hero clips — 48a1ae7
+- [x] AM1-AM6 access modes, token-aware writes, SSO, bot warnings (D103); licensing wired in (D104) — 298ebae
+- [x] B1 setup assistant in three steps (D105) — c05d51d
+- [x] Release & payments plan: payments, distribution, updates, checklist (docs/launch/release/), release-verify/version-json/deploy scripts, website/version.json, dry run — 42667d7
 - [x] Skills in custom prompts: Claude Code and Codex skills after consent, `/` suggestions, details, guarded SKILL.md edits (D106)
-- [x] Legal pages (privacy, terms, refund, EULA, acknowledgements), Paddle checklist, in-app notices spec (docs/legal/) — 01925fb
-- [x] B3 Plain-language agent registration status, "Fix Registration" primary, paths behind Details (D107) — 0dc8a33
-- [x] Send Back with Notes in task review; notes reach the agent via get_task owner_feedback and the prompt (D108) — dd9fa8d
-- [x] Approval buttons read as the action (Post Comment, Post 4 Comments, Resolve Thread, Post 4 Replies) — c0d13ad
-- [x] Legal notices in the app: bundled acknowledgements, legal links, Paddle consent, Manage Subscription (D109) — 7a045de
-- [x] B11 About / Help / Check for Updates (version.json feed, weekly automatic check, banner) (D110) — 88bade5
-- [x] Release config P1: version 1.0.0 (100), Info.plist values from `$(MC_…)` build settings, `XCCONFIG` in build-app.sh (D111) — 1bad20e
-- [x] Licensing P2 (look for the purchase for 30 min after Buy Pro) and P3 (Manage Subscription via management_url, Paddle fallback) (D112) — 54308cb
-- [x] Go-to-market launch kit: plan (Show HN Sun 12-27, PH Tue 1-12), HN/PH/Reddit/X/Bluesky/LinkedIn drafts, MCP directories, newsletters, press kit, SEO, asset list + capture-loops.mjs (docs/launch/gtm/) — db099c2
+- [x] Legal pages (privacy, terms, refund, EULA, acknowledgements), Paddle checklist, in-app notices spec (docs/legal/) — 7b0625a
+- [x] B3 Plain-language agent registration status, "Fix Registration" primary, paths behind Details (D107) — 666866f
+- [x] Send Back with Notes in task review; notes reach the agent via get_task owner_feedback and the prompt (D108) — e8cfb17
+- [x] Approval buttons read as the action (Post Comment, Post 4 Comments, Resolve Thread, Post 4 Replies) — 09fc234
+- [x] Legal notices in the app: bundled acknowledgements, legal links, Paddle consent, Manage Subscription (D109) — 32cdf57
+- [x] B11 About / Help / Check for Updates (version.json feed, weekly automatic check, banner) (D110) — 472653b
+- [x] Release config P1: version 1.0.0 (100), Info.plist values from `$(MC_…)` build settings, `XCCONFIG` in build-app.sh (D111) — 2c90043
+- [x] Licensing P2 (look for the purchase for 30 min after Buy Pro) and P3 (Manage Subscription via management_url, Paddle fallback) (D112) — b094ce0
+- [x] Go-to-market launch kit: plan (Show HN Sun 12-27, PH Tue 1-12), HN/PH/Reddit/X/Bluesky/LinkedIn drafts, MCP directories, newsletters, press kit, SEO, asset list + capture-loops.mjs (docs/launch/gtm/) — 60e3d08
 
 
-- [x] Website sections wave: Attio-style hero, features 1-10, day, agents, Signal Gravity, legal links — 6f199b6
+- [x] Website sections wave: Attio-style hero, features 1-10, day, agents, Signal Gravity, legal links — 284ca3f
 
-- [x] CI: generated scheme no longer depends on the XcodeGen version (CI's 2.49 wrote `buildArchitectures`) — a4fce27; CI green on e595926
-- [x] B7 + B8 soft scroll edges, empty inbox, AI panel overflow, shadow room, clip-before-glass (D113) — a7066bc, 7718561
-- [x] BP-M7 heartbeat without history rows, batched history, finished-task cache; snapshot 120 ms → 24.5 ms (D114) — d2c378f
-- [x] File splits: AppModel, InboxList, SettingsPanes, ChangeRequestPanel, TaskReview, PopoverView, AgentHandoffPanel, snapshots main (pure moves) — 4ea0462
-- [x] AM7 provider x setup matrix tests (+ reply write-denial test) — 39c071d
-- [x] README / TESTING / DECISIONS refresh (features, setups, release pointers, blocked lists) — 39fcca3
-- [x] B10 curated snapshots regenerated (+ tabbed popover, License, coach, Prompts only, No AI) — 4f2a8ae
-- [x] Website follow-ups: SEO title/meta/OG/JSON-LD, sitemap.xml + robots.txt, og-image + PH/X/square stills (website/tools/make-social.mjs), /press page, channel short paths /hn /ph /r /x /li /mcp, CSP checked on the staged site, launch captures (capture-loops.mjs, dist/launch-assets/), dead CSS/JS removed, agents CLS + overflow fixes — cc3e1bb, 3f4401c
-- [x] Website: approval button labels match the app (Post Reply, Post Comment / Post N Comments, Apply Patch, Post N Replies) — c5d5d8d
-- [x] Test flake: AutoSync pause test and other yield/counted-sleep polling loops now wait by time with a bounded deadline (`Tests/MergeCueSyncTests/Support/Waiting.swift`); 10x under load green — f34cb3b
-- [x] BP-M7 (c): sync-status-only changes re-read just the statuses in `EngineBackend` (loadState 1.93 ms → 0.13 ms on demo data; full path grows with history, this one doesn't) (D115) — 6855e5e
-- [x] M feature 5: morning digest (on at 9:00, Settings › Notifications), keyboard settings lists triage keys and a taken global shortcut (D116) — a2e9d45
-- [x] N7, N8, N12, N14 UX nice-to-haves (D117); N3 already met; N4, N5, N6, N9, N10, N11, N13 deferred (D117 says why) — 4040df1
-- [x] M feature 2: browser sign-in (OAuth device flow) for GitHub.com and GitLab.com behind `MC_GITHUB_OAUTH_CLIENT_ID` / `MC_GITLAB_OAUTH_CLIENT_ID`, token renewal, device-code step (D118) — 67578bb (ships once the owner registers the OAuth apps)
-- [x] S2-H1 approved diffs follow hunk counts, split on the newline byte, show mode/symlink/binary notes; `git apply --numstat` guard blocks mismatched previews (D119) — 2ea7801
-- [x] S2-H2 app part + S2-L2: update links trust only the configured site (+ www twin, feed host) and github.com/thiagocenturion/mergecue-app/releases/; feed streamed with a 64 KB cap; empty site/feed values hide checks and links (D120) — a306f46 (owner part stays in Owner only)
-- [x] S2-M1 skills: unsafe folder names skipped, global before repository, only the handed-off checkout's repository skills, no "follow it" for repository files, prompt controls stripped, paths revealed (D121) — e9998e6
-- [x] S2-L1 bounded skill diff computed once; S2-L3 no MCP registration from a DMG or translocated copy (D122) — 11d9309; S2-L4 stale MergeCue.app untracked — d120675
-- [x] Bundle audit F1: Files and Folders purpose strings (Documents, Desktop, Downloads, removable and network volumes) + usage-string test — 1cf453f
-- [x] Bundle audit F2: move-to-Applications banner (window, popover, setup assistant; Show in Finder, no self-move), manual mcp add command uses the /Applications helper, Launch at login `notInstalled` (D123) — 275c8e8
-- [x] Bundle audit F3: Release binaries stripped (DEPLOYMENT_POSTPROCESSING), dSYMs zipped privately to dist/MergeCue-<v>-dSYMs.zip with UUID check, release-verify fails on unstripped binaries; app 118 MB → 53 MB — 01142f8
-- [x] Bundle audit F4: mergecue-mcp signed with an explicit empty entitlements file (no com.apple.application-identifier); build-app (developerid), release.sh and release-verify.sh fail on any helper entitlement — 41feab2
-- [x] Bundle audit F5: build-app.sh checks team, hardened runtime and Developer ID authority for SIGNING=developerid — 4c63434
-- [x] Bundle audit F6: no Command Line Tools → "Install the Command Line Tools" notice (no Apple dialog), git never run then, demo starts without git (D124) — cad8159
-- [x] Bundle audit F7: http:// instance URLs refused in the connect form and the engine, no ATS exceptions (D125) — 500c807
-- [x] Bundle audit F8: the two literal force unwraps use URL(staticString:) — f4f27e8; F9: the 7 release-build warnings fixed (Developer ID Release build: 0 warnings) — f4fe831
+- [x] CI: generated scheme no longer depends on the XcodeGen version (CI's 2.49 wrote `buildArchitectures`) — bffa087; CI green on fa9ee90
+- [x] B7 + B8 soft scroll edges, empty inbox, AI panel overflow, shadow room, clip-before-glass (D113) — 3fdff17, 7b7b3ea
+- [x] BP-M7 heartbeat without history rows, batched history, finished-task cache; snapshot 120 ms → 24.5 ms (D114) — b9986f0
+- [x] File splits: AppModel, InboxList, SettingsPanes, ChangeRequestPanel, TaskReview, PopoverView, AgentHandoffPanel, snapshots main (pure moves) — dde8c48
+- [x] AM7 provider x setup matrix tests (+ reply write-denial test) — b51058d
+- [x] README / TESTING / DECISIONS refresh (features, setups, release pointers, blocked lists) — b221e82
+- [x] B10 curated snapshots regenerated (+ tabbed popover, License, coach, Prompts only, No AI) — 629cd0d
+- [x] Website follow-ups: SEO title/meta/OG/JSON-LD, sitemap.xml + robots.txt, og-image + PH/X/square stills (website/tools/make-social.mjs), /press page, channel short paths /hn /ph /r /x /li /mcp, CSP checked on the staged site, launch captures (capture-loops.mjs, dist/launch-assets/), dead CSS/JS removed, agents CLS + overflow fixes — 07d83dd, 032c7c7
+- [x] Website: approval button labels match the app (Post Reply, Post Comment / Post N Comments, Apply Patch, Post N Replies) — 8f04381
+- [x] Test flake: AutoSync pause test and other yield/counted-sleep polling loops now wait by time with a bounded deadline (`Tests/MergeCueSyncTests/Support/Waiting.swift`); 10x under load green — 55cd274
+- [x] BP-M7 (c): sync-status-only changes re-read just the statuses in `EngineBackend` (loadState 1.93 ms → 0.13 ms on demo data; full path grows with history, this one doesn't) (D115) — 4b15c56
+- [x] M feature 5: morning digest (on at 9:00, Settings › Notifications), keyboard settings lists triage keys and a taken global shortcut (D116) — c57bbd6
+- [x] N7, N8, N12, N14 UX nice-to-haves (D117); N3 already met; N4, N5, N6, N9, N10, N11, N13 deferred (D117 says why) — 9b8a289
+- [x] M feature 2: browser sign-in (OAuth device flow) for GitHub.com and GitLab.com behind `MC_GITHUB_OAUTH_CLIENT_ID` / `MC_GITLAB_OAUTH_CLIENT_ID`, token renewal, device-code step (D118) — 8dbacba (ships once the owner registers the OAuth apps)
+- [x] S2-H1 approved diffs follow hunk counts, split on the newline byte, show mode/symlink/binary notes; `git apply --numstat` guard blocks mismatched previews (D119) — 807770e
+- [x] S2-H2 app part + S2-L2: update links trust only the configured site (+ www twin, feed host) and github.com/thiagocenturion/mergecue-app/releases/; feed streamed with a 64 KB cap; empty site/feed values hide checks and links (D120) — 22f0e40 (owner part stays in Owner only)
+- [x] S2-M1 skills: unsafe folder names skipped, global before repository, only the handed-off checkout's repository skills, no "follow it" for repository files, prompt controls stripped, paths revealed (D121) — d40a05a
+- [x] S2-L1 bounded skill diff computed once; S2-L3 no MCP registration from a DMG or translocated copy (D122) — a6c7861; S2-L4 stale MergeCue.app untracked — 075360a
+- [x] Bundle audit F1: Files and Folders purpose strings (Documents, Desktop, Downloads, removable and network volumes) + usage-string test — 7ca538a
+- [x] Bundle audit F2: move-to-Applications banner (window, popover, setup assistant; Show in Finder, no self-move), manual mcp add command uses the /Applications helper, Launch at login `notInstalled` (D123) — f541da6
+- [x] Bundle audit F3: Release binaries stripped (DEPLOYMENT_POSTPROCESSING), dSYMs zipped privately to dist/MergeCue-<v>-dSYMs.zip with UUID check, release-verify fails on unstripped binaries; app 118 MB → 53 MB — b42e4e9
+- [x] Bundle audit F4: mergecue-mcp signed with an explicit empty entitlements file (no com.apple.application-identifier); build-app (developerid), release.sh and release-verify.sh fail on any helper entitlement — c870b05
+- [x] Bundle audit F5: build-app.sh checks team, hardened runtime and Developer ID authority for SIGNING=developerid — 369fffb
+- [x] Bundle audit F6: no Command Line Tools → "Install the Command Line Tools" notice (no Apple dialog), git never run then, demo starts without git (D124) — ab9c107
+- [x] Bundle audit F7: http:// instance URLs refused in the connect form and the engine, no ATS exceptions (D125) — 1e1e117
+- [x] Bundle audit F8: the two literal force unwraps use URL(staticString:) — 0adf419; F9: the 7 release-build warnings fixed (Developer ID Release build: 0 warnings) — 1c117b1
 - [x] Help center at website/help/ (index, getting started, GitHub, GitLab, Bitbucket, agents, notifications, license and billing, privacy and security, troubleshooting), linked from the homepage nav and footer, in sitemap.xml and rename.sh (see the commit "Website: help center")
-- [x] App wave 8: MergeCue Help opens `<site>/help/`, hidden without a site URL — 92ef11e
-- [x] App wave 8: bot-token warning in each provider's words (GitHub bot or machine account, GitLab group or project access token, Bitbucket workspace or repository token) — a1b53f5
-- [x] App wave 8: one label per AI action; the CI action is "Investigate with AI" on cards, menus, popover and the board's Failing button; board signals wrap in narrow stack rows (D126) — 38b206e. Website sections/help/demo already matched; homepage screenshot alt text (website/index.html) and the popover/inbox screenshots still show "Investigate" until they are regenerated
+- [x] App wave 8: MergeCue Help opens `<site>/help/`, hidden without a site URL — 42da1d1
+- [x] App wave 8: bot-token warning in each provider's words (GitHub bot or machine account, GitLab group or project access token, Bitbucket workspace or repository token) — 78b249b
+- [x] App wave 8: one label per AI action; the CI action is "Investigate with AI" on cards, menus, popover and the board's Failing button; board signals wrap in narrow stack rows (D126) — bf78ced. Website sections/help/demo already matched; homepage screenshot alt text (website/index.html) and the popover/inbox screenshots still show "Investigate" until they are regenerated
 - [x] App matches the website (owner request): Fix all as a list you choose from, everything without MCP, audit fixes (D127 to D129); With / Without MCP tabs replaced by automatic detection (D130); website 1:1 rule (D131)
 - [x] Tests: the integration suite hung once (2026-12-22). `runProcess` waited only for Foundation's termination callback; it now checks the process itself, stops at its timeout whatever happens, and never waits on a pipe a grandchild holds (RunProcessTests)
-- [x] QA: release bundle re-checked at 004517e (F1, F3, F4, F5 confirmed in the bundle, isolated demo run, helper over MCP): docs/launch/qa/bundle-recheck.md, no blocker — 2f35e56
-- [x] QA: security review of D118 to D139 (docs/launch/qa/security-review-d118-d139.md): no blocker, three Low findings queued — 526aab9
-- [x] CI: the screen guide video test failed in every run since 0575944 because GitHub's runners have Reduce Motion on; the
-  tests set it themselves now and cover both modes — f76d210. CI is green on GitHub with it
+- [x] QA: release bundle re-checked at 7b635a4 (F1, F3, F4, F5 confirmed in the bundle, isolated demo run, helper over MCP): docs/launch/qa/bundle-recheck.md, no blocker — 8751992
+- [x] QA: security review of D118 to D139 (docs/launch/qa/security-review-d118-d139.md): no blocker, three Low findings queued — 22f63bf
+- [x] CI: the screen guide video test failed in every run since c4ac2b4 because GitHub's runners have Reduce Motion on; the
+  tests set it themselves now and cover both modes — 381e958. CI is green on GitHub with it
   (run 51167598456, 2026-12-22)
 - [x] Release: `release-deploy.sh site --publish` refuses while any placeholder is left (`[COMPANY LEGAL NAME]`,
-  `[SUPPORT EMAIL]`, example.com) — 8bb62fa. Site check the same day: no broken page link, anchor or asset, no em dash
+  `[SUPPORT EMAIL]`, example.com) — 24d6a72. Site check the same day: no broken page link, anchor or asset, no em dash
 - [x] QA: launch kit fact-checked against the shipped app and the rivals' READMEs (docs/launch/qa/launch-kit-fact-check.md):
-  15 wrong or outdated claims corrected in the drafts and on the site; K16 to K18 left open — 579ec4e
-- [x] Press page video and poster show the current design (c0e1842); all 18 light launch clips re-recorded into
+  15 wrong or outdated claims corrected in the drafts and on the site; K16 to K18 left open — 3e592cb
+- [x] Press page video and poster show the current design (3d8ad78); all 18 light launch clips re-recorded into
   dist/launch-assets/captures-2026-12-23/ (local, not committed). The dark set followed the same day,
   with versions of the four clips that say Pro for a free launch (`free-launch/`)
 - [x] Security: a review opened from Tasks or the popover starts the agent read-only, like the side panel (gap in audit M3
-  since D101) (D140) — bd719fd
-- [x] QA: release build of 2a1e176 re-checked and all help pages compared with the app
-  (docs/launch/qa/release-candidate-check.md): no bundle blocker, three help pages corrected — bd719fd
+  since D101) (D140) — 26c3f31
+- [x] QA: release build of 72e4769 re-checked and all help pages compared with the app
+  (docs/launch/qa/release-candidate-check.md): no bundle blocker, three help pages corrected — 26c3f31
 - [x] QA: staged website audited as a paid and as a free launch (docs/launch/qa/website-audit.md): added the missing 404 page, and
-  three help pages no longer sell Pro when `launch = free` — 3084b37
+  three help pages no longer sell Pro when `launch = free` — d57d39a
 - [x] App: a damaged database no longer leaves MergeCue unable to open; too new data and a full disk get a plain message (D141),
   help page section, docs/launch/qa/damaged-data-check.md. `scripts/test.sh`: 1,963 passed. CI has been red since
-  51209690169 only because GitHub assigns no macOS runner — 38548e8
+  51209690169 only because GitHub assigns no macOS runner — b30a985
 - [x] QA: review of D140 to D143 (docs/launch/qa/review-d140-d143.md): three defects fixed. The release's domain check passed
   offline and for any `.com.br` name, a checkout link written with `//` lost its address without a word, and a damaged demo
   database could still leave only Quit. 1,964 tests passed. CI's red run 51354142381 was GitHub assigning no macOS runner
@@ -167,10 +169,10 @@ Rules for whoever picks an item:
 - [ ] Website (Jan 12): Product Hunt badge on the site; "Compare" footer link once the seo.md comparison pages exist
 - [x] Release: the 1.0 build takes its site address, update feed, support address, seller name and paid or free launch from
   `config/site.local.conf`, the website's file, and stops when the domain isn't registered or a paid launch has no keys (D142)
-- [x] Website: pricing copy for a paid or a free launch (release/payments.md §7; free block in a comment, swap step in release/checklist.md), `/thanks/` page showing `?app_user_id=` as the license code (§6); `/buy/` skipped (optional); Download buttons keep `download/MergeCue.dmg` — 412af0d
-- [x] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare keeps no per-request logs unless retention/Logpush is turned on (owner: keep them off) — 412af0d
-- [ ] Release, right before publishing 1.0: stop tracking the repo-root `MergeCue.app` again (`git rm -r --cached`, back in
-  `.gitignore`, README line) (D143)
+- [x] Website: pricing copy for a paid or a free launch (release/payments.md §7; free block in a comment, swap step in release/checklist.md), `/thanks/` page showing `?app_user_id=` as the license code (§6); `/buy/` skipped (optional); Download buttons keep `download/MergeCue.dmg` — c68cccf
+- [x] Legal: privacy must cover the weekly update check (GET mergecue.app/version.json, app version + IP to Cloudflare) and the RevenueCat check at every launch; host log retention: Cloudflare keeps no per-request logs unless retention/Logpush is turned on (owner: keep them off) — c68cccf
+- [x] Repository: 1.7 GB of old app builds and pictures out of the history, the test build on a private draft release, a check
+  that stops large files (D144); the website in its own repository `mergecue-web` (D145)
 - [ ] Release (after owner keys): sandbox end-to-end purchase test, release/payments.md §5; record in release/sandbox-test.md
 - [x] Website: every owner detail comes from one private file when the site is staged (`config/site.example.conf` →
   `config/site.local.conf`, `scripts/release-fill-site.py`), and `launch = free` swaps all prices at once. The owner fills it in

@@ -3,7 +3,7 @@
 Is the site ready to publish, as a paid and as a free launch? **Result: two defects found, both fixed. Nothing else
 blocks publishing except the owner's details and domain.**
 
-Method: `scripts/release-deploy.sh site` in a scratch copy of `b5d9dff`, once per launch, with invented owner details. Each
+Method: `scripts/release-deploy.sh site` in a scratch copy of `3febf4a`, once per launch, with invented owner details. Each
 of the 20 pages opened in headless Chrome from a local server that sends the headers in `_headers`. Paid: 320, 390, 768
 and 1440 px wide; free: 390 and 1440; 390 and 1440 in light and dark. That is 200 page renders.
 
@@ -42,5 +42,5 @@ heading levels once.
 
 ## App and CI, same day
 
-`scripts/test.sh` on `b5d9dff`: 1,955 tests passed, none failed. CI run 51249640313 on that commit is red only because
+`scripts/test.sh` on `3febf4a`: 1,955 tests passed, none failed. CI run 51249640313 on that commit is red only because
 GitHub never assigned a macOS runner; its website job passed.

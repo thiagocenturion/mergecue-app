@@ -8,7 +8,7 @@ Run from the repository root after `swift build` (so .build/checkouts exists):
 Only the packages linked into the shipped binaries are listed (the MCP product's dependencies). swift-nio,
 swift-atomics and swift-collections are resolved by SwiftPM but not linked (they serve the SDK's conformance
 executables and EventSource's optional AsyncHTTPClient trait); re-check with `nm` if Package.resolved changes.
-Keep website/legal/acknowledgements.html in step with this list.
+Keep mergecue-web/site/legal/acknowledgements.html in step with this list.
 """
 import pathlib
 import sys

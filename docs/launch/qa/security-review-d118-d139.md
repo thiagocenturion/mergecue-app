@@ -1,6 +1,6 @@
 # Security review of D118 to D139
 
-Date: 2026-12-22 · Commit: 336b6b0 · Method: source review, read-only on code. Nothing here was reproduced in a running
+Date: 2026-12-22 · Commit: c3cee3b · Method: source review, read-only on code. Nothing here was reproduced in a running
 app or with a test: each finding is what the code does when read. Follows `security-audit.md` and `security-audit-2.md`.
 
 **No High or Medium finding, no launch blocker.** Three Low findings and two Info notes.
