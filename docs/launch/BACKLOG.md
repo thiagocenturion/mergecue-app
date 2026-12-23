@@ -118,6 +118,7 @@ Rules for whoever picks an item:
   `[SUPPORT EMAIL]`, example.com) — 8bb62fa. Site check the same day: no broken page link, anchor or asset, no em dash
 
 ## In progress
+- routine (2026-12-23 00:40): QA: fact-check of the launch kit against the shipped app (D118 to D139) — docs/launch/gtm/, docs/launch/qa/
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
