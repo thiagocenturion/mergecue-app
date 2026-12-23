@@ -134,7 +134,7 @@
           </ul>
         </li>
         <li><strong>The prompt</strong>: MergeCue&rsquo;s or one of <a href="#prompts">yours</a>, and <span class="ui">Include pull request details</span> (title, author, description and comments).</li>
-        <li><span class="ui">Open in Claude Code</span> (or Codex) starts the agent in Terminal, in your mapped checkout, with the prompt filled in. <span class="ui">Copy command</span> or <span class="ui">Copy prompt</span> lets you paste it anywhere.</li>
+        <li><span class="ui">Open in Claude Code</span> (or Codex) starts the agent in Terminal, in your mapped checkout, with the prompt filled in. <span class="ui">Copy command</span> or <span class="ui">Copy prompt</span> lets you paste it anywhere. If the agent&rsquo;s desktop app is on your Mac, the arrow beside the button can open that instead: it fills in the prompt, and you press Return there.</li>
       </ul>
       <p>With MCP, the task moves on by itself: the agent claims it, MergeCue shows its progress, and the task ends up <span class="ui">Waiting for your review</span>. Without MCP, MergeCue doesn&rsquo;t track the agent: mark the task done when it&rsquo;s finished, or <a href="#paste">paste the answer</a>.</p>
 
@@ -179,7 +179,7 @@
       <h2 id="review-with-ai">Review with AI: findings as drafts</h2>
       <p>On someone else&rsquo;s pull request, <span class="ui">Review with AI</span> asks your agent for a review. Its menu has <span class="ui">Full review</span>, <span class="ui">Nits and conventions</span> and <span class="ui">Logic and performance</span>. On your own pull request, <span class="ui">Self-review with AI</span> does the same before you ask others.</p>
       <ul>
-        <li>The agent runs read-only: Claude Code in plan mode, Codex in its read-only sandbox. It changes no code.</li>
+        <li>MergeCue opens the agent read-only in Terminal: Claude Code in plan mode, Codex in its read-only sandbox. If you paste the prompt yourself or open the desktop app, the agent uses the permissions you set there.</li>
         <li>Its findings come back as <strong>draft inline comments</strong> on the diff, each with a file, a line and a severity (blocking, suggestion, nit or question). MergeCue checks every file and line against the pull request&rsquo;s diff.</li>
         <li>For each draft: <span class="ui">Edit</span>, <span class="ui">Discard</span> (and <span class="ui">Restore</span>), or <span class="ui">Post&hellip;</span>. Select several and click <span class="ui">Post 3 Selected</span> to approve them together (<span class="ui">Post 3 Comments</span>). <span class="ui">Run Again</span> discards the findings and asks again.</li>
         <li>If new commits arrived after the review, posting is blocked so a comment never lands on the wrong line.</li>

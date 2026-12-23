@@ -224,14 +224,17 @@ extension EngineBackend {
             let agent = try detected(kind)
             let handoff = try await engine.handoff(for: id)
             let prompt = custom ?? HandoffCommandBuilder.prompt(for: id, handoffCode: handoff.handoffCode)
-            _ = try await runtime.openPromptInAgent(agent: agent, label: id.rawValue, directory: directory, prompt: prompt)
+            let readOnly = try await opensReadOnly(id)
+            _ = try await runtime.openPromptInAgent(agent: agent, label: id.rawValue, directory: directory, prompt: prompt, readOnly: readOnly)
             try await engine.recordHandoffCopied(id, agentName: kind.displayName)
-            return AppCommandResult(message: "Opened \(kind.displayName) in a new Terminal window at \(UIFormat.abbreviatedPath(directory)). "
+            return AppCommandResult(message: "Opened \(kind.displayName)\(readOnly ? " read-only" : "") in a new Terminal window at \(UIFormat.abbreviatedPath(directory)). "
                                         + "The task stays “\(handoff.statusText)” until the agent claims it.",
                                     tone: .success)
         case .openPromptInAgent(let id, let kind, let directory, let prompt):
-            _ = try await runtime.openPromptInAgent(agent: try detected(kind), label: id.rawValue, directory: directory, prompt: prompt)
-            return AppCommandResult(message: "Opened \(kind.displayName) in a new Terminal window at \(UIFormat.abbreviatedPath(directory)). "
+            let readOnly = try await opensReadOnly(id)
+            _ = try await runtime.openPromptInAgent(agent: try detected(kind), label: id.rawValue, directory: directory, prompt: prompt,
+                                                    readOnly: readOnly)
+            return AppCommandResult(message: "Opened \(kind.displayName)\(readOnly ? " read-only" : "") in a new Terminal window at \(UIFormat.abbreviatedPath(directory)). "
                                         + "When it's done, paste its answer into the task.",
                                     tone: .success)
         case .openReviewInAgent(let key, let kind, let directory, let prompt):

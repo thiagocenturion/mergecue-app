@@ -39,6 +39,12 @@ extension EngineBackend {
         }
     }
 
+    /// A review task starts the agent read-only wherever it is opened from (side panel, Tasks, popover): it changes no
+    /// code, and its prompt is about text other people wrote (M3).
+    func opensReadOnly(_ id: TaskID) async throws -> Bool {
+        try await runtime.engine.taskDetail(id).task.type == .review
+    }
+
     nonisolated static func findingsMessage(_ count: Int) -> String {
         switch count {
         case 0: "The agent found nothing to comment on. Nothing was posted."

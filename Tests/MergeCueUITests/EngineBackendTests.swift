@@ -86,6 +86,23 @@ struct EngineBackendTests {
         #expect(info.ipcRunning == false)
     }
 
+    /// M3: a review is a task too (D101), so opening it from Tasks or the popover is read-only like the side panel.
+    @Test func onlyReviewTasksOpenTheAgentReadOnly() async throws {
+        let harness = try await DemoBackendHarness.start()
+        defer { Task { await harness.stop() } }
+        let backend = harness.backend
+        var state = await harness.state()
+        let open = try #require(state.changeRequests.first { $0.summary.state == .open })
+        let item = try #require(state.attention.first { $0.thread != nil && $0.linkedTaskID == nil })
+
+        _ = try await backend.perform(.startReviewTask(open.key))
+        let fix = try #require(try await backend.perform(.createTask(attentionID: item.id, type: .fixReview)).createdTaskID)
+        state = await harness.state()
+        let review = try #require(state.tasks.first { $0.task.type == .review && $0.task.origin.changeRequest == open.key })
+        #expect(try await backend.opensReadOnly(review.id))
+        #expect(try await !backend.opensReadOnly(fix))
+    }
+
     @Test func attentionAndTaskCommands() async throws {
         let harness = try await DemoBackendHarness.start()
         defer { Task { await harness.stop() } }
