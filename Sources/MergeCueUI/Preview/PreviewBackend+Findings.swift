@@ -68,7 +68,7 @@ extension PreviewBackend {
                 task.resultSummary = parsed.summary
                 task.lease = nil
             }
-            return AppCommandResult(message: "\(findings.count) finding\(findings.count == 1 ? "" : "s") added as draft comments. Nothing was posted.", tone: .success)
+            return AppCommandResult(message: EngineBackend.findingsMessage(findings.count), tone: .success)
         case .editFinding(let id, let findingID, let body):
             try updateFinding(id, findingID) { finding in
                 let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -58,7 +58,11 @@ extension AppModel {
     public func confirmApproval() async {
         guard let key = pendingApproval else { return }
         pendingApproval = nil
-        await send(.approveChangeRequest(key))
+        // Read first: the approval's refresh can bring new commits or the verdict.
+        let review = reviewTask(for: key).flatMap { cleanReviewStep($0) == nil ? nil : $0 }
+        guard await send(.approveChangeRequest(key)) != nil, let review else { return }
+        // Approving is what a review with nothing left to post was waiting for (D148).
+        await send(.markTaskDone(review.id))
     }
 
     /// "Approve acme/payments-api #42?" for the confirmation alert.

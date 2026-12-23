@@ -11,8 +11,8 @@ extension MergeCuePreview {
     }
 
     /// Adds a Review with AI task to the review-requested GitHub pull request: `ready_for_review` with three draft
-    /// findings (or `waiting_for_agent` with none when `ready` is false).
-    public nonisolated static func addReviewTask(_ state: inout AppState, now: Date, ready: Bool = true) {
+    /// findings, or none when the review is `clean` (or `waiting_for_agent` with none when `ready` is false).
+    public nonisolated static func addReviewTask(_ state: inout AppState, now: Date, ready: Bool = true, clean: Bool = false) {
         guard let key = reviewedChangeRequest(state), let snapshot = state.changeRequests.first(where: { $0.key == key }) else { return }
         let summary = snapshot.summary
         let id = TaskID(rawValue: "mc_rv1ew1") ?? TaskID.generate()
@@ -25,7 +25,7 @@ extension MergeCuePreview {
             +        return .seconds(base + jitter.next())
                  }
             """
-        let findings: [ReviewFinding] = ready ? [
+        let findings: [ReviewFinding] = ready && !clean ? [
             ReviewFinding(id: "fnd_preview001", path: path, line: 40, severity: .blocking,
                           body: "The delay grows without a cap: after 12 attempts this waits more than an hour. Clamp it to `maxDelay`.",
                           headSHA: summary.headSHA, diffHunk: hunk, reportedBy: .agent, createdAt: now),
@@ -44,7 +44,10 @@ extension MergeCuePreview {
                                          sourceBranch: summary.sourceBranch, targetBranch: summary.targetBranch),
             agentLabel: ready ? "Claude Code" : nil, handoffCode: "K7Q2M9XD", findings: findings
         )
-        if ready { task.resultSummary = "Solid change overall. One real problem: the retry delay has no upper bound." }
+        if ready {
+            task.resultSummary = clean ? "The dark-mode colors and the contrast fix look right. Nothing to change."
+                : "Solid change overall. One real problem: the retry delay has no upper bound."
+        }
         state.tasks.append(TaskRecord(task: task, activities: [
             TaskActivity(id: "act_rv_1", taskID: id, at: task.createdAt, actor: .user, kind: .created,
                          message: "Review with AI task created by you", toState: .waitingForAgent),

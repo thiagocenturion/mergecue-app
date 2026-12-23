@@ -23,6 +23,7 @@ extension MergeCueEngine {
         }
         let lease = newLease(agentName: params.agentName, runID: params.runID)
         let reclaim = task.state == .stale
+        let reviewHead = await reviewStartHead(task)
         let updated = try await transition(
             task, on: .claim, by: .agent, actorName: params.agentName,
             message: "\(reclaim ? "Re-claimed" : "Claimed") by \(params.agentName); lease expires at \(Self.wireDate(lease.expiresAt)).",
@@ -31,6 +32,7 @@ extension MergeCueEngine {
             $0.lease = lease
             $0.agentLabel = params.agentName
             $0.agentSessionID = params.runID
+            if let reviewHead { $0.trigger.headSHA = reviewHead }
         }
         await appendAudit(actor: "agent:\(params.agentName)", action: IPCMethod.claimTask.rawValue, target: task.id.rawValue, outcome: .succeeded, taskID: task.id)
         return ClaimTaskResult(

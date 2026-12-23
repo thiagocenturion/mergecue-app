@@ -43,6 +43,12 @@ struct FindingsPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .help("The agent's summary. Untrusted: shown as text.")
             }
+            if let note = Self.cleanNote(model.cleanReviewStep(record), approval: model.approvalRoute(task.origin.changeRequest)) {
+                Label(note, systemImage: "info.circle")
+                    .scaledFont(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if case .browser(_, let reason) = route, !drafts.isEmpty {
                 Label(reason, systemImage: "info.circle")
                     .scaledFont(.system(size: 12))
@@ -52,10 +58,41 @@ struct FindingsPanel: View {
         }
     }
 
-    /// One primary action: Post (or Copy) the selected drafts; Mark Done and Discard are secondary.
+    /// What to know before the next step of a review with nothing left to post (D148).
+    static func cleanNote(_ step: AppModel.CleanReviewStep?, approval: ActionRoute?) -> String? {
+        switch step {
+        case .approve?:
+            if case .browser(_, let reason)? = approval { "Look over the changes before you approve. \(reason)" }
+            else { "Look over the changes before you approve." }
+        case .runAgain?: "New commits arrived after this review started. Run it again to cover them."
+        case .finish?, nil: nil
+        }
+    }
+
+    /// One primary action: Post (or Copy) the selected drafts, or the next step when none is left (D148); the rest is
+    /// secondary. In a narrow column (the side panel) the buttons take two rows.
     private func footer(_ route: ActionRoute) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                mainActions(route)
+                againActions
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) { mainActions(route) }
+                HStack(spacing: 10) { againActions }
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private func mainActions(_ route: ActionRoute) -> some View {
         let chosen = drafts.filter { selection.contains($0.id) }
-        return HStack(spacing: 10) {
+        let step = model.cleanReviewStep(record)
+        let key = task.origin.changeRequest
+        Group {
+            if step == .approve { ApproveButton(model: model, changeRequest: key, fullWidth: false, size: .small) }
             if !drafts.isEmpty {
                 Button {
                     Task { await model.postFindings(record, ids: chosen.map(\.id)) }
@@ -71,16 +108,35 @@ struct FindingsPanel: View {
                       ? "Copies the selected comments and opens \(task.origin.providerKind.displayName)"
                       : "Shows the exact comments to approve before anything is posted")
             }
-            Button("Mark Done") { Task { await model.send(.markTaskDone(task.id)) } }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
-                .help(drafts.isEmpty ? "Finish the review" : "Finish the review; drafts that are left are not posted")
-            Button("Run Again") { Task { await model.send(.rejectResult(task.id, note: nil)) } }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
-                .help("Discard these findings and hand the review to the agent again")
-            SendBackButton(model: model, record: record, size: .small)
-            Spacer(minLength: 0)
+            if step == .runAgain { runAgainButton.buttonStyle(GradientButtonStyle(size: .small)) }
+            if step != nil, step != .approve, model.showsApprove(key) {
+                ApproveButton(model: model, changeRequest: key, fullWidth: false, prominent: false, size: .small)
+            }
+            if step == .finish {
+                markDoneButton.buttonStyle(GradientButtonStyle(size: .small))
+            } else {
+                markDoneButton.buttonStyle(SecondaryButtonStyle(size: .small))
+            }
         }
-        .padding(.top, 4)
+        .fixedSize()
+    }
+
+    private var markDoneButton: some View {
+        Button("Mark Done") { Task { await model.send(.markTaskDone(task.id)) } }
+            .help(drafts.isEmpty ? "Finish the review" : "Finish the review; drafts that are left are not posted")
+    }
+
+    private var runAgainButton: some View {
+        Button("Run Again") { Task { await model.send(.rejectResult(task.id, note: nil)) } }
+            .help(task.findings.isEmpty ? "Hand the review to the agent again" : "Discard these findings and hand the review to the agent again")
+    }
+
+    @ViewBuilder
+    private var againActions: some View {
+        if model.cleanReviewStep(record) != .runAgain {
+            runAgainButton.buttonStyle(SecondaryButtonStyle(size: .small)).fixedSize()
+        }
+        SendBackButton(model: model, record: record, size: .small)
     }
 
     /// Drafts first (blocking, question, suggestion, nit), then posted, then discarded.

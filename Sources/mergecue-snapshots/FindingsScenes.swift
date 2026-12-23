@@ -14,6 +14,15 @@ func findingsScenes() -> [Scene] {
     return [
         Scene(name: "window-review-findings", size: NSSize(width: 1_560, height: 1_100), configure: openReview,
               kind: window, prepare: { MergeCuePreview.addReviewTask(&$0, now: now) }),
+        Scene(name: "window-review-clean", size: NSSize(width: 1_560, height: 900), configure: openReview,
+              kind: window, prepare: { MergeCuePreview.addReviewTask(&$0, now: now, clean: true) }),
+        Scene(name: "window-task-review-clean", size: NSSize(width: 1_400, height: 800), configure: { model in
+            model.screen = .tasks
+            model.selectedTaskID = model.state.tasks.first { $0.task.type == .review }?.id
+        }, kind: window, prepare: { state in
+            MergeCuePreview.addReviewTask(&state, now: now, clean: true)
+            for index in state.accounts.indices { state.accounts[index].account.writesEnabled = true }
+        }),
         Scene(name: "window-review-task-handoff", size: windowSize, configure: { model in
             model.selectedAgentKind = .codex
             openReview(model)

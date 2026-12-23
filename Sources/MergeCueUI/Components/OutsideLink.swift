@@ -42,19 +42,21 @@ struct ApproveButton: View {
     var prominent = true
     /// The regular size, for a narrow detail where it sits below Review with AI beside the review mark (D73).
     var compact = false
+    /// A set size, for a row of other buttons.
+    var size: ButtonSize?
 
     var body: some View {
         let route = model.approvalRoute(changeRequest)
         Button {
             model.approve(changeRequest)
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: size == .small ? 6 : 8) {
                 Image(systemName: "checkmark.seal").accessibilityHidden(true)
                 Text("Approve").lineLimit(1)
                 if route?.opensBrowser == true { OutsideLinkGlyph(size: 12) }
             }
         }
-        .modifier(ApproveButtonStyle(prominent: prominent, size: compact || (prominent && !fullWidth) ? .regular : .large, fullWidth: fullWidth))
+        .modifier(ApproveButtonStyle(prominent: prominent, size: size ?? (compact || (prominent && !fullWidth) ? .regular : .large), fullWidth: fullWidth))
         .help(Self.help(route, kind: changeRequest.kind))
         .accessibilityLabel(route?.opensBrowser == true ? "Approve in \(changeRequest.kind.displayName)" : "Approve")
         .accessibilityHint(Self.help(route, kind: changeRequest.kind))

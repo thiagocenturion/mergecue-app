@@ -74,7 +74,7 @@ struct PasteFindingsSheet: View {
                 Button("Cancel", action: dismiss)
                     .buttonStyle(SecondaryButtonStyle(size: .small))
                     .keyboardShortcut(.cancelAction)
-                Button("Add Findings") {
+                Button((try? parsed?.get())?.findings.isEmpty == true ? "Continue" : "Add Findings") {
                     isSubmitting = true
                     Task {
                         let result = await model.send(.submitPastedFindings(record.id, text: text))

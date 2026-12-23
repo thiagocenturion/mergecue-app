@@ -43,7 +43,10 @@ struct ScrollHiddenEdges: Equatable {
 struct ScrollEdgeFade: ViewModifier {
     var axis: Axis
     var length: CGFloat
+    /// The scroll view also scrolls sideways: what goes out on the left fades too.
+    var sideways = false
     @State private var hidden = ScrollHiddenEdges()
+    @State private var hidesLeft = false
     @Environment(\.blurredHeader) private var blurredHeader
 
     func body(content: Content) -> some View {
@@ -53,7 +56,24 @@ struct ScrollEdgeFade: ViewModifier {
             .onScrollGeometryChange(for: ScrollHiddenEdges.self) { ScrollHiddenEdges($0, axis: axis) } action: { _, edges in
                 hidden = edges
             }
-            .mask { mask.padding(.top, -headerReach) }
+            .onScrollGeometryChange(for: Bool.self) { sideways && ScrollHiddenEdges($0, axis: .horizontal).leading } action: { _, hides in
+                hidesLeft = hides
+            }
+            .mask {
+                Group {
+                    if sideways { mask.mask { leftFade } } else { mask }
+                }
+                .padding(.top, -headerReach)
+            }
+    }
+
+    private var leftFade: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.black.opacity(hidesLeft ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: 28)
+            Rectangle().fill(.black)
+        }
+        .animation(.easeOut(duration: 0.18), value: hidesLeft)
     }
 
     /// The content continues under a blurring header (`scrollHeader`), beyond the scroll view's own frame: the mask
@@ -79,7 +99,7 @@ struct ScrollEdgeFade: ViewModifier {
 
 extension View {
     /// Soft edges where content is scrolled out of sight (see `ScrollEdgeFade`). Apply to the `ScrollView`.
-    func scrollEdgeFade(_ axis: Axis = .vertical, length: CGFloat = 16) -> some View {
-        modifier(ScrollEdgeFade(axis: axis, length: length))
+    func scrollEdgeFade(_ axis: Axis = .vertical, length: CGFloat = 16, sideways: Bool = false) -> some View {
+        modifier(ScrollEdgeFade(axis: axis, length: length, sideways: sideways))
     }
 }

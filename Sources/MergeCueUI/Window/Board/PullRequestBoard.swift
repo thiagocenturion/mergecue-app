@@ -17,8 +17,6 @@ struct PullRequestBoard: View {
     @FocusState private var boardFocused: Bool
 
     private var isList: Bool { presentation == .list }
-    /// Blocks sit side by side only while each keeps a column of cards.
-    static let minBlockWidth: CGFloat = 340
 
     var body: some View {
         let content = model.board(key)
@@ -29,16 +27,18 @@ struct PullRequestBoard: View {
                                     message: "Connect GitHub, GitLab or Bitbucket Cloud in Settings › Accounts.")
                 } else {
                     ScrollViewReader { proxy in
-                        ScrollView {
+                        ScrollView(isList ? .vertical : [.vertical, .horizontal]) {
                             Group {
                                 if isList { listBody(content) } else { gridBody(content) }
                             }
-                            .padding(.horizontal, isList ? 12 : 22)
+                            .padding(.horizontal, isList ? 12 : BoardReach.margin)
                             .padding(.top, isList ? 12 : 18)
                             .padding(.bottom, 40)
                             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                            .modifier(BoardSidewaysRoom(model: model, key: key, content: content, isActive: !isList, width: width))
                         }
-                        .scrollEdgeFade()
+                        .modifier(BoardSidewaysScroll(isActive: !isList))
+                        .scrollEdgeFade(sideways: !isList)
                         .shadowRoom()
                         .staggerWindow()
                         .auroraFollowsScroll()
@@ -69,34 +69,44 @@ struct PullRequestBoard: View {
         // Collapsed blocks build nothing; the others build only the cards on screen (lazy columns, D86).
         VStack(alignment: .leading, spacing: 22) {
             BoardNotices(model: model, key: key)
+                .modifier(BoardPanelInsetPadding())
+                .boardStaysPut()
             if content.hasCards {
                 ForEach(content.rows, id: \.self) { row in
                     let sections = row.compactMap(content.section(id:))
-                    if sections.count > 1, width / CGFloat(sections.count) >= Self.minBlockWidth {
-                        let shared = (width - 18 * CGFloat(sections.count - 1)) / CGFloat(sections.count)
-                        HStack(alignment: .top, spacing: 18) {
+                    if BoardReach.isSideBySide(sections.count, width: width) {
+                        let shared = (width - BoardReach.blockSpacing * CGFloat(sections.count - 1)) / CGFloat(sections.count)
+                        HStack(alignment: .top, spacing: BoardReach.blockSpacing) {
                             ForEach(sections) { section in
-                                block(section, content: content, width: shared, reachesTrailingEdge: section.id == sections.last?.id)
+                                block(section, content: content, width: shared, makesRoom: false)
                                     .frame(maxWidth: .infinity, alignment: .top)
                             }
                         }
                     } else {
-                        ForEach(sections) { section in block(section, content: content, width: width, reachesTrailingEdge: true) }
+                        ForEach(sections) { section in block(section, content: content, width: width, makesRoom: true) }
                     }
                 }
                 newGroupZone
+                    .modifier(BoardPanelInsetPadding())
+                    .boardStaysPut()
             } else {
                 BoardEmptyState(model: model, key: key)
+                    .modifier(BoardPanelInsetPadding())
+                    .boardStaysPut()
             }
-            if key == .reviews { ReviewCoverageNote(model: model) }
+            if key == .reviews {
+                ReviewCoverageNote(model: model)
+                    .modifier(BoardPanelInsetPadding())
+                    .boardStaysPut()
+            }
         }
         .animation(Motion.smooth, value: session.tileID != nil)
         .animation(Motion.smooth, value: content.rows)
     }
 
-    private func block(_ section: BoardSection, content: BoardContent, width: CGFloat, reachesTrailingEdge: Bool) -> some View {
+    private func block(_ section: BoardSection, content: BoardContent, width: CGFloat, makesRoom: Bool) -> some View {
         BoardSectionView(model: model, key: key, section: section, content: content, availableWidth: width,
-                         reachesTrailingEdge: reachesTrailingEdge, session: session,
+                         makesRoom: makesRoom, session: session,
                          renamingGroupID: $renamingGroupID, boardFocused: $boardFocused)
             .transition(.opacity)
     }

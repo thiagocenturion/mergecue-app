@@ -42,6 +42,13 @@ extension MergeCueEngine {
         try await database.tasks(states: TaskState.active).first { $0.type == .review && $0.origin.changeRequest == key }
     }
 
+    /// For a review handed to an agent (again), the commit it reads from now on: a review is about the commits that were
+    /// there when it started, so the app can tell when newer ones arrived (D148). Nil for other tasks.
+    func reviewStartHead(_ task: MCTask) async -> String? {
+        guard task.type == .review else { return nil }
+        return try? await database.snapshot(task.origin.changeRequest)?.summary.headSHA
+    }
+
     // MARK: Owner paste (Without MCP)
 
     /// "Paste findings": the owner hands in the findings block of a review the agent ran Without MCP. Checked exactly

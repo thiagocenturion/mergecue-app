@@ -21,6 +21,26 @@ extension AppModel {
         return drafts.isEmpty ? nil : (record, drafts)
     }
 
+    /// The next step for a review with no draft left to post (D148): nothing was found, or the owner discarded it all.
+    public nonisolated enum CleanReviewStep: Sendable, Hashable {
+        /// Someone else's open change request the owner has not approved: Approve is the main action.
+        case approve
+        /// Commits arrived after the review started, so "nothing found" says nothing about them.
+        case runAgain
+        /// The owner's own change request, one they approved already, or a review whose comments were posted.
+        case finish
+    }
+
+    public func cleanReviewStep(_ record: TaskRecord) -> CleanReviewStep? {
+        let task = record.task
+        guard record.state == .readyForReview, !task.findings.contains(where: \.isDraft) else { return nil }
+        let key = task.origin.changeRequest
+        guard showsApprove(key) else { return .finish }
+        let reviewed = task.findings.first?.headSHA ?? task.trigger.headSHA
+        if let reviewed, let head = snapshot(key)?.summary.headSHA, !CommitID.same(reviewed, head) { return .runAgain }
+        return task.findings.contains { $0.status == .posted } ? .finish : .approve
+    }
+
     /// Where posting a review's findings runs: in the app when the account's writes are on and the token can comment
     /// on lines, else on the provider page, with the comment copied first (as D59 does for replies).
     public func findingsRoute(_ record: TaskRecord) -> ActionRoute {

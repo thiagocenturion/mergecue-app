@@ -69,6 +69,27 @@ struct ReviewFindingsEngineTests {
         #expect(context.instructions.contains { $0.contains("submit_review_findings") && $0.contains("Do not edit any file") })
     }
 
+    /// D148: a review is about the commits that were there when it started, so a claim and Run Again move that on.
+    @Test func claimingAndRunningAgainStartFromTheNewestCommits() async throws {
+        let h = try await Self.makeHarness()
+        defer { Task { await h.engine.stop() } }
+        func push(_ head: String) async throws {
+            var snapshot = Fixture.snapshot()
+            snapshot.summary.headSHA = head
+            _ = try await h.db.applySyncBatch(SyncBatch(account: Fixture.github, snapshots: [snapshot], events: [], attentionUpserts: [], syncedAt: Fixture.start))
+        }
+        let created = try await h.engine.createReviewTask(for: Fixture.cr())
+        #expect(created.trigger.headSHA == Fixture.base)
+        try await push("bbbbbbbb1111")
+        let claim = try await h.ok(ClaimTaskParams(taskID: created.id, agentName: "Claude Code", expectedVersion: try await h.task(created.id).version))
+        #expect(try await h.task(created.id).trigger.headSHA == "bbbbbbbb1111")
+        _ = try await h.ok(SubmitReviewFindingsParams(taskID: created.id, leaseID: claim.leaseID, expectedVersion: claim.version, summary: "Fine.", findings: []))
+        #expect(try await h.task(created.id).state == .readyForReview)
+        try await push("cccccccc2222")
+        #expect(try await h.task(created.id).trigger.headSHA == "bbbbbbbb1111", "a push doesn't change what was reviewed")
+        #expect(try await h.engine.rejectResult(created.id).trigger.headSHA == "cccccccc2222")
+    }
+
     // MARK: MCP
 
     @Test func submittedFindingsAreCheckedStoredAndSanitized() async throws {

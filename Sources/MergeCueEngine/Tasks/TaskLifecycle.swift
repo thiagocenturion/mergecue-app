@@ -124,13 +124,17 @@ extension MergeCueEngine {
     /// send-back without a note clears an older one.
     @discardableResult
     public func rejectResult(_ id: TaskID, note: String? = nil) async throws(EngineError) -> MCTask {
-        if (try? await requireTask(id))?.state == .readyForReview { await renewCheckout(id, replacingOutdated: true) }
+        let rejected = try? await requireTask(id)
+        if rejected?.state == .readyForReview { await renewCheckout(id, replacingOutdated: true) }
+        var reviewHead: String?
+        if let rejected { reviewHead = await reviewStartHead(rejected) }
         let at = now
         let preview = OwnerFeedback.make(note: note, createdAt: at, previousSummary: nil)
         let message = preview == nil
             ? "Result discarded by you; nothing was written. Task ready to start again."
             : "Sent back to the agent with your notes; nothing was written. Note: \(preview?.note ?? "")"
-        return try await userTransition(id, .rejectResult, message: message) {
+        return try await userTransition(id, .rejectResult, message: message) { [reviewHead] in
+            if let reviewHead { $0.trigger.headSHA = reviewHead }
             $0.ownerFeedback = OwnerFeedback.make(note: note, createdAt: at, previousSummary: $0.resultSummary)
             $0.lease = nil
             $0.resultSummary = nil

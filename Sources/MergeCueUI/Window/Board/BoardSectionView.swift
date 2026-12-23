@@ -16,8 +16,9 @@ struct BoardSectionView: View {
     let content: BoardContent
     /// The width the board gives this block, used until the block has measured itself (first frame).
     var availableWidth: CGFloat = 0
-    /// The block ends at the board's trailing edge: its header makes room for a panel over the board (D87).
-    var reachesTrailingEdge = false
+    /// The block has the board's whole width: its header, and its rows as a list, get narrower beside a panel over the
+    /// board (D87, D147). Blocks side by side keep their width; the board scrolls sideways to them.
+    var makesRoom = false
     let session: BoardDragSession
     @Binding var renamingGroupID: String?
     var boardFocused: FocusState<Bool>.Binding
@@ -33,17 +34,20 @@ struct BoardSectionView: View {
         let isCollapsed = model.isBoardSectionCollapsed(section, in: key)
         let isTarget = session.tileID != nil && session.targetSectionID == section.id
         let isList = model.isBoardBlockList(section.id, in: key)
+        // Without cards in columns the whole block fits beside a panel and stays put while the board scrolls sideways.
+        let fits = makesRoom && (isList || isCollapsed || section.tiles.isEmpty)
         VStack(alignment: .leading, spacing: 14) {
             if section.hasHeader {
                 BoardSectionHeader(model: model, key: key, section: section, presentation: .grid, rows: content.rows, isCollapsed: isCollapsed,
                                    renamingGroupID: $renamingGroupID)
-                    .modifier(BoardPanelInsetPadding(isActive: reachesTrailingEdge, alreadyInset: section.group == nil ? 0 : 16))
+                    .modifier(BoardPanelInsetPadding(isActive: makesRoom && !fits))
                     .onDrag {
                         session.end()
                         session.blockID = section.id
                         return NSItemProvider(object: section.title as NSString)
                     }
                     .onDrop(of: BoardDrop.types, delegate: BoardSectionDropDelegate(model: model, key: key, session: session, section: section))
+                    .boardStaysPut(makesRoom && !fits, at: BoardReach.margin + (section.group == nil ? 0 : BoardReach.trayPadding))
             }
             if !isCollapsed {
                 if section.tiles.isEmpty {
@@ -63,8 +67,9 @@ struct BoardSectionView: View {
                 }
             }
         }
-        .padding(section.group == nil ? 0 : 16)
+        .padding(section.group == nil ? 0 : BoardReach.trayPadding)
         .background { tray(isTarget: isTarget) }
+        .modifier(BoardPanelInsetPadding(isActive: fits))
         .onDrop(of: BoardDrop.types, delegate: BoardSectionDropDelegate(model: model, key: key, session: session, section: section))
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             geometry.size = size
@@ -88,6 +93,7 @@ struct BoardSectionView: View {
         .opacity(session.blockID == section.id ? 0.45 : 1)
         .scaleEffect(session.blockID == section.id ? 0.985 : 1)
         .animation(Motion.hover, value: session.blockID == section.id)
+        .boardStaysPut(fits)
     }
 
     @ViewBuilder
@@ -108,8 +114,8 @@ struct BoardSectionView: View {
     /// The block's cards in columns, each a lazy stack (D86): only the cards on screen are built, measured and laid
     /// out, and a card that scrolls away is let go. Cards are placed by `AppModel.boardColumns`.
     private var columns: some View {
-        let width = (width > 0 ? width : availableWidth) - (section.group == nil ? 0 : 32)
-        let count = BoardMasonryLayout.columns(for: width, minColumnWidth: 310, spacing: 14)
+        let width = (width > 0 ? width : availableWidth) - (section.group == nil ? 0 : 2 * BoardReach.trayPadding)
+        let count = BoardMasonryLayout.columns(for: width, minColumnWidth: BoardReach.minColumnWidth, spacing: BoardReach.columnSpacing)
         let columns = model.boardColumns(section, in: key, count: count)
         return HStack(alignment: .top, spacing: 14) {
             ForEach(columns.indices, id: \.self) { index in

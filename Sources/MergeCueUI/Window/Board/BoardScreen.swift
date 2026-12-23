@@ -54,6 +54,7 @@ struct BoardScreen<Board: View, Detail: View, Inspector: View>: View {
                     // Headers make room for the panels so their filters and menus stay reachable (cheap: only they
                     // lay out again); cards keep their places under the panels.
                     .environment(\.boardPanelInset, covered)
+                    .environment(\.boardWidth, total)
                     .clipShape(BoardViewport(covered: covered - (showsDetail ? SplitDivider.thickness / 2 : 0)))
                 HStack(spacing: 0) {
                     if showsDetail {
@@ -110,17 +111,17 @@ private nonisolated struct BoardViewport: Shape {
 extension EnvironmentValues {
     /// How much of the board's trailing edge the panels cover (D87).
     @Entry var boardPanelInset: CGFloat = 0
+    /// The board's own width, panels or not.
+    @Entry var boardWidth: CGFloat = 0
 }
 
 /// Trailing room for the panels over the board (D87), for a header whose trailing controls would sit under them.
 /// It reads the inset itself, so a panel opening re-runs this modifier only.
 struct BoardPanelInsetPadding: ViewModifier {
     var isActive = true
-    /// Trailing room the view already has inside the board (a group's tray padding), taken off the inset.
-    var alreadyInset: CGFloat = 0
     @Environment(\.boardPanelInset) private var inset
 
     func body(content: Content) -> some View {
-        content.padding(.trailing, isActive && inset > 0 ? max(0, inset - alreadyInset) : 0)
+        content.padding(.trailing, isActive ? max(0, inset) : 0)
     }
 }

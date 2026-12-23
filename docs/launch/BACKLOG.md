@@ -137,8 +137,12 @@ Rules for whoever picks an item:
   database could still leave only Quit. 1,964 tests passed. CI's red run 51354142381 was GitHub assigning no macOS runner
 - [x] App: the Inbox detail no longer covers the list in a small window, and every split screen keeps both columns whole in
   every text size (D146, `SplitFitTests`). 1,967 tests passed
+- [x] App: a grid scrolls sideways to the cards under an open panel, only while some are covered (D147,
+  `BoardSidewaysScrollTests`); a review with no findings offers Approve (D148, `CleanReviewTests`). 1,975 tests passed
 
 ## In progress
+- layout agent, for lead (2026-12-23 18:50): every column in every split view can be dragged, keeps its minimum and
+  survives any resize, like Slack's three columns, with a stress test — App (Sources/, Tests/; nobody else writes there)
 - lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 Apple silicon and
   Intel, macOS 26), a workflow started by hand — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 
