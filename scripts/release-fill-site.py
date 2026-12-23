@@ -47,6 +47,19 @@ FREE_LAUNCH = {
          "MergeCue 1.0 is free with every feature during the launch, so there is nothing to buy yet and Settings has no "
          "License page. This is how it works once Pro arrives in an update."),
     ],
+    "help/agents.html": [
+        ("</span>, or the Free plan: the full prompt.", "</span>: the full prompt."),
+        (' Fix all feedback is part of <a href="license-and-billing.html#plans">Pro</a>.', ""),
+    ],
+    "help/connect-github.html": [
+        ('On Free you can connect one account; <a href="license-and-billing.html#plans">Pro</a> connects as many as you like '
+         "across all three providers.",
+         "You can connect as many accounts as you like, across all three providers."),
+    ],
+    "help/troubleshooting.html": [
+        ('        <li><strong>Pro.</strong> Handing tasks over MCP is part of Pro. On Free, the handoff shows the full prompt '
+         'instead, and you <a href="agents.html#paste">paste the answer back</a>.</li>\n', ""),
+    ],
 }
 
 

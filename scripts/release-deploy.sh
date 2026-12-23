@@ -39,7 +39,7 @@ stage_site() {
     mkdir -p "$out"
     # Ship the public site only: no READMEs, scripts or tooling.
     rsync -a --delete \
-        --exclude 'README.md' --exclude '*.sh' --exclude 'tools/' --exclude '.DS_Store' \
+        --exclude 'README.md' --exclude '*.sh' --exclude 'tools/' --exclude '.*' \
         website/ "$out/"
     cp docs/launch/release/site/_redirects "$out/_redirects"
 
@@ -68,6 +68,7 @@ PY
 
     section "Checks"
     [[ -f "$out/index.html" ]] || fail "no index.html"
+    [[ -f "$out/404.html" ]] || fail "no 404.html (Cloudflare Pages would answer wrong addresses with the homepage)"
     [[ -f "$out/version.json" ]] && python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$out/version.json" \
         && echo "  ok: version.json parses"
     # Text only the owner can fill in: example.com addresses and [COMPANY LEGAL NAME]-style brackets. Not in comments,
