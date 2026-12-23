@@ -116,9 +116,11 @@ Rules for whoever picks an item:
   (run 51167598456, 2026-12-22)
 - [x] Release: `release-deploy.sh site --publish` refuses while any placeholder is left (`[COMPANY LEGAL NAME]`,
   `[SUPPORT EMAIL]`, example.com) — 8bb62fa. Site check the same day: no broken page link, anchor or asset, no em dash
+- [x] QA: launch kit fact-checked against the shipped app and the rivals' READMEs (docs/launch/qa/launch-kit-fact-check.md):
+  15 wrong or outdated claims corrected in the drafts and on the site; K16 to K18 left open — 579ec4e
 
 ## In progress
-- routine (2026-12-23 00:40): QA: fact-check of the launch kit against the shipped app (D118 to D139) — docs/launch/gtm/, docs/launch/qa/
+- routine (2026-12-23 01:10): launch clips and press video re-recorded after the D137 redesign — dist/launch-assets/captures-2026-12-23/, website/press/
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
@@ -156,6 +158,8 @@ Rules for whoever picks an item:
 - [x] CI: a push to main runs once, not again for PR #1; a Linux job stages the site for both launches
 - [x] Header blur: the owner still saw a tint, from a window opened before the fix; the new build measures none (light, dark,
   scrolled, Reviews), and a test keeps it out as the window or theme changes (D138)
+- [ ] Release + App, only if the owner makes this repository private (K16): move the download redirects, `version.json`,
+  `GH_REPO` and `UpdateFeed.githubReleasesPath` to the public repository before the 1.0.0 build, or every download breaks
 - [ ] QA: fresh-install walkthrough on macOS 15 and 26 (demo, live GitHub, Prompts only, No AI), report in docs/launch/qa/
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen
@@ -164,6 +168,7 @@ Rules for whoever picks an item:
 
 ## Later (post-launch, not before 2026-12-28)
 
+- [ ] App: the `?` shortcut list calls F "Fix with AI", a name no button has since D126 (K18)
 - [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
 - [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26

@@ -43,4 +43,9 @@ the Unix socket with a same-user check; the `mcp add` commands; the demo numbers
 universal, notarized; no em dash in any post; the X and Bluesky posts within their length limits.
 
 Not checked: subreddit rules, directory forms and prices (`reddit.md` and `mcp-directories.md` already say to re-read them
-on the day), and the claims about Claude's auto-fix, Codex, GitHub's dashboard, Graphite and CodeRabbit.
+on the day), and the claims about GitHub's dashboard, Graphite and CodeRabbit.
+
+Claude Code and Codex, from their docs on 2026-12-23: auto-fix runs in the cloud, needs the Claude GitHub App and may reply
+under your account; Codex review covers GitHub, with GitLab in beta, and Bitbucket isn't mentioned. All as the drafts say.
+They left out Claude Code's beta GitLab CI integration (`@claude` in a merge request); added to the prepared answer. That
+auto-fix can't push back to GitLab or Bitbucket comes from a summary of the page, so look once more on the day.
