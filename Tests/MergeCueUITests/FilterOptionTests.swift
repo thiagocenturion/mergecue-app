@@ -196,6 +196,28 @@ struct FilterOptionTests {
         #expect(!sections.isEmpty && sections.allSatisfy { !$0.tiles.isEmpty })
     }
 
+    @Test func theInboxReviewLanesSayNothingWhileAFilterIsOn() async {
+        let model = await makeModel()
+        model.inboxFilter.scope = .reviewing
+        let all = model.inboxReviewQueue
+        #expect(ReviewLanes.lanes(ReviewQueue(), isNarrowed: false) == ReviewQueue.lanes.filter { $0 != .aiReviewing })
+        #expect(ReviewLanes.lanes(ReviewQueue(), isNarrowed: true).isEmpty)
+        #expect(Set(ReviewLanes.lanes(all, isNarrowed: true)) == Set(all.all.map(\.lane)))
+    }
+
+    @Test func theArchivedSectionDoesNotClaimToBeEmptyWhileAFilterIsOn() async throws {
+        let model = await makeModel()
+        model.changeRequestFilter.includeArchived = true
+        func emptyText() throws -> String? {
+            let section = try #require(model.changeRequestBoard.sections.first { $0.autoID == AppModel.archivedSectionID })
+            guard case .auto(let auto) = section.kind else { return nil }
+            return auto.emptyText
+        }
+        #expect(try emptyText() == "Nothing archived.")
+        model.changeRequestFilter.options = [.checks(.failing)]
+        #expect(try emptyText() == "Nothing archived matches the search and filters.")
+    }
+
     @Test func theAuthorsStayInPlaceWhateverIsFiltered() async throws {
         let model = await makeModel()
         let authors = model.reviewAuthorOptions

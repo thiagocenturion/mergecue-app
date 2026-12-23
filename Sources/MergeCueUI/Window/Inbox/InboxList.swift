@@ -200,7 +200,7 @@ struct InboxColumn: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 40)
                     } else {
-                        ReviewLanes(model: model, queue: queue, listFocused: $listFocused)
+                        ReviewLanes(model: model, queue: queue, isNarrowed: model.inboxReviewFilter.isNarrowed, listFocused: $listFocused)
                     }
                 }
                 .padding(.top, 16)

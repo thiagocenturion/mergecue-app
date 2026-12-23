@@ -185,7 +185,9 @@ extension AppModel {
             sections.append(BoardAutoSection(
                 id: Self.archivedSectionID, title: "Archived",
                 hint: "Archived by you or finished more than \(finishedChoices.window.title) ago. MergeCue does not check them for updates.",
-                ids: archived, showsWhenEmpty: true, emptyText: "Nothing archived."
+                ids: archived, showsWhenEmpty: true,
+                // There may well be archived ones that the search or a filter hides.
+                emptyText: changeRequestFilter.isNarrowed ? "Nothing archived matches the search and filters." : "Nothing archived."
             ))
         }
         var errors: [String: ChangeRequestSyncError] = [:]

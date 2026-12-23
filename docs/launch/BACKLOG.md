@@ -142,14 +142,14 @@ Rules for whoever picks an item:
 - [x] App: every split view on one layout, every line draggable, nothing overlaps at any size (D149, `SplitLayoutTests`,
   `SplitWindowTests`). 1,986 tests passed. Left: a hand check of the resize cursor and VoiceOver on the line
 - [x] Release + website: Apple silicon only (owner, D150); the app is 41 MB instead of 68
+- [x] QA: review of D146 to D152 (docs/launch/qa/review-d146-d152.md): the Merge conflicts filter missed GitHub pull requests
+  with green CI, two lists claimed to be empty under a filter, and the site promised conflict alerts the app doesn't have
 
 ## In progress
-- routine (2026-12-23 20:40): press page video and poster recorded again after D152 — Website (`site/press/`)
-- routine (2026-12-23 20:40): review of D146 to D152 (qa/review-d146-d152.md) and fixes for what it finds — QA + App
 
 ## Next: app (one at a time, in order)
 - [x] One filter button with a panel and removable chips for Reviews, Pull requests and the Inbox (owner's request, D152)
-- [ ] Press page video: recorded before D152, so the Inbox filter icon is 4 pt smaller in it. Record it again with the next clips (docs/launch/gtm/capture-loops.mjs)
+- [x] Press page video recorded again with D152's filter button (mergecue-web; the poster shows a task, so it stays). The other launch clips from 2026-12-23 that show the Inbox still have the smaller icon
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
   data, 2026-12-22). Cause: the author pictures faded in as they loaded, and SwiftUI redraws all the text around a view
   that fades. A picture now appears at once while the list scrolls and still fades in when it is still (D139)
@@ -202,6 +202,8 @@ Rules for whoever picks an item:
 
 ## Later (post-launch, not before 2026-12-28)
 
+- [ ] App: an Inbox item and notification when your pull request gets merge conflicts (`AttentionReason.mergeConflict` exists,
+  nothing creates it; qa/review-d146-d152.md). Put it back on the site and the help page then
 - [ ] App: notice damage in the middle of the database (K1), and clear tokens left in the Keychain after starting over (K2):
   qa/damaged-data-check.md
 - [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)

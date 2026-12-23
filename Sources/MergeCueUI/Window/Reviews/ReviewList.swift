@@ -33,13 +33,20 @@ struct ReviewEmptyState: View {
 struct ReviewLanes: View {
     @Bindable var model: AppModel
     let queue: ReviewQueue
+    /// The search or a filter hides something: empty lanes go, as on the Reviews screen (D152).
+    var isNarrowed: Bool
     var listFocused: FocusState<Bool>.Binding
 
     var body: some View {
         // "AI reviewing" shows only while something is marked (D68).
-        ForEach(ReviewQueue.lanes.filter { $0 != .aiReviewing || !queue.aiReviewing.isEmpty }, id: \.self) { lane in
+        ForEach(Self.lanes(queue, isNarrowed: isNarrowed), id: \.self) { lane in
             laneSection(lane, entries: queue.entries(lane))
         }
+    }
+
+    /// "You're all caught up" would be wrong while a filter hides what is waiting.
+    static func lanes(_ queue: ReviewQueue, isNarrowed: Bool) -> [ReviewLane] {
+        ReviewQueue.lanes.filter { !queue.entries($0).isEmpty || ($0 != .aiReviewing && !isNarrowed) }
     }
 
     /// The header and every row are separate children of the enclosing `LazyVStack` (spacing 8), so only the rows on

@@ -40,6 +40,14 @@ func filterScenes() -> [Scene] {
             model.inboxFilter.status = .needsAction
             if let repo = model.state.changeRequests.first?.key.repo { model.inboxFilter.repositories = [repo] }
         }, kind: window),
+        // The Inbox's review lanes under a filter: empty lanes are gone (D152).
+        Scene(name: "window-filters-inbox-reviews", size: windowSize, configure: { model in
+            model.screen = .inbox
+            model.detailTabsEnabled = false
+            model.inboxFilter.scope = .reviewing
+            model.collapsedReviewLanes = []
+            if let repo = model.allReviewQueue.toReview.first?.key.repo { model.inboxFilter.repositories = [repo] }
+        }, kind: window),
         Scene(name: "panel-filters-reviews", size: panelSize, configure: pickReviews, kind: .view {
             panel($0, .reviews)
         }),

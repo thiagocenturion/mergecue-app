@@ -131,7 +131,8 @@ enum GitHubChecks {
 /// - `readyToMerge` only when `mergeStateStatus` is `CLEAN` (or `HAS_HOOKS`, GHES), the PR is an open non-draft,
 ///   no review thread is unresolved and checks pass (or there are none). `mergeStateStatus` already folds in
 ///   branch protection: required reviews, required checks and conversation resolution.
-/// - `checksGreen` when checks pass but anything else is missing.
+/// - `checksGreen` when checks pass but anything else is missing, except merge conflicts: those block the merge however
+///   green the checks are, and the "Merge conflicts" filter (D152) reads them from the reasons.
 /// - `blocked(reasons)` otherwise; `unknown` for merged/closed pull requests.
 enum GitHubReadiness {
     static let cleanStates: Set<String> = ["CLEAN", "HAS_HOOKS"]
@@ -151,12 +152,13 @@ enum GitHubReadiness {
         if cleanStates.contains(mergeState), unresolvedThreads == 0, checksOK, !isDraft {
             return .readyToMerge
         }
-        if checks == .passing {
+        let hasConflicts = mergeable?.uppercased() == "CONFLICTING" || mergeState == "DIRTY"
+        if checks == .passing, !hasConflicts {
             return .checksGreen
         }
         var reasons: [String] = []
         if isDraft || mergeState == "DRAFT" { reasons.append("Draft") }
-        if mergeable?.uppercased() == "CONFLICTING" || mergeState == "DIRTY" { reasons.append("Merge conflicts") }
+        if hasConflicts { reasons.append("Merge conflicts") }
         switch reviewDecision?.uppercased() {
         case "CHANGES_REQUESTED": reasons.append("Changes requested")
         case "REVIEW_REQUIRED": reasons.append("Review required")
