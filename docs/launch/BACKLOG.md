@@ -124,9 +124,10 @@ Rules for whoever picks an item:
   since D101) (D140) — bd719fd
 - [x] QA: release build of 2a1e176 re-checked and all help pages compared with the app
   (docs/launch/qa/release-candidate-check.md): no bundle blocker, three help pages corrected — bd719fd
+- [x] QA: staged website audited as a paid and as a free launch (docs/launch/qa/website-audit.md): added the missing 404 page, and
+  three help pages no longer sell Pro when `launch = free` — 3084b37
 
 ## In progress
-- routine (2026-12-23 08:40): pre-launch audit of the staged website (CSP, phone widths, accessibility, weight; paid and free) — QA + Website
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
