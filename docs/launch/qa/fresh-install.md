@@ -6,16 +6,17 @@ hand, runs `scripts/fresh-install-check.sh`. No account is connected and no agen
 | Mac | Build | Result |
 |---|---|---|
 | macOS 26.7.3, Apple silicon (virtual) | `1a2d378` (17:05) | **All passed** (run 51403921170) |
-| macOS 26 and 15, Apple silicon | `b3025d9` (18:43): split views, Approve, Apple silicon only, header fix | Waiting: GitHub is short of Macs |
+| macOS 26, Apple silicon (virtual) | `b3025d9` (18:43): split views, Approve, Apple silicon only, header fix | **All passed** (run 51410081953) |
+| macOS 15.8.3, Apple silicon (virtual) | `aece04c` (20:01): the new filters | **All passed** (run 51410081953, second try: it downloaded the build after the 20:01 upload) |
 
-## What passed on macOS 26
+## What passed on macOS 26 and 15
 
 - Disk image, signature, notarization ticket and Gatekeeper; the standard "downloaded from the Internet" question, once.
 - Opens from the mounted disk image, and from Applications after a copy by the Finder. The first-run guide shows, with the
   "Move MergeCue to Applications" banner while macOS runs it from a temporary copy.
 - Makes its data folder and listens for agents. The helper starts while still quarantined, answers an agent's first
   message, lists its tools and reaches the open app.
-- Second launch without a question. Sample data shows; 121 MB of memory, 0% CPU at rest. No crash reports.
+- Second launch without a question. Sample data shows; 109 to 121 MB of memory, 0% CPU at rest. No crash reports.
 
 ## Found
 

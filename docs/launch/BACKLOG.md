@@ -144,8 +144,6 @@ Rules for whoever picks an item:
 - [x] Release + website: Apple silicon only (owner, D150); the app is 41 MB instead of 68
 
 ## In progress
-- lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 and 26, Apple silicon),
-  a workflow started by hand; GitHub is short of Macs today and drops jobs after 15 minutes, a watcher asks again — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 
 ## Next: app (one at a time, in order)
 - [x] One filter button with a panel and removable chips for Reviews, Pull requests and the Inbox (owner's request, D152)
@@ -190,7 +188,7 @@ Rules for whoever picks an item:
   scrolled, Reviews), and a test keeps it out as the window or theme changes (D138)
 - [ ] Release + App, only if the owner makes this repository private (K16): move the download redirects, `version.json`,
   `GH_REPO` and `UpdateFeed.githubReleasesPath` to the public repository before the 1.0.0 build, or every download breaks
-- [ ] QA: fresh-install walkthrough on macOS 15 and 26 (demo, live GitHub, Prompts only, No AI), report in docs/launch/qa/
+- [ ] QA: fresh-install walkthrough on macOS 15 and 26, report in docs/launch/qa/fresh-install.md. Install, helper and demo passed on both (2026-12-23). Left: live GitHub, Prompts only, No AI
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen
   guides' videos) and carries the prompt texts; the guide opens on the first launch only. Rest needs a clean Mac or VM:
