@@ -3,8 +3,10 @@
 //
 //   node docs/launch/gtm/capture-loops.mjs                  record every shot (light scheme)
 //   node docs/launch/gtm/capture-loops.mjs --only feat-     shots whose name contains "feat-"
+//   node docs/launch/gtm/capture-loops.mjs --only hero,day   exactly these shots
 //   node docs/launch/gtm/capture-loops.mjs --scheme dark    dark appearance
 //   node docs/launch/gtm/capture-loops.mjs --list           print the shot list and exit
+//   node docs/launch/gtm/capture-loops.mjs --site dist/site  a staged site instead of website/ (a free launch has no Pro badges)
 //   node docs/launch/gtm/capture-loops.mjs --out DIR        output folder (default: dist/launch-assets/captures, gitignored)
 //   node docs/launch/gtm/capture-loops.mjs --seconds 4      cap every shot's length (quick test)
 //   node docs/launch/gtm/capture-loops.mjs --no-stills      skip the reduced-motion stills pass
@@ -38,7 +40,6 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../../..");
-const siteRoot = join(repo, "website");
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const VIEW = { width: 1600, height: 900, scale: 2 }; // 16:9, recorded at 2x, delivered at 1920x1080
 const OUT_W = 1920, K = OUT_W / VIEW.width;
@@ -98,6 +99,7 @@ const flag = (n) => args.includes(n);
 const opt = (n, d) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : d);
 const only = opt("--only", "");
 const scheme = opt("--scheme", "light");
+const siteRoot = resolve(opt("--site", join(repo, "website")));
 const guides = flag("--guides");
 const outDir = resolve(opt("--out", join(repo, guides ? "dist/launch-assets/guides" : "dist/launch-assets/captures")), scheme);
 const cap = opt("--seconds", null) ? Number(opt("--seconds")) : null;
@@ -208,7 +210,7 @@ const centreExpr = (sel) => `(() => { const el = document.querySelector(${JSON.s
   const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`;
 
 const results = [];
-for (const shot of (guides ? GUIDES : SHOTS).filter((s) => (guides && only ? only.split(",").includes(s.name) : s.name.includes(only)))) {
+for (const shot of (guides ? GUIDES : SHOTS).filter((s) => ((guides && only) || only.includes(",") ? only.split(",").includes(s.name) : s.name.includes(only)))) {
   try { results.push(await (guides ? recordGuide(shot) : record(shot))); } catch (e) { console.warn(`! ${shot.name}: ${e.message}`); }
 }
 console.log(`\nDone. ${results.filter(Boolean).length} shot(s) in ${outDir}`);

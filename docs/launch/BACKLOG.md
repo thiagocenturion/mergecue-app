@@ -119,7 +119,8 @@ Rules for whoever picks an item:
 - [x] QA: launch kit fact-checked against the shipped app and the rivals' READMEs (docs/launch/qa/launch-kit-fact-check.md):
   15 wrong or outdated claims corrected in the drafts and on the site; K16 to K18 left open — 579ec4e
 - [x] Press page video and poster show the current design (c0e1842); all 18 light launch clips re-recorded into
-  dist/launch-assets/captures-2026-12-23/ (local, not committed). The dark set in captures/ is still from 2026-12-21
+  dist/launch-assets/captures-2026-12-23/ (local, not committed). The dark set followed the same day,
+  with versions of the four clips that say Pro for a free launch (`free-launch/`)
 - [x] Security: a review opened from Tasks or the popover starts the agent read-only, like the side panel (gap in audit M3
   since D101) (D140) — bd719fd
 - [x] QA: release build of 2a1e176 re-checked and all help pages compared with the app

@@ -22,7 +22,7 @@ real Mac user by name.
 
 | Channel | Asset | Spec | Source | Status |
 | --- | --- | --- | --- | --- |
-| **Product Hunt** | Thumbnail | 240x240 PNG/JPG/GIF ≤ 2 MB; GIF animates only on hover, so frame 1 must work alone | `icon-256.png` resized | Ready to make (1 command) |
+| **Product Hunt** | Thumbnail | 240x240 PNG/JPG/GIF ≤ 2 MB; GIF animates only on hover, so frame 1 must work alone | `ph-thumb-240.png` | Made 2026-12-23 |
 | | Gallery x6 | 1270x760 PNG, headline text on each (see `product-hunt.md`) | `*-ph-1270x760.png` from the capture script, then a headline added | Record, then design pass |
 | | Demo video | 45 to 60 s, 1920x1080 MP4, YouTube or Loom link | `hero-demo.mp4` + `feat-handoff` + `feat-patch` + `feat-fix-all` cut together, captions burned in | To edit |
 | **Show HN** | none (text post; the site does the showing) | | | |
@@ -35,7 +35,7 @@ real Mac user by name.
 | **Reddit** | Video or GIF in post | MP4 preferred (Reddit converts GIFs); 16:9 | `hero-demo.mp4` (r/macapps, r/SideProject), `agents-mcp.mp4` (r/mcp), `feat-prompts.mp4` (r/ClaudeAI), `feat-red-ci.mp4` (r/codex) | Record |
 | | Screenshots for r/macapps | 2 to 4 PNG | `marketing-*` renders or `*-still@2x.jpg` | Exists / record |
 | **MCP registry** | Icon | https URL, PNG, `sizes` declared | `https://mergecue.app/assets/icon-256.png` once live | Exists |
-| **mcpservers.org, AlternativeTo, MacUpdate** | Icon + 3 to 5 screenshots | Icon 512x512 PNG; screenshots 1280x800 or larger | Icon from source; screenshots from renders | Make icon-512 |
+| **mcpservers.org, AlternativeTo, MacUpdate** | Icon + 3 to 5 screenshots | Icon 512x512 PNG; screenshots 1280x800 or larger | Icon from source; screenshots from renders | `icon-512.png` made 2026-12-23 |
 | **Claude "Submit your build"** | Video + 1 to 3 images | 30 to 60 s MP4 | `hero-demo.mp4`, `agents-mcp.mp4` | Record |
 | **Newsletters / press** | Press kit page | Icon, 4 screenshots light+dark, 30 s video, fact sheet | `press-kit.md` | Website lane builds `/press` |
 | **YouTube (own channel, optional)** | Demo video + thumbnail | 1920x1080 MP4; thumbnail 1280x720 JPG | PH video; thumbnail from `hero-still@2x.jpg` + headline | To edit |
@@ -65,9 +65,11 @@ node docs/launch/gtm/capture-loops.mjs --only hero --seconds 4  # quick smoke te
 ```
 
 Needs Node 22+ (tested with 26), Google Chrome and ffmpeg with libx264 (all present on the build Mac). Chrome runs
-with a throwaway profile and background networking off; nothing leaves the machine. **Use the light clips recorded on 2026-12-23**
-(`dist/launch-assets/captures-2026-12-23/`); the ones in `captures/` (2026-12-21) show the design before D137.
-The dark set was not re-recorded. **Re-run after any change to a scene**: shot selectors are the section ids in
+with a throwaway profile and background networking off; nothing leaves the machine. **Use the clips recorded on 2026-12-23**
+(`dist/launch-assets/captures-2026-12-23/`, light and dark); the ones in `captures/` (2026-12-21) show the design before D137.
+**In a free launch** take `hero`, `feat-review-ai`, `feat-fix-all` and `day` from its `free-launch/` folder: the normal ones
+say Pro. They were recorded with `--site` from a site staged with `launch = free`.
+The folder also has `ph-thumb-240.png` and `icon-512.png`. **Re-run after any change to a scene**: shot selectors are the section ids in
 `website/index.html` (`#top`, `#feat-needs-you` ... `#feat-red-ci`, `#features`, `#ag-mcp-title`, `#ag-nomcp-title`,
 `#privacy`, `#behind`); a missing id is skipped with a warning, so update `SHOTS` at the top of the script if the
 Website lane renames one. Outputs are build artifacts; don't commit them (put the chosen finals in the press kit
@@ -84,8 +86,7 @@ Tips:
 ## Still to make by hand (design pass, Jan 4 to 6)
 
 1. PH gallery headlines on the six `*-ph-1270x760.png` bases (2 to 6 words each, large, same font as the site).
-2. PH thumbnail: `sips -Z 240 website/assets/icon-256.png --out ph-thumb.png` (or a GIF whose first frame is the
-   icon).
-3. Icon 512 for directories: `sips -Z 512 Design/MergeCue-AppIcon.png --out icon-512.png`.
+2. PH thumbnail: done (`ph-thumb-240.png`); optionally a GIF whose first frame is the icon.
+3. Icon 512 for directories: done (`icon-512.png`).
 4. 45 to 60 s demo video (script in `product-hunt.md`): concatenate `hero-demo`, `feat-handoff`, `feat-patch`,
    `feat-fix-all`, end card; burn in captions; first frame says "Sample data from MergeCue's demo mode".
