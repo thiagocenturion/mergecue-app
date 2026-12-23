@@ -126,9 +126,11 @@ Rules for whoever picks an item:
   (docs/launch/qa/release-candidate-check.md): no bundle blocker, three help pages corrected — bd719fd
 - [x] QA: staged website audited as a paid and as a free launch (docs/launch/qa/website-audit.md): added the missing 404 page, and
   three help pages no longer sell Pro when `launch = free` — 3084b37
+- [x] App: a damaged database no longer leaves MergeCue unable to open; too new data and a full disk get a plain message (D141),
+  help page section, docs/launch/qa/damaged-data-check.md. `scripts/test.sh`: 1,963 passed. CI has been red since
+  51209690169 only because GitHub assigns no macOS runner — 38548e8
 
 ## In progress
-- routine (2026-12-23 12:45): a damaged or too new local database leaves MergeCue unable to start, with only Quit — App (Sources/, Tests/, DECISIONS.md) + website/help/troubleshooting.html + docs/launch/qa/
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
@@ -177,6 +179,8 @@ Rules for whoever picks an item:
 
 ## Later (post-launch, not before 2026-12-28)
 
+- [ ] App: notice damage in the middle of the database (K1), and clear tokens left in the Keychain after starting over (K2):
+  qa/damaged-data-check.md
 - [ ] App: the `?` shortcut list calls F "Fix with AI", a name no button has since D126 (K18)
 - [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
