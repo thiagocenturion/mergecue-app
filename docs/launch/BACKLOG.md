@@ -132,6 +132,7 @@ Rules for whoever picks an item:
   51209690169 only because GitHub assigns no macOS runner — 38548e8
 
 ## In progress
+- routine (2026-12-23 16:40): review of D140 to D143 (damaged database recovery, release details) and fixes if any — QA + App
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
