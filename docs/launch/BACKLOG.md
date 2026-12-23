@@ -126,6 +126,7 @@ Rules for whoever picks an item:
   (docs/launch/qa/release-candidate-check.md): no bundle blocker, three help pages corrected — bd719fd
 
 ## In progress
+- routine (2026-12-23 08:40): pre-launch audit of the staged website (CSP, phone widths, accessibility, weight; paid and free) — QA + Website
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
