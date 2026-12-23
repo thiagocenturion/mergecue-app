@@ -143,13 +143,13 @@ Rules for whoever picks an item:
   `SplitWindowTests`). 1,986 tests passed. Left: a hand check of the resize cursor and VoiceOver on the line
 - [x] Release + website: Apple silicon only (owner, D150); the app is 41 MB instead of 68
 - [x] QA: review of D146 to D152 (docs/launch/qa/review-d146-d152.md): the Merge conflicts filter missed GitHub pull requests
-  with green CI, two lists claimed to be empty under a filter, and the site promised conflict alerts the app doesn't have
+  with green CI, two lists claimed to be empty under a filter, and the site promised conflict alerts the app doesn't have. 2,005 tests passed — 2a474ec (site: 5dac708)
 
 ## In progress
 
 ## Next: app (one at a time, in order)
 - [x] One filter button with a panel and removable chips for Reviews, Pull requests and the Inbox (owner's request, D152)
-- [x] Press page video recorded again with D152's filter button (mergecue-web; the poster shows a task, so it stays). The other launch clips from 2026-12-23 that show the Inbox still have the smaller icon
+- [x] Press page video recorded again with D152's filter button (mergecue-web 5dac708; the poster shows a task, so it stays). The other launch clips from 2026-12-23 that show the Inbox still have the smaller icon
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
   data, 2026-12-22). Cause: the author pictures faded in as they loaded, and SwiftUI redraws all the text around a view
   that fades. A picture now appears at once while the list scrolls and still fades in when it is still (D139)
