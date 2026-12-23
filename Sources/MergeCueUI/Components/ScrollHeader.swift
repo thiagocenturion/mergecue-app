@@ -5,8 +5,8 @@ import SwiftUI
 // (`safeAreaBar` + `.soft`) blurs too, but on macOS it ends in a hard line, so the blur is drawn here.
 
 extension View {
-    /// Pins `header` above the scroll views in this view. On macOS 26 their content runs under it, blurred; on macOS 15
-    /// and in offscreen snapshots the header sits above them and `scrollEdgeFade()` softens the edge.
+    /// Pins `header` above the scroll views in this view. On macOS 26 their content runs under it, blurred; on macOS 15,
+    /// with Reduce Transparency and in offscreen snapshots the header sits above them and `scrollEdgeFade()` softens the edge.
     /// `overhang` is how far the blur reaches past the header at the sides, for content wider than it (shadow room).
     /// `fills` is off where the content sizes itself (the popover grows with its list).
     func scrollHeader<Header: View>(overhang: CGFloat = 8, fills: Bool = true, @ViewBuilder _ header: () -> Header) -> some View {
@@ -35,10 +35,12 @@ private struct ScrollHeaderModifier<Header: View>: ViewModifier {
     let fills: Bool
     let header: Header
     @Environment(\.isLiveRendering) private var isLiveRendering
+    /// macOS blurs nothing then: the blur would be a plain grey block over the content.
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var state = BlurredHeader()
 
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *), isLiveRendering {
+        if #available(macOS 26.0, *), isLiveRendering, !reduceTransparency {
             content
                 .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
                 .environment(\.blurredHeader, state)
