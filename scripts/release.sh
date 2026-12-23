@@ -50,13 +50,7 @@ section "Checking the domain the app trusts (S2-H2)"
 for key in MCWebsiteURL MCUpdateFeedURL; do
     address="$(/usr/libexec/PlistBuddy -c "Print :$key" "$app/Contents/Info.plist" 2>/dev/null || true)"
     [[ -n "$address" ]] || { echo "  $key: none"; continue; }
-    host="${address#https://}"; host="${host%%/*}"
-    domain="$host"
-    while [[ -z "$(dig +short NS "$domain" 2>/dev/null || true)" ]]; do
-        [[ "$domain" == *.*.* ]] || fail "$host isn't registered (or this Mac is offline). Register it, or leave site_url empty in config/site.local.conf"
-        domain="${domain#*.}"
-    done
-    echo "  ok: $key $address ($domain is registered; check that it is yours)"
+    scripts/release-check-domain.sh "$address" || fail "$key can't ship. Register the domain, or leave site_url empty in config/site.local.conf"
 done
 
 section "Keeping the dSYMs (private: symbolicating crash reports, never uploaded)"

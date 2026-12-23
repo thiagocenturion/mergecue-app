@@ -4,6 +4,7 @@ import MergeCueCore
 import MergeCueFixtures
 import MergeCueIPC
 import MergeCueNetworking
+import SQLite3
 import Testing
 @testable import MergeCueRuntime
 
@@ -160,6 +161,30 @@ struct RuntimeLifecycleTests {
         #expect(!(await runtime.ipcStatus().isRunning))
         await #expect(throws: IPCError.self) { _ = try await client.ping() }
         #expect(runtime.loginItemStatus() == .unavailable)
+    }
+
+    /// The file opens, and the damage only shows when the demo reads its accounts.
+    @Test func damageInTheDemosAccountsIsReportedTooAndANewOneOpens() async throws {
+        let home = try makeTemporaryHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let paths = MergeCuePaths(root: home, fallbackSocketParent: home)
+        let options = RuntimeOptions(credentials: InMemoryCredentialStore(), monitorsNetwork: false, mappingSearchRoots: [])
+        _ = try await MergeCueRuntime.makeDemo(paths: paths, appVersion: "9.9.9", options: options)
+
+        let demoPaths = MergeCuePaths(root: paths.root.appending(path: "demo", directoryHint: .isDirectory), socketOverride: paths.socket)
+        let path = MergeCuePaths.fileSystemPath(demoPaths.database)
+        var handle: OpaquePointer?
+        try #require(sqlite3_open(path, &handle) == SQLITE_OK)
+        let damage = "UPDATE accounts SET data = 'not an account'; PRAGMA wal_checkpoint(TRUNCATE);"
+        let damaged = sqlite3_exec(handle, damage, nil, nil, nil)
+        sqlite3_close_v2(handle)
+        try #require(damaged == SQLITE_OK)
+
+        await #expect(throws: RuntimeError.databaseDamaged(path: path, isDemo: true)) {
+            _ = try await MergeCueRuntime.makeDemo(paths: paths, appVersion: "9.9.9", options: options)
+        }
+        try MergeCueRuntime.setAsideDatabase(atPath: path)
+        _ = try await MergeCueRuntime.makeDemo(paths: paths, appVersion: "9.9.9", options: options)
     }
 
     @Test func aDamagedDatabaseIsReportedAndANewOneOpensOnceItIsSetAside() async throws {

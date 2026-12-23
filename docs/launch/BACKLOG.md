@@ -130,9 +130,11 @@ Rules for whoever picks an item:
 - [x] App: a damaged database no longer leaves MergeCue unable to open; too new data and a full disk get a plain message (D141),
   help page section, docs/launch/qa/damaged-data-check.md. `scripts/test.sh`: 1,963 passed. CI has been red since
   51209690169 only because GitHub assigns no macOS runner — 38548e8
+- [x] QA: review of D140 to D143 (docs/launch/qa/review-d140-d143.md): three defects fixed. The release's domain check passed
+  offline and for any `.com.br` name, a checkout link written with `//` lost its address without a word, and a damaged demo
+  database could still leave only Quit. 1,964 tests passed. CI's red run 51354142381 was GitHub assigning no macOS runner
 
 ## In progress
-- routine (2026-12-23 16:40): review of D140 to D143 (damaged database recovery, release details) and fixes if any — QA + App
 - lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 Apple silicon and
   Intel, macOS 26), a workflow started by hand — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 

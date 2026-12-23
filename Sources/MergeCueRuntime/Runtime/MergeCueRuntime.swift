@@ -116,18 +116,23 @@ public final class MergeCueRuntime: Sendable {
         )
         let database = try openDatabase(dataPaths.database, isDemo: true)
         let credentials = options.credentials ?? InMemoryCredentialStore()
-        for account in DemoScenario.accounts {
-            if let credential = DemoScenario.credentials[account.id] {
-                try credentials.save(credential, for: account.id)
+        // The first reads can meet damage that opening the file didn't.
+        do {
+            for account in DemoScenario.accounts {
+                if let credential = DemoScenario.credentials[account.id] {
+                    try credentials.save(credential, for: account.id)
+                }
+                if let existing = try await database.account(account.id) {
+                    // Keep the owner's choices (writes toggle, label) across relaunches; the account stays demo.
+                    var kept = existing
+                    kept.isDemo = true
+                    if kept != existing { try await database.upsertAccount(kept) }
+                } else {
+                    try await database.upsertAccount(account)
+                }
             }
-            if let existing = try await database.account(account.id) {
-                // Keep the owner's choices (writes toggle, label) across relaunches; the account stays demo.
-                var kept = existing
-                kept.isDemo = true
-                if kept != existing { try await database.upsertAccount(kept) }
-            } else {
-                try await database.upsertAccount(account)
-            }
+        } catch let error as StoreError {
+            throw launchError(error, at: dataPaths.database, isDemo: true)
         }
         let providers = LiveProviderFactory(clock: options.clock, appVersion: appVersion) { instance in
             scenario.transport(for: instance.kind)
@@ -149,13 +154,22 @@ public final class MergeCueRuntime: Sendable {
     private static func openDatabase(_ url: URL, isDemo: Bool) throws -> MergeCueDatabase {
         do {
             return try MergeCueDatabase(url: url)
-        } catch StoreError.corrupted(let detail) {
+        } catch let error as StoreError {
+            throw launchError(error, at: url, isDemo: isDemo)
+        }
+    }
+
+    private static func launchError(_ error: StoreError, at url: URL, isDemo: Bool) -> any Error {
+        switch error {
+        case .corrupted(let detail):
             MCLog.core.error("The database can't be read: \(detail)")
-            throw RuntimeError.databaseDamaged(path: MergeCuePaths.fileSystemPath(url), isDemo: isDemo)
-        } catch StoreError.schemaTooNew {
-            throw RuntimeError.databaseTooNew
-        } catch let error as StoreError where error.isDiskFull || (error.sqlitePrimaryCode == 14 && hasNoFreeSpace(at: url)) {
-            throw RuntimeError.failed("There's no free space on the disk. Free up some space, then open MergeCue again.")
+            return RuntimeError.databaseDamaged(path: MergeCuePaths.fileSystemPath(url), isDemo: isDemo)
+        case .schemaTooNew:
+            return RuntimeError.databaseTooNew
+        case _ where error.isDiskFull || (error.sqlitePrimaryCode == 14 && hasNoFreeSpace(at: url)):
+            return RuntimeError.failed("There's no free space on the disk. Free up some space, then open MergeCue again.")
+        default:
+            return error
         }
     }
 

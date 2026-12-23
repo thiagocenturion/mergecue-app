@@ -42,6 +42,8 @@ jobs:
           settings free keys | tail -1 | grep -qx 'MC_LICENSING_CHECKOUT_URL ='
           settings paid keys | grep -q '^#include'
           if settings paid none; then echo "a paid launch without keys must stop"; exit 1; fi
+          printf 'MC_LICENSING_RC_PUBLIC_KEY = rcb_test\nMC_LICENSING_CHECKOUT_URL = https://pay.site.invalid/x\n' > "$RUNNER_TEMP/cut.xcconfig"
+          if settings paid cut; then echo "a link that // cuts off must stop"; exit 1; fi
           settings missing none | grep -qx 'MC_UPDATE_FEED_URL ='
 
   build-and-test:

@@ -172,8 +172,11 @@ def app_settings(path, extra):
         fail(f"{path}: seller_name can't contain $, a quote, a backslash or //")
     free = details.get("launch") == "free"
     licensing = ("MC_LICENSING_RC_PUBLIC_KEY", "MC_LICENSING_CHECKOUT_URL")
+    given = extra.read_text(encoding="utf-8") if extra.is_file() else ""
+    cut = re.search(r"^[ \t]*(MC_\w+)[ \t]*=[ \t]*https?://", given, re.M)
+    if cut:
+        fail(f"{extra}: {cut[1]} would be cut off after https:, because // starts a comment there. Write https:/$()/ instead")
     if path.is_file() and not free:
-        given = extra.read_text(encoding="utf-8") if extra.is_file() else ""
         missing = [key for key in licensing if not re.search(rf"^[ \t]*{key}[ \t]*=[ \t]*[^\s/]", given, re.M)]
         if missing:
             fail(f"{path} is a paid launch, but {extra} has no {' or '.join(missing)}: the site would sell Pro and the "
