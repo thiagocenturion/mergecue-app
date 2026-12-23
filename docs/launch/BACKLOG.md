@@ -128,6 +128,7 @@ Rules for whoever picks an item:
   three help pages no longer sell Pro when `launch = free` — 3084b37
 
 ## In progress
+- routine (2026-12-23 12:45): a damaged or too new local database leaves MergeCue unable to start, with only Quit — App (Sources/, Tests/, DECISIONS.md) + website/help/troubleshooting.html + docs/launch/qa/
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
