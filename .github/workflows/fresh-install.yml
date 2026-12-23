@@ -1,0 +1,30 @@
+name: Fresh install
+
+# The notarized MergeCue.app from the repository root (D143) on clean Macs: Gatekeeper, first launch, agent helper,
+# sample data, crashes. Started by hand; see scripts/fresh-install-check.sh. No secrets, no accounts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        run: scripts/fresh-install-check.sh MergeCue.app "$RUNNER_TEMP/fresh-install"
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fresh-install-${{ matrix.os }}
+          path: ${{ runner.temp }}/fresh-install
+          retention-days: 14
