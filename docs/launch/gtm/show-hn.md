@@ -62,7 +62,7 @@ free-during-launch variant follows.
 >   in a log stays a line in a log. Over MCP the agent works in a separate git worktree, not your checkout.
 > - Tokens live in the Keychain. No telemetry, no account, no server of ours.
 >
-> It's native SwiftUI, macOS 15+. There's a demo mode with sample data so you can try it without a token. Free for
+> It's native SwiftUI, macOS 15+ on Apple silicon. There's a demo mode with sample data so you can try it without a token. Free for
 > one account; Pro is $6/month or $48/year (unlimited accounts, the MCP task loop, Fix all feedback, rules), and every
 > download gets 14 days of Pro. Not supported yet: GitHub Enterprise Server and Bitbucket Data Center. You can add a
 > self-managed GitLab by its https address, but I haven't tested one.
@@ -71,7 +71,7 @@ free-during-launch variant follows.
 
 **Free-during-launch variant** (if Paddle is not approved by Dec 24), replace the pricing paragraph with:
 
-> It's native SwiftUI, macOS 15+, with a demo mode so you can try it without a token. Everything is free during the
+> It's native SwiftUI, macOS 15+ on Apple silicon, with a demo mode so you can try it without a token. Everything is free during the
 > launch. Paid Pro (unlimited accounts, the MCP task loop, Fix all feedback, rules) comes in an update in January, at $6
 > a month or $48 a year with a 14-day trial; one account stays free.
 

@@ -30,9 +30,9 @@ ok "MergeCue $version ($build), minimum macOS $(plist "$info" LSMinimumSystemVer
 [[ "$version" == 0.* ]] && warn "pre-1.0 version number"
 for binary in "$app/Contents/MacOS/MergeCue" "$app/Contents/MacOS/mergecue-mcp"; do
     archs="$(lipo -archs "$binary")"
-    [[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || fail "$binary is not universal ($archs)"
+    [[ "$archs" == arm64 ]] || fail "$binary is not Apple silicon only ($archs, D150)"
 done
-ok "universal (arm64 + x86_64)"
+ok "Apple silicon only (arm64)"
 # F3: shipped binaries are stripped (a Release build without DEPLOYMENT_POSTPROCESSING keeps ~450,000 symbols in
 # MergeCue and ~156,000 in mergecue-mcp; stripped, what's left is mostly the imports dyld binds).
 for binary in "$app/Contents/MacOS/MergeCue" "$app/Contents/MacOS/mergecue-mcp"; do

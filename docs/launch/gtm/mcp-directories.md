@@ -141,7 +141,7 @@ required; whether there's a fee is unclear (check before paying anything; skip i
 | Description | Use the AlternativeTo description, plus: "Free for one account. Pro adds unlimited accounts, the live MCP task loop, rules and Fix all feedback. 14-day Pro trial, no account needed. Demo mode with sample data." |
 | Free launch | Price: Free. Instead of the plan sentences: "Free with every feature during the launch. Demo mode with sample data." |
 | Version changes | First public release. |
-| System requirements | macOS 15 or later, Apple silicon or Intel |
+| System requirements | macOS 15 or later, Apple silicon (M1 or later) |
 
 ## 6. Claude Code plugin directory (needs App lane work first)
 

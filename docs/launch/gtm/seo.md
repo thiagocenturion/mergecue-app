@@ -39,7 +39,7 @@ the homepage title so the brand query has an exact match.
 - `<meta name="description">`: **`PR review comments and red CI from GitHub, GitLab and Bitbucket, handed to Claude Code or Codex from your Mac menu bar. Free for one account.`** (141 chars)
 - H1 stays the current hero line ("Stop pasting review comments into your coding agent."); the title carries the brand.
 - Open Graph: same title; `og:description` = meta description; `og:image` = `assets/og-image.jpg` (1200x630).
-- Structured data: `SoftwareApplication` JSON-LD with `name`, `operatingSystem: "macOS 15 or later"`,
+- Structured data: `SoftwareApplication` JSON-LD with `name`, `operatingSystem: "macOS 15 or later (Apple silicon)"`,
   `applicationCategory: "DeveloperApplication"`, `offers` (Free 0 USD; Pro 6 USD/month), `downloadUrl`. No ratings
   markup until there are real reviews.
 

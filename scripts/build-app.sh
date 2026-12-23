@@ -49,12 +49,12 @@ case "$signing" in
     *) echo "SIGNING must be 'development', 'adhoc' or 'developerid' (got '$signing')" >&2; exit 64 ;;
 esac
 
-# Debug: the Mac's own architecture. Release: universal (arm64 + x86_64), stripped, with dSYMs.
+# Debug: the Mac's own architecture. Release: Apple silicon only (D150), stripped, with dSYMs.
 destination="platform=macOS,arch=$(uname -m)"
 release_args=()
 if [[ "$configuration" == "Release" ]]; then
     destination='generic/platform=macOS'
-    release_args=(DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym)
+    release_args=(ARCHS=arm64 DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym)
 fi
 
 quiet_args=(-quiet)

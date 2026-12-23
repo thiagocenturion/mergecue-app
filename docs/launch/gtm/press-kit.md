@@ -29,7 +29,7 @@ MergeCue runs no AI model, has no telemetry and keeps tokens in the macOS Keycha
 | Slogan | PRs move forward. You stay in flow. |
 | Category | Developer tool, macOS menu bar app |
 | Launch | December 27, 2026 (version 1.0) |
-| Platform | macOS 15 or later, Apple silicon and Intel |
+| Platform | macOS 15 or later, Apple silicon (M1 or later) |
 | Distribution | Direct download, signed and notarized by Apple (not on the Mac App Store: it needs git worktrees and a local socket the sandbox doesn't allow) |
 | Providers | GitHub.com, GitLab.com, Bitbucket Cloud; one account on Free, any number on Pro (free launch: any number). Self-managed GitLab can be added over https but isn't officially supported yet. Not yet: GitHub Enterprise Server, Bitbucket Data Center |
 | Agents | Claude Code and Codex CLI detected and set up automatically; any stdio MCP client; a copy-paste prompt for any other agent |

@@ -97,7 +97,7 @@ checkout had another lane's uncommitted Sources/ changes, and `scripts/build-app
 
 | Check | Result |
 | --- | --- |
-| Bundle | MergeCue 0.1.0 (1), LSMinimumSystemVersion 15.0, universal arm64 + x86_64 (app and `mergecue-mcp`) |
+| Bundle | MergeCue 0.1.0 (1), LSMinimumSystemVersion 15.0, universal arm64 + x86_64 (app and `mergecue-mcp`; Apple silicon only from the next build, D150) |
 | Signatures | Developer ID Application: Thiago R. Centurion (TTSKDZ455K), timestamp, hardened runtime, no get-task-allow; app entitlement only `personal-information.calendars` |
 | Notarization | app stapled, `spctl` "accepted, source=Notarized Developer ID"; DMG signed, stapled, accepted; notary history: last submission Accepted 2026-12-21 (profile `mergecue` present) |
 | DMG | UDZO, contains `MergeCue.app` (same build, stapled) + `/Applications` symlink; **no background image** (plain Finder window, acceptable for launch; styled DMG is a post-launch nice-to-have) |

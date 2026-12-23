@@ -44,7 +44,7 @@ categories go to the monthly "App Pile" thread instead.
 
 **Body:**
 
-> I'm the developer. MergeCue is a native menu bar app (SwiftUI, macOS 15+).
+> I'm the developer. MergeCue is a native menu bar app (SwiftUI, macOS 15+, Apple silicon).
 >
 > **Problem:** review comments and failed CI land in three websites and an email pile, and getting one of them to
 > Claude Code or Codex means pasting the comment, file, line, branch and log by hand.

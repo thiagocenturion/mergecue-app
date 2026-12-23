@@ -57,7 +57,7 @@ treats review comments as untrusted input for coding agents. Disclosure: I build
 
 > Hello,
 >
-> MergeCue is a new macOS 15+ menu bar app for software developers. It lists pull request review comments and failed
+> MergeCue is a new menu bar app for software developers (macOS 15+, Apple silicon). It lists pull request review comments and failed
 > builds from GitHub, GitLab and Bitbucket in one place and can pass each one to a coding assistant such as Claude
 > Code or Codex. Replies are posted only after the developer approves them. It has no telemetry and keeps account
 > tokens in the Keychain. Free for one account; Pro is $6 per month or $48 per year.

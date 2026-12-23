@@ -52,8 +52,8 @@ say "== $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVers
 [[ ! -e "$installed" && ! -e "$data" ]] && ok "no MergeCue on this Mac before" || bad "this Mac already had MergeCue"
 
 say "== Can this Mac draw SwiftUI at all?"
-# A plain window with a blur and a shadow, none of MergeCue's code. GitHub's Intel Macs are virtual, with a graphics card
-# Apple's drawing code gives up on: MergeCue's windows can't be checked where this one stops too.
+# A plain window with a blur and a shadow, none of MergeCue's code. GitHub's Macs are virtual: where this one stops too,
+# the virtual graphics card is the cause and MergeCue's windows can't be checked.
 cat >"$out/Plain.swift" <<'SWIFT'
 import SwiftUI
 @main struct Plain: App {
