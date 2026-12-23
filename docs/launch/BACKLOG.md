@@ -144,6 +144,8 @@ Rules for whoever picks an item:
 - [x] Release + website: Apple silicon only (owner, D150); the app is 41 MB instead of 68
 
 ## In progress
+- routine (2026-12-23 20:40): press page video and poster recorded again after D152 — Website (`site/press/`)
+- routine (2026-12-23 20:40): review of D146 to D152 (qa/review-d146-d152.md) and fixes for what it finds — QA + App
 
 ## Next: app (one at a time, in order)
 - [x] One filter button with a panel and removable chips for Reviews, Pull requests and the Inbox (owner's request, D152)
