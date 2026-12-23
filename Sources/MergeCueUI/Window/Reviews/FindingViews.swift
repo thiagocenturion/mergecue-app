@@ -70,7 +70,8 @@ struct FindingsPanel: View {
     }
 
     /// One primary action: Post (or Copy) the selected drafts, or the next step when none is left (D148); the rest is
-    /// secondary. In a narrow column (the side panel) the buttons take two rows.
+    /// secondary. In a narrow column (the side panel) the buttons take two rows,
+    /// and wrap when the panel is at its narrowest (D149).
     private func footer(_ route: ActionRoute) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
@@ -79,8 +80,8 @@ struct FindingsPanel: View {
                 Spacer(minLength: 0)
             }
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) { mainActions(route) }
-                HStack(spacing: 10) { againActions }
+                FlowLayout(spacing: 10, centersRows: true) { mainActions(route) }
+                FlowLayout(spacing: 10, centersRows: true) { againActions }
             }
         }
         .padding(.top, 4)
@@ -269,8 +270,8 @@ struct FindingCard: View {
                 Spacer(minLength: 0)
             }
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) { postActions }
-                HStack(spacing: 8) { editActions }
+                FlowLayout(spacing: 8, centersRows: true) { postActions }
+                FlowLayout(spacing: 8, centersRows: true) { editActions }
             }
         }
     }

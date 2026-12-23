@@ -15,8 +15,8 @@ struct ReviewGateBar: View {
     private var canPublish: Bool { !hasDiff || applied }
 
     var body: some View {
-        // The reassurance gives way first; beside a split view (D135) the bar takes two rows. Every button keeps
-        // one line.
+        // The reassurance gives way first; beside a split view (D135) the bar takes two rows,
+        // or three. Every button keeps one line.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 16) {
                 applyButton
@@ -42,6 +42,16 @@ struct ReviewGateBar: View {
                 HStack(spacing: 12) {
                     discardButton
                     SendBackButton(model: model, record: record)
+                }
+            }
+            // The split view at its narrowest (D149).
+            VStack(alignment: .leading, spacing: 12) {
+                applyButton
+                SendBackButton(model: model, record: record)
+                HStack(spacing: 12) {
+                    discardButton
+                    Spacer(minLength: 8)
+                    publish
                 }
             }
         }
@@ -143,6 +153,7 @@ struct ReviewGateBar: View {
                 .scaledFont(.system(size: 11.5))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(width: 176, alignment: .trailing)
         }
     }

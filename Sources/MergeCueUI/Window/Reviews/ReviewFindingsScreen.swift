@@ -15,12 +15,7 @@ struct ReviewFindingsScreen: View {
                     .padding(.leading, -6)
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 16) {
-                            Text(Presentation.taskTitle(record, snapshot: model.snapshot(task.origin.changeRequest)))
-                                .scaledFont(Theme.screenTitle)
-                                .foregroundStyle(Theme.textPrimary)
-                                .lineLimit(1)
-                                .accessibilityAddTraits(.isHeader)
+                        TaskTitleRow(title: Presentation.taskTitle(record, snapshot: model.snapshot(task.origin.changeRequest))) {
                             TaskStatusPillMenu(model: model, record: record, symbol: task.state == .done ? "checkmark.circle.fill" : "text.bubble")
                         }
                         Text("\(task.origin.providerKind.shortName)  ·  \(task.origin.changeRequestRef.repoFullPath) \(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))")

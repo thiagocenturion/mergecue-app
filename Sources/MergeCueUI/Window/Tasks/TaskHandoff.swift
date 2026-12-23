@@ -8,7 +8,9 @@ import SwiftUI
 struct TaskHandoffScreen: View {
     let model: AppModel
     let record: TaskRecord
-    @State private var availableWidth: CGFloat = 1_071
+    @Environment(\.taskContentWidth) private var contentWidth
+    /// Inside the screen's margins.
+    private var availableWidth: CGFloat { contentWidth - 56 }
 
     private var task: MCTask { record.task }
     private var snapshot: ChangeRequestSnapshot? { model.snapshot(task.origin.changeRequest) }
@@ -21,14 +23,13 @@ struct TaskHandoffScreen: View {
                 header
                     .padding(.top, 8)
                 let panel = panelWidth
-                HStack(alignment: .top, spacing: 18) {
+                TaskHandoffColumns(panelWidth: panel) {
                     VStack(spacing: 18) {
                         leftColumn
                         CoveredItemsCard(model: model, record: record)
                     }
-                    .frame(minWidth: 300, maxWidth: .infinity)
-                    TaskStatePanel(model: model, record: record, wide: panel >= 720)
-                        .frame(width: panel)
+                    TaskStatePanel(model: model, record: record,
+                                   wide: (TaskHandoffColumns.isStacked(width: availableWidth, panelWidth: panel) ? availableWidth : panel) >= 720)
                 }
                 .padding(.top, 24)
             }
@@ -36,7 +37,6 @@ struct TaskHandoffScreen: View {
             .padding(.top, MainWindowMetrics.contentTopInset - 8)
             .padding(.bottom, 24)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width - 56 } action: { availableWidth = $0 }
     }
 
     // MARK: Header
@@ -44,52 +44,69 @@ struct TaskHandoffScreen: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 16) {
-                    Text(Presentation.taskTitle(record, snapshot: snapshot))
-                        .scaledFont(Theme.screenTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .accessibilityAddTraits(.isHeader)
+                TaskTitleRow(title: Presentation.taskTitle(record, snapshot: snapshot)) {
                     TaskStatusPillMenu(model: model, record: record, symbol: statusSymbol)
                 }
-                HStack(spacing: 10) {
-                    ProviderGlyph(kind: task.origin.providerKind, size: 18)
-                    Text("\(task.origin.providerKind.shortName)  ·  \(task.origin.changeRequestRef.repoFullPath)")
-                        .foregroundStyle(Theme.textSecondary)
-                    Button {
-                        model.toggleTaskPanel(.changeRequest, for: record)
-                    } label: {
-                        Text(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))
-                            .lineLimit(1)
-                            .fixedSize()
-                            .underline()
-                            .foregroundStyle(Theme.textPrimary.opacity(0.85))
+                // Beside a split view the place in the code gets its own line (D149).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        repository
+                        if hasPlace { Rectangle().fill(Theme.divider).frame(width: 1, height: 18).padding(.horizontal, 6) }
+                        place
                     }
-                    .buttonStyle(PlainRowButtonStyle())
-                    .help("Show the \(task.origin.providerKind.changeRequestNoun)")
-                    if let anchor = task.trigger.anchor {
-                        Rectangle().fill(Theme.divider).frame(width: 1, height: 18).padding(.horizontal, 6)
-                        Image(systemName: "doc")
-                            .foregroundStyle(Theme.textSecondary)
-                        Text("\(anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path)\(anchor.line.map { ":\($0)" } ?? "")")
-                            .foregroundStyle(Theme.textSecondary)
-                            .help(anchor.path)
-                    } else if let check = task.origin.check.flatMap({ snapshot?.check($0) }) {
-                        Rectangle().fill(Theme.divider).frame(width: 1, height: 18).padding(.horizontal, 6)
-                        Image(systemName: "xmark.octagon").foregroundStyle(Theme.textSecondary)
-                        Text(check.name).foregroundStyle(Theme.textSecondary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 10) { repository }
+                        HStack(spacing: 10) { place }
                     }
-                    Text("·  \(task.id.rawValue)")
-                        .scaledFont(Theme.monoSmall)
-                        .foregroundStyle(Theme.textTertiary)
-                        .textSelection(.enabled)
                 }
+                .lineLimit(1)
+                .truncationMode(.middle)
                 .scaledFont(.system(size: 15))
             }
             Spacer(minLength: 12)
             TaskActionsMenu(model: model, record: record)
         }
+    }
+
+    @ViewBuilder
+    private var repository: some View {
+        ProviderGlyph(kind: task.origin.providerKind, size: 18)
+        Text("\(task.origin.providerKind.shortName)  ·  \(task.origin.changeRequestRef.repoFullPath)")
+            .foregroundStyle(Theme.textSecondary)
+        Button {
+            model.toggleTaskPanel(.changeRequest, for: record)
+        } label: {
+            Text(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))
+                .lineLimit(1)
+                .fixedSize()
+                .underline()
+                .foregroundStyle(Theme.textPrimary.opacity(0.85))
+        }
+        .buttonStyle(PlainRowButtonStyle())
+        .help("Show the \(task.origin.providerKind.changeRequestNoun)")
+    }
+
+    private var check: CheckRun? { task.origin.check.flatMap { snapshot?.check($0) } }
+    private var hasPlace: Bool { task.trigger.anchor != nil || check != nil }
+
+    /// The line or the check the task is about, and the task's id.
+    @ViewBuilder
+    private var place: some View {
+        if let anchor = task.trigger.anchor {
+            Image(systemName: "doc")
+                .foregroundStyle(Theme.textSecondary)
+            Text("\(anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path)\(anchor.line.map { ":\($0)" } ?? "")")
+                .foregroundStyle(Theme.textSecondary)
+                .help(anchor.path)
+        } else if let check {
+            Image(systemName: "xmark.octagon").foregroundStyle(Theme.textSecondary)
+            Text(check.name).foregroundStyle(Theme.textSecondary)
+        }
+        Text("·  \(task.id.rawValue)")
+            .scaledFont(Theme.monoSmall)
+            .foregroundStyle(Theme.textTertiary)
+            .textSelection(.enabled)
+            .fixedSize()
     }
 
     /// The comment column takes what the state panel leaves. A collapsed handoff card is narrow; otherwise the

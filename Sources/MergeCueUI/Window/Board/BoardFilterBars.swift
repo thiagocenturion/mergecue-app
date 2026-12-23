@@ -21,7 +21,9 @@ struct ScreenFilterHeader<Filters: View, Extra: View, Actions: View>: View {
                     .scaledFont(.system(size: 24, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
-                    .fixedSize()
+                    // A little smaller only when not even the icons beside it leave it enough room (D149).
+                    .minimumScaleFactor(0.7)
+                    .layoutPriority(1)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 actions
@@ -39,10 +41,8 @@ struct ScreenFilterHeader<Filters: View, Extra: View, Actions: View>: View {
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         SearchField(text: $searchText, prompt: "Search title, repo, author, #42…")
-                        HStack(spacing: 8) {
-                            filters
-                            Spacer(minLength: 0)
-                        }
+                        // They wrap in the narrowest board, beside two panels (D149).
+                        FlowLayout(spacing: 8, centersRows: true) { filters }
                     }
                 }
             } else {

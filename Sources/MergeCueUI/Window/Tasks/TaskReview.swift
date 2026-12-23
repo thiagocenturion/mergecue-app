@@ -57,11 +57,7 @@ struct TaskReviewScreen: View {
                 .padding(.top, 4)
                 .padding(.leading, -8)
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 14) {
-                    Text("Patch ready for review")
-                        .scaledFont(Theme.screenTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
+                TaskTitleRow(title: "Patch ready for review", spacing: 14) {
                     TaskStatusPillMenu(model: model, record: record, symbol: "checkmark.circle.fill")
                 }
                 Text("\(task.origin.providerKind.shortName)  ·  \(task.origin.changeRequestRef.repoFullPath) \(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))  ·  \(Presentation.taskOriginPhrase(record, snapshot: snapshot))")

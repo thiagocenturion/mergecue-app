@@ -154,7 +154,7 @@ public enum MainWindowMetrics {
     public nonisolated static let compactSidebarThreshold: CGFloat = 1_140
     /// Larger text needs a wider detail, so the sidebar steps aside earlier and the Inbox keeps both columns whole (D146).
     @MainActor static func compactSidebarThreshold(textScale: CGFloat) -> CGFloat {
-        let inbox = InboxScreen.minListWidth + SplitDivider.thickness + InboxScreen.detailRange(width: 0, textScale: textScale).lowerBound
+        let inbox = SplitLayout.room(InboxScreen.columns(total: 0, textScale: textScale)[...])
         return max(compactSidebarThreshold, Theme.sidebarWidth + 2 * Sidebar.floatingInset + inbox)
     }
     /// Height reserved at the top of the sidebar for the traffic lights (transparent 28 pt title bar + margin).

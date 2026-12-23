@@ -139,11 +139,11 @@ Rules for whoever picks an item:
   every text size (D146, `SplitFitTests`). 1,967 tests passed
 - [x] App: a grid scrolls sideways to the cards under an open panel, only while some are covered (D147,
   `BoardSidewaysScrollTests`); a review with no findings offers Approve (D148, `CleanReviewTests`). 1,975 tests passed
+- [x] App: every split view on one layout, every line draggable, nothing overlaps at any size (D149, `SplitLayoutTests`,
+  `SplitWindowTests`). 1,986 tests passed. Left: a hand check of the resize cursor and VoiceOver on the line
 - [x] Release + website: Apple silicon only (owner, D150); the app is 41 MB instead of 68
 
 ## In progress
-- layout agent, for lead (2026-12-23 18:50): every column in every split view can be dragged, keeps its minimum and
-  survives any resize, like Slack's three columns, with a stress test — App (Sources/, Tests/; nobody else writes there)
 - lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 and 26, Apple silicon),
   a workflow started by hand; GitHub is short of Macs today and drops jobs after 15 minutes, a watcher asks again — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 

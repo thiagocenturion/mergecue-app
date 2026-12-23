@@ -7,50 +7,38 @@ struct TaskSplitView<Content: View>: View {
     let model: AppModel
     let record: TaskRecord
     @ViewBuilder var content: Content
-    @State private var dragWidth: CGFloat?
-
-    private static var key: String { "taskPanel" }
-    /// What the task keeps, and the narrowest the panel gets.
-    private static var minContentWidth: CGFloat { 480 }
-    private static var minPanelWidth: CGFloat { 360 }
-
-    static func panelRange(width: CGFloat) -> ClosedRange<CGFloat> {
-        minPanelWidth...max(minPanelWidth, width - minContentWidth)
-    }
+    @State private var drag: SplitDrag?
+    @Environment(\.textScale) private var textScale
 
     var body: some View {
         GeometryReader { proxy in
             let total = proxy.size.width
-            let range = Self.panelRange(width: total)
-            let width = min(max(dragWidth ?? model.splitWidth(Self.key) ?? total * 0.42, range.lowerBound), range.upperBound)
-            // Set, not proposed: content that would rather be wide must not push the panel out of the window.
-            let contentWidth = model.openTaskPanel == nil ? total : max(0, total - width - SplitDivider.thickness)
+            let panel = model.openTaskPanel
+            let layout = SplitLayout(total: total, columns: SplitColumn.task(panel: panel != nil, total: total, textScale: textScale),
+                                     saved: model.splitWidths, drag: drag)
             HStack(spacing: 0) {
-                content
-                    .environment(\.taskContentWidth, contentWidth)
-                    .frame(width: contentWidth)
-                    .frame(maxHeight: .infinity)
-                if let panel = model.openTaskPanel {
+                if layout.shows(0) {
+                    content
+                        .environment(\.taskContentWidth, layout.widths[0])
+                        // Set, not proposed: content that would rather be wide must not push the panel out of the window.
+                        .frame(width: layout.widths[0], alignment: .leading)
+                        .frame(maxHeight: .infinity)
+                }
+                if let panel {
                     HStack(spacing: 0) {
-                        SplitDivider(
-                            width: Binding(get: { width }, set: { dragWidth = $0 }), range: range, controlsLeadingPane: false,
-                            onReset: { model.setSplitWidth(Self.key, nil) },
-                            onCommit: {
-                                if let dragWidth { model.setSplitWidth(Self.key, dragWidth) }
-                                dragWidth = nil
-                            }
-                        )
+                        if layout.showsLine(before: 1) { SplitLine(model: model, layout: layout, total: total, line: 1, drag: $drag) }
                         side(panel)
                             .padding(.top, MainWindowMetrics.contentTopInset - 8)
                             .padding(.bottom, 14)
                             .padding(.trailing, 14)
-                            .frame(width: width)
+                            .frame(width: layout.widths[1], alignment: .leading)
                     }
                     .frame(maxHeight: .infinity)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
-            .animation(Motion.smooth, value: model.openTaskPanel)
+            .frame(width: total, alignment: .leading)
+            .animation(Motion.smooth, value: panel)
         }
     }
 
@@ -63,6 +51,16 @@ struct TaskSplitView<Content: View>: View {
         case .activity:
             TaskActivityPanel(model: model, record: record)
         }
+    }
+}
+
+nonisolated extension SplitColumn {
+    /// The task, and the pull request or the activity beside it.
+    static func task(panel: Bool, total: CGFloat, textScale: CGFloat) -> [SplitColumn] {
+        let content = SplitMetrics.minimum(480, textScale: textScale)
+        let task = SplitColumn(minimum: content, standard: content, isFlexible: true)
+        guard panel else { return [task] }
+        return [task, SplitColumn(key: "taskPanel", minimum: SplitMetrics.minimum(SplitMetrics.detail, textScale: textScale), standard: total * 0.42)]
     }
 }
 

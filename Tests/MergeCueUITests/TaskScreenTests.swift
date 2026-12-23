@@ -81,8 +81,15 @@ struct TaskScreenTests {
     }
 
     @Test func theSplitViewAlwaysLeavesTheTaskItsRoom() {
-        #expect(TaskSplitView<Never>.panelRange(width: 1_100) == 360...620)
-        #expect(TaskSplitView<Never>.panelRange(width: 700) == 360...360)
+        // The 12 pt line counts, and both sides grow with the text (D149).
+        let layout = SplitLayout(total: 1_100, columns: SplitColumn.task(panel: true, total: 1_100, textScale: 1))
+        #expect(layout.range(line: 1, controlsLeading: false) == 360...608)
+        #expect(layout.widths == [626, 462])
+        for size in TextSizePreference.allCases {
+            // The smallest window, beside the icon sidebar.
+            let columns = SplitColumn.task(panel: true, total: 988, textScale: Theme.textScale(for: size.dynamicTypeSize))
+            #expect(SplitLayout(total: 988, columns: columns).shows(0), "\(size)")
+        }
     }
 
     @Test func whatTheOwnerTypedIsWhatThePreviewShows() async throws {

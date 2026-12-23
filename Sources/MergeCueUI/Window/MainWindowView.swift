@@ -223,33 +223,27 @@ extension ScreenContent {
 }
 
 /// A list column and a detail column below the invisible title bar, and optionally an inspector column on the
-/// right (the "Review with AI" panel, D72). While the inspector shows, the list folds away when the window has no
-/// room for all three, so the detail and the inspector keep theirs.
+/// right (the "Review with AI" panel, D72), with a line to drag between neighbours (`SplitLayout`, D149). While the
+/// inspector shows, the list folds away when the window has no room for all three at their minimums.
 struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
     let model: AppModel
-    /// Saves the dragged list width per screen.
+    /// Saves the dragged widths per screen.
     var key: String
     /// Default list width.
     var listWidth: CGFloat
     /// The narrowest the list content fits in (its filters and rows); dragging stops there.
     var minListWidth: CGFloat
-    /// The narrowest the detail content fits in, when it needs more than `Self.minDetailWidth`.
+    /// The narrowest the detail content fits in, when it needs more than `SplitMetrics.detail`.
     var minDetailWidth: CGFloat
     var showsInspector: Bool
     var list: List
     var detail: Detail
     var inspector: Inspector
-    /// The width while the split line is being dragged (saved when the drag ends).
-    @State private var dragWidth: CGFloat?
+    /// The line being dragged (saved when the drag ends).
+    @State private var drag: SplitDrag?
     @Environment(\.textScale) private var textScale
 
-    /// The narrowest the detail gets when the split line is dragged right (D49, D50, D73). The pull request panel
-    /// still reads at this width: its header, tabs and action bar wrap or stack.
-    static var minDetailWidth: CGFloat { 360 }
-    /// While the inspector shows, the detail keeps a little more, so the list folds away before the detail is cramped.
-    static var minDetailWidthWithInspector: CGFloat { 420 }
-
-    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = Self.minDetailWidth,
+    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = SplitMetrics.detail,
          showsInspector: Bool = false,
          @ViewBuilder list: () -> List, @ViewBuilder detail: () -> Detail, @ViewBuilder inspector: () -> Inspector) {
         self.model = model
@@ -263,77 +257,65 @@ struct TwoColumnScreen<List: View, Detail: View, Inspector: View>: View {
         self.inspector = inspector()
     }
 
-    /// The inspector's width for a screen `width` wide: about a third, between 380 and 500 pt.
-    static func inspectorWidth(for width: CGFloat) -> CGFloat {
-        min(max(width * 0.32, 380), 500)
-    }
-
-    /// Whether the list fits beside the detail and the inspector.
-    static func showsList(width: CGFloat, minListWidth: CGFloat, inspector: Bool, textScale: CGFloat = 1) -> Bool {
-        guard inspector else { return true }
-        return width - inspectorWidth(for: width) - SplitDivider.thickness - SplitMetrics.minimum(minListWidth, textScale: textScale)
-            >= SplitMetrics.minimum(minDetailWidthWithInspector, textScale: textScale)
-    }
-
-    /// How far the split line moves in a screen `width` wide: the list keeps what its content needs, the detail
-    /// keeps its minimum; nothing else caps it (D73). Both minimums grow with the text size, and the line itself takes
-    /// its share of the screen (D146).
-    static func listRange(width: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = Self.minDetailWidth,
-                          inspector: Bool, textScale: CGFloat = 1) -> ClosedRange<CGFloat> {
-        let inspectorWidth = inspector ? inspectorWidth(for: width) : 0
-        let minDetail = SplitMetrics.minimum(inspector ? max(minDetailWidth, minDetailWidthWithInspector) : minDetailWidth, textScale: textScale)
-        let minList = SplitMetrics.minimum(minListWidth, textScale: textScale)
-        return minList...max(minList, width - inspectorWidth - SplitDivider.thickness - minDetail)
-    }
-
     var body: some View {
         GeometryReader { proxy in
             let total = proxy.size.width
-            let inspectorWidth = showsInspector ? Self.inspectorWidth(for: total) : 0
-            let showsList = Self.showsList(width: total, minListWidth: minListWidth, inspector: showsInspector, textScale: textScale)
-            let range = Self.listRange(width: total, minListWidth: minListWidth, minDetailWidth: minDetailWidth,
-                                       inspector: showsInspector, textScale: textScale)
-            let width = min(max(dragWidth ?? model.splitWidth(key) ?? listWidth, range.lowerBound), range.upperBound)
+            let layout = SplitLayout(total: total, columns: SplitColumn.listAndDetail(
+                key: key, listWidth: listWidth, minListWidth: minListWidth, minDetailWidth: minDetailWidth,
+                inspector: showsInspector, total: total, textScale: textScale), saved: model.splitWidths, drag: drag)
             HStack(spacing: 0) {
-                if showsList {
+                if layout.shows(0) {
                     list
                         .padding(.top, MainWindowMetrics.contentTopInset - 8)
                         // Anchored left: content wider than the pane never spills over the sidebar.
-                        .frame(width: width, alignment: .leading)
+                        .frame(width: layout.widths[0], alignment: .leading)
                         .frame(maxHeight: .infinity)
                         .transition(.move(edge: .leading).combined(with: .opacity))
-                    SplitDivider(
-                        width: Binding(get: { width }, set: { dragWidth = $0 }), range: range, controlsLeadingPane: true,
-                        onReset: { model.setSplitWidth(key, nil) },
-                        onCommit: {
-                            if let dragWidth { model.setSplitWidth(key, dragWidth) }
-                            dragWidth = nil
-                        }
-                    )
+                    SplitLine(model: model, layout: layout, total: total, line: 1, controlsLeading: true, drag: $drag)
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    // With the list folded away its chevron goes too: the detail carries it (D135).
-                    if !showsList { ScreenBackButton(model: model).padding(.leading, 16) }
-                    // Anchored at the line: content wider than the pane never spills over the list.
-                    detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                if layout.shows(1) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        // With the list folded away its chevron goes too: the detail carries it (D135).
+                        if !layout.shows(0) { ScreenBackButton(model: model).padding(.leading, 16) }
+                        // Anchored at the line: content wider than the pane never spills over the list.
+                        detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    }
+                    .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                    // Set, not proposed: content that would rather be wide never pushes the inspector out of the window.
+                    .frame(width: layout.widths[1], alignment: .leading)
                 }
-                .padding(.top, MainWindowMetrics.contentTopInset - 8)
                 if showsInspector {
-                    inspector
-                        .padding(.top, MainWindowMetrics.contentTopInset - 8)
-                        .frame(width: inspectorWidth)
-                        .frame(maxHeight: .infinity)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                    HStack(spacing: 0) {
+                        if layout.showsLine(before: 2) { SplitLine(model: model, layout: layout, total: total, line: 2, drag: $drag) }
+                        inspector
+                            .padding(.top, MainWindowMetrics.contentTopInset - 8)
+                            .frame(width: layout.widths[2], alignment: .leading)
+                    }
+                    .frame(maxHeight: .infinity)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
+            .frame(width: total, alignment: .leading)
             .animation(Motion.smooth, value: showsInspector)
-            .animation(Motion.smooth, value: showsList)
+            .animation(Motion.smooth, value: layout.firstShown)
         }
     }
 }
 
+nonisolated extension SplitColumn {
+    /// List | detail, and the "Review with AI" panel while it is open.
+    static func listAndDetail(key: String, listWidth: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = SplitMetrics.detail,
+                              inspector: Bool, total: CGFloat, textScale: CGFloat) -> [SplitColumn] {
+        let list = SplitColumn(key: key, minimum: SplitMetrics.minimum(minListWidth, textScale: textScale), standard: listWidth)
+        let detail = SplitColumn(key: "\(key).detail", minimum: SplitMetrics.minimum(minDetailWidth, textScale: textScale),
+                                 standard: SplitMetrics.minimum(max(minDetailWidth, SplitMetrics.comfortableDetail), textScale: textScale),
+                                 isFlexible: true)
+        return [list, detail] + (inspector ? [SplitMetrics.reviewPanelColumn(key: "\(key).reviewPanel", total: total, textScale: textScale)] : [])
+    }
+}
+
 extension TwoColumnScreen where Inspector == EmptyView {
-    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = Self.minDetailWidth,
+    init(model: AppModel, key: String, listWidth: CGFloat, minListWidth: CGFloat, minDetailWidth: CGFloat = SplitMetrics.detail,
          @ViewBuilder list: () -> List, @ViewBuilder detail: () -> Detail) {
         self.init(model: model, key: key, listWidth: listWidth, minListWidth: minListWidth, minDetailWidth: minDetailWidth,
                   showsInspector: false,

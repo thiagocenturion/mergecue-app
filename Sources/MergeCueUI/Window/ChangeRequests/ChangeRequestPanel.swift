@@ -112,7 +112,9 @@ struct ChangeRequestPanel: View {
                 SelfReviewButton(model: model, changeRequest: changeRequest)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
+                // As in the Inbox: with less room the row stacks instead of squeezing the label to the capsule's edge (D149).
                 AIReviewSplitButton(model: model, changeRequest: changeRequest)
+                    .frame(minWidth: 220)
             }
         }
     }

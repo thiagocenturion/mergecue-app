@@ -290,14 +290,20 @@ struct AgentPromptsTests {
     }
 
     @Test func reviewPanelFoldsTheListAwayInNarrowWindows() {
-        typealias Screen = TwoColumnScreen<EmptyView, EmptyView, EmptyView>
-        // Default window (1360 pt) minus the sidebar: detail and panel only.
-        #expect(!Screen.showsList(width: 1_128, minListWidth: 400, inspector: true))
+        func layout(_ total: CGFloat, inspector: Bool = true) -> SplitLayout {
+            SplitLayout(total: total, columns: SplitColumn.listAndDetail(key: "reviews", listWidth: 400, minListWidth: 380,
+                                                                               inspector: inspector, total: total, textScale: 1))
+        }
+        // The default window (1360 pt) leaves 1112 pt beside the sidebar: detail and panel only.
+        #expect(!layout(1_112).shows(0))
+        #expect(layout(1_112, inspector: false).shows(0))
+        // 380 + 360 + 360 and two lines: all three from here on.
+        #expect(!layout(1_123).shows(0))
+        #expect(layout(1_124).shows(0))
         // A wide window, or the compact sidebar: all three columns.
-        #expect(Screen.showsList(width: 1_284, minListWidth: 400, inspector: true))
-        #expect(Screen.showsList(width: 1_128, minListWidth: 400, inspector: false))
-        #expect(Screen.inspectorWidth(for: 1_000) == 380)
-        #expect(Screen.inspectorWidth(for: 2_000) == 500)
+        #expect(layout(1_284).shows(0))
+        #expect(layout(1_000).widths[2] == 380)
+        #expect(layout(2_000).widths[2] == 500)
     }
 
     @Test func mcpIsUsedWhenSetUpAndTheFullPromptOtherwise() async throws {

@@ -5,43 +5,37 @@ import SwiftUI
 /// the change request panel of the selected item.
 struct InboxScreen: View {
     let model: AppModel
-    /// The detail width while the split line is being dragged (saved when the drag ends).
-    @State private var dragWidth: CGFloat?
+    /// The split line while it is being dragged (saved when the drag ends).
+    @State private var drag: SplitDrag?
     @Environment(\.textScale) private var textScale
 
-    /// The narrowest the inbox column gets, at every text size.
-    static let minListWidth: CGFloat = 500
+    /// The narrowest the inbox column gets, at every text size (measured: its rows wrap instead).
+    nonisolated static let minListWidth: CGFloat = 500
 
-    /// How wide the detail can be dragged in a screen `width` wide. A saved width outside it (a smaller window, larger
-    /// text) moves the line to the nearest width where both sides fit (D146).
-    static func detailRange(width: CGFloat, textScale: CGFloat = 1) -> ClosedRange<CGFloat> {
-        let minDetail = SplitMetrics.minimum(TwoColumnScreen<EmptyView, EmptyView, EmptyView>.minDetailWidth, textScale: textScale)
-        return minDetail...max(minDetail, width - SplitDivider.thickness - minListWidth)
+    /// The list keeps 500 pt and the detail 360 pt; the owner's dragged width wins over the default (D49, D73, D146).
+    nonisolated static func columns(total: CGFloat, textScale: CGFloat) -> [SplitColumn] {
+        [SplitColumn(minimum: minListWidth, standard: minListWidth, isFlexible: true),
+         SplitColumn(key: "inbox", minimum: SplitMetrics.minimum(SplitMetrics.detail, textScale: textScale),
+                     standard: min(620, max(440, total * 0.47)))]
     }
 
     var body: some View {
         GeometryReader { proxy in
-            // The inbox column keeps 500 pt, the detail 360 pt; the owner's dragged width wins over the default (D49, D73).
-            let range = InboxScreen.detailRange(width: proxy.size.width, textScale: textScale)
-            let preferred = dragWidth ?? model.splitWidth("inbox") ?? min(620, max(440, proxy.size.width * 0.47))
-            let detailWidth = min(max(preferred, range.lowerBound), range.upperBound)
+            let total = proxy.size.width
+            let layout = SplitLayout(total: total, columns: Self.columns(total: total, textScale: textScale), saved: model.splitWidths, drag: drag)
             HStack(spacing: 0) {
-                InboxColumn(model: model)
-                    // Both columns are anchored on their left: content that needs more room than its column never covers
-                    // the other one.
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                SplitDivider(
-                    width: Binding(get: { detailWidth }, set: { dragWidth = $0 }), range: range, controlsLeadingPane: false,
-                    onReset: { model.setSplitWidth("inbox", nil) },
-                    onCommit: {
-                        if let dragWidth { model.setSplitWidth("inbox", dragWidth) }
-                        dragWidth = nil
-                    }
-                )
+                if layout.shows(0) {
+                    InboxColumn(model: model)
+                        // Both columns are anchored on their left: content that needs more room than its column never
+                        // covers the other one.
+                        .frame(width: layout.widths[0], alignment: .leading)
+                        .frame(maxHeight: .infinity)
+                    SplitLine(model: model, layout: layout, total: total, line: 1, drag: $drag)
+                }
                 Group {
                     if model.inboxFilter.scope == .reviewing { ChangeRequestDetail(model: model) } else { InboxDetail(model: model) }
                 }
-                    .frame(width: detailWidth, alignment: .leading)
+                    .frame(width: layout.widths[1], alignment: .leading)
                     .frame(maxHeight: .infinity)
             }
         }
