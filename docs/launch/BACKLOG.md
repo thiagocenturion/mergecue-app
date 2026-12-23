@@ -133,6 +133,8 @@ Rules for whoever picks an item:
 
 ## In progress
 - routine (2026-12-23 16:40): review of D140 to D143 (damaged database recovery, release details) and fixes if any — QA + App
+- lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 Apple silicon and
+  Intel, macOS 26), a workflow started by hand — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
