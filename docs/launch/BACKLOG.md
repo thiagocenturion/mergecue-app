@@ -118,9 +118,10 @@ Rules for whoever picks an item:
   `[SUPPORT EMAIL]`, example.com) — 8bb62fa. Site check the same day: no broken page link, anchor or asset, no em dash
 - [x] QA: launch kit fact-checked against the shipped app and the rivals' READMEs (docs/launch/qa/launch-kit-fact-check.md):
   15 wrong or outdated claims corrected in the drafts and on the site; K16 to K18 left open — 579ec4e
+- [x] Press page video and poster show the current design (c0e1842); all 18 light launch clips re-recorded into
+  dist/launch-assets/captures-2026-12-23/ (local, not committed). The dark set in captures/ is still from 2026-12-21
 
 ## In progress
-- routine (2026-12-23 01:10): launch clips and press video re-recorded after the D137 redesign — dist/launch-assets/captures-2026-12-23/, website/press/
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample

@@ -58,15 +58,16 @@ write, per shot:
 
 ```sh
 node docs/launch/gtm/capture-loops.mjs --list                   # shots, lengths, selectors, intended use
-node docs/launch/gtm/capture-loops.mjs                          # all shots, light; output in $TMPDIR/mergecue-captures/light
+node docs/launch/gtm/capture-loops.mjs                          # all shots, light; output in dist/launch-assets/captures/light
 node docs/launch/gtm/capture-loops.mjs --scheme dark            # dark versions
 node docs/launch/gtm/capture-loops.mjs --only feat- --out ~/Desktop/mergecue-captures
 node docs/launch/gtm/capture-loops.mjs --only hero --seconds 4  # quick smoke test
 ```
 
 Needs Node 22+ (tested with 26), Google Chrome and ffmpeg with libx264 (all present on the build Mac). Chrome runs
-with a throwaway profile and background networking off; nothing leaves the machine. Tested 2026-12-21 on the `hero`
-and `hero-demo` shots. **Re-run after the website sections wave lands**: shot selectors are the section ids in
+with a throwaway profile and background networking off; nothing leaves the machine. **Use the light clips recorded on 2026-12-23**
+(`dist/launch-assets/captures-2026-12-23/`); the ones in `captures/` (2026-12-21) show the design before D137.
+The dark set was not re-recorded. **Re-run after any change to a scene**: shot selectors are the section ids in
 `website/index.html` (`#top`, `#feat-needs-you` ... `#feat-red-ci`, `#features`, `#ag-mcp-title`, `#ag-nomcp-title`,
 `#privacy`, `#behind`); a missing id is skipped with a warning, so update `SHOTS` at the top of the script if the
 Website lane renames one. Outputs are build artifacts; don't commit them (put the chosen finals in the press kit
