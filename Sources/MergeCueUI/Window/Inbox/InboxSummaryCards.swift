@@ -1,57 +1,27 @@
 import MergeCueCore
 import SwiftUI
 
-/// Provider, account, repository and status filters plus "Hide cleared", behind one control.
-struct InboxFilterMenu: View {
+/// The Inbox's filter icon: status, account (with two or more), repository and "Hide cleared" (D152).
+struct InboxFilterButton: View {
+    let model: AppModel
+
+    var body: some View {
+        FilterButton(activeCount: model.inboxAppliedFilters().count, sections: { model.inboxFilterSections() },
+                     onClear: { model.clearInboxAppliedFilters() }) {
+            HideClearedToggle(model: model)
+        }
+    }
+}
+
+/// The last line of the Inbox filter panel.
+struct HideClearedToggle: View {
     @Bindable var model: AppModel
 
     var body: some View {
-        let filter = model.inboxFilter
-        let active = filter.provider != nil || filter.account != nil || filter.repo != nil || filter.status != .all
-        Menu {
-            Picker("Provider", selection: $model.inboxFilter.provider) {
-                Text("Any Provider").tag(ProviderKind?.none)
-                ForEach(ProviderKind.allCases, id: \.self) { Text($0.displayName).tag(Optional($0)) }
-            }
-            Picker("Account", selection: $model.inboxFilter.account) {
-                Text("Any Account").tag(AccountKey?.none)
-                ForEach(model.state.accounts) { account in
-                    Text(model.accountTitle(account.id)).tag(Optional(account.id))
-                }
-            }
-            Picker("Repository", selection: $model.inboxFilter.repo) {
-                Text("Any Repository").tag(RepoKey?.none)
-                ForEach(model.knownRepositories, id: \.key) { repo in
-                    Text("\(repo.fullPath) · \(repo.providerKind.displayName)").tag(Optional(repo.key))
-                }
-            }
-            Picker("Status", selection: $model.inboxFilter.status) {
-                ForEach(InboxStatusFilter.allCases) { Text($0.title).tag($0) }
-            }
-            Divider()
-            Toggle("Hide Cleared Items", isOn: $model.inboxFilter.collapseRead)
-            if active {
-                Divider()
-                Button("Clear Filters") {
-                    model.inboxFilter = InboxFilter(scope: filter.scope, searchText: filter.searchText, authors: filter.authors,
-                                                     collapseRead: filter.collapseRead)
-                }
-            }
-        } label: {
-            Image(systemName: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
-                .scaledFont(.system(size: 13, weight: .medium))
-                .foregroundStyle(active ? Theme.accent : Theme.textSecondary)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(active ? Theme.accent.opacity(0.16) : .clear))
-                .navigationGlass(Circle(), isFilled: active)
-                .contentShape(Circle())
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("Filter by provider, account, repository or status")
-        .accessibilityLabel(active ? "Filters, active" : "Filters")
+        Toggle("Hide cleared items", isOn: $model.inboxFilter.collapseRead)
+            .toggleStyle(.checkbox)
+            .scaledFont(.system(size: 12.5))
+            .foregroundStyle(Theme.textPrimary)
     }
 }
 

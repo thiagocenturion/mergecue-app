@@ -148,6 +148,8 @@ Rules for whoever picks an item:
   a workflow started by hand; GitHub is short of Macs today and drops jobs after 15 minutes, a watcher asks again — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 
 ## Next: app (one at a time, in order)
+- [x] One filter button with a panel and removable chips for Reviews, Pull requests and the Inbox (owner's request, D152)
+- [ ] Press page video: recorded before D152, so the Inbox filter icon is 4 pt smaller in it. Record it again with the next clips (docs/launch/gtm/capture-loops.mjs)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
   data, 2026-12-22). Cause: the author pictures faded in as they loaded, and SwiftUI redraws all the text around a view
   that fades. A picture now appears at once while the list scrolls and still fades in when it is still (D139)

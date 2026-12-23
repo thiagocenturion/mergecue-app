@@ -39,15 +39,25 @@ public nonisolated enum InboxStatusFilter: String, Sendable, Hashable, CaseItera
         case .done: "Done"
         }
     }
+    public var symbol: String? {
+        switch self {
+        case .all: nil
+        case .needsAction: "exclamationmark.circle"
+        case .unread: "circle.fill"
+        case .withTask: "sparkles"
+        case .snoozed: "moon.zzz"
+        case .done: "checkmark.circle"
+        }
+    }
 }
 
-/// Inbox filters. The repository filter uses the provider-qualified `RepoKey`, so `acme/payments-api` on GitHub
+/// Inbox filters. An account belongs to one provider, so there is no provider filter (D152). The repository filter uses the provider-qualified `RepoKey`, so `acme/payments-api` on GitHub
 /// never matches the same path on GitLab or Bitbucket.
 public nonisolated struct InboxFilter: Sendable, Hashable {
     public var scope: InboxScope = .all
-    public var provider: ProviderKind?
     public var account: AccountKey?
-    public var repo: RepoKey?
+    /// Only these repositories; empty shows every repository.
+    public var repositories: Set<RepoKey> = []
     public var status: InboxStatusFilter = .all
     public var searchText: String = ""
     /// Only these pull/merge request authors (D67); empty shows every author.
@@ -56,12 +66,11 @@ public nonisolated struct InboxFilter: Sendable, Hashable {
     /// (acknowledged, resolved by the provider, snoozed) behind a "Show cleared" row, read or not (D55).
     public var collapseRead: Bool = true
 
-    public init(scope: InboxScope = .all, provider: ProviderKind? = nil, account: AccountKey? = nil, repo: RepoKey? = nil,
+    public init(scope: InboxScope = .all, account: AccountKey? = nil, repositories: Set<RepoKey> = [],
                 status: InboxStatusFilter = .all, searchText: String = "", authors: Set<AuthorKey> = [], collapseRead: Bool = true) {
         self.scope = scope
-        self.provider = provider
         self.account = account
-        self.repo = repo
+        self.repositories = repositories
         self.status = status
         self.searchText = searchText
         self.authors = authors
@@ -70,7 +79,7 @@ public nonisolated struct InboxFilter: Sendable, Hashable {
 
     /// Whether any narrowing filter (other than collapse read) is set.
     public var isNarrowed: Bool {
-        scope != .all || provider != nil || account != nil || repo != nil || status != .all || !authors.isEmpty
+        scope != .all || account != nil || !repositories.isEmpty || status != .all || !authors.isEmpty
             || !searchText.trimmingCharacters(in: .whitespaces).isEmpty
     }
 }
@@ -184,9 +193,8 @@ public nonisolated enum InboxQuery {
 
     public static func matches(_ item: AttentionItem, filter: InboxFilter, involvement: Set<Involvement>?, activeTaskIDs: Set<TaskID>, now: Date) -> Bool {
         guard filter.scope.includes(involvement) else { return false }
-        if let provider = filter.provider, item.providerKind != provider { return false }
         if let account = filter.account, item.account != account { return false }
-        if let repo = filter.repo, item.changeRequest.repo != repo { return false }
+        if !filter.repositories.isEmpty, !filter.repositories.contains(item.changeRequest.repo) { return false }
         switch filter.status {
         case .all:
             if case .dismissed = item.disposition { return false }
@@ -262,7 +270,6 @@ public nonisolated enum AccountListState: Sendable, Hashable {
 
 public nonisolated struct ChangeRequestFilter: Sendable, Hashable {
     public var scope: InboxScope = .all
-    public var provider: ProviderKind?
     public var account: AccountKey?
     public var searchText: String = ""
     /// Pull requests: also show the "Archived" section (archived, and merged or closed before the window; D81).
@@ -270,15 +277,22 @@ public nonisolated struct ChangeRequestFilter: Sendable, Hashable {
     public var includeArchived: Bool = false
     /// Only these authors (D67, the Reviews screen); empty shows every author.
     public var authors: Set<AuthorKey> = []
+    /// What is picked in the filter panel (D152); empty shows everything.
+    public var options: Set<ChangeRequestFilterOption> = []
 
-    public init(scope: InboxScope = .all, provider: ProviderKind? = nil, account: AccountKey? = nil, searchText: String = "",
-                includeArchived: Bool = false, authors: Set<AuthorKey> = []) {
+    public init(scope: InboxScope = .all, account: AccountKey? = nil, searchText: String = "", includeArchived: Bool = false,
+                authors: Set<AuthorKey> = [], options: Set<ChangeRequestFilterOption> = []) {
         self.scope = scope
-        self.provider = provider
         self.account = account
         self.searchText = searchText
         self.includeArchived = includeArchived
         self.authors = authors
+        self.options = options
+    }
+
+    /// Whether the search or a filter hides something.
+    public var isNarrowed: Bool {
+        account != nil || !authors.isEmpty || !options.isEmpty || !searchText.trimmingCharacters(in: .whitespaces).isEmpty
     }
 }
 
@@ -303,17 +317,24 @@ public nonisolated struct AccountChangeRequests: Sendable, Hashable, Identifiabl
 }
 
 public nonisolated enum ChangeRequestQueryUI {
-    public static func run(state: AppState, filter: ChangeRequestFilter) -> [AccountChangeRequests] {
-        state.accounts.compactMap { account in
-            if let provider = filter.provider, account.kind != provider { return nil }
+    public static func run(state: AppState, filter: ChangeRequestFilter, now: Date) -> [AccountChangeRequests] {
+        let busy = filter.options.isEmpty ? [] : ChangeRequestFilterSubject.activeTaskKeys(state)
+        return state.accounts.compactMap { account in
             if let only = filter.account, account.id != only { return nil }
             let all = state.changeRequests.filter {
                 $0.key.account == account.id && filter.scope.includes($0.summary.involvement)
             }
             // Every state: the board splits open, recently finished and archived ones (D81).
-            let items = all.filter { matchesSearch($0, text: filter.searchText) }
+            let items = all.filter { snapshot in
+                matchesSearch(snapshot, text: filter.searchText) && filter.options.allow(
+                    ChangeRequestFilterSubject(snapshot: snapshot, hasActiveTask: busy.contains(snapshot.key)), now: now
+                )
+            }
             .sorted { $0.summary.updatedAt > $1.summary.updatedAt }
+            let shown = Set(items.map(\.key))
             let failures = account.status.changeRequestErrors.filter { error in
+                // Nobody knows whether one that failed to load meets the picked options, so only the listed ones count.
+                guard filter.options.isEmpty || shown.contains(error.changeRequest) else { return false }
                 let needle = filter.searchText.trimmingCharacters(in: .whitespaces).lowercased()
                 guard !needle.isEmpty else { return true }
                 let haystack = "\(error.title)\n\(error.repoFullPath)\n\(account.kind.formattedNumber(error.changeRequest.number))".lowercased()

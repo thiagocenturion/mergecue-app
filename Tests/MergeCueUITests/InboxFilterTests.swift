@@ -24,7 +24,7 @@ struct InboxFilterTests {
 
     @Test func repositoryFilterIsProviderQualified() throws {
         let githubRepo = try #require(state.attention(.github, number: 42, reason: .changesRequested)).changeRequest.repo
-        let items = run(InboxFilter(repo: githubRepo, collapseRead: false)).visibleItems
+        let items = run(InboxFilter(repositories: [githubRepo], collapseRead: false)).visibleItems
         #expect(!items.isEmpty)
         #expect(items.allSatisfy { $0.providerKind == .github && $0.changeRequest.repo == githubRepo })
         // Same path on GitLab and Bitbucket is excluded.
@@ -32,9 +32,7 @@ struct InboxFilterTests {
         #expect(!items.contains { $0.providerKind != .github })
     }
 
-    @Test func providerAndAccountFilters() throws {
-        let gitlab = run(InboxFilter(provider: .gitlab, collapseRead: false)).visibleItems
-        #expect(!gitlab.isEmpty && gitlab.allSatisfy { $0.providerKind == .gitlab })
+    @Test func accountFilter() throws {
         let account = try #require(state.accounts.first { $0.kind == .bitbucketCloud }).id
         let bitbucket = run(InboxFilter(account: account, collapseRead: false)).visibleItems
         #expect(!bitbucket.isEmpty && bitbucket.allSatisfy { $0.account == account })
@@ -96,7 +94,7 @@ struct InboxFilterTests {
 
     @Test func changeRequestListKeepsEveryAccountVisibleWithItsState() throws {
         let errors = MergeCuePreview.makeState(variant: .authExpired, now: testNow)
-        let sections = ChangeRequestQueryUI.run(state: errors, filter: ChangeRequestFilter())
+        let sections = ChangeRequestQueryUI.run(state: errors, filter: ChangeRequestFilter(), now: testNow)
         #expect(sections.count == 3)
         let gitlab = try #require(sections.first { $0.account.kind == .gitlab })
         #expect(gitlab.listState == .credentialsExpired)

@@ -13,25 +13,18 @@ enum ReviewList {
     }
 }
 
-/// Nothing on the Reviews screen: nothing tracked to review, or nothing from the picked authors.
+/// Nothing on the Reviews screen: nothing tracked to review, or nothing the filters leave.
 struct ReviewEmptyState: View {
     @Bindable var model: AppModel
 
     var body: some View {
-        if model.reviewFilter.authors.isEmpty {
+        if !model.reviewFilter.isNarrowed {
             NothingSelected(title: "Nothing to review", symbol: "checkmark.bubble",
                             message: "Pull and merge requests that request your review, or that you commented on or approved, appear here.")
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 40)
         } else {
-            VStack(spacing: 12) {
-                NothingSelected(title: "Nothing from these authors", symbol: "person.2.slash",
-                                message: "None of the pull requests you review are by the selected authors.")
-                Button("Show Every Author") { model.reviewFilter.authors = [] }
-                    .buttonStyle(SecondaryButtonStyle())
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 40)
+            NoFilterMatches { model.resetFilter(.reviews) }
         }
     }
 }

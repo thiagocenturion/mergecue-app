@@ -56,7 +56,7 @@ struct Sidebar: View {
         // The same number as the Inbox headline, its tile and the menu bar (B5).
         case .inbox: model.needsYouCount
         case .tasks: model.sections.count(.ready) + model.state.tasks.filter { [.blocked, .failed, .stale].contains($0.task.state) }.count
-        case .reviews: model.reviewQueue.needsYouCount
+        case .reviews: model.reviewsNeedingYouCount
         case .rules: model.pendingRuleProposals.count
         case .changeRequests, .settings: 0
         }

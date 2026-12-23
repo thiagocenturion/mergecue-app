@@ -53,7 +53,7 @@ func runListBench() {
     benchLine("Group unread counts, all groups", benchMedian(5) {
         for group in groups { _ = group.items.filter { model.conversationIsUnread($0) }.count }
     })
-    benchLine("ChangeRequestQueryUI.run (Pull requests)", benchMedian { _ = ChangeRequestQueryUI.run(state: state, filter: model.changeRequestFilter) })
+    benchLine("ChangeRequestQueryUI.run (Pull requests)", benchMedian { _ = ChangeRequestQueryUI.run(state: state, filter: model.changeRequestFilter, now: now) })
     benchLine("ReviewQueue.run (Reviews)", benchMedian { _ = ReviewQueue.run(state: state, filter: model.reviewFilter, now: now) })
     benchLine("PopoverDerivation.derive (tick)", benchMedian { _ = PopoverDerivation.derive(from: state, now: now) })
 

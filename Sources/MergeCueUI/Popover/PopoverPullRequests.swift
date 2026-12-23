@@ -40,7 +40,7 @@ struct PopoverTabBar: View {
     @SwiftUI.Namespace private var highlight
 
     var body: some View {
-        let toReview = model.allReviewQueue.needsYouCount
+        let toReview = model.reviewsNeedingYouCount
         HStack(spacing: 2) {
             ForEach(PopoverTab.allCases) { tab in
                 let isSelected = model.popoverTab == tab

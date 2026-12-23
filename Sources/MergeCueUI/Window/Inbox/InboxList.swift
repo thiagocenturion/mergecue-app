@@ -158,9 +158,16 @@ struct InboxColumn: View {
             HStack(spacing: 10) {
                 FilterChips(options: [(InboxScope.all, "All"), (.mine, "Mine"), (.reviewing, "Reviews")], selection: $model.inboxFilter.scope)
                 Spacer(minLength: 8)
-                InboxFilterMenu(model: model)
+                InboxFilterButton(model: model)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 22)
+            let applied = model.inboxAppliedFilters()
+            if !applied.isEmpty {
+                AppliedFilterChips(filters: applied) { model.clearInboxAppliedFilters() }
+                    .padding(.top, 12)
+                    .transition(.opacity)
+            }
             // Who wrote the listed pull/merge requests (D67); hidden while there is only one author to pick.
             let authors = model.inboxAuthorOptions
             if authors.count > 1 || !model.inboxFilter.authors.isEmpty {
@@ -185,15 +192,8 @@ struct InboxColumn: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ReviewTrackingPrompt(model: model)
-                    if queue.isEmpty, !model.inboxFilter.authors.isEmpty {
-                        VStack(spacing: 12) {
-                            NothingSelected(title: "Nothing from these authors", symbol: "person.2.slash",
-                                            message: "None of the pull requests you review are by the selected authors.")
-                            Button("Show Every Author") { model.inboxFilter.authors = [] }
-                                .buttonStyle(SecondaryButtonStyle())
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 40)
+                    if queue.isEmpty, model.inboxReviewFilter.isNarrowed {
+                        NoFilterMatches { model.inboxFilter = InboxFilter(scope: .reviewing, collapseRead: model.inboxFilter.collapseRead) }
                     } else if queue.isEmpty {
                         NothingSelected(title: "Nothing to review", symbol: "checkmark.bubble",
                                         message: "Pull and merge requests that request your review, or that you commented on or approved, appear here.")

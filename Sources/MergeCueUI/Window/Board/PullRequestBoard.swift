@@ -226,7 +226,7 @@ struct BoardNotices: View {
         case .reviews:
             ReviewTrackingPrompt(model: model)
         case .pullRequests:
-            let accounts = ChangeRequestQueryUI.run(state: model.state, filter: model.changeRequestFilter)
+            let accounts = ChangeRequestQueryUI.run(state: model.state, filter: model.changeRequestFilter, now: model.now)
             let problems = accounts.filter { $0.listState.isProblem }
             let failures = accounts.flatMap { section in section.failuresWithoutRow.map { (section.account, $0) } }
             if !problems.isEmpty || !failures.isEmpty {
@@ -245,6 +245,22 @@ struct BoardNotices: View {
     }
 }
 
+/// The search and filters leave nothing; one click shows everything again.
+struct NoFilterMatches: View {
+    var onClear: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            NothingSelected(title: "No matches", symbol: "line.3.horizontal.decrease.circle",
+                            message: "Nothing matches the search and filters.")
+            Button("Clear Filters") { withAnimation(Motion.snappy) { onClear() } }
+                .buttonStyle(SecondaryButtonStyle())
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+}
+
 struct BoardEmptyState: View {
     @Bindable var model: AppModel
     let key: BoardKey
@@ -254,12 +270,14 @@ struct BoardEmptyState: View {
         case .reviews:
             ReviewEmptyState(model: model)
         case .pullRequests:
-            NothingSelected(title: "No pull requests", symbol: "arrow.triangle.pull",
-                            message: model.changeRequestFilter.searchText.isEmpty
-                                ? "Your open pull and merge requests appear here."
-                                : "Nothing matches the search.")
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 40)
+            if model.changeRequestFilter.isNarrowed {
+                NoFilterMatches { model.resetFilter(.pullRequests) }
+            } else {
+                NothingSelected(title: "No pull requests", symbol: "arrow.triangle.pull",
+                                message: "Your open pull and merge requests appear here.")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+            }
         }
     }
 }

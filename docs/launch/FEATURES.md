@@ -22,6 +22,7 @@ model of our own.
 | Works with your company's rules: MCP / Prompts only / No AI | Companies that forbid MCP or AI tools can't adopt AI-first tools | "Allowed to use MCP? Great. Prompts only? Fine. No AI at all? MergeCue is still the best PR inbox on the Mac." | All |
 | Paste the agent's answer (no MCP needed) | Without MCP, the agent's reply never comes back | "Paste what your agent said; MergeCue turns it into a reply you approve and post." | All |
 | Read-only tokens handled gracefully; GitHub SSO "Authorize for org" | Locked-down orgs break most tools with raw 403s | "Read-only token? Every action falls back to the provider page. SSO org? One click to authorize." | All |
+| Filters for Reviews, Pull requests and the Inbox (your review, status, CI, unresolved comments, conflicts, agent task, size, repository), as removable chips | Long lists where the urgent one hides | "Show me what failed CI and needs my re-approval. Two clicks." | All |
 | Keyboard triage (E done, S snooze, U read, F fix, O open, J/K) | Mouse-heavy triage | "Clear your review queue without touching the mouse." | All |
 | Rules (e.g. failed CI creates a task) | Repeating the same handoff by hand | "Teach it once: red CI on your pull request becomes a task for your agent." | Pro |
 | Local-first security (Keychain, no backend, no telemetry, untrusted text fenced, read-only review agents) | Security review blocks third-party AI tools | "Your tokens never leave your Mac. No telemetry, no backend, no AI of ours. Review agents run read-only." | All |

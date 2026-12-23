@@ -51,6 +51,23 @@ public enum MergeCuePreview {
                        expanded: githubForm ? .github : nil)
     }
 
+    /// The filter panel of a board screen, or of the Inbox without a key, on its own (snapshots, D152).
+    @ViewBuilder
+    public static func filterPanel(model: AppModel, key: BoardKey?) -> some View {
+        switch key {
+        case .reviews?:
+            FilterPanel(sections: model.filterSections(.reviews), canClear: !model.appliedFilters(.reviews).isEmpty, onClear: {}) { EmptyView() }
+        case .pullRequests?:
+            FilterPanel(sections: model.filterSections(.pullRequests), canClear: !model.appliedFilters(.pullRequests).isEmpty, onClear: {}) {
+                ArchivedFilterToggle(model: model)
+            }
+        case nil:
+            FilterPanel(sections: model.inboxFilterSections(), canClear: !model.inboxAppliedFilters().isEmpty, onClear: {}) {
+                HideClearedToggle(model: model)
+            }
+        }
+    }
+
     /// The approval sheet for `preview` on its own (snapshots).
     public static func approvalSheet(model: AppModel, preview: ActionPreview) -> some View {
         ApprovalSheet(model: model, preview: preview)

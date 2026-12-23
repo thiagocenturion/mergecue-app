@@ -87,7 +87,7 @@ nonisolated extension PreviewWorld {
 
     /// Bitbucket: Mona approved; one commit landed since (approvals not reset in this repository) → approved, watching.
     func bitbucketCheckout133() -> ChangeRequestSnapshot {
-        let repo = repository(bb, id: "{8f1e2d3c-4b5a-4968-8778-695a4b3c2d1e}", path: "acme/checkout-web")
+        let repo = repository(bb, id: "{2a1b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d}", path: "acme/checkout-web")
         let dchen = person("dchen", "Daniel Chen", .bitbucketCloud)
         let approvedHead = "18293a4b5c6d7e8f901234567890abcdef123456"
         let head = "293a4b5c6d7e8f901234567890abcdef12345678"

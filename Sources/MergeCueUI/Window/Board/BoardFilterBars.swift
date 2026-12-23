@@ -1,19 +1,21 @@
 import MergeCueCore
 import SwiftUI
 
-/// The title, search and filters of Reviews and Pull requests, shared by the list and the board (D74). On the
-/// board (`wide`) the search and the filter menus share a row and the title row carries "New group".
-struct ScreenFilterHeader<Filters: View, Extra: View, Actions: View>: View {
-    let model: AppModel
+/// The title, search and filters of Reviews and Pull requests, shared by the list and the board (D74, D152): the filter
+/// icon sits beside the search field, the account menu follows with two or more accounts, and the filters in use are
+/// chips below. On the board (`wide`) the title row carries "New group".
+struct ScreenFilterHeader<Extra: View, Actions: View, PanelFooter: View>: View {
+    @Bindable var model: AppModel
+    let key: BoardKey
     var title: String
-    @Binding var searchText: String
-    var mode: Binding<PullRequestViewMode>
     var wide: Bool
-    @ViewBuilder var filters: Filters
     @ViewBuilder var extra: Extra
     @ViewBuilder var actions: Actions
+    @ViewBuilder var panelFooter: PanelFooter
 
     var body: some View {
+        let filter = $model[dynamicMember: model.filterPath(key)]
+        let applied = model.appliedFilters(key)
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
                 ScreenBackButton(model: model).padding(.trailing, -6)
@@ -27,32 +29,60 @@ struct ScreenFilterHeader<Filters: View, Extra: View, Actions: View>: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 actions
-                ViewModeToggle(mode: mode)
+                ViewModeToggle(mode: modeBinding(model, key))
             }
             .padding(.top, 8)
-            if wide {
-                // One row while the board is wide; the list's two rows once the detail panel narrows it.
+            if model.offersAccountFilter(picked: filter.wrappedValue.account) {
+                // One row where it fits; the account goes below in a list or a narrow board.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
-                        SearchField(text: $searchText, prompt: "Search title, repo, author, branch, #42…")
-                            .frame(minWidth: 260, maxWidth: 420)
-                        filters
-                        Spacer(minLength: 0)
+                        search(filter.searchText, activeCount: applied.count)
+                            // A fixed ideal width: the count on the filter button never moves the account to the other
+                            // row, which would close the open panel.
+                            .frame(minWidth: wide ? 300 : 280, idealWidth: wide ? 300 : 280, maxWidth: wide ? 460 : .infinity)
+                        AccountFilterMenu(model: model, selection: filter.account)
+                        if wide { Spacer(minLength: 0) }
                     }
                     VStack(alignment: .leading, spacing: 12) {
-                        SearchField(text: $searchText, prompt: "Search title, repo, author, #42…")
-                        // They wrap in the narrowest board, beside two panels (D149).
-                        FlowLayout(spacing: 8, centersRows: true) { filters }
+                        search(filter.searchText, activeCount: applied.count)
+                        AccountFilterMenu(model: model, selection: filter.account)
                     }
                 }
             } else {
-                SearchField(text: $searchText, prompt: "Search title, repo, author, #42…")
-                HStack(spacing: 8) {
-                    filters
-                    Spacer(minLength: 0)
-                }
+                search(filter.searchText, activeCount: applied.count)
+                    .frame(maxWidth: wide ? 460 : .infinity)
+            }
+            if !applied.isEmpty {
+                AppliedFilterChips(filters: applied) { model.clearAppliedFilters(key) }
+                    .transition(.opacity)
             }
             extra
+        }
+    }
+
+    private func search(_ text: Binding<String>, activeCount: Int) -> some View {
+        HStack(spacing: 8) {
+            SearchField(text: text, prompt: wide ? "Search title, repo, author, branch, #42…" : "Search title, repo, author, #42…")
+            FilterButton(activeCount: activeCount, sections: { model.filterSections(key) },
+                         onClear: { model.clearAppliedFilters(key) }) { panelFooter }
+        }
+        // The button takes the field's height.
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Which account's pull/merge requests to show; offered with two or more accounts (D152).
+struct AccountFilterMenu: View {
+    let model: AppModel
+    @Binding var selection: AccountKey?
+
+    var body: some View {
+        FilterMenu(title: selection.map { model.accountTitle($0) } ?? "Account", isActive: selection != nil) {
+            Button("Any Account") { selection = nil }
+            Divider()
+            ForEach(model.state.accounts) { account in
+                Button(model.accountTitle(account.id)) { selection = account.id }
+            }
         }
     }
 }
@@ -78,30 +108,14 @@ struct ViewModeToggle: View {
     }
 }
 
-/// Reviews: provider, account and author filters.
+/// Reviews: search, filters and authors.
 struct ReviewFilterBar<Actions: View>: View {
     @Bindable var model: AppModel
     var wide = false
     @ViewBuilder var actions: Actions
 
     var body: some View {
-        ScreenFilterHeader(model: model, title: "Reviews", searchText: $model.reviewFilter.searchText, mode: modeBinding(model, .reviews), wide: wide) {
-            FilterMenu(title: model.reviewFilter.provider?.displayName ?? "Provider", isActive: model.reviewFilter.provider != nil) {
-                Button("Any Provider") { model.reviewFilter.provider = nil }
-                Divider()
-                ForEach(ProviderKind.allCases, id: \.self) { kind in
-                    Button(kind.displayName) { model.reviewFilter.provider = kind }
-                }
-            }
-            FilterMenu(title: model.reviewFilter.account.map { model.accountTitle($0) } ?? "Account",
-                       isActive: model.reviewFilter.account != nil) {
-                Button("Any Account") { model.reviewFilter.account = nil }
-                Divider()
-                ForEach(model.state.accounts) { account in
-                    Button(model.accountTitle(account.id)) { model.reviewFilter.account = account.id }
-                }
-            }
-        } extra: {
+        ScreenFilterHeader(model: model, key: .reviews, title: "Reviews", wide: wide) {
             // Who wrote the pull/merge requests you review (D67); hidden while there is only one author to pick.
             let authors = model.reviewAuthorOptions
             if authors.count > 1 || !model.reviewFilter.authors.isEmpty {
@@ -109,6 +123,8 @@ struct ReviewFilterBar<Actions: View>: View {
             }
         } actions: {
             actions
+        } panelFooter: {
+            EmptyView()
         }
     }
 }
@@ -119,42 +135,33 @@ extension ReviewFilterBar where Actions == EmptyView {
     }
 }
 
-/// Pull requests: provider and account filters, and archived ones on request (D81).
+/// Pull requests: search and filters, and archived ones on request (D81).
 struct ChangeRequestFilterBar<Actions: View>: View {
     @Bindable var model: AppModel
     var wide = false
     @ViewBuilder var actions: Actions
 
     var body: some View {
-        ScreenFilterHeader(model: model, title: "Pull requests", searchText: $model.changeRequestFilter.searchText,
-                           mode: modeBinding(model, .pullRequests), wide: wide) {
-            FilterMenu(title: model.changeRequestFilter.provider?.displayName ?? "Provider", isActive: model.changeRequestFilter.provider != nil) {
-                Button("Any Provider") { model.changeRequestFilter.provider = nil }
-                Divider()
-                ForEach(ProviderKind.allCases, id: \.self) { kind in
-                    Button(kind.displayName) { model.changeRequestFilter.provider = kind }
-                }
-            }
-            FilterMenu(title: model.changeRequestFilter.account.map { model.accountTitle($0) } ?? "Account",
-                       isActive: model.changeRequestFilter.account != nil) {
-                Button("Any Account") { model.changeRequestFilter.account = nil }
-                Divider()
-                ForEach(model.state.accounts) { account in
-                    Button(model.accountTitle(account.id)) { model.changeRequestFilter.account = account.id }
-                }
-            }
-            if !wide { Spacer(minLength: 0) }
-            Toggle("Archived", isOn: $model.changeRequestFilter.includeArchived)
-                .toggleStyle(.checkbox)
-                .scaledFont(.system(size: 12))
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize()
-                .help("Show archived PRs/MRs and ones merged or closed before \(model.finishedPullRequests.window.title) ago")
-        } extra: {
+        ScreenFilterHeader(model: model, key: .pullRequests, title: "Pull requests", wide: wide) {
             EmptyView()
         } actions: {
             actions
+        } panelFooter: {
+            ArchivedFilterToggle(model: model)
         }
+    }
+}
+
+/// The last line of the Pull requests filter panel.
+struct ArchivedFilterToggle: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        Toggle("Show archived", isOn: $model.changeRequestFilter.includeArchived)
+            .toggleStyle(.checkbox)
+            .scaledFont(.system(size: 12.5))
+            .foregroundStyle(Theme.textPrimary)
+            .help("Show archived PRs/MRs and ones merged or closed before \(model.finishedPullRequests.window.title) ago")
     }
 }
 

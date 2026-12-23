@@ -84,23 +84,29 @@ public nonisolated enum AuthorOptions {
 }
 
 extension AppModel {
-    /// Authors offered above the Inbox list: those of the pull/merge requests the other filters leave (D67).
+    /// Authors offered above the Inbox list: those of the pull/merge requests the scope, account and search leave
+    /// (D67). The status and repositories of the filter panel don't change them, so the row stays in place (D152).
     public var inboxAuthorOptions: [AuthorOption] {
         if inboxFilter.scope == .reviewing {
             var filter = inboxReviewFilter
             filter.authors = []
-            return AuthorOptions.reviews(ReviewQueue.run(state: state, filter: filter, now: now))
+            filter.options = []
+            return AuthorOptions.reviews(ReviewQueue.run(state: state, filter: filter, now: now, marks: reviewMarks))
         }
         var filter = inboxFilter
         filter.authors = []
+        filter.status = .all
+        filter.repositories = []
         let (result, _) = ListDerivations.inboxResult(state: state, filter: filter, now: now, showRead: showReadInInbox)
         return AuthorOptions.inbox(result, state: state)
     }
 
-    /// Authors offered on the Reviews screen (D67).
+    /// Authors offered on the Reviews screen (D67). The filter panel's options don't change them, so the row stays in
+    /// place while filters come and go (D152).
     public var reviewAuthorOptions: [AuthorOption] {
         var filter = reviewFilter
         filter.authors = []
-        return AuthorOptions.reviews(ReviewQueue.run(state: state, filter: filter, now: now))
+        filter.options = []
+        return AuthorOptions.reviews(ReviewQueue.run(state: state, filter: filter, now: now, marks: reviewMarks))
     }
 }

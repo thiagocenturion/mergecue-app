@@ -85,7 +85,7 @@ extension AppModel {
 
     /// Change request ids in list order (account sections, current filters), without archived ones unless shown.
     public var changeRequestKeyboardOrder: [String] {
-        ChangeRequestQueryUI.run(state: state, filter: changeRequestFilter).flatMap { section in
+        ChangeRequestQueryUI.run(state: state, filter: changeRequestFilter, now: now).flatMap { section in
             section.items.filter { changeRequestFilter.includeArchived || !isPullRequestArchived($0) }.map(\.id)
         }
     }

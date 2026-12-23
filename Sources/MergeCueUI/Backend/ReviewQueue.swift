@@ -56,6 +56,8 @@ public nonisolated struct ReviewQueue: Sendable, Hashable {
         var replies: [String: Int] = [:]
         for item in actionable { replies[item.changeRequest.id, default: 0] += 1 }
 
+        let busy = filter.options.isEmpty ? [] : ChangeRequestFilterSubject.activeTaskKeys(state)
+
         var queue = ReviewQueue()
         for snapshot in state.changeRequests where matches(snapshot, filter: filter) {
             guard var entry = entry(snapshot, replies: replies[snapshot.id] ?? 0) else { continue }
@@ -63,6 +65,8 @@ public nonisolated struct ReviewQueue: Sendable, Hashable {
                 entry.mark = mark
                 entry.lane = mark.kind.lane
             }
+            let subject = ChangeRequestFilterSubject(snapshot: snapshot, entry: entry, hasActiveTask: busy.contains(snapshot.key))
+            guard filter.options.allow(subject, now: now) else { continue }
             switch entry.lane {
             case .toReview: queue.toReview.append(entry)
             case .aiReviewing: queue.aiReviewing.append(entry)
@@ -96,7 +100,6 @@ public nonisolated struct ReviewQueue: Sendable, Hashable {
     static func matches(_ snapshot: ChangeRequestSnapshot, filter: ChangeRequestFilter) -> Bool {
         let summary = snapshot.summary
         guard summary.state == .open else { return false }
-        if let provider = filter.provider, summary.providerKind != provider { return false }
         if let account = filter.account, snapshot.key.account != account { return false }
         if !filter.authors.isEmpty, !filter.authors.contains(AuthorKey(snapshot)) { return false }
         let query = filter.searchText.trimmingCharacters(in: .whitespaces).lowercased()
@@ -104,6 +107,7 @@ public nonisolated struct ReviewQueue: Sendable, Hashable {
         let number = query.hasPrefix("#") || query.hasPrefix("!") ? String(query.dropFirst()) : query
         return summary.title.lowercased().contains(query)
             || summary.repository.fullPath.lowercased().contains(query)
+            || summary.sourceBranch.lowercased().contains(query)
             || summary.author.username.lowercased().contains(query)
             || (summary.author.displayName ?? "").lowercased().contains(query)
             || String(summary.key.number) == number
@@ -161,7 +165,7 @@ extension AppModel {
         ReviewQueue.run(state: state, filter: reviewFilter, now: now, marks: reviewMarks)
     }
 
-    /// The review lanes under the Inbox's provider, account and search filters (the Inbox's Reviews filter, D56).
+    /// The review lanes under the Inbox's account, repository and search filters (the Inbox's Reviews filter, D56).
     public var inboxReviewQueue: ReviewQueue {
         ReviewQueue.run(state: state, filter: inboxReviewFilter, now: now, marks: reviewMarks)
     }
@@ -171,9 +175,12 @@ extension AppModel {
         ReviewQueue.run(state: state, filter: ChangeRequestFilter(), now: now, marks: reviewMarks)
     }
 
-    /// The Inbox's filters as the review queue's (provider, account, search and authors).
+    /// The number beside Reviews in the side menu and the popover: everything waiting, whatever the screen filters.
+    var reviewsNeedingYouCount: Int { allReviewQueue.needsYouCount }
+
+    /// The Inbox's filters as the review queue's (account, search, authors and repositories).
     var inboxReviewFilter: ChangeRequestFilter {
-        ChangeRequestFilter(provider: inboxFilter.provider, account: inboxFilter.account, searchText: inboxFilter.searchText,
-                            authors: inboxFilter.authors)
+        ChangeRequestFilter(account: inboxFilter.account, searchText: inboxFilter.searchText, authors: inboxFilter.authors,
+                            options: Set(inboxFilter.repositories.map { .repository($0) }))
     }
 }

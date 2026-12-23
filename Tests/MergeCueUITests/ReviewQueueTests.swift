@@ -55,9 +55,10 @@ struct ReviewQueueTests {
         #expect(ReviewText.chip(moved).text == "1 new reply")
     }
 
-    @Test func filtersApply() {
+    @Test func filtersApply() throws {
         let state = previewState()
-        let bitbucket = ReviewQueue.run(state: state, filter: ChangeRequestFilter(provider: .bitbucketCloud), now: testNow)
+        let account = try #require(state.accounts.first { $0.kind == .bitbucketCloud }).id
+        let bitbucket = ReviewQueue.run(state: state, filter: ChangeRequestFilter(account: account), now: testNow)
         #expect(!bitbucket.isEmpty)
         #expect(bitbucket.all.allSatisfy { $0.key.kind == .bitbucketCloud })
         let search = ReviewQueue.run(state: state, filter: ChangeRequestFilter(searchText: "#322"), now: testNow)
@@ -99,7 +100,7 @@ struct ReviewQueueTests {
 
     @Test func pullRequestsScreenListsOnlyYourOwn() async {
         let model = await makeModel()
-        let items = ChangeRequestQueryUI.run(state: model.state, filter: model.changeRequestFilter).flatMap(\.items)
+        let items = ChangeRequestQueryUI.run(state: model.state, filter: model.changeRequestFilter, now: testNow).flatMap(\.items)
         #expect(!items.isEmpty)
         #expect(items.allSatisfy { $0.summary.involvement.contains(.authored) })
     }
@@ -126,14 +127,14 @@ struct ReviewQueueTests {
         #expect(model.selectedChangeRequestID == ready.changeRequest.id)
     }
 
-    @Test func inboxReviewsFilterShowsTheReviewLanes() async {
+    @Test func inboxReviewsFilterShowsTheReviewLanes() async throws {
         let model = await makeModel()
         #expect(!model.popoverShowsReviewLanes)
         model.inboxFilter.scope = .reviewing
         #expect(model.popoverShowsReviewLanes)
         #expect(model.popoverRows.isEmpty, "the lanes replace the section rows")
         #expect(model.inboxReviewQueue.all.map(\.id) == model.reviewQueue.all.map(\.id))
-        model.inboxFilter.provider = .gitlab
+        model.inboxFilter.account = try #require(model.state.accounts.first { $0.kind == .gitlab }).id
         #expect(!model.inboxReviewQueue.isEmpty)
         #expect(model.inboxReviewQueue.all.allSatisfy { $0.key.kind == .gitlab })
         for lane in ReviewQueue.lanes {

@@ -143,7 +143,9 @@ extension AppModel {
         let lanes = ReviewQueue.lanes.filter { $0 != .aiReviewing || !queue.aiReviewing.isEmpty }
         let sections = lanes.map { lane in
             BoardAutoSection(id: lane.rawValue, title: lane.title, hint: ReviewLaneHeader.hint(lane),
-                             ids: queue.entries(lane).map(\.id), showsWhenEmpty: true, emptyText: ReviewList.emptyText(lane))
+                             ids: queue.entries(lane).map(\.id),
+                             // "You're all caught up" would be wrong while a filter hides what is waiting.
+                             showsWhenEmpty: !reviewFilter.isNarrowed, emptyText: ReviewList.emptyText(lane))
         }
         let entries = queue.all
         let layout = boardLayout(.reviews)
@@ -158,7 +160,7 @@ extension AppModel {
     /// Pull requests (D74, D81): the owner's groups, then the open ones (latest activity first), then "Recently merged
     /// and closed" (the owner's own, inside the window or kept), then "Archived" while it is shown.
     public var changeRequestBoard: BoardContent {
-        let accounts = ChangeRequestQueryUI.run(state: state, filter: changeRequestFilter)
+        let accounts = ChangeRequestQueryUI.run(state: state, filter: changeRequestFilter, now: now)
         let all = accounts.flatMap(\.items).sorted { ($0.summary.updatedAt, $0.id) > ($1.summary.updatedAt, $1.id) }
         let layout = boardLayout(.pullRequests)
         let finishedChoices = finishedPullRequests
