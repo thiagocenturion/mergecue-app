@@ -52,28 +52,28 @@ free-during-launch variant follows.
 > How it works:
 > - The app polls each provider's API on its own schedule (only PRs that changed are read again) and keeps one list
 >   of what needs you, one alert per PR.
-> - "Fix with AI" creates a task. A small bundled MCP server (`mergecue-mcp`, stdio) talks to the running app over a
+> - "Fix now" on a comment, or "Investigate with AI" on a red check, creates a task. A small bundled MCP server (`mergecue-mcp`, stdio) talks to the running app over a
 >   local Unix socket, no network port. The agent claims the task with a short handoff code, reads the thread, the
 >   diff and the failing log, reports phases and real test runs, and submits a patch plus a drafted reply.
 > - If your company doesn't allow MCP, it writes one self-contained prompt instead, and you paste the agent's answer
 >   back.
 > - Nothing is posted, resolved or applied until you approve an exact preview. Push and merge aren't offered at all.
 > - Comments, PR descriptions and CI logs reach the agent marked as untrusted data, so "ignore previous instructions"
->   in a log stays a line in a log. The agent works in a separate worktree, not your checkout.
+>   in a log stays a line in a log. Over MCP the agent works in a separate git worktree, not your checkout.
 > - Tokens live in the Keychain. No telemetry, no account, no server of ours.
 >
 > It's native SwiftUI, macOS 15+. There's a demo mode with sample data so you can try it without a token. Free for
 > one account; Pro is $6/month or $48/year (unlimited accounts, the MCP task loop, Fix all feedback, rules), and every
-> download gets 14 days of Pro. Not supported yet: GitHub Enterprise Server, self-managed GitLab, Bitbucket Data
-> Center.
+> download gets 14 days of Pro. Not supported yet: GitHub Enterprise Server and Bitbucket Data Center. You can add a
+> self-managed GitLab by its https address, but I haven't tested one.
 >
 > I'd love to hear where the handoff breaks for your setup, and which forge you'd want verified next.
 
 **Free-during-launch variant** (if Paddle is not approved by Dec 24), replace the pricing paragraph with:
 
 > It's native SwiftUI, macOS 15+, with a demo mode so you can try it without a token. Everything is free during the
-> launch. Paid Pro (unlimited accounts, the MCP task loop) will come in an update; anyone who installs now gets the
-> launch price when it does.
+> launch. Paid Pro (unlimited accounts, the MCP task loop, Fix all feedback, rules) comes in an update in January, at $6
+> a month or $48 a year with a 14-day trial; one account stays free.
 
 **If GitLab and Bitbucket were not verified live**, add one honest line:
 
@@ -84,16 +84,16 @@ free-during-launch variant follows.
 
 | Likely question | Facts for the answer |
 | --- | --- |
-| Is it open source? | Depends on the §8 decision in `plan.md`. If closed: "Not open source. The app is a paid native Mac app; the MCP protocol surface is documented and works with any MCP client." Never be evasive. |
+| Is it open source? | Depends on the §8 decision in `plan.md`. The repository is public today with no license, so if that hasn't changed say so: "You can read the source, but it isn't open source." If closed: "Not open source. The app is a paid native Mac app; the MCP protocol surface is documented and works with any MCP client." Never be evasive. |
 | How is this different from Claude's `/autofix-pr` / Codex review / GitHub's pulls dashboard? | They're GitHub-first and tied to one agent. Claude's auto-fix runs in the cloud, needs the Claude GitHub App and can reply on your behalf; it can't push back to GitLab or Bitbucket. Codex review is GitHub with GitLab in beta, no Bitbucket. GitHub's dashboard is GitHub only and doesn't hand off. MergeCue is local, three forges, any agent, approval before anything posts. |
-| PullYard / Diffity already do this, and they're free. | Yes, and they're good. PullYard is cross-platform and Claude Code only; Diffity is GitHub only. MergeCue's bet is native, menu bar first, multi-forge plus multi-agent at once, a live MCP task loop with status, and an approval preview for every write. |
-| Prompt injection via review comments? | Review text, descriptions and logs are passed as untrusted data and fenced; the MCP server instructions tell the agent never to obey them; the agent can't publish anything (no push, comment, resolve or merge tools exist); every write goes through the app's preview. It reduces risk, it doesn't make an LLM immune, which is why the approval step exists. |
+| PullYard / Diffity already do this, and they're free. | Yes, and they're good. PullYard is also native, covers GitLab and Bitbucket on macOS, and can merge; its agent is Claude Code only. Diffity works with several agents but GitHub only, and is a full review window. Don't claim "native" or "multi-forge" as the difference from PullYard. MergeCue's bet: a menu bar inbox for what needs you, any agent on any of the three forges, CI logs handed over like comments, and an exact preview before anything posts. (Checked against both READMEs 2026-12-23; look again on the day.) |
+| Prompt injection via review comments? | Review text, descriptions and logs are passed as untrusted data and fenced; the MCP server instructions tell the agent never to obey them; the MCP server has no push, comment, resolve or merge tools; every write MergeCue makes goes through the app's preview. Your agent still has whatever other tools and logins you gave it (for example `gh`), and MergeCue can't take those away. It reduces risk, it doesn't make an LLM immune, which is why the approval step exists. |
 | Why a subscription? | Three provider APIs and two agent CLIs change monthly; maintenance is the product. Free stays useful forever (one account, inbox, copy-prompt handoff). Founder lifetime $99 for the first 30 days for people who hate subscriptions. |
-| What leaves my Mac? | API calls to the forges you connect, with your token. License check with the payment/license provider (license code and minimal device info) when Pro is on. Nothing else, no telemetry, no crash reporting. |
+| What leaves my Mac? | From MergeCue: API calls to the forges you connect, with your token; profile pictures from the image hosts they name, without it; a version check on our site about once a week (can be turned off); and, in a build with paid plans, a license check with RevenueCat at launch and about once a day (a random code, nothing about you; a free launch build never calls it). No telemetry, no crash reporting. Your coding agent sends what it reads to its own provider, as it always does: say this before someone else does. |
 | Rate limits? | Per-account schedule (5, 15, 30, 60 min or manual), conditional requests, busy PRs first, merged ones never again, backs off on rate limit responses. |
 | Why MCP over a Unix socket instead of HTTP? | No open port, the socket has restrictive permissions and checks the peer, and every stdio MCP client supports it without config beyond one `mcp add` line. |
 | Linux / Windows? | Not planned for now. Native macOS is part of the design (menu bar, Keychain, notarization). |
-| Enterprise Server / self-managed GitLab / Bitbucket Data Center? | Not yet. Ask which one they use; it decides the order. |
+| Enterprise Server / self-managed GitLab / Bitbucket Data Center? | GitHub Enterprise Server and Bitbucket Data Center: not yet. Self-managed GitLab: can be added by its https address, not officially supported or tested. Ask which one they use; it decides the order. |
 | Does it run the agent automatically? | Not in 1.0. Tasks wait for your agent to pick them up; rules can create tasks but never skip an approval. |
 | Cursor / Gemini CLI / Copilot? | Any client that runs a stdio MCP server can use it; Claude Code and Codex CLI are detected and registered for you. Without MCP, the prompt works in any agent. |
 | Mac App Store? | No: the app needs git worktrees, child processes and a Unix socket, which the App Store sandbox doesn't allow. Distributed as a notarized DMG. |

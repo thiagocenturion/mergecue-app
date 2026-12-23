@@ -7,6 +7,8 @@ the linked docs. Tell the lead session when each is done and it takes over from 
 ## Decisions (5 minutes, any time today)
 - [ ] **Free launch fallback:** if Paddle isn't approved by Thu 12-24, launch v1.0 free and turn Pro on in an update? (recommended: yes)
 - [ ] **Repository:** make `thiagocenturion/mergecue-app` private before launch, with a public `mergecue/mergecue` repo for issues and releases? (recommended: yes; the audits and source are public today)
+  **Tell the lead before you change it:** every download and update link points at this repository's releases, so making it
+  private on its own breaks them. The links and one line in the app have to move first, before the 1.0.0 build. (qa/launch-kit-fact-check.md K16)
 - [ ] **Copyright / seller name:** your personal name (current default) or a company legal name; it must match the Paddle account (docs/legal/README.md placeholders).
 - [ ] **Pricing:** approve Free 1 account; Pro $6/mo or $48/yr; 14-day trial; Founder $99 lifetime for 30 days.
 - [ ] **RevenueCat:** may the lead create the "MergeCue" project, `pro` entitlement and offering in your account via the connected RevenueCat tools? (you paste the Paddle key yourself)

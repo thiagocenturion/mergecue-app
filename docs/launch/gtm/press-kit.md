@@ -29,14 +29,14 @@ MergeCue runs no AI model, has no telemetry and keeps tokens in the macOS Keycha
 | Slogan | PRs move forward. You stay in flow. |
 | Category | Developer tool, macOS menu bar app |
 | Launch | December 27, 2026 (version 1.0) |
-| Platform | macOS 15 or later [Release: Apple silicon and Intel?] |
+| Platform | macOS 15 or later, Apple silicon and Intel |
 | Distribution | Direct download, signed and notarized by Apple (not on the Mac App Store: it needs git worktrees and a local socket the sandbox doesn't allow) |
-| Providers | GitHub.com, GitLab.com, Bitbucket Cloud; any number of accounts. Not yet: GitHub Enterprise Server, self-managed GitLab, Bitbucket Data Center |
+| Providers | GitHub.com, GitLab.com, Bitbucket Cloud; one account on Free, any number on Pro. Self-managed GitLab can be added over https but isn't officially supported yet. Not yet: GitHub Enterprise Server, Bitbucket Data Center |
 | Agents | Claude Code and Codex CLI detected and set up automatically; any stdio MCP client; a copy-paste prompt for any other agent |
 | Modes | MCP and prompts, Prompts only, or No AI (one switch, for company policies) |
 | Pricing | Free: one account, inbox, copy-prompt handoff. Pro: $6/month or $48/year, unlimited accounts, live MCP task loop, rules, Fix all feedback. 14-day Pro trial with every download, no card, no account. Founder lifetime $99 until January 26, 2027. |
 | Privacy | No telemetry, no analytics, no crash reporting, no account, no server in between. Tokens in the macOS Keychain. Data stays on the Mac. |
-| Safety | Remote writes off by default; every reply, resolved thread and applied patch waits for approval of an exact preview; push and merge never offered; agent works in a separate git worktree; review text passed to agents as untrusted data |
+| Safety | Remote writes off by default; every reply, resolved thread and applied patch waits for approval of an exact preview; push and merge never offered; with MCP, the agent works in a separate git worktree; review text passed to agents as untrusted data |
 | Built with | Swift 6, SwiftUI with a small AppKit bridge, SQLite, the official MCP Swift SDK |
 | Website | https://mergecue.app |
 | Contact | [support address] |

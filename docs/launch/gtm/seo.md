@@ -24,7 +24,7 @@ the homepage title so the brand query has an exact match.
 | bitbucket desktop notifications / bitbucket notifier | Problem | Atlassian Community threads with no answer | vs page #1 |
 | gitlab merge request notifications mac / gitlab menu bar | Problem | Low | vs page #1 |
 | github notifications menu bar mac | Problem | Gitify, Trailer, PullBar | vs page #1 |
-| gitify alternative / gitify for gitlab / gitify for bitbucket | Alternative | AlternativeTo lists, all GitHub-only | vs page #1 |
+| gitify alternative / gitify for gitlab / gitify for bitbucket | Alternative | Gitify itself covers GitLab and Bitbucket since its multi-forge releases (checked 2026-12-23), so target people who want threads and an agent handoff, not "Gitify for GitLab" | vs page #1 |
 | graphite alternative / graphite inbox alternative | Alternative | Vendor comparison pages, crowded | vs page #3 |
 | coderabbit alternative | Alternative, weak fit (we're not a reviewer bot) | Crowded | vs page #3 (as "works with") |
 | github pull requests dashboard alternative | Alternative | Low | vs page #2 |
@@ -59,7 +59,7 @@ Targets: bitbucket/gitlab notifications mac, gitify alternative, github notifica
    settings are all or nothing; GitLab and GitHub each want their own tab.
 3. Table: Gitify, Trailer, PullBar Pro, Pulltodo, Pullwalla, Unblockd, MergeCue. Columns: providers, multi-account,
    CI status, review threads readable in-app, one alert per PR, agent handoff, price, open source.
-4. "When to pick Gitify": GitHub only, free and open source matters most. "When to pick Unblockd": free monitor for
+4. "When to pick Gitify": you want a free, open source notifications list on any forge (GitHub, GitLab, Bitbucket, Gitea) and no agent handoff. "When to pick Unblockd": free monitor for
    three forges, no AI wanted.
 5. "Why MergeCue": one list across three forges and many accounts, quiet by design (own replies and green re-runs
    never ping you), threads that render like the provider, and the agent handoff when you want it. The No AI mode
@@ -146,7 +146,7 @@ preview in the app that only you can approve.
 **How it works**
 
 MergeCue is a native menu bar app. Each provider account syncs on its own schedule and only re-reads pull requests
-that changed, so it stays polite with rate limits. When you press Fix with AI, it creates a task. With MCP, your
+that changed, so it stays polite with rate limits. When you press Fix now, it creates a task. With MCP, your
 agent (Claude Code or Codex, registered with one line) claims the task with a short handoff code, reads the context
 it needs, and reports phases and test runs while the task card updates on its own. Without MCP, because plenty of
 companies don't allow it, MergeCue writes one self-contained prompt with everything inside, marked as information
@@ -164,9 +164,10 @@ Tokens stay in the macOS Keychain. There's no telemetry, no account and no serve
 
 **What's next**
 
-Browser sign-in for GitHub and GitLab, a morning digest, and, only as an opt-in, rules that start your agent when CI
-fails and still wait for your approval. Self-managed GitLab and GitHub Enterprise Server when someone needs them;
-tell us which.
+Only as an opt-in, rules that start your agent when CI fails and still wait for your approval. Official support for
+self-managed GitLab, and GitHub Enterprise Server, when someone needs them; tell us which. (The morning digest is in
+1.0. Browser sign-in is built too, but only offered once the owner registers the OAuth apps: mention it only if 1.0
+shipped with it.)
 
 **Launch numbers** (owner fills honestly after Dec 27: downloads, the best bug report, the most requested feature).
 

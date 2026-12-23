@@ -102,7 +102,7 @@ to the submitted materials. Highest-leverage free Anthropic channel.
 | --- | --- |
 | Project name | MergeCue |
 | One line | A Mac menu bar app that hands PR review comments and CI failures from GitHub, GitLab and Bitbucket to Claude Code over a local MCP server, with every reply approved by you before it's posted. |
-| How Claude was used | Built with Claude Code from a written plan and an architecture contract (Swift 6, ~20 modules, ~1,700 tests), and it hands work back to Claude Code at runtime through `mergecue-mcp`. (Owner: make this your own account.) |
+| How Claude was used | Built with Claude Code from a written plan and an architecture contract (Swift 6, ~20 modules, ~1,950 tests), and it hands work back to Claude Code at runtime through `mergecue-mcp`. (Owner: make this your own account.) |
 | Link | https://mergecue.app/mcp |
 | Media | 30 s hero video + the handoff loop |
 
@@ -117,7 +117,7 @@ a PR inbox first). Backlog with no stated date.
 | Name | MergeCue |
 | Platforms | Mac |
 | License | Freemium / Proprietary |
-| Description (no links allowed) | MergeCue is a macOS menu bar app that keeps one inbox of pull requests and merge requests across GitHub.com, GitLab.com and Bitbucket Cloud, with any number of accounts. It shows review comments, change requests and failed CI in one list with one notification per pull request, and can hand a comment or a failing pipeline to a coding agent such as Claude Code or Codex through a bundled local MCP server or a copy-paste prompt. Replies and patches are posted only after you approve them. Tokens are kept in the macOS Keychain and there is no telemetry. |
+| Description (no links allowed) | MergeCue is a macOS menu bar app that keeps one inbox of pull requests and merge requests across GitHub.com, GitLab.com and Bitbucket Cloud: one account free, any number with Pro. It shows review comments, change requests and failed CI in one list with one notification per pull request, and can hand a comment or a failing pipeline to a coding agent such as Claude Code or Codex through a bundled local MCP server or a copy-paste prompt. Replies and patches are posted only after you approve them. Tokens are kept in the macOS Keychain and there is no telemetry. |
 | Tags | pull-requests, code-review, github, gitlab, bitbucket, menu-bar, notifications, developer-tools, mcp |
 | Alternative to (suggest) | Gitify, Trailer, PullYard, Pulltodo, Pullwalla, Unblockd, Graphite, GitKraken Launchpad |
 
@@ -137,7 +137,7 @@ required; whether there's a fee is unclear (check before paying anything; skip i
 | Short description | Your PR inbox for GitHub, GitLab and Bitbucket, one click from your coding agent. |
 | Description | Use the AlternativeTo description, plus: "Free for one account. Pro adds unlimited accounts, the live MCP task loop, rules and Fix all feedback. 14-day Pro trial, no account needed. Demo mode with sample data." |
 | Version changes | First public release. |
-| System requirements | macOS 15 or later, Apple silicon or Intel (Release lane to confirm the architectures) |
+| System requirements | macOS 15 or later, Apple silicon or Intel |
 
 ## 6. Claude Code plugin directory (needs App lane work first)
 

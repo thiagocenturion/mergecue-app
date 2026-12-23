@@ -65,7 +65,7 @@ rank, low reach" option.
 | **GitHub pulls dashboard** (GA Jul 2026) | Free web inbox: review requests, PRs needing fixes, ready to merge | "It's a good inbox for GitHub. It's a browser tab, GitHub only, and it doesn't hand anything to your agent." |
 | **Graphite** (Cursor-owned) | Stacked PRs, PR inbox, AI review, merge queue; $20 to $40 per user per month; GitHub only | "Graphite is a team workflow your org buys. MergeCue is a personal $6 tool that works on top of whatever your team already uses, including Bitbucket and GitLab." |
 | **CodeRabbit / Copilot code review** | AI reviewers that post comments (usage-priced) | "They write review comments; MergeCue is where those comments land and get handed to your agent. More AI review means more threads to triage, which is our job." |
-| **PullYard, Diffity, PRReviewBar, Unblockd, Gitify** | Free/OSS: PullYard (multi-forge, Claude Code only), Diffity (GitHub, many agents), Unblockd/Gitify (notifiers, no agent) | "Nice projects, and free. MergeCue is native, menu-bar first, multi-forge and multi-agent at once, with a live MCP task loop and an approval preview for every write." |
+| **PullYard, Diffity, PRReviewBar, Unblockd, Gitify** | Free/OSS: PullYard (multi-forge, Claude Code only), Diffity (GitHub, many agents), Unblockd/Gitify (notifiers, no agent) | "Nice projects, and free. MergeCue is the menu bar inbox that hands comments and CI failures from any of the three forges to any agent, and shows an exact preview before anything is posted." Never say Gitify is GitHub only (it covers GitLab, Bitbucket and Gitea now) or that PullYard isn't native or multi-forge (it is both); checked 2026-12-23. |
 
 ## 3. ICP
 
@@ -90,7 +90,7 @@ Claude's own PR features.
 | Website live on the real domain with download, pricing, privacy, terms, refund | OWNER (domain, host) + Website/Legal lanes | Do not post. Move Show HN to Sun Jan 3, same slot. |
 | Notarized 1.0.0 DMG at a stable URL, fresh-install walkthrough passed on macOS 15 and 26 | Release + QA lanes | Do not post. |
 | GitLab.com and Bitbucket Cloud verified on live accounts at least once (sync, threads, CI, a handoff) | OWNER connects accounts, QA runs it | Post anyway but say "GitHub verified daily; GitLab and Bitbucket are newer, tell me what breaks" in the first comment. Never claim more than was tested. |
-| Paddle approved and checkout tested | OWNER | Launch v1.0 free (licensing off), say "free during launch; Pro arrives in an update and launch users get the Founder price". Prepared variants are in `show-hn.md` and `product-hunt.md`. |
+| Paddle approved and checkout tested | OWNER | Launch v1.0 free (licensing off), say "free during launch; Pro arrives in an update in January". Don't promise launch users a special price: the site only says the Founder license opens the day Pro does, for everyone, for 30 days. Prepared variants are in `show-hn.md` and `product-hunt.md`. |
 | Support email live and answered | OWNER | Use GitHub issues on a public repo only. |
 | Decision on the current public source repository (see §8) | OWNER | Ask it before HN does. |
 

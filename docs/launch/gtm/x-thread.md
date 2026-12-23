@@ -33,8 +33,8 @@ agreed to it.
 **4/** (attach the Fix all feedback loop)
 > Six comments overnight and a red pipeline?
 >
-> Fix all feedback turns every open thread and failing check on a PR into one task, and one approval sheet for all
-> the replies.
+> Fix all feedback lists every open thread and failing check on a PR. Uncheck what you don't want: the rest is one
+> task, with one approval sheet for all the replies.
 
 **5/**
 > No AI model inside, no API key. Your agent, your subscription.

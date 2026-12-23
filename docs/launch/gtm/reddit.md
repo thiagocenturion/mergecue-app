@@ -49,16 +49,17 @@ categories go to the monthly "App Pile" thread instead.
 > **Problem:** review comments and failed CI land in three websites and an email pile, and getting one of them to
 > Claude Code or Codex means pasting the comment, file, line, branch and log by hand.
 >
-> **What it does:** one list of what needs you across GitHub, GitLab and Bitbucket Cloud (any number of accounts),
-> one notification per pull request, and a Fix with AI button that hands the exact thread, diff and CI log to your
+> **What it does:** one list of what needs you across GitHub, GitLab and Bitbucket Cloud, one
+> notification per pull request, and one button that hands the exact thread, diff and CI log to your
 > coding agent. The agent's patch and drafted reply come back to the app, and nothing is posted until you approve
 > the exact text. There's also a demo mode with sample data, so you can try it without connecting anything.
 >
 > **Comparison:**
-> - *Gitify* (free, open source): a great GitHub notifications list, but GitHub only and no agent handoff.
-> - *PullYard* (free, open source, cross-platform): sends review comments to Claude Code; MergeCue is a native menu
->   bar app, works with Claude Code, Codex or any MCP agent, and covers CI failures with an approval preview for
->   every reply.
+> - *Gitify* (free, open source, cross-platform): a great notifications list for GitHub, GitLab, Bitbucket and more.
+>   MergeCue goes on from there: it shows the thread, diff and CI log, and hands them to your coding agent.
+> - *PullYard* (free, open source, native): a full pull request client that sends review comments to Claude Code.
+>   MergeCue lives in the menu bar, works with Claude Code, Codex or any MCP agent, hands over CI failures too, and
+>   shows an exact preview before any reply is posted.
 >
 > **Pricing:** Free for one account, forever. Pro is $6/month or $48/year (unlimited accounts, the live MCP task
 > loop, Fix all feedback, rules). 14-day Pro trial with every download, no card, no account. Founder lifetime $99
@@ -90,14 +91,14 @@ Flair required (use "Built with Claude" if present, else "Productivity"/"Showcas
 > account, 14 days of Pro with every download).
 >
 > **How Claude helped build it:** [owner, in your words. Facts you can use: the project started Sep 27, 2026; almost
-> every one of its ~230 commits was written with Claude Code; it's ~87k lines of Swift 6 across ~20 modules with
-> ~1,700 Swift Testing tests; you worked from a written plan and an architecture contract that Claude agents
+> every one of its ~340 commits was written with Claude Code; it's ~95k lines of Swift 6 across ~20 modules with
+> ~1,950 Swift Testing tests; you worked from a written plan and an architecture contract that Claude agents
 > followed module by module; what worked (e.g. strict module boundaries, tests first) and what didn't.]
 >
 > **How it works with Claude Code:**
 > - `claude mcp add --scope user mergecue -- /Applications/MergeCue.app/Contents/MacOS/mergecue-mcp` (the app can
 >   run this for you after showing you the command).
-> - Click Fix with AI on a review comment. Claude Code calls `get_task`, `claim_task` (with a short handoff code),
+> - Click Fix now on a review comment. Claude Code calls `get_task`, `claim_task` (with a short handoff code),
 >   `get_thread`, `get_diff`, reports phases and the tests it actually ran, then `submit_result` with a patch and a
 >   drafted reply.
 > - Nothing is posted or applied until you approve it in the app. There are no push, merge or comment tools in the
@@ -127,7 +128,7 @@ AI-generated promo text gets a ban; astroturfing a permanent ban. Write this one
 >   peer check, no network port). If the app isn't running, tools return `app_unavailable` instead of guessing.
 > - Tools: `list_attention`, `list_tasks`, `get_task`, `claim_task`, `heartbeat`, `update_task`, `get_thread`,
 >   `get_diff`, `get_ci_failure`, `get_change_context`, `report_changes`, `report_tests`, `submit_result`,
->   `fail_task`, `list_rules`, `propose_rule`.
+>   `submit_review_findings`, `fail_task`, `list_rules`, `propose_rule`.
 > - Optimistic concurrency: every write returns a new version, and the next write must pass it as
 >   `expected_version`. A claim needs a short handoff code shown to the user, so a random agent session can't grab a
 >   task.
@@ -170,7 +171,7 @@ high-information; flair required; low-karma posts may be delayed.
 > bar app that keeps one list of PR comments and failing pipelines across all three, and hands each one to Codex CLI.
 >
 > Setup is one line: `codex mcp add mergecue -- /Applications/MergeCue.app/Contents/MacOS/mergecue-mcp`. Then Fix
-> with AI on a comment or failed pipeline (e.g. a GitLab `test:unit` job, 1 of 34 tests failing) gives Codex the
+> now on a comment, or Investigate with AI on a failed pipeline (e.g. a GitLab `test:unit` job, 1 of 34 tests failing), gives Codex the
 > thread, diff hunk and log excerpt as a task it claims. Codex reports the tests it ran and submits a patch plus a
 > drafted reply; I approve before anything is posted.
 >
