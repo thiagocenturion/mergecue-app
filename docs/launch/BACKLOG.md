@@ -139,12 +139,13 @@ Rules for whoever picks an item:
   every text size (D146, `SplitFitTests`). 1,967 tests passed
 - [x] App: a grid scrolls sideways to the cards under an open panel, only while some are covered (D147,
   `BoardSidewaysScrollTests`); a review with no findings offers Approve (D148, `CleanReviewTests`). 1,975 tests passed
+- [x] Release + website: Apple silicon only (owner, D150); the app is 41 MB instead of 68
 
 ## In progress
 - layout agent, for lead (2026-12-23 18:50): every column in every split view can be dragged, keeps its minimum and
   survives any resize, like Slack's three columns, with a stress test — App (Sources/, Tests/; nobody else writes there)
-- lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 Apple silicon and
-  Intel, macOS 26), a workflow started by hand — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
+- lead (2026-12-23 16:50): fresh-install checks of the notarized app on GitHub's clean Macs (macOS 15 and 26, Apple silicon),
+  a workflow started by hand; GitHub is short of Macs today and drops jobs after 15 minutes, a watcher asks again — QA (.github/, scripts/, docs/launch/qa/; no Sources/)
 
 ## Next: app (one at a time, in order)
 - [x] First scroll down after opening the Inbox: dropped frames went from 29 to 32% to 1 to 4% (three rounds each, sample
@@ -195,7 +196,7 @@ Rules for whoever picks an item:
   `release-deploy.sh dmg` picks the release notes' free paragraph by itself when the app has no licensing keys
 - [x] App: the `?` shortcut list calls F "Fix with your agent", like Settings and the help page (K18)
 - [ ] QA (a person, 1 minute): start Review with AI, open that task from Tasks in Claude Code, check it says plan mode (D140)
-- [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size, now about 67 MB), and play a screen guide video on macOS 15 and on an Intel Mac
+- [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size, now 41 MB), and play a screen guide video on macOS 15
 
 ## Later (post-launch, not before 2026-12-28)
 
