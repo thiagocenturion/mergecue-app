@@ -104,7 +104,7 @@ Targets: graphite alternative, graphite inbox alternative, coderabbit alternativ
 
 ---
 
-## Launch blog post (draft; owner rewrites in their own voice before publishing on Sun Jan 3)
+## Launch blog post (draft; owner rewrites in their own voice before publishing on Sun Jan 17)
 
 Target 900 to 1,200 words. Publish at `/blog/why-we-built-mergecue`. Same LLM-text caveat as HN: this is a
 structure with reference wording; the owner's own voice matters more than polish. Fill the numbers after launch.
@@ -169,7 +169,7 @@ self-managed GitLab, and GitHub Enterprise Server, when someone needs them; tell
 1.0. Browser sign-in is built too, but only offered once the owner registers the OAuth apps: mention it only if 1.0
 shipped with it.)
 
-**Launch numbers** (owner fills honestly after Dec 27: downloads, the best bug report, the most requested feature).
+**Launch numbers** (owner fills honestly after Jan 7: downloads, the best bug report, the most requested feature).
 
 MergeCue is free for one account, with 14 days of Pro on every download. Demo mode runs the real app on sample data,
 so you can try the whole loop without a token. [Download for macOS]

@@ -1,6 +1,6 @@
 # MergeCue launch backlog
 
-**Target: public launch by Sunday 2026-12-27.** The single list the launch work runs from: the lead session, its
+**Target: public launch on Thursday 2027-01-07** (moved from 2026-12-27 by the owner on 2026-12-24)**.** The single list the launch work runs from: the lead session, its
 department agents and the "MergeCue launch work" routine all pick from here, lock what they take, and check it off
 with the commit hash.
 
@@ -27,7 +27,7 @@ Rules for whoever picks an item:
 ## Critical path to launch (in order)
 1. Owner: domain (mergecue.app), host for the static site, Paddle seller account (verification needs the live
    site with pricing, terms, privacy and refund pages), support email. **Fallback if Paddle isn't approved by
-   Thu 12-24: launch v1.0 free (licensing is off unless keys are configured) and turn Pro on in an update.**
+   Mon 2027-01-04: launch v1.0 free (licensing is off unless keys are configured) and turn Pro on in an update.**
 2. Legal pages live on the site (privacy, terms, refund, EULA, acknowledgements) — Legal lane.
 3. Paddle hosted checkout links on the pricing page + license activation verified end to end with test keys —
    Release lane (code behind config) + owner keys.
@@ -177,7 +177,7 @@ Rules for whoever picks an item:
 - [x] Website: "Send Back with Notes…" exists in task review now (D108); the features-b patch-review footer (website/sections/features-b.js) still shows only Discard. Done: row 5 loop case 6 (footer, sheet, "Sent back with your notes" handoff, improved result), plus the morning digest card in the day sequence (D116)
 - [x] (lead) Legal: canonical links in website/legal/*.html end in `.html`, but Cloudflare Pages 308-redirects `/legal/x.html` to `/legal/x`; point canonicals (and og:url) at the extensionless URLs, as website/sitemap.xml does
 - [x] (lead) Release: `scripts/release-deploy.sh` warns about `example.com` only in *.html; include sitemap.xml and robots.txt (or substitute SITE_URL there); `website/rename.sh NAME https://domain` already rewrites them
-- [ ] Website (Jan 12): Product Hunt badge on the site; "Compare" footer link once the seo.md comparison pages exist
+- [ ] Website (Jan 26): Product Hunt badge on the site; "Compare" footer link once the seo.md comparison pages exist
 - [x] Release: the 1.0 build takes its site address, update feed, support address, seller name and paid or free launch from
   `config/site.local.conf`, the website's file, and stops when the domain isn't registered or a paid launch has no keys (D142)
 - [x] Website: pricing copy for a paid or a free launch (release/payments.md §7; free block in a comment, swap step in release/checklist.md), `/thanks/` page showing `?app_user_id=` as the license code (§6); `/buy/` skipped (optional); Download buttons keep `download/MergeCue.dmg` — c68cccf
@@ -202,7 +202,7 @@ Rules for whoever picks an item:
 - [ ] QA (a person, 1 minute): start Review with AI, open that task from Tasks in Claude Code, check it says plan mode (D140)
 - [ ] QA (fresh install): add bundle-audit.md's four checks (launch from the mounted DMG, Documents prompt text, helper under Gatekeeper on macOS 15 after registering with an agent, helper entitlements/app size, now 41 MB), and play a screen guide video on macOS 15
 
-## Later (post-launch, not before 2026-12-28)
+## Later (post-launch, not before 2027-01-08)
 
 - [ ] App: an Inbox item and notification when your pull request gets merge conflicts (`AttentionReason.mergeConflict` exists,
   nothing creates it; qa/review-d146-d152.md). Put it back on the site and the help page then
@@ -211,7 +211,7 @@ Rules for whoever picks an item:
   qa/damaged-data-check.md
 - [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)
 - [ ] Later (post-launch): M feature 5 rest: age badges on cards and a digest line in the popover header (D116)
-- [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-01-26
+- [ ] Later (post-launch): licensing P5 trial start as RevenueCat attribute; P6 receipt import only if sandbox step 5 fails; styled DMG background; Founder package removal on 2027-02-06
 - [ ] N4, N6 (navigation and panel design), N5, N9, N11 (layout rework), N10 (copy pass with the website), N13 (Settings window): ux-audit.md §8, skipped in D117
 - [ ] Comparison pages (gtm/seo.md), Claude Code plugin wrapper, Homebrew tap
 
@@ -240,5 +240,5 @@ Rules for whoever picks an item:
 - Connect live GitLab and Bitbucket accounts for the live acceptance gate; authorize live test writes.
 - Decide on an auto-updater (Sparkle would be a new dependency, which CLAUDE.md forbids today).
 - Approve the automatic update check default (recommended: on, weekly, toggle in Settings; release/updates.md).
-- Remove the Founder package from the RevenueCat offering and archive the Paddle price on 2027-01-26 (launch + 30 days).
+- Remove the Founder package from the RevenueCat offering and archive the Paddle price on 2027-02-06 (launch + 30 days).
 - Formal trademark search (USPTO, EUIPO, INPI) before paid marketing.

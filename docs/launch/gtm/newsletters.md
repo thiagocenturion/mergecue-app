@@ -1,20 +1,20 @@
 # Newsletters
 
-Research as of 2026-12-21. Most newsletters slow down or skip the holiday fortnight, so pitches go out **Mon Jan 4**.
+Research as of 2026-12-21. Most newsletters slow down or skip the holiday fortnight, so pitches go out **Mon Jan 18**.
 Editorial pickup is rare and slow; a strong Show HN or PH day is what most curators actually read. Never pay for
 placement in launch week. Send from the support address, never a personal one. One email per newsletter, plain
 text, no attachments (link the press kit page instead), no follow-up sooner than 7 days, at most one follow-up.
 
 | Newsletter | Path | Fit | Send |
 | --- | --- | --- | --- |
-| **Console.dev** | Email `hello@console.dev` (no form). Criteria: developer is the primary user, self-service signup, fits a normal workflow, maintained, documented, fast, secure. No sponsored reviews. The "Beta" slot is only for pre-1.0 or labeled beta. | High: a developer-first tool with a free tier and no sign-up. Mac-only is a minus, not a stated exclusion. | Jan 4 |
-| **iOS Dev Weekly** | "Submit a Link" at `suggest.iosdevweekly.com`. Fridays. Scope: Swift and Apple platform development. | Medium: submit an engineering post (Swift 6 menu bar app with a bundled MCP server) rather than the product page. | Jan 4, after the blog post exists |
-| **TidBITS** | Email pitch; subject starts with `PITCH`, then the app name and a plain description with no adjectives (their published guidance). | Medium: Mac-native audience, some developers. | Jan 4 |
-| **MacStories / Club MacStories** | Short tailored email + link to a press kit; silence isn't a no. | Low to medium: power-user Mac audience, fewer devs. | Jan 4 |
-| **Ben's Bites** | Community submissions at `news.bensbites.com`; votes feed the daily. | Medium: AI tools audience. | Jan 4 (PH day Jan 12 again if allowed) |
-| **Agentic-coding newsletters** (Vibe Coding Weekly, Claude Code Daily Digest, This Week in Agents, AI Coding Daily) | No submission paths; reply to an issue or message the author. | High audience fit, small lists. | Jan 5 to 7 |
+| **Console.dev** | Email `hello@console.dev` (no form). Criteria: developer is the primary user, self-service signup, fits a normal workflow, maintained, documented, fast, secure. No sponsored reviews. The "Beta" slot is only for pre-1.0 or labeled beta. | High: a developer-first tool with a free tier and no sign-up. Mac-only is a minus, not a stated exclusion. | Jan 18 |
+| **iOS Dev Weekly** | "Submit a Link" at `suggest.iosdevweekly.com`. Fridays. Scope: Swift and Apple platform development. | Medium: submit an engineering post (Swift 6 menu bar app with a bundled MCP server) rather than the product page. | Jan 18, after the blog post exists |
+| **TidBITS** | Email pitch; subject starts with `PITCH`, then the app name and a plain description with no adjectives (their published guidance). | Medium: Mac-native audience, some developers. | Jan 18 |
+| **MacStories / Club MacStories** | Short tailored email + link to a press kit; silence isn't a no. | Low to medium: power-user Mac audience, fewer devs. | Jan 18 |
+| **Ben's Bites** | Community submissions at `news.bensbites.com`; votes feed the daily. | Medium: AI tools audience. | Jan 18 (PH day Jan 26 again if allowed) |
+| **Agentic-coding newsletters** (Vibe Coding Weekly, Claude Code Daily Digest, This Week in Agents, AI Coding Daily) | No submission paths; reply to an issue or message the author. | High audience fit, small lists. | Jan 19 to 21 |
 | **TLDR (Dev / AI)** | No editorial submission; paid only (ads via tldr.tech/advertise, ~$3,500 per main slot, *secondhand*). Editorial picks come from HN/blog traction. | Skip paid. | Organic only |
-| **Changelog News** | `changelog.com/news/submit` excludes commercial products ("Sponsorship is your path"). A technical write-up might pass as news. | Only the engineering post. | Jan 5 with the blog post |
+| **Changelog News** | `changelog.com/news/submit` excludes commercial products ("Sponsorship is your path"). A technical write-up might pass as news. | Only the engineering post. | Jan 19 with the blog post |
 | **Hacker Newsletter, Pointer, Latent Space/AINews, The Neuron** | No submission paths; driven by HN/X/Reddit traction. | Organic only | |
 
 ---

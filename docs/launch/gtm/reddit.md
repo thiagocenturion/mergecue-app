@@ -18,13 +18,13 @@ rule" is a rule of thumb now, not a site rule, but some subs still enforce it.
 
 | Day | Sub | Format |
 | --- | --- | --- |
-| Mon Dec 28, ~13:00 UTC | r/macapps | Main feed post (mod-approved), Subscription flair |
-| Tue Dec 29, ~14:00 UTC | r/ClaudeAI | Built-with-Claude post |
-| Tue Dec 29, evening UTC | r/mcp | Showcase tag |
-| Wed Dec 30 | r/ChatGPTCoding | Entry in the Weekly Self Promotion thread |
-| Wed Dec 30 | r/codex | Codex-specific post, flair required |
-| Thu Dec 31 or Mon Jan 4 | r/ClaudeCode | Only if its sidebar allows tool posts; otherwise skip |
-| Sat Jan 2 | r/SideProject | Story post |
+| Fri Jan 8, ~13:00 UTC | r/macapps | Main feed post (mod-approved), Subscription flair |
+| Mon Jan 11, ~14:00 UTC | r/ClaudeAI | Built-with-Claude post |
+| Mon Jan 11, evening UTC | r/mcp | Showcase tag |
+| Tue Jan 12 | r/ChatGPTCoding | Entry in the Weekly Self Promotion thread |
+| Tue Jan 12 | r/codex | Codex-specific post, flair required |
+| Wed Jan 13 or Thu Jan 14 | r/ClaudeCode | Only if its sidebar allows tool posts; otherwise skip |
+| Sat Jan 16 | r/SideProject | Story post |
 | Skip | r/programming (product posts and LLM text banned; only a deep technical write-up qualifies), r/ExperiencedDevs (ads banned, 7+ years to post), r/git (no promo), r/github (megathread only), r/opensource (needs an OSI license), r/gitlab and r/bitbucket (support subs; only answer existing questions where MergeCue honestly helps, with disclosure) | |
 
 ---
@@ -63,7 +63,7 @@ categories go to the monthly "App Pile" thread instead.
 >
 > **Pricing:** Free for one account, forever. Pro is $6/month or $48/year (unlimited accounts, the live MCP task
 > loop, Fix all feedback, rules). 14-day Pro trial with every download, no card, no account. Founder lifetime $99
-> until Jan 26. Code MACAPPS takes 25% off the first year of Pro. https://mergecue.app/r
+> until Feb 6. Code MACAPPS takes 25% off the first year of Pro. https://mergecue.app/r
 >
 > **Trust:** signed and notarized by Apple, privacy policy at mergecue.app/privacy. No telemetry, no analytics, no
 > account; tokens stay in the Keychain. [Add one: LinkedIn link, or the public GitHub repo if it has 100+ stars.]

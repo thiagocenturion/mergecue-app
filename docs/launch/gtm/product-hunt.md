@@ -1,7 +1,7 @@
 # Product Hunt
 
-**Recommended date: Tuesday Jan 12, 2027, 12:01am PT (08:01 UTC).** Fallbacks: Thursday Jan 7 (inside the Jan 10
-window, normal traffic), Saturday Jan 9 (easiest rank, lowest reach). Why not Dec 27: the holiday fortnight is the
+**Recommended date: Tuesday Jan 26, 2027, 12:01am PT (08:01 UTC)**, 19 days after the Jan 7 launch. Fallbacks: Thursday
+Jan 21 (normal traffic), Saturday Jan 23 (easiest rank, lowest reach). Why not before Jan 7: the holiday fortnight is the
 easiest time to rank and the hardest time to be seen (vote ceilings around 600 to 700, dips on Dec 24 and Dec 30-31,
 per a [Databar analysis](https://databar.ai/blog/article/should-you-launch-on-product-hunt-during-the-holidays),
 *secondhand*), and a relaunch within two months needs a relaunch request. Launching on HN first gives us real quotes,
@@ -29,7 +29,7 @@ How PH works now ([official launch guide](https://help.producthunt.com/en/articl
 | Links | Website `https://mergecue.app/ph`; download (same page) |
 | Topics (3) | Developer Tools, Mac, Artificial Intelligence (alternatives: GitHub, Productivity) |
 | Pricing | Free options (Free tier + paid Pro). If Paddle isn't live yet: Free. |
-| Promo (offer 25 / code 15) | Offer: `25% off Pro, first year` (25). Code: `PRODUCTHUNT` (11). Valid to Jan 31. |
+| Promo (offer 25 / code 15) | Offer: `25% off Pro, first year` (25). Code: `PRODUCTHUNT` (11). Valid to Feb 14. |
 | Thumbnail | 240x240 PNG of the app icon, or a GIF whose **first frame** is the icon (GIFs only animate on hover). |
 | Gallery | 1270x760, 6 images + 1 video (list below) |
 | Video | 45 to 60 s demo (YouTube or Loom link), script below |
@@ -65,7 +65,7 @@ How PH works now ([official launch guide](https://help.producthunt.com/en/articl
 >
 > **Pricing**
 > Free for one account, forever. Pro is $6/month or $48/year for unlimited accounts, the live MCP task loop, rules
-> and Fix all feedback. Every download gets 14 days of Pro, no card. Founder lifetime: $99 once, until Jan 26.
+> and Fix all feedback. Every download gets 14 days of Pro, no card. Founder lifetime: $99 once, until Feb 6.
 > Code PRODUCTHUNT takes 25% off the first year of Pro.
 >
 > **Try it without connecting anything:** demo mode opens the real app on sample pull requests from all three
@@ -76,7 +76,7 @@ How PH works now ([official launch guide](https://help.producthunt.com/en/articl
 
 (Free-during-launch variant: replace the Pricing paragraph with "Everything is free during the launch. Pro arrives in
 an update in January: $6 a month or $48 a year, with a 14-day trial. One account stays free." If Pro is already on by
-Jan 12, use the paid paragraph, with the Founder end date recounted from the day Pro turned on.)
+Jan 26, use the paid paragraph, with the Founder end date recounted from the day Pro turned on.)
 
 ## Gallery shot list (1270x760 each, in order)
 
@@ -121,7 +121,7 @@ Label the first frame "Sample data from MergeCue's demo mode".
 - **"Self-hosted GitLab / GitHub Enterprise?"** "GitHub Enterprise isn't supported yet. A self-managed
   GitLab can be added by its https address, but I haven't tested one. Which do you use? It decides what comes next."
 - **"Why subscription?"** "Three forge APIs and two agent CLIs change every month, so the work never stops. Free
-  stays useful forever, and the Founder lifetime is there until Jan 26 if you'd rather pay once."
+  stays useful forever, and the Founder lifetime is there until Feb 6 if you'd rather pay once."
 - **"Does it send my code anywhere?"** "MergeCue doesn't: it talks to the forges you connect, and there's no
   telemetry and no server of ours in between. The agent you hand a task to sends what it reads to its own provider, the
   same as when you use it in the terminal."
@@ -131,7 +131,7 @@ Label the first frame "Sample data from MergeCue's demo mode".
 
 ## Day-of checklist
 
-- [ ] Draft created and scheduled by Jan 5; preview checked on desktop and mobile.
+- [ ] Draft created and scheduled by Jan 18; preview checked on desktop and mobile.
 - [ ] Gallery and thumbnail uploaded; first gallery image readable at thumbnail size.
 - [ ] `PRODUCTHUNT` code live in Paddle; `/ph` path live.
 - [ ] Maker comment posted within the first minute.

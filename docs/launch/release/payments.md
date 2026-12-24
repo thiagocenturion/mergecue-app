@@ -54,7 +54,7 @@ plus the buyer's details typed into Paddle's checkout. **Legal lane:** the priva
 - Tax: Paddle adds sales tax/VAT on top of USD prices by default (tax category "Standard digital goods" or "SaaS";
   pick **Software as a service** for subscriptions and **Standard digital goods** for the lifetime license if asked).
   The site already says "Prices in USD; sales tax is handled by our payment provider."
-- Founder window: launch 2026-12-27 + 30 days = **remove the `$rc_lifetime` package on 2027-01-26** (RevenueCat ›
+- Founder window: launch 2027-01-07 + 30 days = **remove the `$rc_lifetime` package on 2027-02-06** (RevenueCat ›
   Offerings › default) and archive the Founder price in Paddle. Existing Founder buyers keep `pro` forever
   (non-consumable, `expires_date` null). Calendar reminder for the owner.
 - Discounts (students/OSS 50%): Paddle discount codes; the Web Purchase Link accepts `?discount_code=CODE`.
@@ -186,7 +186,7 @@ itself (no cookies, no storage, no server), and the buyer pastes it into the app
 License › paste this code". Paddle's receipt does not contain the code, so support recovers lost codes via
 RevenueCat › Customers (search by the buyer's e-mail or the Paddle `txn_` ID) and e-mails it back.
 
-## 7. Fallback: Paddle live not approved by Thu 2026-12-24
+## 7. Fallback: Paddle live not approved by Mon 2027-01-04
 
 Ship 1.0.0 **free** and turn Pro on in 1.1:
 - **Code: nothing.** Write `launch = free` in `mergecue-web/config/site.local.conf`; `scripts/release.sh` then leaves the licensing keys

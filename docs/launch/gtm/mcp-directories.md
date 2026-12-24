@@ -10,11 +10,11 @@ decides the order below.
 
 | # | Directory | Accepts MergeCue? | Cost | When | Needs |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **Official MCP Registry** | Yes, metadata-only entry (no package, no remote) | Free | Mon Dec 28 | `mcp-publisher` CLI, namespace auth (domain or GitHub) |
-| 2 | **mcpservers.org** (the wong2 awesome list's site) | Likely; a website link is accepted instead of a repo | Free (2-week review) or $39 (24 h) | Mon Dec 28 | Web form |
-| 3 | **Claude "Submit your build"** | Yes (it's a showcase form, not a directory) | Free | Wed Dec 30 | Typeform; read its terms |
-| 4 | **AlternativeTo** | Yes, once publicly released | Free | Mon Dec 28 | Account with verified email |
-| 5 | **MacUpdate** | Probably | Fee unclear | Mon Dec 28 | Account, DMG URL |
+| 1 | **Official MCP Registry** | Yes, metadata-only entry (no package, no remote) | Free | Fri Jan 8 | `mcp-publisher` CLI, namespace auth (domain or GitHub) |
+| 2 | **mcpservers.org** (the wong2 awesome list's site) | Likely; a website link is accepted instead of a repo | Free (2-week review) or $39 (24 h) | Fri Jan 8 | Web form |
+| 3 | **Claude "Submit your build"** | Yes (it's a showcase form, not a directory) | Free | Tue Jan 12 | Typeform; read its terms |
+| 4 | **AlternativeTo** | Yes, once publicly released | Free | Fri Jan 8 | Account with verified email |
+| 5 | **MacUpdate** | Probably | Fee unclear | Fri Jan 8 | Account, DMG URL |
 | 6 | **Claude Code plugin directory** | Unclear; expect a manual review hold | Free (paid Claude plan to submit) | After a public repo + plugin exist | Public GitHub repo, plugin.json, README ≥ 40 words, LICENSE |
 | 7 | **mcp.so** | Only with a public GitHub repo | $69 standard / $99 boost (paid now) | After a public docs repo exists | Repo URL |
 | 8 | **Glama** | Not today (builds and runs the server in a container; ours needs the app) | Free | Ask on their Discord first | Public repo, license, `glama.json` |
@@ -58,7 +58,7 @@ Recommended: the domain namespace.
 Add `"repository": { "url": "https://github.com/mergecue/mergecue", "source": "github" }` only if that public repo
 exists. Check the schema version string with `mcp-publisher init` on the day; it generates the current one.
 
-**Owner steps (Mon Dec 28):**
+**Owner steps (Fri Jan 8):**
 
 ```sh
 brew install mcp-publisher            # the registry's official CLI

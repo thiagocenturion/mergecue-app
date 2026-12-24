@@ -1,12 +1,12 @@
 # Release checklist: MergeCue 1.0.0 (release lane)
 
-Target: public on Sunday 2026-12-27. Companion docs: `payments.md`, `distribution.md`, `updates.md`.
+Target: public on Thursday 2027-01-07. Companion docs: `payments.md`, `distribution.md`, `updates.md`.
 Scripts: `scripts/release.sh` (build, sign, notarize, staple, DMG + zip, then verify), `scripts/release-verify.sh`
 (read-only checks), `scripts/release-version-json.sh` (update feed), `scripts/release-deploy.sh` (stage; publishes
 only with `--publish`, and only on the owner's word).
 
 ## A. Before release day
-- [ ] Owner: pricing approved; Paddle live decision by **Thu 12-24** (paid build) or fallback (free build,
+- [ ] Owner: pricing approved; Paddle live decision by **Mon 2027-01-04** (paid build) or fallback (free build,
       `payments.md` §7). Write the decision in DECISIONS.md.
 - [ ] Owner: domain, Pages, support e-mail (`distribution.md` D1-D3).
 - [ ] App lane: P1 (keys/feed via build settings), P2 (auto-check after checkout), B11 (Check for Updates) merged,

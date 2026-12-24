@@ -1,4 +1,4 @@
-# MergeCue go-to-market plan: Dec 22 to Jan 10
+# MergeCue go-to-market plan: Dec 22 to Jan 26
 
 Prepared 2026-12-21 by the Go-to-market lane. Nothing here has been posted, submitted, signed up for or emailed.
 Every "OWNER" line is an action only the owner can take (accounts, posting, money, identity). Research is current to
@@ -23,18 +23,22 @@ House rules for every draft here: no em dash in anything meant for publishing, e
 Harborline data (Sofia, Tomás, Mei; harborline/checkout-api #1287, harborline/ledger !214, harborline/web-dashboard
 #912, harborline/mobile-app #356), no personal name or email of the owner, demo data is always labeled as demo data.
 
+> **Dates moved on 2026-12-24:** the owner postponed the launch from Sunday Dec 27 to **Thursday Jan 7, 2027**. Product Hunt
+> moves from Jan 12 to **Tuesday Jan 26**, so there are still over two weeks of fixes and quotes before it.
+
 ---
 
 ## 1. Recommendation in one paragraph
 
-**Launch publicly on Sunday Dec 27 with Show HN in the evening US slot, Reddit and the MCP directories over the
-following three days, and hold Product Hunt for Tuesday Jan 12.** Sunday evening US time (Mon 00:00 UTC) is the
+**Launch publicly on Thursday Jan 7 with Show HN in the evening US slot, Reddit and the MCP directories over the
+following working days, and hold Product Hunt for Tuesday Jan 26.** Sunday evening US time (Mon 00:00 UTC) is the
 single best Show HN slot in a 188k-post analysis (about 10.8% of posts there reach 50+ points, versus about 6% on
-average; *secondhand*), and the holiday week thins out the competition. Product Hunt is the opposite: the holiday week
+average; *secondhand*), so Sunday Jan 10 is the backup, or the better pick if the owner can wait three days with the
+post after the download is public. Product Hunt: the holiday week
 is the easiest week to rank but the lowest-reach week of the year (vote ceilings around 600 to 700, dips on Dec 24 and
 Dec 30-31; *secondhand*), and a product gets one launch every two months without a relaunch request. Launching on HN
 first also gives us two weeks of fixes, real user quotes and download numbers to put in the PH gallery and maker
-comment. If the owner wants PH inside the Jan 10 window, Thursday Jan 7 is the fallback; Saturday Jan 9 is the "easy
+comment. Thursday Jan 21 is the PH fallback; Saturday Jan 23 is the "easy
 rank, low reach" option.
 
 ## 2. Positioning
@@ -85,42 +89,42 @@ Claude's own PR features.
 
 ## 4. Launch gates (must be true before the Show HN goes up)
 
-| Gate | Owner of the fix | If not met by Sat Dec 26 |
+| Gate | Owner of the fix | If not met by Wed Jan 6 |
 | --- | --- | --- |
-| Website live on the real domain with download, pricing, privacy, terms, refund | OWNER (domain, host) + Website/Legal lanes | Do not post. Move Show HN to Sun Jan 3, same slot. |
+| Website live on the real domain with download, pricing, privacy, terms, refund | OWNER (domain, host) + Website/Legal lanes | Do not post. Move Show HN to Sun Jan 10, same slot. |
 | Notarized 1.0.0 DMG at a stable URL, fresh-install walkthrough passed on macOS 15 and 26 | Release + QA lanes | Do not post. |
 | GitLab.com and Bitbucket Cloud verified on live accounts at least once (sync, threads, CI, a handoff) | OWNER connects accounts, QA runs it | Post anyway but say "GitHub verified daily; GitLab and Bitbucket are newer, tell me what breaks" in the first comment. Never claim more than was tested. |
 | Paddle approved and checkout tested | OWNER | Launch v1.0 free (licensing off), say "free during launch; Pro arrives in an update in January". Don't promise launch users a special price: the site only says the Founder license opens the day Pro does, for everyone, for 30 days. Prepared variants are in `show-hn.md` and `product-hunt.md`. |
 | Support email live and answered | OWNER | Use GitHub issues on a public repo only. |
 | Decision on the current public source repository (see §8) | OWNER | Ask it before HN does. |
 
-## 5. Day by day, Dec 22 to Jan 10
+## 5. Day by day, Dec 22 to Jan 26
 
 Times are UTC with US Eastern in brackets. The owner is in WET (UTC+0 in winter).
 
 | Day | What happens | Who |
 | --- | --- | --- |
-| **Tue Dec 22** | OWNER: buy `mergecue.app` (and `.dev`), pick the host, create the support address, create the `mergecue` GitHub org. OWNER: confirm the Reddit account to post from is 60+ days old with 200+ karma (r/macapps main feed requirement) and the Product Hunt and HN accounts exist (brand accounts can't launch on PH). GTM: final review of these drafts against the shipped build. | OWNER, GTM |
-| **Wed Dec 23** | OWNER: make the decision on the public source repo (§8). Website lane fills domain and contact placeholders. GTM: record the first loops with `capture-loops.mjs` once the sections are merged (see `assets-needed.md`). | OWNER, Website, GTM |
-| **Thu Dec 24** | **Paddle go/no-go** (BACKLOG fallback date). Pick the copy variant (paid or free-during-launch) in every draft. Light day, it's Christmas Eve. | OWNER |
-| **Fri Dec 25** | Nothing public. Release lane builds the release candidate. | Release |
-| **Sat Dec 26** | Final DMG and site live. OWNER: fresh install on a clean user account, run demo mode, connect one real account. Three to five friends try it privately (no voting asks). OWNER rewrites the Show HN text in their own words (HN asks for hand-written text). | OWNER, QA |
-| **Sun Dec 27 (launch)** | Morning: site and download double-checked; X, Bluesky and LinkedIn launch posts ready but not posted. **~23:30 UTC (6:30pm ET): post Show HN.** OWNER stays for at least the first 3 hours and answers every comment. Post X and Bluesky threads after the HN post is up (they link the site, never the HN post with a vote ask). | OWNER |
-| **Mon Dec 28** | Morning Lisbon: keep answering HN. OWNER: LinkedIn post (EU and US morning). OWNER: r/macapps post (needs mod approval; post ~13:00 UTC so it is reviewed in the US morning). OWNER: publish the official MCP Registry entry (`mcp-publisher`), submit to mcpservers.org, AlternativeTo and MacUpdate (now a released app). | OWNER |
-| **Tue Dec 29** | OWNER: r/ClaudeAI post (Built with Claude rules), r/mcp Showcase post. GTM: collect HN questions into the FAQ for the website lane; first bug list to the App lane. | OWNER, GTM |
-| **Wed Dec 30** | OWNER: r/ChatGPTCoding weekly self-promotion thread entry, r/codex post. OWNER: Claude "Submit your build" form. Release: 1.0.1 with the first fixes if needed. | OWNER, Release |
-| **Thu Dec 31** | Quiet. Answer comments and email. No new posts (traffic dip). | OWNER |
-| **Fri Jan 1** | Quiet. | |
-| **Sat Jan 2** | OWNER: r/SideProject post. GTM: update the launch blog post with real numbers and quotes. | OWNER, GTM |
-| **Sun Jan 3** | Backup Show HN slot if Dec 27 slipped (same time). Otherwise publish the blog post "Why we built MergeCue" on the site. | OWNER |
-| **Mon Jan 4** | Newsletters reopen: send Console.dev, iOS Dev Weekly, TidBITS, MacStories pitches (`newsletters.md`). Submit Ben's Bites. Create the PH draft and schedule it for Jan 12. | OWNER |
-| **Tue Jan 5** | OWNER: share the blog post on X, Bluesky, LinkedIn. Optional: r/programming only with a technical write-up (the untrusted-text MCP design), owner-written. | OWNER |
-| **Wed Jan 6** | GTM: PH gallery images final (1270x760), thumbnail GIF, maker comment updated with real quotes. OWNER: personal, one-to-one notes to people who already used it, telling them the PH date (no vote ask). | GTM, OWNER |
-| **Thu Jan 7** | Fallback PH day if the owner wants PH inside the window. Otherwise: YouTube creator outreach (two or three, personal email with a 60 second clip and a free Pro code). | OWNER |
-| **Fri Jan 8** | 1.0.2 or 1.1 with the HN/Reddit fixes, so PH visitors get the best build. Changelog entry on the site. | Release |
-| **Sat Jan 9** | Rest. Optional easy-rank PH day. | |
-| **Sun Jan 10** | Week-two review: numbers in §7, which channel brought sales (discount codes), decide what to double down on. | OWNER, GTM |
-| **Tue Jan 12** | **Product Hunt, 12:01am PT (08:01 UTC).** OWNER answers every comment all day. X/Bluesky/LinkedIn posts link the PH page with "try it and tell me what you think". | OWNER |
+| **By Tue Dec 29** | OWNER: buy `mergecue.app` (and `.dev`), pick the host, create the support address, create the `mergecue` GitHub org. OWNER: confirm the Reddit account to post from is 60+ days old with 200+ karma (r/macapps main feed requirement) and the Product Hunt and HN accounts exist (brand accounts can't launch on PH). GTM: final review of these drafts against the shipped build. | OWNER, GTM |
+| **By Wed Dec 30** | OWNER: make the decision on the public source repo (§8). Website lane fills domain and contact placeholders. GTM: record the first loops with `capture-loops.mjs` once the sections are merged (see `assets-needed.md`). | OWNER, Website, GTM |
+| **Mon Jan 4** | **Paddle go/no-go** (BACKLOG fallback date). Pick the copy variant (paid or free-during-launch) in every draft. | OWNER |
+| **Tue Jan 5** | Nothing public. Release lane builds the release candidate. | Release |
+| **Wed Jan 6** | Final DMG and site live. OWNER: fresh install on a clean user account, run demo mode, connect one real account. Three to five friends try it privately (no voting asks). OWNER rewrites the Show HN text in their own words (HN asks for hand-written text). | OWNER, QA |
+| **Thu Jan 7 (launch)** | Morning: site and download double-checked; X, Bluesky and LinkedIn launch posts ready but not posted. **~23:30 UTC (6:30pm ET): post Show HN.** OWNER stays for at least the first 3 hours and answers every comment. Post X and Bluesky threads after the HN post is up (they link the site, never the HN post with a vote ask). | OWNER |
+| **Fri Jan 8** | Morning Lisbon: keep answering HN. OWNER: LinkedIn post (EU and US morning). OWNER: r/macapps post (needs mod approval; post ~13:00 UTC so it is reviewed in the US morning). OWNER: publish the official MCP Registry entry (`mcp-publisher`), submit to mcpservers.org, AlternativeTo and MacUpdate (now a released app). | OWNER |
+| **Sun Jan 10** | Backup Show HN slot if Jan 7 slipped (same time). | OWNER |
+| **Mon Jan 11** | OWNER: r/ClaudeAI post (Built with Claude rules), r/mcp Showcase post. GTM: collect HN questions into the FAQ for the website lane; first bug list to the App lane. | OWNER, GTM |
+| **Tue Jan 12** | OWNER: r/ChatGPTCoding weekly self-promotion thread entry, r/codex post. OWNER: Claude "Submit your build" form. Release: 1.0.1 with the first fixes if needed. | OWNER, Release |
+| **Wed Jan 13 to Fri Jan 15** | Quiet. Answer comments and email. | OWNER |
+| **Sat Jan 16** | OWNER: r/SideProject post. GTM: update the launch blog post with real numbers and quotes. | OWNER, GTM |
+| **Sun Jan 17** | Publish the blog post "Why we built MergeCue" on the site. | OWNER |
+| **Mon Jan 18** | Newsletters: send Console.dev, iOS Dev Weekly, TidBITS, MacStories pitches (`newsletters.md`). Submit Ben's Bites. Create the PH draft and schedule it for Jan 26. | OWNER |
+| **Tue Jan 19** | OWNER: share the blog post on X, Bluesky, LinkedIn. Optional: r/programming only with a technical write-up (the untrusted-text MCP design), owner-written. | OWNER |
+| **Wed Jan 20** | GTM: PH gallery images final (1270x760), thumbnail GIF, maker comment updated with real quotes. OWNER: personal, one-to-one notes to people who already used it, telling them the PH date (no vote ask). | GTM, OWNER |
+| **Thu Jan 21** | Fallback PH day. Otherwise: YouTube creator outreach (two or three, personal email with a 60 second clip and a free Pro code). | OWNER |
+| **Fri Jan 22** | 1.0.2 or 1.1 with the HN/Reddit fixes, so PH visitors get the best build. Changelog entry on the site. | Release |
+| **Sat Jan 23** | Rest. Optional easy-rank PH day. | |
+| **Sun Jan 24** | Week-two review: numbers in §7, which channel brought sales (discount codes), decide what to double down on. | OWNER, GTM |
+| **Tue Jan 26** | **Product Hunt, 12:01am PT (08:01 UTC).** OWNER answers every comment all day. X/Bluesky/LinkedIn posts link the PH page with "try it and tell me what you think". | OWNER |
 
 ## 6. Channels ranked by expected impact
 
@@ -128,7 +132,7 @@ Times are UTC with US Eastern in brackets. The owner is in WET (UTC+0 in winter)
 | --- | --- | --- | --- |
 | 1 | **Show HN** | The ICP reads HN; local-first, no telemetry and the untrusted-text MCP design are exactly what HN rewards; free tier with no sign-up fits the Show HN rules. | 70% of Show HNs get little traction. Front page (50+ points) is a ~10% shot in the best slot. If it hits: 3,000 to 15,000 site visits, 500 to 2,000 downloads in 48 h. |
 | 2 | **r/ClaudeAI + r/ClaudeCode + r/codex** | Largest concentrations of people who already pay for the agent we hand work to. r/ClaudeAI allows promotion for things built with Claude Code if the post explains how. | 100 to 1,000 downloads across the three if one post lands. |
-| 3 | **Product Hunt (Jan 12)** | Mac and AI tool audience, a permanent backlink, a badge for the site, and newsletter pickup. Needs "featured" (editorial, decided before launch). | Featured top 5: 500 to 2,000 visits, 200 to 800 downloads. Not featured: under 100. |
+| 3 | **Product Hunt (Jan 26)** | Mac and AI tool audience, a permanent backlink, a badge for the site, and newsletter pickup. Needs "featured" (editorial, decided before launch). | Featured top 5: 500 to 2,000 visits, 200 to 800 downloads. Not featured: under 100. |
 | 4 | **r/macapps** | Native Mac utility buyers who pay for small tools; strict template, but a good post stays visible for days. | 100 to 500 downloads. |
 | 5 | **MCP directories (official registry, mcpservers.org) + Claude "Submit your build"** | Long-tail discovery by people searching for MCP servers; the Claude form can lead to a feature on Claude's own channels. | Small but steady: 5 to 30 downloads a week from directories; the Claude form is a lottery ticket with a big payoff. |
 | 6 | X / Bluesky / LinkedIn | Only as strong as the owner's existing following; native video does best. | 10 to 200 downloads unless a large account reshares. |
@@ -151,11 +155,11 @@ already need, and never identifies a person.
 | **Which channel visited** | Per-channel short paths on the site that redirect to `/` (e.g. `/hn`, `/ph`, `/r`, `/x`, `/li`, `/mcp`), counted as request totals per path by the host | Use the short path in every post. A path is not a tracker: no cookie, no ID, no query string. |
 | **Engagement** | HN points and comment count, PH rank and comments, Reddit votes and comments, GitHub stars and issues, support emails | Logged once a day in a table. |
 
-**Channel discount codes** (Paddle, Pro yearly, first year, 25% off, valid to Jan 31; Founder lifetime stays $99 with
+**Channel discount codes** (Paddle, Pro yearly, first year, 25% off, valid to Feb 14; Founder lifetime stays $99 with
 no stacking): `PRODUCTHUNT` (PH promo field allows 15 chars), `MACAPPS`, `CLAUDECODE`, `MCPLAUNCH`. Do not use a code
 on HN (it reads like marketing there); HN sales show up as "no code" plus the `/hn` path count.
 
-**Targets by Jan 10 (from a standing start, no audience):**
+**Targets by Jan 24 (from a standing start, no audience):**
 
 | Metric | Floor | Good | Great |
 | --- | --- | --- | --- |
@@ -171,15 +175,15 @@ licenses. Launch week alone does not make a business; §6 items 5 and 8 are the 
 ## 8. Owner decisions this plan depends on
 
 1. **The source repository is public today with no license file.** HN readers will find it within minutes and ask "is
-   this open source?". Choose before Dec 27: (a) make it private and link only a public `mergecue/mergecue` repo for
+   this open source?". Choose before Jan 7: (a) make it private and link only a public `mergecue/mergecue` repo for
    issues, releases and docs; (b) keep it public and add a license that says what people may do (source-available,
    or open source); (c) leave it and answer "source is visible, not open source" on HN. **Recommendation: (a)**, plus
    the public `mergecue/mergecue` repo, which also unlocks GitHub Releases download counts, the MCP registry
    `repository` field, mcp.so, Glama, the awesome-mcp-servers list and a Claude Code plugin listing
    (`mcp-directories.md`). The current repo also shows the owner's personal account name, which the launch copy
    otherwise keeps out.
-2. Pricing final (Free / Pro $6 or $48 / Founder $99 for 30 days from Dec 27 = ends Jan 26, which covers PH on
-   Jan 12).
+2. Pricing final (Free / Pro $6 or $48 / Founder $99 for 30 days from Jan 7 = ends Feb 6, which covers PH on
+   Jan 26).
 3. Founder lifetime window: 30 days from launch day (recommended) rather than "first 500".
 4. Who appears as the maker on HN and PH (a person is required on both; a brand account can't launch on PH). The
    drafts here are written first-person singular and name no one.
@@ -188,7 +192,7 @@ licenses. Launch week alone does not make a business; §6 items 5 and 8 are the 
 ## 9. Follow-ups for other lanes (not done here)
 
 - **Website:** add the `/hn`, `/ph`, `/r`, `/x`, `/li`, `/mcp` redirects; add a "Compare" footer link when the pages
-  in `seo.md` exist; use the homepage title and meta in `seo.md`; add the PH badge on Jan 12.
+  in `seo.md` exist; use the homepage title and meta in `seo.md`; add the PH badge on Jan 26.
 - **Release:** host the DMG on GitHub Releases of a public `mergecue/mergecue` repo (download counts, Homebrew tap,
   MCP registry `repository`).
 - **App:** a Claude Code plugin wrapper (skills that teach the claim, report, submit flow plus `.mcp.json`) would make

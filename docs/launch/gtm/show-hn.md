@@ -18,7 +18,7 @@ Rules that matter here ([showhn.html](https://news.ycombinator.com/showhn.html),
 - If it sinks without notice, a small number of reposts is allowed later, and anyone can email hn@ycombinator.com to
   suggest it for the second-chance pool.
 
-**When:** Sunday Dec 27, about 23:30 UTC (6:30pm ET). Backup: Sunday Jan 3, same time.
+**When:** Thursday Jan 7, about 23:30 UTC (6:30pm ET). Backup: Sunday Jan 10, same time.
 **URL to submit:** `https://mergecue.app/hn` (redirects to the homepage; see `plan.md` §7). If the redirect is not
 live, use `https://mergecue.app`.
 
@@ -69,7 +69,7 @@ free-during-launch variant follows.
 >
 > I'd love to hear where the handoff breaks for your setup, and which forge you'd want verified next.
 
-**Free-during-launch variant** (if Paddle is not approved by Dec 24), replace the pricing paragraph with:
+**Free-during-launch variant** (if Paddle is not approved by Jan 4), replace the pricing paragraph with:
 
 > It's native SwiftUI, macOS 15+ on Apple silicon, with a demo mode so you can try it without a token. Everything is free during the
 > launch. Paid Pro (unlimited accounts, the MCP task loop, Fix all feedback, rules) comes in an update in January, at $6

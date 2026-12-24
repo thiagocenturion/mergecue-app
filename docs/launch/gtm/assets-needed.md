@@ -83,7 +83,7 @@ Tips:
 - Loops look best when the clip length is a whole number of loop cycles; set each shot's `seconds` to the section's
   cycle once the Website lane fixes the timings.
 
-## Still to make by hand (design pass, Jan 4 to 6)
+## Still to make by hand (design pass, Jan 18 to 20)
 
 1. PH gallery headlines on the six `*-ph-1270x760.png` bases (2 to 6 words each, large, same font as the site).
 2. PH thumbnail: done (`ph-thumb-240.png`); optionally a GIF whose first frame is the icon.

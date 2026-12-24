@@ -1,6 +1,6 @@
 # MergeCue legal pack
 
-Drafted by the Legal lane on 2026-12-21 for the public launch on 2026-12-27. **Not legal advice.** These drafts were
+Drafted by the Legal lane on 2026-12-21 for the public launch on 2027-01-07. **Not legal advice.** These drafts were
 written by an AI agent from the product's actual code and from Paddle's published seller requirements, not by a
 lawyer. Have them reviewed (section 4) before or soon after launch, and at the latest before paid marketing.
 
@@ -45,7 +45,7 @@ grep -rn 'example.com' ../mergecue-web/site/legal ../mergecue-web/site/privacy.h
 | `[ADDRESS]` | all pages | Registered business address (Paddle and GDPR require a contact address for the controller). A virtual office or registered agent address is common for home businesses. |
 | `[SUPPORT EMAIL]` | all pages (`mailto:support@example.com` behind it) | The support address. Replace both the visible text and the `mailto:` target. |
 | `[PRIVACY EMAIL]` | privacy, hub (`mailto:privacy@example.com`) | Can be the same as support. It is also the LGPD data-subject channel. |
-| `[EFFECTIVE DATE]` | top of every page | The publication date, e.g. "27 December 2026". |
+| `[EFFECTIVE DATE]` | top of every page | The publication date, e.g. "7 January 2027". |
 | `[DOMAIN]` | privacy (update check row), terms §1 | e.g. `mergecue.app`. |
 | `https://example.com` | `<link rel="canonical">` and `og:` tags | The site URL; same placeholder `mergecue-web/tools/rename.sh` swaps (see section 6, that script does not cover `legal/` yet). |
 | `[CITY, STATE]` | terms §14 | Courts of the seller's domicile, e.g. "São Paulo, SP". |

@@ -4,7 +4,7 @@ Bluesky's dev crowd is smaller and more skeptical of AI hype than X; plain and t
 reach there, so the link can go in the first post. Posts ≤ 300 characters. Use `https://mergecue.app/x` (shared path
 with X is fine) or add `/bsky` if the Website lane makes one.
 
-## Launch thread (Sun Dec 27, after the Show HN)
+## Launch thread (Thu Jan 7, after the Show HN)
 
 **1/** (video: hero loop)
 > I built MergeCue, a Mac menu bar app for pull requests on GitHub, GitLab and Bitbucket.

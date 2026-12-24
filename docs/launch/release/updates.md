@@ -19,7 +19,7 @@ Source file: `mergecue-web/site/version.json`, written by `scripts/release-versi
   "downloadURL": "https://github.com/thiagocenturion/mergecue-app/releases/download/v1.0.0/MergeCue-1.0.0.dmg",
   "sha256": "<64 hex, sha256 of that DMG>",
   "releaseNotesURL": "https://github.com/thiagocenturion/mergecue-app/releases/tag/v1.0.0",
-  "date": "2026-12-27"
+  "date": "2027-01-07"
 }
 ```
 
