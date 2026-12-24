@@ -144,9 +144,10 @@ Rules for whoever picks an item:
 - [x] Release + website: Apple silicon only (owner, D150); the app is 41 MB instead of 68
 - [x] QA: review of D146 to D152 (docs/launch/qa/review-d146-d152.md): the Merge conflicts filter missed GitHub pull requests
   with green CI, two lists claimed to be empty under a filter, and the site promised conflict alerts the app doesn't have. 2,005 tests passed — 2a474ec (site: 5dac708)
+- [x] QA: Prompts only and No AI checked on clean macOS 15 and 26 (docs/launch/qa/fresh-install.md, run 51474698352);
+  D153 read again, nothing to fix — 839715d
 
 ## In progress
-- routine (2026-12-24 00:40): fresh install, Prompts only and No AI on clean Macs, plus a review of D153 — QA (docs/launch/qa/, scripts/fresh-install-check.sh)
 
 ## Next: app (one at a time, in order)
 - [x] One filter button with a panel and removable chips for Reviews, Pull requests and the Inbox (owner's request, D152)
@@ -191,7 +192,7 @@ Rules for whoever picks an item:
   scrolled, Reviews), and a test keeps it out as the window or theme changes (D138)
 - [ ] Release + App, only if the owner makes this repository private (K16): move the download redirects, `version.json`,
   `GH_REPO` and `UpdateFeed.githubReleasesPath` to the public repository before the 1.0.0 build, or every download breaks
-- [ ] QA: fresh-install walkthrough on macOS 15 and 26, report in docs/launch/qa/fresh-install.md. Install, helper and demo passed on both (2026-12-23). Left: live GitHub, Prompts only, No AI
+- [ ] QA: fresh-install walkthrough on macOS 15 and 26, report in docs/launch/qa/fresh-install.md. Install, helper and demo passed on both (2026-12-23), Prompts only and No AI on 2026-12-24. Left (owner or a person): connecting a live account
 - [x] Pre-launch audit of the app bundle (entitlements, hardened runtime, privacy strings, crash-free first run): docs/launch/qa/bundle-audit.md; no bundle blocker, S2-H2 (domain) still open
 - [x] QA, on this Mac (2026-12-22): release bundle has no helper entitlements, is stripped (67 MB, 13 MB of it the screen
   guides' videos) and carries the prompt texts; the guide opens on the first launch only. Rest needs a clean Mac or VM:
@@ -205,6 +206,7 @@ Rules for whoever picks an item:
 
 - [ ] App: an Inbox item and notification when your pull request gets merge conflicts (`AttentionReason.mergeConflict` exists,
   nothing creates it; qa/review-d146-d152.md). Put it back on the site and the help page then
+- [ ] App: under No AI the Inbox still shows an "In progress" tile that is always 0; hide it, on the site too if it is drawn there
 - [ ] App: notice damage in the middle of the database (K1), and clear tokens left in the Keychain after starting over (K2):
   qa/damaged-data-check.md
 - [ ] App: once Claude Code's channels leave research preview, consider pushing tasks into an open session (no pasted command); check MCP revision 2026-07-28 support in the Swift SDK first (D130)
