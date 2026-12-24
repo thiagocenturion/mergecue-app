@@ -52,12 +52,17 @@ func check(_ name: String, onScreen: Bool, key: Bool, real: Bool = false, step: 
             pump(step)
         }
     }
-    send(.leftMouseDown, .leftMouseDown, down)
-    for point in points { send(.leftMouseDragged, .leftMouseDragged, point) }
-    let during = log.moved
-    send(.leftMouseUp, .leftMouseUp, points[2])
-    pump(0.3)
-    print("\(name): moved \(during) (expected -60), ended \(log.ended), key \(window.isKeyWindow), active \(NSApp.isActive)")
+    // Twice: macOS may keep the first press on a window that isn't active for activating it.
+    for attempt in 1...2 {
+        let before = "key \(window.isKeyWindow), active \(NSApp.isActive)"
+        log.moved = 0
+        send(.leftMouseDown, .leftMouseDown, down)
+        for point in points { send(.leftMouseDragged, .leftMouseDragged, point) }
+        let during = log.moved
+        send(.leftMouseUp, .leftMouseUp, points[2])
+        pump(0.6)
+        print("\(name), drag \(attempt): moved \(during) (expected -60), before: \(before)")
+    }
     window.orderOut(nil)
 }
 
