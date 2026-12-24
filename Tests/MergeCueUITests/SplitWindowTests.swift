@@ -15,6 +15,14 @@ struct SplitWindowTests {
         var isGrid: Bool { self == .reviewsGrid || self == .pullRequestsGrid }
     }
 
+    /// Counts as the active window without taking the focus from anyone: on macOS 26 a SwiftUI drag beside a focusable
+    /// list starts only there (D154).
+    private final class ActiveWindow: NSWindow {
+        override var isKeyWindow: Bool { true }
+        override var isMainWindow: Bool { true }
+        override var canBecomeKey: Bool { true }
+    }
+
     @MainActor final class Host {
         let model: AppModel
         let window: NSWindow
@@ -56,16 +64,17 @@ struct SplitWindowTests {
             }
             hosting = NSHostingView(rootView: MainWindowView(model: model).environment(\.isLiveRendering, false)
                 .transaction { $0.disablesAnimations = true })
-            window = NSWindow(contentRect: NSRect(x: -30_000, y: -30_000, width: width, height: 800),
-                              styleMask: [.borderless], backing: .buffered, defer: false)
+            window = ActiveWindow(contentRect: NSRect(x: -30_000, y: -30_000, width: width, height: 800),
+                                  styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.contentView = hosting
             window.orderFrontRegardless()
+            // SwiftUI learns it from this call, not from `isKeyWindow`.
+            window.becomeKey()
             await settle()
         }
 
-        /// Waits without holding the main thread. Running the run loop from inside a test keeps the main queue waiting,
-        /// and on macOS 26 SwiftUI's drags then never start in a window with a focusable list (D154).
+        /// Waits without holding the main thread, as in the running app.
         func settle(_ seconds: TimeInterval = 0.02) async {
             for _ in 0..<2 {
                 hosting.layoutSubtreeIfNeeded()
