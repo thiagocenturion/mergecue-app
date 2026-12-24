@@ -100,6 +100,10 @@ extension GitWorkspaceInspector {
         extraConfig: [String] = [],
         maxOutputBytes: Int = defaultMaxOutput
     ) async throws -> GitOutput {
+        // F6: without the Command Line Tools the /usr/bin/git shim opens Apple's install dialog; never run it then.
+        guard GitAvailability.current(gitExecutable: gitExecutable.path) == .available else {
+            throw WorkspaceError.gitUnavailable
+        }
         var env = environment
         for (key, value) in extraEnvironment { env[key] = value }
         let config = (Self.safetyConfig + extraConfig).flatMap { ["-c", $0] }

@@ -31,8 +31,24 @@ fileGroups:
 
 settings:
   base:
-    MARKETING_VERSION: 0.1.0
-    CURRENT_PROJECT_VERSION: 1
+    # Version shown to people / build number compared by the update check (version.json "build"): 1.0.0 is 100,
+    # then +1 for every release (docs/launch/release/checklist.md B).
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 100
+    # Release configuration read by the app (AppConfiguration / LicensingConfiguration). Empty = the feature is off or
+    # hidden. Override per build with `XCCONFIG=config/release.local.xcconfig scripts/build-app.sh Release`
+    # (gitignored; docs/launch/release/payments.md P-D). "/$()/" keeps "//" from reading as an xcconfig comment.
+    MC_LICENSING_RC_PUBLIC_KEY: ""
+    MC_LICENSING_CHECKOUT_URL: ""
+    MC_WEBSITE_URL: https:/$()/mergecue.app
+    MC_UPDATE_FEED_URL: https:/$()/mergecue.app/version.json
+    MC_SUPPORT_EMAIL: ""
+    # Browser sign-in (OAuth device flow, D118): public client IDs, never a secret. Empty hides "Sign in with GitHub"
+    # / "Sign in with GitLab" and token paste stays the way in (docs/launch/release/payments.md P-D).
+    MC_GITHUB_OAUTH_CLIENT_ID: ""
+    MC_GITLAB_OAUTH_CLIENT_ID: ""
+    # NSHumanReadableCopyright. The owner sets the seller's legal name before the release (docs/legal/README.md).
+    MC_COPYRIGHT_HOLDER: Thiago R. Centurion
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "15.0"
     DEVELOPMENT_TEAM: TTSKDZ455K
@@ -87,6 +103,9 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         SKIP_INSTALL: YES
+        # No entitlements at all (bundle audit F4): without this file Xcode signs the helper with
+        # com.apple.application-identifier, which needs a provisioning profile the helper doesn't embed.
+        CODE_SIGN_ENTITLEMENTS: App/mergecue-mcp.entitlements
 
 schemes:
   MergeCue:

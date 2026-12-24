@@ -2,103 +2,8 @@ import AppKit
 import MergeCueCore
 import SwiftUI
 
-/// Renders an untrusted comment body: inline Markdown (no links), fenced code and ```suggestion blocks.
-struct CommentBody: View {
-    var text: String
-    var font: ThemeFont = .system(size: 13.5)
-
-    private struct Segment: Identifiable {
-        var id: Int
-        var isCode: Bool
-        var language: String
-        var text: String
-    }
-
-    private var segments: [Segment] {
-        var result: [Segment] = []
-        var buffer: [Substring] = []
-        var inFence = false
-        var language = ""
-        func push(code: Bool) {
-            let joined = buffer.joined(separator: "\n")
-            if !joined.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || code {
-                result.append(Segment(id: result.count, isCode: code, language: language, text: joined))
-            }
-            buffer = []
-        }
-        // Untrusted text: redacted (and stripped of control sequences) before it is shown or selectable.
-        for line in UIFormat.untrustedDisplay(text).split(separator: "\n", omittingEmptySubsequences: false) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("```") {
-                if inFence {
-                    push(code: true)
-                    inFence = false
-                    language = ""
-                } else {
-                    push(code: false)
-                    inFence = true
-                    language = String(trimmed.dropFirst(3)).trimmingCharacters(in: .whitespaces)
-                }
-                continue
-            }
-            buffer.append(line)
-        }
-        push(code: inFence)
-        return result
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(segments) { segment in
-                if segment.isCode {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if segment.language == "suggestion" {
-                            Label("Suggested change", systemImage: "chevron.left.forwardslash.chevron.right")
-                                .scaledFont(.system(size: 11.5, weight: .semibold))
-                                .foregroundStyle(Theme.violetText)
-                                .padding(.horizontal, 10)
-                                .padding(.top, 7)
-                        }
-                        ScrollView(.horizontal) {
-                            Text(segment.text.replacingOccurrences(of: "\t", with: "    "))
-                                .scaledFont(Theme.mono)
-                                .foregroundStyle(Theme.textPrimary)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .textSelection(.enabled)
-                                .padding(10)
-                        }
-                    }
-                    .background(segment.language == "suggestion" ? Theme.mint.opacity(0.08) : Theme.surfaceSunken)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.border))
-                } else {
-                    Text(Self.inlineMarkdown(segment.text))
-                        .scaledFont(font)
-                        .foregroundStyle(Theme.textPrimary.opacity(0.92))
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-            }
-        }
-    }
-
-    /// Inline Markdown (code spans, emphasis) with links removed — reviewer text is untrusted.
-    static func inlineMarkdown(_ text: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        guard var attributed = try? AttributedString(markdown: text, options: options) else { return AttributedString(text) }
-        for run in attributed.runs where run.link != nil {
-            attributed[run.range].link = nil
-        }
-        for run in attributed.runs where run.inlinePresentationIntent?.contains(.code) == true {
-            attributed[run.range].font = .system(size: 12.5, design: .monospaced)
-            attributed[run.range].backgroundColor = Theme.surfaceRaised
-        }
-        return attributed
-    }
-}
-
-/// A review thread: root comment, the code it points at, then every reply in time order.
+/// A review thread (D76): the code it points at first, then the first comment as the thread's parent, then every
+/// reply in time order (the newest last), indented on a thread line under the parent.
 struct ThreadView: View {
     var thread: ReviewThread
     var providerKind: ProviderKind
@@ -112,18 +17,72 @@ struct ThreadView: View {
     var checkoutPath: String?
     var onOpen: ((URL) -> Void)?
     var showsHeader = true
+    /// Code rows above the first comment; nil = only what the anchor's own hunk carries (`CodeContext`).
+    var codeLines: [DiffLine]?
+    /// The change request diff that provides `codeLines` is being read.
+    var isLoadingCode = false
+    /// The anchor briefly highlighted after a focus request (D51/D65): one comment (`commentAnchor(_:)`) or the
+    /// whole conversation (`ChangeRequestPanel.anchor(thread.key)`), whose comments are then all outlined.
+    var highlightedAnchor: String?
+    /// Actions under the thread (your own pull request's "Address with AI" / "Write tests with AI", D76).
+    var footer: AnyView?
+
+    /// Scroll anchor of one comment, so opening an Inbox card lands on the comment it shows (D65).
+    static func commentAnchor(_ commentID: String) -> String { "comment|\(commentID)" }
+
+    /// Oldest first, so the newest reply is the last one; ties keep the provider's order.
+    static func ordered(_ comments: [ReviewComment]) -> [ReviewComment] {
+        comments.enumerated()
+            .sorted { ($0.element.createdAt, $0.offset) < ($1.element.createdAt, $1.offset) }
+            .map(\.element)
+    }
 
     var body: some View {
+        let comments = Self.ordered(thread.comments)
         VStack(alignment: .leading, spacing: 12) {
             if showsHeader { header }
-            ForEach(Array(thread.comments.enumerated()), id: \.element.id) { index, comment in
-                CommentCard(comment: comment, role: role(of: comment), isNew: isNew(comment), now: now,
-                            providerKind: providerKind, onOpen: onOpen)
-                if index == 0, let anchor = thread.anchor, anchor.diffHunk != nil {
-                    CodeContextCard(anchor: anchor, checkoutPath: checkoutPath, onOpen: onOpen)
+            if let anchor = thread.anchor {
+                CodeContextCard(anchor: anchor, lines: codeLines ?? CodeContext.lines(for: anchor, diffFiles: nil),
+                                isLoading: isLoadingCode, checkoutPath: checkoutPath, onOpen: onOpen)
+            }
+            if let first = comments.first {
+                card(first, isReply: false)
+            }
+            let replies = Array(comments.dropFirst())
+            if !replies.isEmpty {
+                HStack(alignment: .top, spacing: 14) {
+                    // The thread line the replies hang from.
+                    Capsule()
+                        .fill(Theme.borderStrong)
+                        .frame(width: 2)
+                        .frame(maxHeight: .infinity)
+                        .padding(.vertical, 6)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(replies.count == 1 ? "1 reply" : "\(replies.count) replies")
+                            .scaledFont(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(Theme.textTertiary)
+                            .padding(.leading, 4)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(replies, id: \.id) { reply in
+                            card(reply, isReply: true)
+                        }
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 26)
+            }
+            if let footer {
+                footer
+                    .padding(.leading, replies.isEmpty ? 0 : 42)
             }
         }
+    }
+
+    private func card(_ comment: ReviewComment, isReply: Bool) -> some View {
+        CommentCard(comment: comment, role: role(of: comment), isNew: isNew(comment), now: now,
+                    providerKind: providerKind, onOpen: onOpen, isHighlighted: isHighlighted(comment), isReply: isReply)
+            .scrollAnchor(Self.commentAnchor(comment.id))
     }
 
     private var header: some View {
@@ -155,6 +114,11 @@ struct ThreadView: View {
         }
     }
 
+    private func isHighlighted(_ comment: ReviewComment) -> Bool {
+        guard let highlightedAnchor else { return false }
+        return highlightedAnchor == Self.commentAnchor(comment.id) || highlightedAnchor == ChangeRequestPanel.anchor(thread.key)
+    }
+
     private func role(of comment: ReviewComment) -> String? {
         if comment.author.remoteID == authorID { return "Author" }
         if reviewers.contains(comment.author.remoteID) { return "Reviewer" }
@@ -169,53 +133,97 @@ struct ThreadView: View {
 
 /// One comment: initial avatar, name, relative time, role chip, ••• menu and the (untrusted) body.
 struct CommentCard: View {
+    /// Space between the card and its "New" rail, as between Inbox rows and their group rail.
+    static let railGap: CGFloat = 8
+
     var comment: ReviewComment
     var role: String?
     var isNew = false
     var now: Date
     var providerKind: ProviderKind
     var onOpen: ((URL) -> Void)?
+    /// Briefly outlined after a focus request lands on it (D65).
+    var isHighlighted = false
+    /// A reply under the thread's first comment: a smaller avatar and tighter padding (D76).
+    var isReply = false
+
+    @ViewBuilder
+    private func badges(showsRole: Bool, labelsNew: Bool) -> some View {
+        HStack(spacing: 12) {
+            if isNew {
+                if labelsNew {
+                    Chip(text: "New", symbol: "circle.fill", tone: .progress)
+                        .fixedSize()
+                        .accessibilityLabel("Unread")
+                } else {
+                    Circle().fill(Theme.textColor(.progress)).frame(width: 7, height: 7)
+                        .help("New")
+                        .accessibilityLabel("Unread")
+                }
+            }
+            if showsRole, let role {
+                Text(role)
+                    .scaledFont(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize()
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3.5)
+                    .background(Capsule().fill(Theme.surfaceRaised))
+            }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Avatar(name: comment.author.displayLabel, size: 34)
+                PersonAvatar(person: comment.author, size: isReply ? 26 : 34)
                 Text(comment.author.displayName.flatMap(Presentation.firstName) ?? comment.author.username)
                     .scaledFont(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
-                    .help("@\(comment.author.username)")
+                    .lineLimit(1)
+                    .fixedSize()
+                    .help("@\(comment.author.username)" + (role.map { " · \($0)" } ?? ""))
                 Text(UIFormat.relative(from: comment.createdAt, now: now))
                     .scaledFont(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
                     .help(UIFormat.dateTime(comment.createdAt))
-                if comment.author.isBot { Chip(text: "Bot") }
+                if comment.author.isBot { Chip(text: "Bot").fixedSize() }
                 switch comment.kind {
-                case .question: Chip(text: "Question", symbol: "questionmark", tone: .progress)
-                case .suggestion: Chip(text: "Suggestion", symbol: "chevron.left.forwardslash.chevron.right", tone: .progress)
+                case .question: Chip(text: "Question", symbol: "questionmark", tone: .progress).fixedSize()
+                case .suggestion: Chip(text: "Suggestion", symbol: "chevron.left.forwardslash.chevron.right", tone: .progress).fixedSize()
                 case .comment, .system: EmptyView()
                 }
                 Spacer(minLength: 6)
-                if isNew {
-                    Chip(text: "New", symbol: "circle.fill", tone: .progress)
-                        .accessibilityLabel("Unread")
+                // Chips never truncate ("N…"): when the row is tight the role goes first (it stays in the name's
+                // tooltip), then "New" shrinks to its dot.
+                ViewThatFits(in: .horizontal) {
+                    badges(showsRole: true, labelsNew: true)
+                    badges(showsRole: false, labelsNew: true)
+                    badges(showsRole: false, labelsNew: false)
                 }
-                if let role {
-                    Text(role)
-                        .scaledFont(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize()
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 3.5)
-                        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.surfaceRaised))
-                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.borderStrong, lineWidth: 1))
+                // Quick actions next to the menu (D48): open the comment, copy its text.
+                if let url = comment.webURL, let onOpen {
+                    Button { onOpen(url) } label: { Image(systemName: "arrow.up.right.square") }
+                        .buttonStyle(IconButtonStyle(size: 24, filled: false))
+                        .help("Open in \(providerKind.displayName)")
+                        .accessibilityLabel("Open comment in \(providerKind.displayName)")
                 }
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(SecretRedactor.redact(comment.body), forType: .string)
+                } label: { Image(systemName: "doc.on.doc") }
+                    .buttonStyle(IconButtonStyle(size: 24, filled: false))
+                    .help("Copy text")
+                    .accessibilityLabel("Copy comment text")
                 Menu {
                     Button("Copy Text") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(SecretRedactor.redact(comment.body), forType: .string)
                     }
                     if let url = comment.webURL, let onOpen {
-                        Button("Open in \(providerKind.displayName)") { onOpen(url) }
+                        Button { onOpen(url) } label: { Label("Open in \(providerKind.displayName)", systemImage: OutsideLinkGlyph.symbol) }
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -228,78 +236,138 @@ struct CommentCard: View {
                 .fixedSize()
                 .accessibilityLabel("Comment actions")
             }
-            CommentBody(text: comment.body)
-                .padding(.leading, 46)
+            CommentBody(text: comment.body, onOpen: onOpen)
+                .padding(.leading, isReply ? 38 : 46)
         }
-        .padding(14)
+        .padding(isReply ? 16 : Theme.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surface)
+        .cardBackground()
+        .overlay {
+            // A light accent outline on the card's own border, not a ring around it (D65).
+            SmoothRect(radius: Theme.radius)
+                .strokeBorder(Theme.accent.opacity(0.55), lineWidth: 1.5)
+                .opacity(isHighlighted ? 1 : 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .overlay(alignment: .leading) {
+            // New comments carry the Inbox's thin rail, just outside the card's leading edge (D65). The detail's
+            // 16 pt content padding leaves it room, so the scroll view never cuts it.
             if isNew {
-                RoundedRectangle(cornerRadius: 1.5).fill(Theme.accent).frame(width: 3).padding(.vertical, 12)
+                Capsule()
+                    .fill(Theme.accent.opacity(0.45))
+                    .frame(width: 2)
+                    .padding(.vertical, 12)
+                    .offset(x: -Self.railGap - 2)
+                    .accessibilityHidden(true)
             }
         }
         .accessibilityElement(children: .contain)
     }
 }
 
-/// The code a comment points at: file name, line, "Open in editor", numbered lines with − / + rows.
+/// The code a comment points at: file name, line (range), "Open in editor", numbered lines with − / + rows and the
+/// commented lines highlighted.
 struct CodeContextCard: View {
     var anchor: DiffAnchor
+    /// Rows to show (`CodeContext`); empty shows why there is no code.
+    var lines: [DiffLine]
+    var isLoading = false
     var checkoutPath: String?
     var onOpen: ((URL) -> Void)?
+    @Environment(\.isInsideCard) private var isInsideCard
+    @State private var viewportWidth: CGFloat = 0
+
+    private func titleRow(compact: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "doc")
+                .scaledFont(.system(size: 14))
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityHidden(true)
+            Text(anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path)
+                .scaledFont(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(anchor.path)
+            if anchor.isOutdated {
+                Chip(text: "Outdated", symbol: "clock.arrow.circlepath", tone: .attention)
+            }
+            Spacer(minLength: 8)
+            if let line = anchor.line {
+                Text(lineLabel(line))
+                    .scaledFont(.system(size: 12.5))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            Button {
+                if let url = editorURL { onOpen?(url) }
+            } label: {
+                HStack(spacing: 6) {
+                    if !compact { Text("Open in editor") }
+                    Image(systemName: "arrow.up.right.square").scaledFont(.system(size: 11))
+                }
+            }
+            .fixedSize()
+            .accessibilityLabel("Open in editor")
+            .buttonStyle(SecondaryButtonStyle(size: .small))
+            .disabled(editorURL == nil)
+            .help(editorURL == nil ? "Map a local checkout to open this file" : "Open \(anchor.path) from your mapped checkout")
+        }
+    }
 
     var body: some View {
-        let file = DiffParser.parse(anchor.diffHunk ?? "", defaultPath: anchor.path).first
-        let lines = file?.lines.filter { $0.kind != .hunk && $0.kind != .meta } ?? []
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "doc")
-                    .scaledFont(.system(size: 14))
-                    .foregroundStyle(Theme.textSecondary)
-                    .accessibilityHidden(true)
-                Text(anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path)
-                    .scaledFont(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(anchor.path)
-                if anchor.isOutdated {
-                    Chip(text: "Outdated", symbol: "clock.arrow.circlepath", tone: .attention)
-                }
-                Spacer(minLength: 8)
-                if let line = anchor.line {
-                    Text("Line \(line)")
-                        .scaledFont(.system(size: 12.5))
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                Button {
-                    if let url = editorURL { onOpen?(url) }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text("Open in editor")
-                        Image(systemName: "arrow.up.right.square").scaledFont(.system(size: 11))
-                    }
-                }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
-                .disabled(editorURL == nil)
-                .help(editorURL == nil ? "Map a local checkout to open this file" : "Open \(anchor.path) from your mapped checkout")
+            // A narrow detail keeps the file name and shrinks "Open in editor" to its icon.
+            ViewThatFits(in: .horizontal) {
+                titleRow(compact: false)
+                titleRow(compact: true)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, isInsideCard ? 0 : 14)
             .padding(.vertical, 10)
             ThemeDivider()
-            ScrollView(.horizontal) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(lines) { line in
-                        CodeLineRow(line: line, isAnchor: isAnchor(line))
+            if lines.isEmpty, isLoading {
+                // Shimmering code lines while the diff loads.
+                VStack(alignment: .leading, spacing: 9) {
+                    ForEach([0.72, 0.55, 0.86, 0.4], id: \.self) { fraction in
+                        GeometryReader { proxy in
+                            Capsule().fill(Theme.surfaceRaised).frame(width: proxy.size.width * fraction, height: 9)
+                        }
+                        .frame(height: 9)
                     }
                 }
-                .padding(.vertical, 8)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .shimmering()
+                .accessibilityLabel("Loading code")
+            } else if lines.isEmpty {
+                HStack(spacing: 8) {
+                    Text(emptyMessage)
+                        .scaledFont(.system(size: 12.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+            } else {
+                ScrollView(.horizontal) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(lines) { line in
+                            CodeLineRow(line: line, isAnchor: CodeContext.isAnchored(line, anchor: anchor))
+                        }
+                    }
+                    .padding(.vertical, 8)
+                    // Short lines still colour the whole row.
+                    .frame(minWidth: viewportWidth, alignment: .leading)
+                }
+                .scrollIndicators(.never)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewportWidth = $0 }
             }
-            .scrollIndicators(.never)
         }
-        .cardBackground(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        // Clip the code rows, then add the card: clipping after it would cut its border.
+        .cardClip()
+        .cardBackground()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Code context, \(anchor.path)\(anchor.line.map { " line \($0)" } ?? "")")
     }
@@ -310,13 +378,16 @@ struct CodeContextCard: View {
         return URL(filePath: expanded).appending(path: anchor.path)
     }
 
-    private func isAnchor(_ line: DiffLine) -> Bool {
-        guard let target = anchor.line else { return false }
-        switch line.kind {
-        case .added: return line.newNumber == target
-        case .removed: return line.oldNumber == target
-        default: return false
-        }
+    private func lineLabel(_ line: Int) -> String {
+        if let start = anchor.startLine, start < line { return "Lines \(start)–\(line)" }
+        return "Line \(line)"
+    }
+
+    private var emptyMessage: String {
+        if isLoading { return "Loading code…" }
+        if anchor.line == nil { return "This comment is on the whole file." }
+        if anchor.isOutdated { return "The code changed after this comment. Open it in the provider to see the original lines." }
+        return "The code for this comment isn't in the loaded diff."
     }
 }
 
@@ -407,7 +478,7 @@ struct UntrustedQuote: View {
                     .scaledFont(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
-                Text("Untrusted — shown as data")
+                Text("Untrusted, shown as data")
                     .scaledFont(.system(size: 10.5))
                     .foregroundStyle(Theme.textTertiary)
             }
@@ -421,9 +492,8 @@ struct UntrustedQuote: View {
                 CommentBody(text: quote.text)
             }
         }
-        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surfaceSunken, radius: 10)
+        .well()
     }
 
     private var provenance: String {

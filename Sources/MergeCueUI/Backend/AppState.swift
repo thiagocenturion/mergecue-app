@@ -40,6 +40,16 @@ public nonisolated struct TaskRecord: Sendable, Hashable, Identifiable {
         artifacts.last { $0.kind == kind }
     }
 
+    /// What was really done with the latest result (never just approved): a failed or stopped write can be tried again.
+    public var performedActions: Set<RemoteActionKind> {
+        Set(TaskActivity.sinceLatestResult(activities).compactMap { $0.data["performed_action"].flatMap(RemoteActionKind.init(rawValue:)) })
+    }
+
+    /// "post_reply:<thread id>" of the latest result's replies already posted (`performed`) or declined.
+    public func settledTargets(_ key: String) -> Set<String> {
+        Set(TaskActivity.sinceLatestResult(activities).compactMap { $0.data[key] })
+    }
+
     /// The most recent agent-reported progress entry.
     public var latestProgress: TaskActivity? {
         activities.last { $0.kind == .progress }
@@ -49,6 +59,12 @@ public nonisolated struct TaskRecord: Sendable, Hashable, Identifiable {
     public var hasRealClaim: Bool {
         task.state == .working && task.lease != nil
     }
+
+    /// `working` because the owner set "In progress" by hand (no agent lease).
+    public var isManuallyInProgress: Bool {
+        task.state == .working && task.lease == nil
+            && activities.last(where: { $0.toState == .working })?.kind == .startedManually
+    }
 }
 
 /// Whether the MergeCue MCP server is registered with (and verified for) an agent. The agent kinds and the
@@ -57,15 +73,56 @@ public nonisolated enum MCPConnectionState: Sendable, Hashable {
     case notRegistered
     /// Registered with this Mac's helper; `verifiedAt` is set once a `tools/list` + read-only round trip succeeded.
     case registered(verifiedAt: Date?)
-    /// Registered with a different command, the CLI could not be queried, or verification failed.
+    /// A `mergecue` entry exists but launches another copy of the helper (an old install, a development build).
+    /// `command` is the abbreviated path, shown only behind a "Details" disclosure (B3).
+    case registeredElsewhere(command: String)
+    /// The agent's CLI could not be queried; `detail` is the redacted CLI message, shown only behind "Details".
+    case unreadable(detail: String)
+    /// Anything else that needs the owner (the helper is missing next to the app).
     case needsAttention(String)
 
+    /// Short plain-language status for chips and notes. Never a path or a CLI message (B3).
     public var displayText: String {
         switch self {
-        case .notRegistered: "MergeCue MCP not registered"
-        case .registered(let verifiedAt): verifiedAt == nil ? "Registered, not verified yet" : "Connected"
+        case .notRegistered: "Not set up yet"
+        case .registered(let verifiedAt): verifiedAt == nil ? "Set up, not verified yet" : "Connected"
+        case .registeredElsewhere: "Points to another copy of MergeCue"
+        case .unreadable: "Couldn't check the setup"
         case .needsAttention(let message): message
         }
+    }
+
+    /// One sentence on what is wrong and what fixes it, for the setup card and the handoff note.
+    public func explanation(agent: String) -> String {
+        switch self {
+        case .notRegistered:
+            "\(agent) doesn't know about MergeCue yet. Set it up once so it can fetch tasks and report progress."
+        case .registered(let verifiedAt):
+            verifiedAt == nil ? "\(agent) is set up. Verify the connection to make sure it reaches this MergeCue."
+                : "\(agent) reaches this MergeCue."
+        case .registeredElsewhere:
+            "\(agent) is set up with another copy of MergeCue, so tasks you hand it from here won't reach this app. "
+                + "Fix the registration to point it at this copy."
+        case .unreadable:
+            "MergeCue couldn't ask \(agent) how it is set up. Detect agents again, or check that \(agent) runs in Terminal."
+        case .needsAttention(let message):
+            message
+        }
+    }
+
+    /// The technical detail behind the plain status (a path or a CLI message), for a "Details" disclosure.
+    public var technicalDetail: String? {
+        switch self {
+        case .registeredElsewhere(let command): "Registered command: \(command)"
+        case .unreadable(let detail): detail.isEmpty ? nil : detail
+        case .notRegistered, .registered, .needsAttention: nil
+        }
+    }
+
+    /// "Fix Registration" is the next step: the existing entry has to be replaced before a handoff can work.
+    public var needsFix: Bool {
+        if case .registeredElsewhere = self { return true }
+        return false
     }
 
     /// Only a verified registration counts as connected.
@@ -106,6 +163,8 @@ public nonisolated struct AgentStatus: Sendable, Hashable, Identifiable {
 /// Launch-at-login state (mirrors `MergeCueRuntime.LoginItemStatus`).
 public nonisolated enum LoginItemState: String, Sendable, Hashable {
     case enabled, disabled, requiresApproval, unavailable
+    /// Running from a disk image or a translocated copy: waits until MergeCue is in Applications (F2).
+    case notInstalled
 }
 
 /// Where the running backend keeps its data and how agents reach it (Settings › Data, onboarding, agent setup).
@@ -173,8 +232,12 @@ public nonisolated struct AppState: Sendable, Hashable {
     public var repositoryLists: [AccountKey: RepositoryListState]
     /// The local checkout scan (`.scanCheckouts`).
     public var checkoutScan: CheckoutScanState
+    /// Settings ▸ Repositories ▸ Search folders (engine setting; the scan walks these).
+    public var checkoutSearchFolders: [String]
     /// Settings ▸ Agents ▸ "Agent read access" (engine setting).
     public var agentReadAccess: AgentReadAccess
+    /// Settings ▸ Agents ▸ "Agent integration" (engine setting; access modes).
+    public var agentIntegration: AgentIntegration
 
     public init(
         accounts: [AccountState] = [],
@@ -195,10 +258,13 @@ public nonisolated struct AppState: Sendable, Hashable {
         worktreeCleanupCandidates: [WorktreeCleanupCandidate] = [],
         repositoryLists: [AccountKey: RepositoryListState] = [:],
         checkoutScan: CheckoutScanState = .idle,
-        agentReadAccess: AgentReadAccess = .default
+        checkoutSearchFolders: [String] = [],
+        agentReadAccess: AgentReadAccess = .default,
+        agentIntegration: AgentIntegration = .default
     ) {
         self.repositoryLists = repositoryLists
         self.checkoutScan = checkoutScan
+        self.checkoutSearchFolders = checkoutSearchFolders
         self.accounts = accounts
         self.attention = attention
         self.tasks = tasks
@@ -216,6 +282,7 @@ public nonisolated struct AppState: Sendable, Hashable {
         self.worktreeCleanupCandidates = worktreeCleanupCandidates
         self.lastRefreshAt = lastRefreshAt
         self.agentReadAccess = agentReadAccess
+        self.agentIntegration = agentIntegration
     }
 
     public static let empty = AppState()

@@ -26,8 +26,39 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>MCGitHubOAuthClientID</key>
+	<string>$(MC_GITHUB_OAUTH_CLIENT_ID)</string>
+	<key>MCGitLabOAuthClientID</key>
+	<string>$(MC_GITLAB_OAUTH_CLIENT_ID)</string>
+	<key>MCLicensingCheckoutURL</key>
+	<string>$(MC_LICENSING_CHECKOUT_URL)</string>
+	<key>MCLicensingRCPublicKey</key>
+	<string>$(MC_LICENSING_RC_PUBLIC_KEY)</string>
+	<key>MCSupportEmail</key>
+	<string>$(MC_SUPPORT_EMAIL)</string>
+	<key>MCUpdateFeedURL</key>
+	<string>$(MC_UPDATE_FEED_URL)</string>
+	<key>MCWebsiteURL</key>
+	<string>$(MC_WEBSITE_URL)</string>
+	<!-- Notifications show the picture of the person behind them, as messages do (D133). -->
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>MergeCue reads the all-day events of the calendars you choose, such as Holidays, to pause automatic sync on your days off. Nothing leaves your Mac.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>MergeCue runs git in repository checkouts you mapped on your Desktop. Nothing leaves your Mac.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>MergeCue looks for your repository checkouts in Documents and runs git in the ones you map. Nothing leaves your Mac.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>MergeCue runs git in repository checkouts you mapped in Downloads. Nothing leaves your Mac.</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Copyright © 2026 Thiago R. Centurion. All rights reserved.</string>
+	<string>© 2026 $(MC_COPYRIGHT_HOLDER). All rights reserved.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>MergeCue runs git in repository checkouts you mapped on this network volume. Nothing leaves your Mac.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>MergeCue runs git in repository checkouts you mapped on this drive. Nothing leaves your Mac.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key>

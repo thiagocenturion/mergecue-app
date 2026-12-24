@@ -3,168 +3,6 @@ import MergeCueCore
 import MergeCueEngine
 import SwiftUI
 
-// MARK: - Repositories
-
-struct RepositoriesSettings: View {
-    let model: AppModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Map repositories from any provider to local checkouts. Agents work in an isolated worktree created from the mapped checkout; MergeCue never edits a GitButler workspace or a dirty checkout directly.")
-                .scaledFont(.callout)
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Card("Mapped", systemImage: "folder.badge.gearshape") {
-                if model.state.mappings.isEmpty {
-                    Text("No mappings yet").scaledFont(.callout).foregroundStyle(Theme.textSecondary)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(model.state.mappings.enumerated()), id: \.element.id) { index, mapping in
-                        if index > 0 { Divider().padding(.vertical, 8) }
-                        MappingRow(model: model, mapping: mapping)
-                    }
-                }
-            }
-            if model.state.accounts.isEmpty {
-                Text("Connect an account in Settings › Accounts to list its repositories.")
-                    .scaledFont(.callout).foregroundStyle(Theme.textSecondary)
-            } else {
-                AccountRepositoriesSection(model: model)
-            }
-        }
-    }
-}
-
-/// A repository without a mapping: find matching checkouts (with confidence) or choose a folder.
-struct UnmappedRepositoryRow: View {
-    let model: AppModel
-    let repo: Repository
-    var hasOpenPRs = false
-    @State private var found: [MappingSuggestion]?
-    @State private var searching = false
-
-    /// Own search results, else candidates from the background checkout scan.
-    private var suggestions: [MappingSuggestion]? {
-        found ?? model.state.checkoutScan.suggestions[repo.key]
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                ProviderGlyph(kind: repo.providerKind, size: 16)
-                Text(repo.fullPath).scaledFont(.callout)
-                Text(repo.providerKind.displayName).scaledFont(.caption).foregroundStyle(Theme.textSecondary)
-                if hasOpenPRs {
-                    Chip(text: "has open \(repo.providerKind.changeRequestAbbreviation)s", symbol: "arrow.triangle.pull", tone: .neutral)
-                }
-                Spacer()
-                if searching { ProgressView().controlSize(.small) }
-                Button("Find Checkouts") { find() }
-                    .disabled(searching)
-                    .help("Looks in ~/Developer, ~/Projects, ~/Code, ~/src and ~/Documents/GitHub for clones whose remote matches")
-                Button("Choose Folder…") { chooseCheckout() }
-            }
-            if let suggestions {
-                if suggestions.isEmpty {
-                    Text("No matching checkout found — choose the folder yourself.").scaledFont(.caption).foregroundStyle(Theme.textSecondary)
-                }
-                ForEach(suggestions, id: \.checkoutPath) { suggestion in
-                    HStack(spacing: 8) {
-                        ConfidenceChip(confidence: suggestion.confidence)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(UIFormat.abbreviatedPath(suggestion.checkoutPath)).scaledFont(.caption.monospaced())
-                            Text(suggestion.matchedRemote.map { "\(suggestion.reason) · \($0)" } ?? suggestion.reason)
-                                .scaledFont(.caption2)
-                                .foregroundStyle(Theme.textSecondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
-                        Spacer()
-                        Button("Use This Checkout") {
-                            Task { await model.send(.addMapping(repo: repo.key, repoFullPath: repo.fullPath, checkoutPath: suggestion.checkoutPath)) }
-                        }
-                        .disabled(suggestion.confidence == .mismatch)
-                    }
-                    .padding(.leading, 24)
-                }
-            }
-        }
-    }
-
-    private func find() {
-        searching = true
-        Task {
-            found = await model.send(.findCheckouts(repo.key))?.mappingSuggestions ?? []
-            searching = false
-        }
-    }
-
-    private func chooseCheckout() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = "Map"
-        panel.message = "Choose the local checkout of \(repo.fullPath) (\(repo.providerKind.displayName))"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        Task { await model.send(.addMapping(repo: repo.key, repoFullPath: repo.fullPath, checkoutPath: url.path(percentEncoded: false))) }
-    }
-}
-
-struct ConfidenceChip: View {
-    var confidence: MappingConfidence
-    var confirmed = false
-
-    var body: some View {
-        switch confidence {
-        case .exact: Chip(text: confirmed ? "Exact match" : "Exact match · unconfirmed", symbol: "checkmark.seal", tone: .success)
-        case .probable: Chip(text: confirmed ? "Confirmed" : "Probable · needs confirmation", symbol: "questionmark.circle",
-                             tone: confirmed ? .neutral : .attention)
-        case .mismatch: Chip(text: "Remote mismatch", symbol: "exclamationmark.triangle", tone: .critical)
-        }
-    }
-}
-
-struct MappingRow: View {
-    let model: AppModel
-    let mapping: RepoMapping
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            ProviderGlyph(kind: mapping.repo.kind, size: 18)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(mapping.repoFullPath).scaledFont(.callout.weight(.medium))
-                    ConfidenceChip(confidence: mapping.confidence, confirmed: mapping.isConfirmed)
-                }
-                Text(UIFormat.abbreviatedPath(mapping.checkoutPath))
-                    .scaledFont(.caption.monospaced())
-                    .textSelection(.enabled)
-                if let remote = mapping.matchedRemote {
-                    Text("Matched remote \(remote)")
-                        .scaledFont(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                if let files = model.state.instructionFiles[mapping.checkoutPath], !files.isEmpty {
-                    Text("Project instructions: \(files.joined(separator: ", "))")
-                        .scaledFont(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
-            Spacer()
-            if !mapping.isConfirmed {
-                Button("Confirm") { Task { await model.send(.confirmMapping(id: mapping.id)) } }
-                    .buttonStyle(GradientButtonStyle(size: .small))
-                    .accessibilityLabel("Confirm mapping of \(mapping.repoFullPath)")
-            }
-            Button("Remove") { Task { await model.send(.removeMapping(id: mapping.id)) } }
-                .accessibilityLabel("Remove mapping of \(mapping.repoFullPath)")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(mapping.repoFullPath), \(mapping.repo.kind.displayName), mapped to \(UIFormat.abbreviatedPath(mapping.checkoutPath))")
-    }
-}
-
 // MARK: - Notifications
 
 struct NotificationsSettings: View {
@@ -188,6 +26,7 @@ struct NotificationsSettings: View {
                     }
                 }
             }
+            MorningDigestCard(model: model)
             Card("Quiet hours", systemImage: "moon") {
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle("Silence notifications during quiet hours", isOn: Binding(
@@ -212,10 +51,10 @@ struct NotificationsSettings: View {
             }
             Card("Notify me about", systemImage: "bell.badge") {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(NotificationCategory.allCases, id: \.self) { category in
+                    ForEach(NotificationCategory.allCases.filter { model.aiEnabled || $0 != .agentResults }, id: \.self) { category in
                         Toggle(category.displayName, isOn: categoryBinding(category))
                     }
-                    Text("One grouped notification per PR/MR. Your own comments and green re-runs never notify. Switching a kind off only silences its alerts — the items still appear in the inbox.")
+                    Text("One grouped notification per PR/MR. Your own comments and green re-runs never notify. Switching a kind off only silences its alerts. The items still appear in the inbox.")
                         .scaledFont(.caption)
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -271,6 +110,13 @@ struct NotificationPermissionCard: View {
                         Button("Open System Settings…") { model.openNotificationSettings() }
                             .help("System Settings › Notifications › MergeCue")
                     }
+                    Button("Send Test Notification") {
+                        Task {
+                            await model.send(.sendTestNotification)
+                            await model.refreshNotificationPermission()
+                        }
+                    }
+                    .help("Shows one notification now and tells you if macOS blocked it")
                 }
                 .accessibilityElement(children: .contain)
                 Text(explanation(permission))
@@ -332,10 +178,19 @@ struct GeneralSettings: View {
                         set: { enabled in Task { await model.send(.setLaunchAtLogin(enabled)) } }
                     ))
                     .toggleStyle(.switch)
-                    .disabled(loginItem == nil || loginItem == .unavailable)
+                    .disabled(loginItem == nil || loginItem == .unavailable || loginItem == .notInstalled)
                     Text(loginItemNote)
                         .scaledFont(.caption)
-                        .foregroundStyle(loginItem == .requiresApproval ? Theme.waitingText : Theme.textSecondary)
+                        .foregroundStyle(loginItem == .requiresApproval || loginItem == .notInstalled ? Theme.waitingText : Theme.textSecondary)
+                    if model.updatesConfigured {
+                        Toggle("Check for updates automatically", isOn: $model.automaticUpdateChecks)
+                            .toggleStyle(.switch)
+                            .padding(.top, 8)
+                        Text("Once a week MergeCue asks its website for the newest version number. Nothing about you or your work is sent, and nothing is installed without you.")
+                            .scaledFont(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             Card("Tracking", systemImage: "person.crop.circle.badge.checkmark") {
@@ -378,6 +233,55 @@ struct GeneralSettings: View {
                 Toggle("Show the “Needs you” count next to the icon", isOn: $model.showCountInMenuBar)
                     .toggleStyle(.switch)
             }
+            Card("Appearance", systemImage: "circle.lefthalf.filled") {
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker("Appearance", selection: $model.appearance) {
+                        ForEach(AppearancePreference.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityLabel("Appearance")
+                    HStack(spacing: 10) {
+                        Text("Dark mode style")
+                            .scaledFont(.callout)
+                        Spacer(minLength: 8)
+                        Picker("Dark mode style", selection: $model.darkStyle) {
+                            ForEach(DarkStyle.allCases) { Text($0.displayName).tag($0) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                        .accessibilityLabel("Dark mode style")
+                    }
+                    Text("Graphite uses neutral grays. Midnight blue is the original deep blue.")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Card("Details", systemImage: "rectangle.stack") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle("Open details in tabs", isOn: Binding(
+                        get: { model.detailTabsEnabled == true },
+                        set: { enabled in withAnimation(Motion.smooth) { model.detailTabsEnabled = enabled } }
+                    ))
+                    .toggleStyle(.switch)
+                    Text("Keep several pull requests and inbox items open side by side and switch between them.")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Toggle("Ask before archiving an open pull request", isOn: Binding(
+                        get: { model.finishedPullRequests.asksBeforeArchivingOpen },
+                        set: { model.finishedPullRequests.asksBeforeArchivingOpen = $0 }
+                    ))
+                    .toggleStyle(.switch)
+                    .padding(.top, 4)
+                    Text("MergeCue stops checking an archived open pull request for updates until you unarchive it.")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Card("Text size", systemImage: "textformat.size") {
                 VStack(alignment: .leading, spacing: 8) {
                     Picker("Text size", selection: $model.textSize) {
@@ -410,15 +314,24 @@ struct GeneralSettings: View {
                         .accessibilityLabel("Global shortcut")
                         .accessibilityValue(model.globalHotKey.spokenName)
                     }
+                    if let taken = model.globalHotKeyUnavailable {
+                        Label("\(taken.displayName) is used by another app, so it does nothing. Choose another shortcut.", systemImage: "exclamationmark.triangle.fill")
+                            .scaledFont(.caption)
+                            .foregroundStyle(Theme.color(.attention))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
-                        shortcut(model.globalHotKey == .off ? "—" : model.globalHotKey.displayName, "Show or hide the popover (works in any app, no Accessibility permission needed)")
-                        shortcut("⌘1 … ⌘5", "Inbox, PRs & MRs, Tasks, Rules, Settings")
+                        shortcut(model.globalHotKey == .off ? "Off" : model.globalHotKey.displayName, "Show or hide the popover (works in any app, no Accessibility permission needed)")
+                        shortcut("⌘1 … ⌘6", "Inbox, Reviews, PRs & MRs, Tasks, Rules, Settings")
                         shortcut("⌘R", "Refresh all accounts")
                         shortcut("⌘,", "Settings")
-                        shortcut("⌘K", "Search the inbox")
+                        shortcut("⌘K or ⌘F", "Search the inbox")
                         shortcut("↑ ↓", "Move through the popover, the inbox, pull requests and rules")
                         shortcut("↩ or Space", "Open the selected item")
-                        shortcut("⌘↩", "Primary action of the selected item (Fix with AI, view task, edit rule)")
+                        shortcut("⌘↩", model.aiEnabled ? "Primary action of the selected item (Fix now, view task, edit rule)" : "Primary action of the selected item (open, approve, edit rule)")
+                        shortcut("J K", "Next or previous item in the popover and the inbox")
+                        shortcut(model.aiEnabled ? "E S U F O" : "E S U O", model.aiEnabled ? "Done, snooze, read or unread, fix with your agent, open on the provider" : "Done, snooze, read or unread, open on the provider")
+                        shortcut("?", "All triage keys")
                         shortcut("Esc", "Close the popover or a sheet")
                     }
                 }
@@ -443,6 +356,7 @@ struct GeneralSettings: View {
         case .requiresApproval: "Waiting for your approval in System Settings › General › Login Items."
         case .disabled: "Off. MergeCue opens only when you start it."
         case .unavailable: "Available in the installed app (not in development builds run from SwiftPM)."
+        case .notInstalled: InstallLocationCopy.loginItemNote
         case nil: "Not available with preview data."
         }
     }
@@ -453,203 +367,5 @@ struct GeneralSettings: View {
             Text(action).scaledFont(.callout).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Data
-
-struct DataSettings: View {
-    let model: AppModel
-    @State private var confirmReset = false
-    @State private var confirmCleanup = false
-
-    var body: some View {
-        let info = model.state.runtime
-        VStack(alignment: .leading, spacing: 14) {
-            Card("Local data", systemImage: "externaldrive") {
-                VStack(alignment: .leading, spacing: 6) {
-                    if let info {
-                        row("Data folder", info.dataRoot)
-                        row("Database", info.databasePath)
-                        row("Task worktrees", info.worktreesPath)
-                        row("Agent config backups", info.backupsPath)
-                        row("Logs", info.logsPath)
-                        row("Agent socket", info.socketPath + (info.ipcRunning ? "" : " (not running)"))
-                    } else {
-                        Text("Preview data lives only in memory.").scaledFont(.callout).foregroundStyle(Theme.textSecondary)
-                    }
-                    Text(model.mode == .demo
-                         ? "Demo data is kept in its own folder, separate from your accounts. Demo tokens are fixtures held in memory."
-                         : "Tokens live only in your Keychain, never in the database or logs. Nothing is sent anywhere except the providers you connect. No telemetry.")
-                        .scaledFont(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if info != nil {
-                Card("Housekeeping", systemImage: "clock.arrow.circlepath") {
-                    HousekeepingCard(model: model) { confirmCleanup = true }
-                }
-            }
-            Card("Maintenance", systemImage: "wrench.and.screwdriver") {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Button("Show in Finder") {
-                            if let info { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: info.dataRoot, directoryHint: .isDirectory)]) }
-                        }
-                        .disabled(info == nil)
-                        Button("Export Database…") { export() }
-                            .disabled(info == nil)
-                        Button("Reset Local Data…", role: .destructive) { confirmReset = true }
-                            .disabled(info == nil)
-                    }
-                    Text(info == nil
-                         ? "\(model.mode.badgeText ?? "Preview"): nothing is stored, so there is nothing to export or reset."
-                         : "Export writes a copy of the database (no tokens). Reset deletes every stored token and all local data; your checkouts and agent configs are not touched.")
-                        .scaledFont(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .confirmationDialog(
-            "Remove \(model.state.worktreeCleanupCandidates.count) task worktree\(model.state.worktreeCleanupCandidates.count == 1 ? "" : "s")?",
-            isPresented: $confirmCleanup
-        ) {
-            Button("Clean Up", role: .destructive) {
-                Task { await model.send(.cleanUpWorktrees(model.state.worktreeCleanupCandidates.map(\.taskID))) }
-            }
-        } message: {
-            Text("MergeCue removes the isolated git worktrees of these finished tasks. Your mapped checkouts, the tasks and their history stay. Unapplied agent changes in those worktrees are lost.")
-        }
-        .confirmationDialog("Reset all local data?", isPresented: $confirmReset) {
-            Button("Delete Tokens and Data", role: .destructive) { Task { await model.send(.resetAllData) } }
-        } message: {
-            Text("MergeCue deletes every account token from your Keychain and all tasks, inbox items, rules and mappings\(model.mode == .demo ? " of the demo data" : ""). This can't be undone. Export the database first if you want a copy.")
-        }
-    }
-
-    private func export() {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "MergeCue-\(model.mode == .demo ? "demo-" : "")\(Self.stamp(model.now)).sqlite"
-        panel.canCreateDirectories = true
-        panel.message = "Export a copy of MergeCue's database (contains no tokens)"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        Task { await model.send(.exportDatabase(to: url)) }
-    }
-
-    static func stamp(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyyMMdd-HHmm"
-        return formatter.string(from: date)
-    }
-
-    private func row(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label).scaledFont(.callout).foregroundStyle(Theme.textSecondary).frame(width: 150, alignment: .leading)
-            Text(UIFormat.abbreviatedPath(value)).scaledFont(.caption.monospaced()).textSelection(.enabled)
-        }
-    }
-}
-
-/// History retention status and the worktrees of finished tasks that can be removed (listed only; removal is the
-/// owner's explicit "Clean up").
-struct HousekeepingCard: View {
-    let model: AppModel
-    let onCleanUp: () -> Void
-
-    var body: some View {
-        let candidates = model.state.worktreeCleanupCandidates
-        VStack(alignment: .leading, spacing: 8) {
-            Text(Self.retentionText(model.state.lastMaintenance))
-                .scaledFont(.callout)
-                .fixedSize(horizontal: false, vertical: true)
-            if candidates.isEmpty {
-                Text("No worktrees of finished tasks to clean up.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(Theme.textSecondary)
-            } else {
-                Text("Worktrees of finished tasks (unchanged for 14 days or more):")
-                    .scaledFont(.caption)
-                    .foregroundStyle(Theme.textSecondary)
-                ForEach(candidates) { candidate in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(candidate.taskID.rawValue).scaledFont(.caption.monospaced())
-                        Text("\(candidate.repoFullPath) · \(candidate.title)")
-                            .scaledFont(.caption)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Spacer(minLength: 4)
-                        Text(candidate.state.displayName).scaledFont(.caption).foregroundStyle(Theme.textSecondary)
-                    }
-                    .help(candidate.worktreePath)
-                    .accessibilityElement(children: .combine)
-                }
-                HStack {
-                    Spacer()
-                    Button("Clean Up…", action: onCleanUp)
-                }
-            }
-        }
-    }
-
-    static func retentionText(_ report: MaintenanceReport?) -> String {
-        let policy = "History older than 90 days (events, finished tasks' activity and audit, resolved items of PRs/MRs no longer tracked) is pruned once a day."
-        guard let report else { return policy + " Not run yet." }
-        let size = ByteCountFormatter.string(fromByteCount: Int64(report.databaseBytes), countStyle: .file)
-        return policy + " Last run \(UIFormat.dateTime(report.at)): \(report.removedRows) rows removed, database \(size)."
-    }
-}
-
-// MARK: - About
-
-struct AboutPane: View {
-    let model: AppModel
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(nsImage: AboutPane.icon)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 112, height: 112)
-                .accessibilityLabel("MergeCue app icon")
-            Text("MergeCue")
-                .scaledFont(.largeTitle.weight(.semibold))
-            Text("PRs move forward. You stay in flow.")
-                .scaledFont(.title3)
-                .foregroundStyle(Theme.textSecondary)
-            Text(version)
-                .scaledFont(.callout.monospacedDigit())
-                .foregroundStyle(Theme.textSecondary)
-            if model.mode != .live {
-                ModeBadge(mode: model.mode)
-                Text(model.mode.explanation)
-                    .scaledFont(.caption)
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            Text("GitHub, GitLab and Bitbucket Cloud in one place. See what needs you, and hand review comments and CI failures to the agent you already use.")
-                .scaledFont(.callout)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.textSecondary)
-                .frame(maxWidth: 440)
-                .padding(.top, 6)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
-    }
-
-    /// The running app's icon (`NSApp.applicationIconImage`); falls back to the approved icon shipped with the UI module.
-    static var icon: NSImage {
-        if Bundle.main.bundleURL.pathExtension == "app", let icon = NSApp?.applicationIconImage { return icon }
-        return AppIconImage.image ?? NSApp?.applicationIconImage ?? NSImage()
-    }
-
-    private var version: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String
-        let build = info?["CFBundleVersion"] as? String
-        guard let short else { return "Development build" }
-        return "Version \(short)\(build.map { " (\($0))" } ?? "")"
     }
 }

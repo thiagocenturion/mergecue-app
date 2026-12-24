@@ -148,6 +148,7 @@ struct FullLoopIntegrationTests {
         #expect(report["passed"]?.boolValue == true, "\(report.failedSimSteps) \(output.stderr.suffix(1500))")
         let reply = try await h.engine.previewAction(task.id, .postReply)
         #expect(reply.canApprove, "\(reply.blockedReason ?? "")")
+        _ = try h.scenario.simulateForcePush(.github)
         let outcome = try await h.engine.perform(previewID: reply.id, approval: PreviewApproval(fingerprint: reply.fingerprint))
         guard case .blocked(let reason) = outcome else {
             Issue.record("expected blocked, got \(outcome)")
@@ -155,7 +156,7 @@ struct FullLoopIntegrationTests {
         }
         #expect(reason.contains("head moved"))
         #expect(h.scenario.providerWrites(.github).isEmpty)
-        #expect(try await h.engine.taskDetail(task.id).task.state == .blocked)
+        #expect(try await h.engine.taskDetail(task.id).task.state == .readyForReview)
         let audit = try await h.engine.auditLog(taskID: task.id)
         #expect(audit.filter { $0.outcome == .rejected && $0.detail.hasPrefix("blocked:") }.count == 2)
         await h.runtime.stop()

@@ -7,11 +7,15 @@ public enum Capability: String, Codable, Sendable, CaseIterable, CodingKeyRepres
     /// Open change requests of others the user reviewed or commented on (`ChangeRequestScope.involved`). Additive:
     /// providers without it are simply not asked.
     case listInvolved
+    /// Approve a change request as the user (D59).
+    case approve
+    /// Post a new comment on a line of the change request's diff (D101: posting review findings).
+    case createReviewComment
 
     /// Whether the capability writes to the provider (requires `Account.writesEnabled` + approval).
     public var isWrite: Bool {
         switch self {
-        case .resolveThread, .requestChanges, .createReply, .merge: true
+        case .resolveThread, .requestChanges, .createReply, .merge, .approve, .createReviewComment: true
         default: false
         }
     }
@@ -30,6 +34,8 @@ public enum Capability: String, Codable, Sendable, CaseIterable, CodingKeyRepres
         case .fetchHead: "Fetch head for local checkout"
         case .deepLink: "Deep links"
         case .listInvolved: "List change requests you reviewed or commented on"
+        case .approve: "Approve"
+        case .createReviewComment: "Comment on lines"
         }
     }
 }

@@ -207,6 +207,14 @@ struct FakeEngine: IPCRequestHandling {
             task.version += 1
             await state.store(task)
             return try IPCCoding.encodeValue(TaskStateResult(version: task.version, state: task.state))
+        case .submitReviewFindings:
+            let call = try IPCCoding.decodeParams(SubmitReviewFindingsParams.self, from: params)
+            var task = try await leased(call.taskID, lease: call.leaseID, expectedVersion: call.expectedVersion)
+            try call.validate()
+            // Forwarding is what is tested: the fake keeps the lease so a later write in the same script still works.
+            task.version += 1
+            await state.store(task)
+            return try IPCCoding.encodeValue(SubmitReviewFindingsResult(version: task.version, state: .readyForReview, accepted: call.findings.count))
         case .proposeRule:
             let call = try IPCCoding.decodeValidatedParams(ProposeRuleParams.self, from: params)
             return try IPCCoding.encodeValue(ProposeRuleResult(ruleID: "rule_0000000001", preview: "When \(call.eventTypes.map(\.rawValue).joined(separator: ", ")): \(call.action.rawValue)"))

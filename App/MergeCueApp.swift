@@ -73,7 +73,9 @@ struct LaunchOptions: Sendable {
         case .demo:
             return try await EngineBackend.launch(mode: .demo, appVersion: Self.appVersion)
         case .live:
-            return try await EngineBackend.launch(mode: .live, appVersion: Self.appVersion)
+            // Browser sign-in client IDs from the build's Info.plist (empty: token paste only, D118).
+            let runtimeOptions = RuntimeOptions(oauthClientIDs: AppConfiguration.main.oauthClientIDs)
+            return try await EngineBackend.launch(mode: .live, appVersion: Self.appVersion, runtimeOptions: runtimeOptions)
         }
     }
 }

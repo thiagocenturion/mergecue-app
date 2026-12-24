@@ -194,12 +194,39 @@ public struct PatchApplyCheck: Codable, Sendable, Hashable {
     public var problems: [String]
     public var targetHeadSHA: String?
     public var targetSafety: CheckoutSafety
+    /// What `git apply --numstat` counts in the patch, per file (S2-H1): compared with the rows the preview shows.
+    /// nil when git didn't count (an earlier problem, or an inspector that doesn't run git).
+    public var numstat: [PatchFileCount]?
 
-    public init(canApply: Bool, problems: [String] = [], targetHeadSHA: String? = nil, targetSafety: CheckoutSafety) {
+    public init(canApply: Bool, problems: [String] = [], targetHeadSHA: String? = nil, targetSafety: CheckoutSafety,
+                numstat: [PatchFileCount]? = nil) {
         self.canApply = canApply
         self.problems = problems
         self.targetHeadSHA = targetHeadSHA
         self.targetSafety = targetSafety
+        self.numstat = numstat
+    }
+}
+
+/// One line of `git apply --numstat`: added and removed lines of a file (nil for a binary change).
+public struct PatchFileCount: Codable, Sendable, Hashable {
+    public var path: String
+    public var added: Int?
+    public var removed: Int?
+
+    public init(path: String, added: Int?, removed: Int?) {
+        self.path = path
+        self.added = added
+        self.removed = removed
+    }
+
+    /// Parses `git apply --numstat` output (`3\t1\tpath`, `-\t-\tpath` for binary).
+    public static func parse(numstat: String) -> [PatchFileCount] {
+        numstat.split(separator: "\n").compactMap { line in
+            let parts = line.split(separator: "\t", maxSplits: 2, omittingEmptySubsequences: false)
+            guard parts.count == 3 else { return nil }
+            return PatchFileCount(path: String(parts[2]), added: Int(parts[0]), removed: Int(parts[1]))
+        }
     }
 }
 

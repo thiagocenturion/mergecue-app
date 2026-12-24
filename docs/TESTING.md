@@ -8,11 +8,13 @@ this suite talks to a real provider. Live checks and real agent runs are separat
 
 | Command | What it proves |
 | --- | --- |
-| `scripts/test.sh` | Everything below except the opt-in live read (1,050+ tests, ~20 s). |
+| `scripts/test.sh` | Everything below except the opt-in live read and bench (about 1,800 tests, a few minutes with the build). |
 | `MERGECUE_LIVE_GITHUB=1 swift test --filter LiveGitHubReadTests` | Live GitHub.com read through the owner's `gh` login (read only) → `docs/evidence/live-github-read.md`. |
 | `scripts/e2e-real-agent.sh claude\|codex\|sim` | Real agent MCP round trip against the headless demo host → `docs/evidence/agent-roundtrip-*.md`. |
 | `scripts/profile-demo-host.sh [seconds] [sync-interval]` | CPU / memory / leaks of the runtime under a shortened sync cadence → `docs/evidence/performance.md`. |
-| `swift run mergecue-snapshots` | Every screen rendered light + dark (preview and real-engine demo data) → `docs/evidence/snapshots/`. |
+| `swift run mergecue-snapshots` | Every screen rendered light + dark (preview and real-engine demo data) → `docs/evidence/snapshots/`. Renders use the macOS 15 look (no Liquid Glass); check glass shadows in the running app. |
+| `swift run mergecue-snapshots --app [standard\|marketing\|…]` | The app with preview data in a window, for checking the real rendering (Liquid Glass on macOS 26). Touches no real data. |
+| `MERGECUE_BENCH=1 swift test --filter ReloadCostTests` | Reload cost with a long task history (BP-M7): 500 finished tasks x 30 activities, snapshot median (24.5 ms on 2026-12-22, debug). |
 
 ## Plan §11 test matrix → coverage
 
@@ -46,6 +48,9 @@ Additional coverage added after the matrix:
 | Retention and worktree cleanup (bounded growth) | `MergeCueEngineTests/MaintenanceTests` (all), `MergeCueStoreTests/MaintenanceTests › pruneHistory…` |
 | IPC peer authentication | `MergeCueIPCTests/IPCSecurityTests` (uid, token, code requirement), signed build: `docs/evidence/ipc-peer-validation.md` |
 | Sidebar labels never truncated at the default width | `MergeCueUITests/SidebarLayoutTests` |
+| Access modes: every provider x setup (MCP, prompts with writes, prompts read-only, No AI) | `MergeCueUITests/AccessModeMatrixTests`, `AccessModeProviderMatrixTests` (approve route, reply/resolve browser fallback, Agents badge, no AI actions); `MergeCueEngineTests/AgentIntegrationTests` (MCP refused unless MCP, learned write denials for approve and replies) |
+| Reload cost does not grow with history; heartbeats add no history | `MergeCueEngineTests/ReloadCostTests` |
+| Scroll edges fade only where content is hidden | `MergeCueUITests/ScrollEdgeFadeTests` |
 
 ## Per-provider parity (plan §5 "Provider parity gate")
 
@@ -62,8 +67,8 @@ parsing and flow logic, **not** that the live service behaves the same.
 | Provider deep links | Fixtures (`WritesAndLinksTests › deepLinks`) | Fixtures (`deepLinksPointAtExactItems`) | Fixtures (`SupportTests › deepLinksPointAtTheExactBitbucketItem`) |
 | Read/unread persistence, restart | Store + sync tests (provider-neutral) | same | same |
 | Diff / test review, approval gate | Engine + `FullLoopIntegrationTests` (provider-neutral, fixtures) | same | same |
-| Reply / resolve writes | Fixtures only; **live writes not authorized** by the owner | Fixtures only | Fixtures only |
-| Live status | **Auth + sync verified live**; threads/checks unverified live (no open PRs) | **Unverified live** until the owner connects an account | **Unverified live** until the owner connects an account |
+| Reply / resolve writes | Fixtures; no live write recorded as evidence yet | Fixtures only | Fixtures only |
+| Live status | **Live**: in daily use on the owner's Mac (notarized build) | **Unverified live** until the owner connects an account (pending) | **Unverified live** until the owner connects an account (pending) |
 
 Real agents (demo data, session-only MCP config, agent configs fingerprinted unchanged):
 

@@ -120,7 +120,43 @@ struct MaintenanceTests {
         try MergeCueDatabase.removeDatabaseFiles(atPath: path)
         let fresh = try MergeCueDatabase(path: path)
         #expect(try await fresh.integrityCheck())
-        #expect(try await fresh.schemaVersion() == 1)
+        #expect(try await fresh.schemaVersion() == MergeCueDatabase.latestSchemaVersion)
+    }
+
+    @Test func settingADamagedDatabaseAsideKeepsEveryFileAndMakesRoomForANewOne() async throws {
+        let path = try StoreFixture.temporaryDatabasePath("aside")
+        let garbage = Data(repeating: 0x42, count: 8_192)
+        let wal = Data("wal".utf8)
+        for _ in 0..<2 {
+            try garbage.write(to: URL(filePath: path))
+            try wal.write(to: URL(filePath: path + "-wal"))
+            let folder = try MergeCueDatabase.setAsideDatabaseFiles(atPath: path, now: StoreFixture.date)
+            let kept = (folder as NSString).appendingPathComponent((path as NSString).lastPathComponent)
+            #expect(try Data(contentsOf: URL(filePath: kept)) == garbage)
+            #expect(try Data(contentsOf: URL(filePath: kept + "-wal")) == wal)
+            #expect(DatabaseFile.permissions(atPath: folder) == 0o700)
+            #expect(!FileManager.default.fileExists(atPath: path))
+            #expect(!FileManager.default.fileExists(atPath: path + "-wal"))
+        }
+        // The second one, in the same second, got its own folder.
+        let parent = (path as NSString).deletingLastPathComponent
+        #expect(try FileManager.default.contentsOfDirectory(atPath: parent).filter { $0.hasPrefix("Damaged database") }.count == 2)
+        #expect(try await MergeCueDatabase(path: path).integrityCheck())
+    }
+
+    @Test func aFailedMovePutsEverythingBack() throws {
+        let path = try StoreFixture.temporaryDatabasePath("aside-fails")
+        try Data("db".utf8).write(to: URL(filePath: path))
+        try Data("wal".utf8).write(to: URL(filePath: path + "-wal"))
+        // The new folder is inside the "database", which is moved last and can't move into itself.
+        let database = (path as NSString).deletingLastPathComponent
+        try Data("companion".utf8).write(to: URL(filePath: database + "-wal"))
+        defer { try? FileManager.default.removeItem(atPath: database + "-wal") }
+        let folder = (database as NSString).appendingPathComponent("aside")
+        #expect(throws: StoreError.self) { try DatabaseFile.moveFiles(atPath: database, toNewDirectory: folder) }
+        #expect(FileManager.default.fileExists(atPath: database + "-wal"))
+        #expect(FileManager.default.fileExists(atPath: path))
+        #expect(!FileManager.default.fileExists(atPath: folder))
     }
 
     // MARK: Export
@@ -170,10 +206,10 @@ struct MaintenanceTests {
         #expect(try await database.auditEntries(limit: 10).isEmpty)
         #expect(try await database.rules().isEmpty)
         #expect(try await database.setting("theme", as: String.self) == nil)
-        for table in SchemaV1.tables where table != "store_maintenance" {
+        for table in SchemaV1.tables + SchemaV2.tables where table != "store_maintenance" {
             #expect(try await count(table, in: database) == 0, "\(table) should be empty")
         }
-        #expect(try await database.schemaVersion() == 1)
+        #expect(try await database.schemaVersion() == MergeCueDatabase.latestSchemaVersion)
         #expect(try await database.integrityCheck())
         #expect(DatabaseFile.permissions(atPath: path) == 0o600)
 
@@ -187,7 +223,7 @@ struct MaintenanceTests {
         try await populate(database)
         try await database.resetAll()
         #expect(try await database.accounts().isEmpty)
-        #expect(try await database.schemaVersion() == 1)
+        #expect(try await database.schemaVersion() == MergeCueDatabase.latestSchemaVersion)
     }
 
     // MARK: Retention
@@ -261,6 +297,7 @@ struct MaintenanceTests {
             item(gone, "g-open", .open, at: old),              // open → kept
             item(gone, "g-recent", .resolved, at: recent),     // too recent → kept
             item(gone, "g-linked", .resolved, at: old),        // linked to a task → kept
+            item(gone, "g-acknowledged", .acknowledged, at: old), // removed (D55)
         ]
         try await database.applySyncBatch(SyncBatch(
             account: account, snapshots: [StoreFixture.snapshot(tracked)], attentionUpserts: items, syncedAt: recent
@@ -269,7 +306,7 @@ struct MaintenanceTests {
         let linked = try #require(try await database.attentionItem(dedupeKey: items[5].dedupeKey))
         try await database.linkAttention(id: linked.id, taskID: TaskID(rawValue: "mc_linked")!)
 
-        #expect(try await database.pruneHistory(olderThan: cutoff) == 2)
+        #expect(try await database.pruneHistory(olderThan: cutoff) == 3)
         let left = Set(try await database.attentionItems(includeInactive: true).map(\.dedupeKey))
         #expect(left == Set([items[0], items[3], items[4], items[5]].map(\.dedupeKey)))
 

@@ -1,0 +1,34 @@
+name: Fresh install
+
+# The notarized test build from the private draft release (D144) on clean Macs: Gatekeeper, first launch, agent helper,
+# sample data, crashes. Started by hand; see scripts/fresh-install-check.sh. No accounts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # only people who can write see a draft release; nothing here writes
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download test-build -p MergeCue-test.dmg -D "$RUNNER_TEMP"
+      - name: Check
+        run: scripts/fresh-install-check.sh "$RUNNER_TEMP/MergeCue-test.dmg" "$RUNNER_TEMP/fresh-install"
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fresh-install-${{ matrix.os }}
+          path: ${{ runner.temp }}/fresh-install
+          retention-days: 14

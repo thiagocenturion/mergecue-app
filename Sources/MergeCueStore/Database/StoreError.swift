@@ -39,6 +39,11 @@ public enum StoreError: Error, Sendable, Equatable, LocalizedError {
         sqlitePrimaryCode == SQLiteResultCode.busy || sqlitePrimaryCode == SQLiteResultCode.locked
     }
 
+    /// `SQLITE_FULL`: no space left on the disk.
+    public var isDiskFull: Bool {
+        sqlitePrimaryCode == SQLiteResultCode.full
+    }
+
     public var errorDescription: String? {
         switch self {
         case .versionConflict(let current):
@@ -65,6 +70,7 @@ enum SQLiteResultCode {
     static let busy: Int32 = 5
     static let locked: Int32 = 6
     static let corrupt: Int32 = 11
+    static let full: Int32 = 13
     static let cantOpen: Int32 = 14
     static let constraint: Int32 = 19
     static let misuse: Int32 = 21

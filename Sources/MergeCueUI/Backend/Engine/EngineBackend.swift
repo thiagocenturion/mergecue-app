@@ -16,6 +16,8 @@ public actor EngineBackend: AppBackend {
         public var detectAgents: @Sendable (MergeCueRuntime) async -> [DetectedAgent]
         public var registrationStatus: @Sendable (MergeCueRuntime, DetectedAgent) async -> AgentRegistrationStatus
         public var requestNotificationAuthorization: @Sendable () async -> Bool
+        /// Delivers a test notification; returns the reason it could not be shown, nil on success.
+        public var sendTestNotification: @Sendable () async -> String? = Options.sendTest
         /// Files looked for at the root of mapped checkouts ("Project instructions" in the handoff checklist).
         public var instructionFileNames: [String]
 
@@ -44,6 +46,10 @@ public actor EngineBackend: AppBackend {
         @Sendable public static func askForNotifications() async -> Bool {
             await UserNotificationDeliverer(isDemo: false).requestAuthorization()
         }
+
+        @Sendable public static func sendTest() async -> String? {
+            await UserNotificationDeliverer(isDemo: false, artwork: NotificationArtwork.live).deliverTest()
+        }
     }
 
     public nonisolated let mode: BackendMode
@@ -53,7 +59,11 @@ public actor EngineBackend: AppBackend {
     private let broadcaster = ChangeBroadcaster()
 
     /// Last good state (returned again if a snapshot read fails, so the UI never blanks).
-    private var lastState: AppState?
+    var lastState: AppState?
+    /// What changed since the last `loadState()` (BP-M7 c): sync-status-only bursts re-read just the statuses.
+    var pendingReload = PendingReload.full
+    /// Reload counters (tests and the opt-in bench check which path ran).
+    var reloadCounts = ReloadCounts()
     // Agent setup (slow to query: cached, refreshed on start and on demand).
     var detectedAgents: [DetectedAgent] = []
     var registrations: [AgentKind: AgentRegistrationStatus] = [:]
@@ -65,6 +75,8 @@ public actor EngineBackend: AppBackend {
     var checkoutScan = CheckoutScanState.idle
     var scanTask: Task<Void, Never>?
     var scanGeneration = 0
+    /// Browser sign-ins waiting for the owner (EngineBackend+DeviceSignIn.swift). Each is used once.
+    var deviceSignIns: [String: DeviceSignInSession] = [:]
 
     public init(runtime: MergeCueRuntime, options: Options = Options()) {
         self.runtime = runtime
@@ -84,6 +96,13 @@ public actor EngineBackend: AppBackend {
         runtimeOptions: RuntimeOptions = RuntimeOptions(),
         options: Options = Options()
     ) async throws -> EngineBackend {
+        var runtimeOptions = runtimeOptions
+        if runtimeOptions.notifier == nil {
+            // Demo people have made-up picture addresses: their initials are drawn, nothing is downloaded.
+            runtimeOptions.notifier = UserNotificationDeliverer(
+                isDemo: mode == .demo, artwork: mode == .demo ? NotificationArtwork.offline : NotificationArtwork.live
+            )
+        }
         let runtime = switch mode {
         case .live: try await MergeCueRuntime.makeLive(paths: paths, appVersion: appVersion, options: runtimeOptions)
         case .demo: try await MergeCueRuntime.makeDemo(paths: paths, appVersion: appVersion, options: runtimeOptions)
@@ -97,6 +116,12 @@ public actor EngineBackend: AppBackend {
     // MARK: AppBackend
 
     public func loadState() async -> AppState {
+        let pending = pendingReload
+        pendingReload = .none
+        if pending == .statusOnly, let lastState, let state = await loadStatusOnly(from: lastState) {
+            return state
+        }
+        reloadCounts.full += 1
         do {
             let snapshot = try await runtime.engine.snapshot()
             var state = await Self.makeState(
@@ -106,6 +131,7 @@ public actor EngineBackend: AppBackend {
             let accounts = Set(state.accounts.map(\.id))
             state.repositoryLists = repositoryLists.filter { accounts.contains($0.key) }
             state.checkoutScan = checkoutScan
+            state.checkoutSearchFolders = await runtime.engine.checkoutSearchFolders()
             lastState = state
             return state
         } catch {
@@ -119,10 +145,14 @@ public actor EngineBackend: AppBackend {
         let (stream, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let local = broadcaster.stream()
         let engine = runtime.engine
-        let forwarder = Task {
+        let forwarder = Task { [weak self] in
             await withTaskGroup(of: Void.self) { group in
-                group.addTask {
-                    for await _ in await engine.changes() { continuation.yield() }
+                group.addTask { [weak self] in
+                    for await change in await engine.changes() {
+                        // Recorded before the signal, so the reload it triggers sees the kind.
+                        await self?.noteEngineChange(change)
+                        continuation.yield()
+                    }
                 }
                 group.addTask {
                     for await _ in local { continuation.yield() }
@@ -135,11 +165,16 @@ public actor EngineBackend: AppBackend {
     }
 
     public func refresh() async {
+        pendingReload = .full // "Last refreshed" is only read by a full snapshot
         await runtime.refresh(account: nil)
     }
 
     public func handleSystemWake() async {
         await runtime.handleSystemWake()
+    }
+
+    public func userDidReturn() async {
+        await runtime.userDidReturn()
     }
 
     public func shutdown() async {
@@ -151,6 +186,7 @@ public actor EngineBackend: AppBackend {
 
     /// Tells observers that backend-local state (agents) changed.
     func notifyLocalChange() {
+        pendingReload = .full
         broadcaster.notify()
     }
 
@@ -193,20 +229,25 @@ public actor EngineBackend: AppBackend {
     /// Registered with this Mac's helper → `.registered` (verified only when a verification of that same helper
     /// succeeded); registered with another command → needs attention.
     func connectionState(_ kind: AgentKind, helper: URL?) -> MCPConnectionState {
-        switch registrations[kind] {
+        Self.connectionState(registrations[kind], helper: helper, verification: verifications[kind])
+    }
+
+    /// Pure mapping, so tests read it. Plain-language states; paths and CLI messages only as detail (B3).
+    nonisolated static func connectionState(_ status: AgentRegistrationStatus?, helper: URL?,
+                                            verification: VerificationRecord?) -> MCPConnectionState {
+        switch status {
         case .none, .notRegistered?:
             return .notRegistered
         case .unknown(let message)?:
-            return .needsAttention("Couldn't read the registration: \(SecretRedactor.redact(message))")
+            return .unreadable(detail: SecretRedactor.redact(message))
         case .registered(let server)?:
             guard let helper else {
-                return .needsAttention("The MergeCue MCP helper wasn't found next to the app")
+                return .needsAttention("MergeCue's helper is missing from the app. Reinstall MergeCue.")
             }
             guard server.matches(helper: helper) else {
-                return .needsAttention("Registered with a different command (\(UIFormat.abbreviatedPath(server.command)))")
+                return .registeredElsewhere(command: UIFormat.abbreviatedPath(server.command))
             }
-            let record = verifications[kind]
-            let verified = record.flatMap { $0.helperPath == MergeCuePaths.fileSystemPath(helper) ? $0.verifiedAt : nil }
+            let verified = verification.flatMap { $0.helperPath == MergeCuePaths.fileSystemPath(helper) ? $0.verifiedAt : nil }
             return .registered(verifiedAt: verified)
         }
     }
@@ -235,6 +276,7 @@ public actor EngineBackend: AppBackend {
         case .disabled: .disabled
         case .requiresApproval: .requiresApproval
         case .unavailable: .unavailable
+        case .notInstalled: .notInstalled
         }
         return RuntimeInfo(
             dataRoot: MergeCuePaths.fileSystemPath(data.root),

@@ -177,9 +177,14 @@ public enum SecretRedactor {
     /// A secret value: a double-quoted string (with escapes), a single-quoted string, or a bare run.
     private static let secretValue = #"("(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*'|[^\s&,;"'<>{}]+)"#
 
+    /// Longest private-key body the PEM rule masks between BEGIN and END.
+    private static let pemBodyLimit = "{0,32768}"
+
     private static let rules: [Rule] = [
-        // PEM / PGP private keys (terminated or cut off at the end of the text).
-        Rule(#"-----BEGIN[ A-Z0-9]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END[ A-Z0-9]*PRIVATE KEY(?: BLOCK)?-----|\z)"#) { _ in
+        // PEM / PGP private keys. Bounded (H1): a terminated block may not run past another `-----` marker, a
+        // `diff --git` header or 32 768 characters; a header with no END masks only the rest of its line and the
+        // base64-looking lines right after it (at most 200), never diff file or hunk headers.
+        Rule(#"-----BEGIN[ A-Z0-9]*PRIVATE KEY(?: BLOCK)?-----(?:(?:[^\-\n]|-(?!----)|\n(?!diff --git ))\#(pemBodyLimit)?-----END[ A-Z0-9]*PRIVATE KEY(?: BLOCK)?-----|[^\r\n]*(?:\r?\n(?!\+\+\+ |--- |diff |@@ )[+\- \t#>"']{0,4}[A-Za-z0-9+/=]{16,}(?:[ \t"',\\n]*(?=\r?\n|\z)|[^\r\n]*\z)){0,200})"#) { _ in
             "[REDACTED PRIVATE KEY]"
         },
         // URL userinfo with a password: scheme://user:secret@host (the password may itself contain "@").

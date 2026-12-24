@@ -10,6 +10,11 @@ enum DemoSetup {
     static func ensureMappings(engine: MergeCueEngine, database: MergeCueDatabase, scenario: DemoScenario) async {
         let checkout = MergeCuePaths.fileSystemPath(scenario.repository.checkout)
         let log = MCLog(category: "runtime")
+        // No synthetic checkout without git (F6): nothing to map.
+        guard scenario.repository.isOnDisk else {
+            log.notice("Demo without git: the synthetic checkout is not mapped")
+            return
+        }
         for account in DemoScenario.accounts {
             do {
                 let snapshots = try await engine.changeRequests(account: account.id)

@@ -60,10 +60,7 @@ public nonisolated enum Presentation {
         let check = item.check.flatMap { snapshot?.check($0) }
         let rootAuthor = thread?.rootComment.map { shortName($0.author) }
         let latestAuthor = thread?.latestComment.map { shortName($0.author) }
-        let location = thread?.anchor.map { anchor in
-            let file = anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path
-            return anchor.line.map { "\(file):\($0)" } ?? file
-        }
+        let location = thread?.anchor.map(location)
         let prTitle = snapshot?.summary.title ?? item.title
         let comments = thread?.comments.count ?? snapshot?.threads.reduce(0) { $0 + $1.comments.count } ?? 0
 
@@ -71,7 +68,17 @@ public nonisolated enum Presentation {
         var subtitle = location ?? prTitle
         switch item.reason {
         case .changesRequested:
-            headline = rootAuthor.map { "\($0) requested changes" } ?? "Changes requested"
+            if let rootAuthor {
+                headline = "\(rootAuthor) requested changes"
+            } else {
+                // The review itself has no thread: name the reviewer and show the comment they are waiting on.
+                let reviews = snapshot.map { Self.waitingReviewers($0) } ?? []
+                headline = reviews.first.map { "\(shortName($0.person)) requested changes" }
+                    ?? (item.summary.isEmpty ? "Changes requested" : UIFormat.untrustedDisplay(item.summary))
+                if let open = reviews.lazy.compactMap(\.thread).first, let body = open.rootComment?.body {
+                    subtitle = [open.anchor.map(Self.location), firstLine(body, limit: 70)].compactMap(\.self).joined(separator: " · ")
+                }
+            }
         case .reviewComment:
             headline = rootAuthor.map { "New comment from \($0)" } ?? "New review comment"
         case .reviewerQuestion:
@@ -93,9 +100,29 @@ public nonisolated enum Presentation {
         case .mergeConflict:
             headline = "Merge conflict"
             subtitle = item.summary
+        case .reapprovalNeeded:
+            headline = "Re-approval needed"
+            subtitle = item.summary
+        case .updatedSinceReview:
+            headline = snapshot.map { "\(shortName($0.summary.author)) updated the PR" } ?? "Updated since your review"
+            subtitle = item.summary
         }
         return AttentionText(headline: headline, subtitle: subtitle, symbol: statusSymbol(item.reason), tone: item.reason.tone,
                              commentCount: comments)
+    }
+
+    /// The reviewers still asking for changes, each with their newest open thread.
+    static func waitingReviewers(_ snapshot: ChangeRequestSnapshot) -> [(person: Person, thread: ReviewThread?)] {
+        snapshot.reviewers.filter { $0.state == .changesRequested && $0.person.remoteID != snapshot.key.account.remoteUserID }.map { reviewer in
+            let open = snapshot.threads.filter { $0.isUnresolved && $0.rootComment?.author.remoteID == reviewer.person.remoteID }
+            return (reviewer.person, open.max { $0.lastActivityAt < $1.lastActivityAt })
+        }
+    }
+
+    /// "RefundController.swift:88": the file name and line a thread's anchor points at.
+    static func location(_ anchor: DiffAnchor) -> String {
+        let file = anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path
+        return anchor.line.map { "\(file):\($0)" } ?? file
     }
 
     static func statusSymbol(_ reason: AttentionReason) -> String {
@@ -109,6 +136,8 @@ public nonisolated enum Presentation {
         case .reviewRequested: "eye.fill"
         case .readyToMerge: "checkmark"
         case .mergeConflict: "arrow.triangle.merge"
+        case .reapprovalNeeded: "arrow.counterclockwise"
+        case .updatedSinceReview: "arrow.triangle.2.circlepath"
         }
     }
 
@@ -131,13 +160,16 @@ public nonisolated enum Presentation {
         case .reviewRequested: "Review requested"
         case .readyToMerge: "Ready to merge"
         case .mergeConflict: "Merge conflict"
+        case .reapprovalNeeded: "Re-approve"
+        case .updatedSinceReview: "Updated"
         }
     }
 
-    /// Compact button title for list cards ("Investigate" instead of "Investigate with AI", "Review patch").
+    /// Button title for list cards: an AI action keeps its one label everywhere (D126); a ready task's "Review" is
+    /// "Review patch".
     public static func compactTitle(_ action: PrimaryAction, section: PopoverSection? = nil) -> String {
         switch action {
-        case .createTask(_, let type): type == .investigateCI ? "Investigate" : type.actionTitle
+        case .createTask(_, let type): type.actionTitle
         case .openTask(_, let title): section == .ready && title == "Review" ? "Review patch" : title
         default: action.title
         }
@@ -156,6 +188,9 @@ public nonisolated enum Presentation {
         case .investigateCI:
             let check = task.origin.check.flatMap { snapshot?.check($0) }
             return check.map { "Investigate \($0.name)" } ?? "Investigate the CI failure"
+        case .review:
+            let author = snapshot.map { shortName($0.summary.author) }
+            return author.map { "Review \($0)'s \(task.origin.providerKind.changeRequestAbbreviation)" } ?? "Review with AI"
         }
     }
 
@@ -177,6 +212,8 @@ public nonisolated enum Presentation {
         case .investigateCI:
             let check = record.task.origin.check.flatMap { snapshot?.check($0) }
             return check.map { "\($0.name) failure" } ?? "CI failure"
+        case .review:
+            return "Review with AI"
         }
     }
 
@@ -336,7 +373,7 @@ public nonisolated enum Presentation {
                                status: .unavailable)
         }
         return ContextItem(kind: .instructions, title: "Project instructions",
-                           detail: "\(files.joined(separator: ", ")) in the checkout — your agent reads it", status: .ready)
+                           detail: "\(files.joined(separator: ", ")) in the checkout (your agent reads it)", status: .ready)
     }
 
     static func repositoryContext(_ record: TaskRecord, snapshot: ChangeRequestSnapshot?, mappings: [RepoMapping]) -> ContextItem {
@@ -346,22 +383,22 @@ public nonisolated enum Presentation {
         let branch = task.checkout?.targetBranch ?? snapshot?.summary.targetBranch ?? "main"
         if let checkout = task.checkout, checkout.policy == .blocked {
             return ContextItem(kind: .repository, title: "Mapped local repository",
-                               detail: checkout.isGitButlerManaged ? "GitButler workspace — map a separate clone" : (checkout.blockedReason ?? "Blocked — map a safe checkout"),
+                               detail: checkout.isGitButlerManaged ? "GitButler workspace: map a separate clone" : (checkout.blockedReason ?? "Blocked: map a safe checkout"),
                                status: .warning)
         }
         guard let mapping = mappings.first(where: { $0.repo == repoKey }) else {
-            return ContextItem(kind: .repository, title: "Mapped local repository", detail: "Not mapped — map a checkout", status: .warning)
+            return ContextItem(kind: .repository, title: "Mapped local repository", detail: "Not mapped. Map a checkout", status: .warning)
         }
         if !mapping.isConfirmed {
             return ContextItem(kind: .repository, title: "Mapped local repository",
-                               detail: "\(repoName) — suggested, confirm the mapping", status: .warning)
+                               detail: "\(repoName) (suggested, confirm the mapping)", status: .warning)
         }
         return ContextItem(kind: .repository, title: "Mapped local repository", detail: "\(repoName) (\(branch))", status: .ready)
     }
 
     // MARK: Handoff progress
 
-    /// The 4-step tracker: Task created → Waiting for agent → AI working → Ready for review.
+    /// The 4-step tracker: Task created → Waiting for agent → In progress → Ready for review.
     public enum HandoffStep: Int, Sendable, CaseIterable, Comparable {
         case created, waiting, working, ready
 
@@ -369,7 +406,7 @@ public nonisolated enum Presentation {
             switch self {
             case .created: "Task created"
             case .waiting: "Waiting for agent"
-            case .working: "AI working"
+            case .working: "In progress"
             case .ready: "Ready for review"
             }
         }
@@ -377,11 +414,11 @@ public nonisolated enum Presentation {
         public static func < (lhs: HandoffStep, rhs: HandoffStep) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
-    /// The active step. `working` only with a real claim (a lease), never on a guess.
+    /// The active step. `working` only with a real claim (a lease) or a task the owner started by hand, never on a guess.
     public static func handoffStep(_ record: TaskRecord) -> HandoffStep {
         switch record.task.state {
         case .waitingForAgent, .blocked: .waiting
-        case .working: record.hasRealClaim ? .working : .waiting
+        case .working: record.hasRealClaim || record.isManuallyInProgress ? .working : .waiting
         case .stale, .failed: .working
         case .readyForReview, .approvedAction, .done: .ready
         case .cancelled, .dismissed: .created

@@ -15,15 +15,44 @@ extension MergeCueEngine {
         try await uiCall { try await loadDetail(id) }
     }
 
-    /// Every task with its history (for the Tasks view and the popover sections).
+    /// Every task with its history (for the Tasks view and the popover sections). This runs on every UI reload
+    /// (BP-M7): the history of the tasks that need it is read in three queries, not three per task, and finished
+    /// tasks reuse their details from the last reload until they change.
     public func taskDetails(states: Set<TaskState>? = nil) async throws(EngineError) -> [TaskDetail] {
         try await uiCall {
-            var details: [TaskDetail] = []
-            for task in try await database.tasks(states: states) {
-                details.append(try await loadDetail(task.id, task: task))
+            let generation = finishedDetailGeneration
+            let tasks = try await database.tasks(states: states)
+            var cached: [TaskID: TaskDetail] = [:]
+            for task in tasks where task.isTerminal {
+                if let detail = finishedDetailCache[task.id], detail.task.version == task.version { cached[task.id] = detail }
+            }
+            let history = try await database.history(tasks: tasks.filter { cached[$0.id] == nil }.map(\.id))
+            let details = tasks.map { task in
+                if let detail = cached[task.id] {
+                    return TaskDetail(task: task, activities: detail.activities, artifacts: detail.artifacts, approvals: detail.approvals)
+                }
+                let rows = history[task.id] ?? TaskHistoryRows()
+                return TaskDetail(task: task, activities: rows.activities, artifacts: rows.artifacts, approvals: rows.approvals)
+            }
+            // Keep what was read unless a task changed while it was being read.
+            if generation == finishedDetailGeneration {
+                for detail in details where detail.task.isTerminal && cached[detail.task.id] == nil {
+                    finishedDetailCache[detail.task.id] = detail
+                }
+            }
+            if states == nil, finishedDetailCache.count > cached.count {
+                // Tasks deleted with their account leave no entry behind.
+                let present = Set(tasks.map(\.id))
+                finishedDetailCache = finishedDetailCache.filter { present.contains($0.key) }
             }
             return details
         }
+    }
+
+    /// Forgets the cached details of finished task `id`, or of every task when nil.
+    func dropFinishedDetails(_ id: TaskID?) {
+        finishedDetailGeneration &+= 1
+        if let id { finishedDetailCache[id] = nil } else { finishedDetailCache.removeAll() }
     }
 
     func loadDetail(_ id: TaskID, task: MCTask? = nil) async throws -> TaskDetail {
@@ -51,10 +80,11 @@ extension MergeCueEngine {
         try await userTransition(id, .dismiss, message: "Dismissed by you.") { $0.lease = nil }
     }
 
-    /// `failed` / `blocked` / `stale` → `waiting_for_agent` (lease cleared).
+    /// `failed` / `blocked` / `stale` / `working` → `waiting_for_agent` (lease cleared).
     @discardableResult
     public func retryTask(_ id: TaskID) async throws(EngineError) -> MCTask {
-        try await userTransition(id, .retry, message: "Retry requested; task ready to start again.") {
+        await renewCheckout(id, replacingOutdated: false)
+        return try await userTransition(id, .retry, message: "Retry requested; task ready to start again.") {
             $0.lease = nil
             $0.lastError = nil
         }
@@ -63,26 +93,53 @@ extension MergeCueEngine {
     /// `blocked` → `waiting_for_agent`.
     @discardableResult
     public func unblockTask(_ id: TaskID) async throws(EngineError) -> MCTask {
-        try await userTransition(id, .unblock, message: "Unblocked by you; task ready to start again.") { $0.lease = nil }
+        await renewCheckout(id, replacingOutdated: true)
+        return try await userTransition(id, .unblock, message: "Unblocked by you; task ready to start again.") { $0.lease = nil }
     }
 
-    /// `ready_for_review` → `done` without any remote action.
+    /// → `done` without any remote action: from `ready_for_review`, or set by hand from `waiting_for_agent`,
+    /// `working`, `blocked`, `failed` or `stale` (D40). Items the task covers that still need you are acknowledged.
     @discardableResult
     public func markTaskDone(_ id: TaskID) async throws(EngineError) -> MCTask {
-        try await userTransition(id, .markDone, message: "Marked done by you (no remote action).")
+        let done = try await userTransition(id, .markDone, message: "Marked done by you (no remote action).") { $0.lease = nil }
+        for attentionID in done.coveredAttentionIDs {
+            guard let item = try? await database.attentionItem(id: attentionID), item.isActionable(now: now) else { continue }
+            try? await acknowledgeAttention(attentionID)
+        }
+        return done
     }
 
-    /// "Discard and retry": rejects the submitted result (`ready_for_review` → `waiting_for_agent`). Nothing is
-    /// written anywhere; artifacts are kept for the history.
+    /// "In progress" set by hand (`waiting_for_agent`, `stale`, `failed`, `blocked` → `working`, no lease, never stale).
+    @discardableResult
+    public func startTaskManually(_ id: TaskID) async throws(EngineError) -> MCTask {
+        try await userTransition(id, .startManually, message: "Marked in progress by you.") {
+            $0.lease = nil
+            $0.lastError = nil
+        }
+    }
+
+    /// "Discard and retry" / "Send Back with Notes" (D108): rejects the submitted result (`ready_for_review` →
+    /// `waiting_for_agent`). Nothing is written anywhere; artifacts are kept for the history. A note becomes the
+    /// task's `ownerFeedback` (redacted, bounded), which `get_task` and the regenerated prompt hand to the agent; a
+    /// send-back without a note clears an older one.
     @discardableResult
     public func rejectResult(_ id: TaskID, note: String? = nil) async throws(EngineError) -> MCTask {
-        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let message = "Result discarded by you; nothing was written. Task ready to start again."
-            + ((trimmed?.isEmpty ?? true) ? "" : " Note: \(trimmed ?? "")")
-        return try await userTransition(id, .rejectResult, message: message) {
+        let rejected = try? await requireTask(id)
+        if rejected?.state == .readyForReview { await renewCheckout(id, replacingOutdated: true) }
+        var reviewHead: String?
+        if let rejected { reviewHead = await reviewStartHead(rejected) }
+        let at = now
+        let preview = OwnerFeedback.make(note: note, createdAt: at, previousSummary: nil)
+        let message = preview == nil
+            ? "Result discarded by you; nothing was written. Task ready to start again."
+            : "Sent back to the agent with your notes; nothing was written. Note: \(preview?.note ?? "")"
+        return try await userTransition(id, .rejectResult, message: message) { [reviewHead] in
+            if let reviewHead { $0.trigger.headSHA = reviewHead }
+            $0.ownerFeedback = OwnerFeedback.make(note: note, createdAt: at, previousSummary: $0.resultSummary)
             $0.lease = nil
             $0.resultSummary = nil
             $0.proposedReply = nil
+            $0.threadReplies = []
             $0.knownRisks = []
         }
     }

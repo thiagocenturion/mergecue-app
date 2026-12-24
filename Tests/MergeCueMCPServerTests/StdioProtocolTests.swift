@@ -65,7 +65,8 @@ struct StdioProtocolTests {
                 ("report_tests", ["task_id": "mc_happy1", "lease_id": "lease_1", "expected_version": 6, "command": "swift test", "exit_code": 0, "status": "passed", "passed": 12, "failed": 0, "skipped": 1, "duration_ms": 900, "output": "ok"]),
                 ("submit_result", ["task_id": "mc_happy1", "lease_id": "lease_1", "expected_version": 7, "summary": "Fixed rounding.", "proposed_reply": "Done, thanks!", "artifact_ids": ["art_0000000001", "art_0000000002"], "known_risks": ["none"]]),
                 ("claim_task", ["task_id": "mc_other1", "agent_name": "Codex", "expected_version": 1]),
-                ("fail_task", ["task_id": "mc_other1", "lease_id": "lease_2", "expected_version": 2, "reason": "Needs access", "retryable": false, "blocked": true]),
+                ("submit_review_findings", ["task_id": "mc_other1", "lease_id": "lease_2", "expected_version": 2, "summary": "One nit.", "findings": [["file": "Sources/Money.swift", "line": 12, "severity": "nit", "body": "Typo in the name."]]]),
+                ("fail_task", ["task_id": "mc_other1", "lease_id": "lease_2", "expected_version": 3, "reason": "Needs access", "retryable": false, "blocked": true]),
                 ("propose_rule", ["name": "CI", "providers": ["github"], "event_types": ["ci_failed"], "repo_include": ["acme/*"], "action": "create_task", "task_type": "investigate_ci", "quiet_hours": ["start": "22:00", "end": "07:00", "time_zone": "Europe/Lisbon"], "max_fires_per_hour": 3]),
                 ("list_rules", [:]),
             ]
@@ -133,6 +134,7 @@ struct StdioProtocolTests {
                 "fail_task": ["task_id": "mc_abc123", "lease_id": "l", "expected_version": 1, "reason": "r", "retryable": true],
                 "propose_rule": ["name": "n", "event_types": ["ci_failed"], "action": "notify"],
                 "list_rules": [:],
+                "submit_review_findings": ["task_id": "mc_abc123", "lease_id": "l", "expected_version": 1, "findings": []],
             ]
             #expect(Set(minimal.keys) == Set(MergeCueToolCatalog.all.map(\.name)))
             for (tool, arguments) in minimal {

@@ -261,9 +261,9 @@ struct Harness: Sendable {
     }
 
     /// Runs the agent side up to `ready_for_review` with a diff + tests + proposed reply.
-    func submittedTask(reply: String? = "Fixed: added a backoff cap.") async throws -> MCTask {
+    func submittedTask(reply: String? = "Fixed: added a backoff cap.", diff: String? = nil) async throws -> MCTask {
         let (task, claim) = try await claimedTask()
-        workspace.setChanges(["Sources/Retry.swift"])
+        workspace.setChanges(["Sources/Retry.swift"], diff: diff)
         let worktree = try require(task.checkout?.worktreePath, "worktree")
         let changes = try await ok(ReportChangesParams(
             taskID: task.id, leaseID: claim.leaseID, expectedVersion: claim.version, worktreePath: worktree,

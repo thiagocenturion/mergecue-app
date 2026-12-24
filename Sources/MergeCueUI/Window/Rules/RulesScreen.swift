@@ -9,54 +9,73 @@ struct RuleList: View {
     var body: some View {
         let (proposals, mine, templates) = model.ruleSections
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Rules")
-                    .scaledFont(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button {
-                    model.newRule()
-                } label: {
-                    Label("New Rule", systemImage: "plus")
-                }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 12)
-            ThemeDivider()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 6) {
-                        if !proposals.isEmpty {
-                            section("Pending activation", proposals)
+            Group {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 6) {
+                            if !model.allows(.rules) {
+                                // Calm Pro note (D96): rules are kept, they just don't run on Free.
+                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                    Label("Rules are part of MergeCue Pro. Your rules are kept and run again with Pro.", systemImage: "checkmark.seal")
+                                        .scaledFont(.callout)
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 8)
+                                    Button("See Pro") { model.showSettings(.license) }
+                                        .buttonStyle(SecondaryButtonStyle(size: .small))
+                                        .fixedSize()
+                                }
+                                .padding(12)
+                                .cardBackground(Theme.surfaceSunken)
+                            }
+                            if !proposals.isEmpty {
+                                section("Pending activation", proposals)
+                            }
+                            section("Your rules", mine)
+                            if mine.isEmpty {
+                                Text("No rules yet. Start from a template below.")
+                                    .scaledFont(.system(size: 12.5))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .padding(.horizontal, 6)
+                            }
+                            section("Templates", templates)
                         }
-                        section("Your rules", mine)
-                        if mine.isEmpty {
-                            Text("No rules yet — start from a template below.")
-                                .scaledFont(.system(size: 12.5))
-                                .foregroundStyle(Theme.textSecondary)
-                                .padding(.horizontal, 6)
-                        }
-                        section("Templates", templates)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 16)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 16)
+                    .scrollEdgeFade()
+                    .keyboardList(isFocused: $listFocused, hasSelection: model.selectedRuleID != nil,
+                                  onMove: { model.moveRuleSelection(by: $0) },
+                                  onOpen: {},
+                                  onPrimary: { model.performRulePrimaryAction() })
+                    .onChange(of: model.selectedRuleID) { _, id in
+                        guard listFocused, let id else { return }
+                        proxy.scrollTo(id)
+                    }
+                    .accessibilityLabel("Rules")
+                    .accessibilityHint("Use the up and down arrow keys to move, Command-Return to edit")
                 }
-                .keyboardList(isFocused: $listFocused, hasSelection: model.selectedRuleID != nil,
-                              onMove: { model.moveRuleSelection(by: $0) },
-                              onOpen: {},
-                              onPrimary: { model.performRulePrimaryAction() })
-                .onChange(of: model.selectedRuleID) { _, id in
-                    guard listFocused, let id else { return }
-                    proxy.scrollTo(id)
+            }
+            .scrollHeader {
+                HStack {
+                    ScreenBackButton(model: model)
+                    Text("Rules")
+                        .scaledFont(.system(size: 24, weight: .bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button {
+                        model.newRule()
+                    } label: {
+                        Label("New Rule", systemImage: "plus")
+                    }
+                    .buttonStyle(SecondaryButtonStyle(size: .small))
                 }
-                .accessibilityLabel("Rules")
-                .accessibilityHint("Use the up and down arrow keys to move, Command-Return to edit")
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
             }
         }
-        .background(Theme.contentBackground)
     }
 
     @ViewBuilder
@@ -71,9 +90,8 @@ struct RuleList: View {
             let isSelected = model.selectedRuleID == rule.id
             RuleRow(model: model, rule: rule)
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(isSelected ? Theme.surfaceSelected : Theme.surface))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(isSelected ? Theme.accent.opacity(0.7) : Theme.border, lineWidth: 1))
-                .keyboardSelectionRing(isSelected && listFocused, cornerRadius: 10)
+                .selectableCard(isSelected: isSelected)
+                .keyboardSelectionRing(isSelected && listFocused, cornerRadius: Theme.radius)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     model.selectedRuleID = rule.id
@@ -191,7 +209,6 @@ struct RuleDetail: View {
                 .frame(maxWidth: 760, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(Theme.windowBackground)
         } else {
             NothingSelected(title: "Rules", symbol: "wand.and.rays",
                             message: "Rules turn PR/MR events into notifications or tasks, with per-repo filters and quiet hours.")
@@ -238,6 +255,7 @@ enum RuleText {
         case .reviewRequested: "a review request"
         case .headChanged: "new commits"
         case .threadResolved: "a resolved thread"
+        case .approvalReset: "a reset approval"
         }
     }
 

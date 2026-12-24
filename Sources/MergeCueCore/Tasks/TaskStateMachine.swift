@@ -48,6 +48,7 @@ public enum TaskTransitionError: Error, Sendable, Hashable, LocalizedError {
 /// | waiting_for_agent, stale | claim (agent) | working |
 /// | working | heartbeat / progress / reportChanges / reportTests (agent) | working |
 /// | working | submitResult (agent) | ready_for_review |
+/// | waiting_for_agent, working | submitResult (user) | ready_for_review: the owner pastes the agent's answer (D102) |
 /// | working | fail(retryable: true/false) (agent) | failed |
 /// | working | agentBlocked (agent) | blocked |
 /// | working | leaseExpired (system) | stale (never done) |
@@ -64,6 +65,9 @@ public enum TaskTransitionError: Error, Sendable, Hashable, LocalizedError {
 /// | done, cancelled, dismissed | reopen (user) | waiting_for_agent |
 /// | waiting_for_agent, working | block (system or user) | blocked |
 /// | blocked | unblock (user) | waiting_for_agent |
+/// | waiting_for_agent, stale, failed, blocked | startManually (user) | working (no lease: set by hand, never stale) |
+/// | waiting_for_agent, working, blocked, failed, stale | markDone (user) | done (set by hand) |
+/// | working | retry (user) | waiting_for_agent (lease cleared) |
 public enum TaskStateMachine {
     /// The only state a task can be created in.
     public static let initialState: TaskState = .waitingForAgent
@@ -112,6 +116,9 @@ public enum TaskStateMachine {
             return .working
         case (.working, .submitResult, .agent):
             return .readyForReview
+        // The owner hands in the agent's answer when no MCP connection reports it (D102).
+        case (.waitingForAgent, .submitResult, .user), (.working, .submitResult, .user):
+            return .readyForReview
         case (.working, .fail, .agent):
             return .failed
         case (.working, .agentBlocked, .agent):
@@ -128,6 +135,16 @@ public enum TaskStateMachine {
             return .waitingForAgent
         case (.readyForReview, .markDone, .user):
             return .done
+
+        // Status set by hand (D40).
+        case (.waitingForAgent, .startManually, .user), (.stale, .startManually, .user),
+             (.failed, .startManually, .user), (.blocked, .startManually, .user):
+            return .working
+        case (.waitingForAgent, .markDone, .user), (.working, .markDone, .user), (.blocked, .markDone, .user),
+             (.failed, .markDone, .user), (.stale, .markDone, .user):
+            return .done
+        case (.working, .retry, .user):
+            return .waitingForAgent
 
         // Outcome of an approved remote action (performed by the engine).
         case (.approvedAction, .markDone, .system):

@@ -3,36 +3,95 @@ import SwiftUI
 
 /// The detail panel of a PR/MR (Inbox right column and the Pull requests screen): provider, repo #N, status pill,
 /// title, "Opened … • by … • N commits", Conversation / Files / Checks / Timeline tabs and, for an actionable inbox
-/// item, the large "Fix with AI" split button.
+/// item, the large "Fix now" split button.
 struct ChangeRequestPanel: View {
     @Bindable var model: AppModel
     let changeRequest: ChangeRequestKey
     /// The inbox item the panel is opened for (nil on the Pull requests screen).
     var focus: AttentionItem?
+    /// Closes the panel (detail tabs off; D48).
+    var onClose: (() -> Void)?
+    /// The scroll anchor briefly highlighted after a focus request (D51).
+    @State private var highlighted: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animatesFocusScroll) private var animatesFocusScroll
 
     var body: some View {
         let snapshot = model.snapshot(changeRequest)
         VStack(alignment: .leading, spacing: 0) {
-            header(snapshot)
-                .padding(.horizontal, 22)
-                .padding(.top, 20)
-            UnderlineTabs(options: [
-                (ChangeRequestTab.conversation, "Conversation", nil),
-                (.files, "Files", snapshot?.changedFiles.count),
-                (.checks, "Checks", nil),
-                (.timeline, "Timeline", nil),
-            ], selection: $model.changeRequestTab)
-            .padding(.top, 18)
-            .padding(.horizontal, 12)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    tabContent(snapshot)
+            Group {
+                ScrollViewReader { proxy in
+                ScrollView {
+                    // Lazy (D66): only the cards on screen are built and measured, so switching to a PR with hundreds of
+                    // comments costs what one screenful costs. An eager VStack laid out every thread on each switch.
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        tabContent(snapshot)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .task(id: "\(changeRequest.id)|\(snapshot?.summary.headSHA ?? "")") {
+                        // Code context for line comments whose provider sends no hunk (read once per head).
+                        if let snapshot { await model.loadDiffIfNeeded(snapshot) }
+                    }
+                    .task(id: "approvals|\(changeRequest.id)|\(snapshot?.approvals.approvedBy.count ?? 0)") {
+                        // Approvals count as seen once the change request has been on screen for a moment.
+                        try? await Task.sleep(for: .seconds(1.5))
+                        guard !Task.isCancelled else { return }
+                        model.markApprovalsSeen(changeRequest)
+                    }
+                }
+                // Threads scrolling under the tabs or above the action bar fade out instead of ending in a hard line.
+                .scrollEdgeFade()
+                .task(id: model.detailFocusRequest?.token) {
+                    await consumeFocusRequest(snapshot, proxy: proxy)
+                }
+                }
+            }
+            .scrollHeader {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(snapshot)
+                        .padding(.horizontal, 22)
+                        .padding(.top, 20)
+                    UnderlineTabs(options: [
+                        (ChangeRequestTab.conversation, "Conversation", nil),
+                        (.files, "Files", snapshot?.changedFiles.count),
+                        (.checks, "Checks", nil),
+                        (.timeline, "Timeline", nil),
+                    ], selection: $model.changeRequestTab)
+                    .padding(.top, 18)
+                    .padding(.horizontal, 12)
+                }
+            }
+            if focus == nil, showsActionBar {
+                // One primary action: Review with AI when it applies, Approve beside it as a secondary button. While
+                // the Review with AI panel is open (D72) its Open button is the primary one, so Approve stays
+                // secondary and the Review with AI button steps aside.
+                // A narrow detail (D73) stacks Review with AI above Approve and the review mark instead of
+                // squeezing all three into one row.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        aiAction
+                        secondaryActions(compact: false)
+                        if model.reviewHandoff != nil { Spacer(minLength: 0) }
+                    }
+                    VStack(spacing: 10) {
+                        aiAction
+                        HStack(spacing: 10) {
+                            secondaryActions(compact: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 16)
+                .padding(.top, 4)
             }
             if let focus {
+                RelatedTaskBanner(model: model, item: focus)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 10)
                 FocusActionBar(model: model, item: focus)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
@@ -40,44 +99,138 @@ struct ChangeRequestPanel: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .cardBackground(Theme.panel, radius: 16)
+    }
+
+    /// Review with AI, while its panel is closed (D72).
+    private var showsAI: Bool { model.showsReviewWithAI(changeRequest) && model.reviewHandoff == nil }
+
+    @ViewBuilder
+    private var aiAction: some View {
+        if showsAI {
+            if model.isSelfReview(changeRequest) {
+                // Your own pull request (D78): a self-review is on offer, as a secondary action.
+                SelfReviewButton(model: model, changeRequest: changeRequest)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                // As in the Inbox: with less room the row stacks instead of squeezing the label to the capsule's edge (D149).
+                AIReviewSplitButton(model: model, changeRequest: changeRequest)
+                    .frame(minWidth: 220)
+            }
+        }
+    }
+
+    /// Approve (the primary action when Review with AI is not offered) and the review mark.
+    @ViewBuilder
+    private func secondaryActions(compact: Bool) -> some View {
+        let approveIsPrimary = !showsAI && model.reviewHandoff == nil
+        if model.showsApprove(changeRequest) {
+            ApproveButton(model: model, changeRequest: changeRequest, fullWidth: approveIsPrimary, prominent: approveIsPrimary,
+                          compact: compact && !approveIsPrimary)
+        }
+        if model.showsReviewMarks(changeRequest) {
+            ReviewMarkMenu(model: model, key: changeRequest, style: .button)
+        }
+    }
+
+    /// The bottom bar: Review with AI, Approve and the review mark, when any of them applies.
+    private var showsActionBar: Bool {
+        (model.showsReviewWithAI(changeRequest) && model.reviewHandoff == nil) || model.showsApprove(changeRequest)
+            || (model.showsReviewMarks(changeRequest) && model.reviewHandoff != nil)
     }
 
     // MARK: Header
+
+    @ViewBuilder
+    private func headerLeading(_ snapshot: ChangeRequestSnapshot?, kind: ProviderKind, repoPath: String) -> some View {
+        ProviderBadge(kind: kind, size: 36, style: .circle)
+        Text(repoPath)
+            .scaledFont(.system(size: 16, weight: .medium))
+            .foregroundStyle(Theme.textPrimary)
+            .lineLimit(1)
+            // Owner first (N7): "…/payments-api" keeps the part that tells repositories apart.
+            .truncationMode(.head)
+            .help(repoPath)
+            .layoutPriority(1)
+        Text(kind.formattedNumber(changeRequest.number))
+            .scaledFont(.system(size: 16))
+            .foregroundStyle(Theme.textSecondary)
+            .lineLimit(1)
+            .fixedSize()
+            .layoutPriority(2)
+        if let url = snapshot?.summary.webURL {
+            Button {
+                Task { await model.send(.openURL(url)) }
+            } label: {
+                Image(systemName: "arrow.up.right.square")
+            }
+            .buttonStyle(IconButtonStyle(size: 26, filled: false))
+            .help("Open in \(kind.displayName)")
+            .accessibilityLabel("Open in \(kind.displayName)")
+        }
+    }
+
+    @ViewBuilder
+    private var fixAllButton: some View {
+        // Your own pull request with open feedback: one task for all of it (D99). Secondary; the bars keep their one
+        // primary action.
+        if let fixAll = model.fixAllFeedbackOffer(changeRequest) {
+            Button { Task { await model.fixAllFeedback(changeRequest) } } label: {
+                Label(fixAll.shortTitle, systemImage: "wand.and.stars")
+            }
+            .buttonStyle(SecondaryButtonStyle(size: .small))
+            .fixedSize()
+            .help(fixAll.help)
+            .accessibilityLabel(fixAll.buttonTitle)
+            .accessibilityHint(fixAll.help)
+        }
+    }
+
+    @ViewBuilder
+    private var headerTrailing: some View {
+        if let focus {
+            ItemActionsMenu(model: model, item: focus)
+        }
+        if let onClose {
+            Button(action: onClose) { Image(systemName: "xmark") }
+                .buttonStyle(IconButtonStyle(size: 28))
+                // ⌘W is the main menu's Close Tab, which closes this detail too (D73).
+                .help("Close (⌘W)")
+                .accessibilityLabel("Close details")
+        }
+    }
 
     @ViewBuilder
     private func header(_ snapshot: ChangeRequestSnapshot?) -> some View {
         let kind = changeRequest.kind
         let repoPath = snapshot?.summary.repository.fullPath ?? focus?.repoFullPath ?? ""
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                ProviderBadge(kind: kind, size: 36, style: .circle)
-                Text(repoPath)
-                    .scaledFont(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .layoutPriority(1)
-                Text(kind.formattedNumber(changeRequest.number))
-                    .scaledFont(.system(size: 16))
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .layoutPriority(2)
-                if let url = snapshot?.summary.webURL {
-                    Button {
-                        Task { await model.send(.openURL(url)) }
-                    } label: {
-                        Image(systemName: "arrow.up.right.square")
-                    }
-                    .buttonStyle(IconButtonStyle(size: 26, filled: false))
-                    .help("Open in \(kind.displayName)")
-                    .accessibilityLabel("Open in \(kind.displayName)")
+            // Narrow panels move the status pill and Fix all to their own line: beside the repository they squeezed
+            // its name away and pushed the panel wider than its column (D48, D134).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    headerLeading(snapshot, kind: kind, repoPath: repoPath)
+                    Spacer(minLength: 8)
+                    statusPill(snapshot)
+                    fixAllButton
+                    headerTrailing
                 }
-                Spacer(minLength: 8)
-                statusPill(snapshot)
-                if let focus {
-                    ItemActionsMenu(model: model, item: focus)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        headerLeading(snapshot, kind: kind, repoPath: repoPath)
+                        Spacer(minLength: 8)
+                        headerTrailing
+                    }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            statusPill(snapshot)
+                            Spacer(minLength: 0)
+                            fixAllButton
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            statusPill(snapshot)
+                            fixAllButton
+                        }
+                    }
                 }
             }
             .accessibilityElement(children: .contain)
@@ -153,43 +306,63 @@ struct ChangeRequestPanel: View {
 
     @ViewBuilder
     private func conversation(_ snapshot: ChangeRequestSnapshot) -> some View {
-        let tasks: [TaskRecord] = if let focus { model.activeTask(for: focus).map { [$0] } ?? [] }
+        let tasks: [TaskRecord] = if let focus { model.activeConversationTask(for: focus).map { [$0] } ?? [] }
             else { model.tasks(for: snapshot.key).filter { !$0.task.isTerminal } }
         ForEach(tasks) { LinkedTaskCard(model: model, record: $0) }
         let reviewerIDs = Set(snapshot.reviewers.map(\.person.remoteID) + snapshot.reviews.map(\.author.remoteID))
         let checkout = model.mapping(for: snapshot.key.repo)?.checkoutPath
-        if let focus, let threadKey = focus.thread, let thread = snapshot.thread(threadKey) {
+        if let focus, let thread = model.conversationThread(for: focus) {
+            // The whole conversation (replies, threads on the same line, top-level comments) in time order.
+            let unread = model.conversationItems(for: focus).filter(\.isUnread).map(\.createdAt).min()
             ThreadView(thread: thread, providerKind: snapshot.summary.providerKind,
-                       unreadSince: focus.isUnread ? focus.createdAt : nil, currentUserID: snapshot.key.account.remoteUserID,
+                       unreadSince: unread, currentUserID: snapshot.key.account.remoteUserID,
                        now: model.now, reviewers: reviewerIDs, authorID: snapshot.summary.author.remoteID, checkoutPath: checkout,
-                       onOpen: open, showsHeader: false)
+                       onOpen: open, showsHeader: false, codeLines: model.codeLines(for: thread, snapshot: snapshot),
+                       isLoadingCode: isLoadingCode(snapshot), highlightedAnchor: highlighted)
+                .scrollAnchor(Self.anchor(thread.key))
         } else if let focus, let checkKey = focus.check, let check = snapshot.check(checkKey) {
             CheckDetail(model: model, check: check)
-                .padding(14)
-                .cardBackground(Theme.surface)
+                .padding(Theme.cardPadding)
+                .cardBackground()
         } else {
+            // Review with AI's draft comments, each with its code, until posted or discarded (D101).
+            DraftFindingsSection(model: model, snapshot: snapshot)
             if let description = snapshot.description, !description.isEmpty {
                 Card("Description", systemImage: "text.alignleft") {
-                    CommentBody(text: description)
+                    CommentBody(text: description, onOpen: open)
                 }
             }
             ReviewersCard(snapshot: snapshot)
-            let threads = snapshot.threads.sorted { lhs, rhs in
-                if lhs.isUnresolved != rhs.isUnresolved { return lhs.isUnresolved }
-                return lhs.lastActivityAt > rhs.lastActivityAt
+                .focusHighlight(highlighted == Self.reviewersAnchor)
+                .scrollAnchor(Self.reviewersAnchor)
+            // One card per conversation, like the Inbox.
+            let threads = ConversationGrouping.conversations(snapshot).compactMap { group -> ConversationEntry? in
+                ConversationGrouping.merged(group).map { ConversationEntry(thread: $0, keys: group.map(\.key)) }
             }
-            ForEach(threads) { thread in
-                let item = model.state.attention.first { $0.thread == thread.key }
+            .sorted { lhs, rhs in
+                if lhs.thread.isUnresolved != rhs.thread.isUnresolved { return lhs.thread.isUnresolved }
+                return lhs.thread.lastActivityAt > rhs.thread.lastActivityAt
+            }
+            // Identified by the scroll anchor (D66): in the lazy stack `scrollTo` finds a row that is not built yet by
+            // its ForEach identity; the `scrollAnchor` inside it is only there once the row is built.
+            ForEach(threads, id: \.anchor) { entry in
+                // `scrollAnchor` (not `.id`): an `.id` on a ForEach row is never found by `scrollTo`.
+                let (thread, keys) = (entry.thread, entry.keys)
+                let unread = model.state.attention
+                    .filter { item in item.isUnread && item.thread.map(keys.contains) == true }
+                    .map(\.createdAt).min()
                 ThreadView(thread: thread, providerKind: snapshot.summary.providerKind,
-                           unreadSince: item?.isUnread == true ? item?.createdAt : nil, currentUserID: snapshot.key.account.remoteUserID,
+                           unreadSince: unread, currentUserID: snapshot.key.account.remoteUserID,
                            now: model.now, reviewers: reviewerIDs, authorID: snapshot.summary.author.remoteID, checkoutPath: checkout,
-                           onOpen: open)
+                           onOpen: open, codeLines: model.codeLines(for: thread, snapshot: snapshot),
+                           isLoadingCode: isLoadingCode(snapshot), highlightedAnchor: highlighted,
+                           footer: model.showsThreadAI(snapshot.key)
+                               ? AnyView(ThreadAIActions(model: model, changeRequest: snapshot.key, thread: thread)) : nil)
+                    .scrollAnchor(entry.anchor)
                     .padding(.top, 6)
             }
             if threads.isEmpty {
-                Text("No review threads yet.")
-                    .scaledFont(Theme.body)
-                    .foregroundStyle(Theme.textSecondary)
+                NoThreadsYet(model: model, snapshot: snapshot)
             }
         }
     }
@@ -197,318 +370,109 @@ struct ChangeRequestPanel: View {
     private func open(_ url: URL) {
         Task { await model.send(.openURL(url)) }
     }
-}
 
-/// Mark read, acknowledge, snooze, dismiss, show PR details, open in provider.
-struct ItemActionsMenu: View {
-    let model: AppModel
-    let item: AttentionItem
+    // MARK: Focus (D51)
 
-    var body: some View {
-        Menu {
-            Button(item.isUnread ? "Mark as Read" : "Mark as Unread") {
-                Task { await model.send(.markRead(attentionID: item.id, read: item.isUnread)) }
+    static let reviewersAnchor = "reviewers"
+
+    static func anchor(_ key: ThreadKey) -> String { "thread|\(key.id)" }
+
+    /// The scroll anchor showing the request's target: the requested comment (D65) or the conversation card that
+    /// contains the thread, or the reviewers card.
+    private func anchor(for request: DetailFocusRequest, in snapshot: ChangeRequestSnapshot) -> String? {
+        switch request.target {
+        case .reviewers:
+            return focus == nil ? Self.reviewersAnchor : nil
+        case .thread(let key):
+            let shown: ReviewThread? = if let focus { model.conversationThread(for: focus) } else {
+                ConversationGrouping.conversations(snapshot).first { $0.contains { $0.key == key } }
+                    .flatMap(ConversationGrouping.merged)
             }
-            if item.isActionable(now: model.now) {
-                Button("Acknowledge") { Task { await model.send(.acknowledge(attentionID: item.id)) } }
-                Menu("Snooze") {
-                    Button("For 1 Hour") { snooze(model.now.addingTimeInterval(3_600)) }
-                    Button("Until Tomorrow Morning") { snooze(PauseOptions.tomorrowMorning(after: model.now)) }
-                    Button("For a Week") { snooze(model.now.addingTimeInterval(7 * 86_400)) }
-                }
-            }
-            Divider()
-            Button("Show \(item.providerKind.changeRequestAbbreviation) Details") { model.showChangeRequest(item.changeRequest) }
-            Button("Dismiss") { Task { await model.send(.dismissAttention(attentionID: item.id)) } }
-        } label: {
-            Image(systemName: "ellipsis")
-                .scaledFont(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.textSecondary)
-                .frame(width: 28, height: 28)
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("More actions")
-        .accessibilityLabel("More actions")
-    }
-
-    private func snooze(_ until: Date) {
-        Task { await model.send(.snooze(attentionID: item.id, until: until)) }
-    }
-}
-
-/// The large gradient "Fix with AI" split button (or the linked task when one is already active).
-struct FocusActionBar: View {
-    @Bindable var model: AppModel
-    let item: AttentionItem
-
-    var body: some View {
-        if let task = model.activeTask(for: item) {
-            Button {
-                model.showTask(task.id)
-            } label: {
-                HStack(spacing: 10) {
-                    Circle().fill(TaskStateStyle.color(task)).frame(width: 8, height: 8)
-                        .accessibilityHidden(true)
-                    Text("Open task · \(TaskStateStyle.label(task))")
-                    Image(systemName: "arrow.right").scaledFont(.system(size: 13, weight: .semibold))
-                }
-            }
-            .buttonStyle(SecondaryButtonStyle(size: .large, fullWidth: true))
-        } else if case .createTask(let attentionID, let type) = PopoverDerivation.primaryAction(for: item) {
-            AITaskSplitButton(model: model, attentionID: attentionID, defaultType: type)
-        } else {
-            Button {
-                Task { await model.send(.acknowledge(attentionID: item.id)) }
-            } label: {
-                Label("Acknowledge", systemImage: "checkmark")
-            }
-            .buttonStyle(SecondaryButtonStyle(size: .large, fullWidth: true))
-            .disabled(!item.isActionable(now: model.now))
+            return shown.map { Self.anchor(in: $0, commentID: request.commentID) }
         }
     }
-}
 
-/// "✦ Fix with AI | ⌄": the main part creates the default task; the menu picks another task type or the agent.
-struct AITaskSplitButton: View {
-    @Bindable var model: AppModel
-    let attentionID: String
-    let defaultType: TaskType
+    /// The conversation card holding the request's thread (nil for the reviewers card and the focused inbox thread).
+    private func rowAnchor(for request: DetailFocusRequest, in snapshot: ChangeRequestSnapshot) -> String? {
+        guard focus == nil, case .thread(let key) = request.target else { return nil }
+        return ConversationGrouping.conversations(snapshot).first { $0.contains { $0.key == key } }
+            .flatMap(ConversationGrouping.merged).map { Self.anchor($0.key) }
+    }
 
-    var body: some View {
-        HStack(spacing: 0) {
-            Button {
-                start(defaultType)
-            } label: {
-                HStack(spacing: 10) {
-                    SparkleIcon(size: 16)
-                    Text(defaultType.actionTitle)
-                }
-                .scaledFont(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .frame(minHeight: 50)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PlainRowButtonStyle(cornerRadius: 12))
-            .keyboardShortcut(.return, modifiers: .command)
-            .help("\(defaultType.actionTitle) — creates a task for your agent (⌘↩)")
-            .accessibilityHint("Creates a task for your agent. Command-Return")
-            Menu {
-                Section("Task") {
-                    ForEach(TaskType.allCases, id: \.self) { type in
-                        Button(type.menuTitle) { start(type) }
-                    }
-                }
-                Section("Agent") {
-                    ForEach(AgentKind.allCases, id: \.self) { kind in
-                        Toggle(isOn: Binding(get: { model.effectiveAgentKind == kind }, set: { if $0 { model.selectedAgentKind = kind } })) {
-                            Text(model.state.agents.contains { $0.kind == kind } ? kind.shortName : "\(kind.shortName) (not detected)")
-                        }
-                    }
-                }
-            } label: {
-                Image(systemName: "chevron.down")
-                    .scaledFont(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 50)
-                    .frame(minHeight: 50)
-                    .contentShape(Rectangle())
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .frame(width: 50)
-            .frame(maxHeight: .infinity)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(.white.opacity(0.28)).frame(width: 1).accessibilityHidden(true)
-            }
-            .accessibilityLabel("More AI actions")
+    /// The comment's own anchor when the shown conversation `thread` has it, else the conversation's (D65).
+    static func anchor(in thread: ReviewThread, commentID: String?) -> String {
+        if let commentID, thread.comments.contains(where: { $0.id == commentID }) {
+            return ThreadView.commentAnchor(commentID)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.actionGradient))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.2), lineWidth: 1))
-        .shadow(color: Color(hex: 0x3B82F6).opacity(0.3), radius: 12, y: 3)
+        return anchor(thread.key)
     }
 
-    private func start(_ type: TaskType) {
-        Task { await model.createTaskAndShow(attentionID: attentionID, type: type) }
-    }
-}
-
-extension TaskType {
-    /// Menu wording (Fix with AI / Address with AI / Draft reply / Investigate CI).
-    var menuTitle: String {
-        switch self {
-        case .fixReview: "Fix with AI"
-        case .addressSuggestion: "Address with AI"
-        case .draftReply: "Draft reply"
-        case .investigateCI: "Investigate CI"
+    /// Scrolls to the requested thread or approvals once the content is laid out, highlights it for about a
+    /// second, and clears the request.
+    private func consumeFocusRequest(_ snapshot: ChangeRequestSnapshot?, proxy: ScrollViewProxy) async {
+        guard let request = model.detailFocusRequest, request.changeRequestID == changeRequest.id, let snapshot else { return }
+        model.changeRequestTab = .conversation
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled, let anchor = anchor(for: request, in: snapshot) else { return }
+        // The conversation row first (D66): a row the lazy stack has not built yet is found by its ForEach identity;
+        // a comment's anchor inside it only exists once it is built, which the scroll below does.
+        let row = rowAnchor(for: request, in: snapshot) ?? anchor
+        withAnimation(scrollAnimation) { proxy.scrollTo(row, anchor: .top) }
+        // The rest runs on its own: clearing the request changes this task's id, which cancels it.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            // Again once layout has settled: the first scroll is lost when the content was not laid out yet, and
+            // code context arriving after it shifts the target.
+            withAnimation(scrollAnimation) { proxy.scrollTo(anchor, anchor: .top) }
+            withAnimation(Motion.hover) { highlighted = anchor }
+            try? await Task.sleep(for: .seconds(1.2))
+            withAnimation(.easeOut(duration: 0.6)) { if highlighted == anchor { highlighted = nil } }
         }
+        if model.detailFocusRequest?.token == request.token { model.detailFocusRequest = nil }
+    }
+
+    private var scrollAnimation: Animation? { reduceMotion || !animatesFocusScroll ? nil : Motion.smooth }
+
+    /// The diff that gives line comments their code is still to come.
+    private func isLoadingCode(_ snapshot: ChangeRequestSnapshot) -> Bool {
+        model.isLoadingDiff(snapshot) || (model.needsDiff(snapshot) && model.diffFiles(for: snapshot) == nil)
     }
 }
 
-// MARK: - Tabs
-
-struct ChangeRequestFilesTab: View {
-    let snapshot: ChangeRequestSnapshot
-
-    var body: some View {
-        let additions = snapshot.changedFiles.compactMap(\.additions).reduce(0, +)
-        let deletions = snapshot.changedFiles.compactMap(\.deletions).reduce(0, +)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Text("\(snapshot.changedFiles.count) changed file\(snapshot.changedFiles.count == 1 ? "" : "s")")
-                    .foregroundStyle(Theme.textSecondary)
-                Spacer()
-                Text("+\(additions)").foregroundStyle(Theme.mintText)
-                Text("−\(deletions)").foregroundStyle(Theme.criticalText)
-            }
-            .scaledFont(.system(size: 12.5, weight: .medium).monospacedDigit())
-            ChangedFileList(files: snapshot.changedFiles)
-                .padding(14)
-                .cardBackground(Theme.surface)
-        }
-    }
+/// One conversation card in the change request's thread list, identified by its scroll anchor.
+private struct ConversationEntry {
+    var thread: ReviewThread
+    var keys: [ThreadKey]
+    var anchor: String { ChangeRequestPanel.anchor(thread.key) }
 }
 
-struct ChangeRequestChecksTab: View {
+/// The conversation tab of a pull request nobody commented on yet (N14): a standard empty state. "Review with AI"
+/// stays in the action bar below (one primary action, no duplicate here).
+struct NoThreadsYet: View {
     let model: AppModel
     let snapshot: ChangeRequestSnapshot
 
     var body: some View {
-        if snapshot.checks.isEmpty {
-            Text("No checks reported for this \(snapshot.summary.providerKind.changeRequestNoun).")
+        let own = model.isSelfReview(snapshot.key)
+        let noun = snapshot.summary.providerKind.changeRequestNoun
+        VStack(spacing: 10) {
+            Image(systemName: "bubble.left.and.bubble.right")
+                .scaledFont(.system(size: 26, weight: .light))
+                .foregroundStyle(Theme.textTertiary)
+                .accessibilityHidden(true)
+            Text("No review threads yet")
+                .scaledFont(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text(own ? "Reviewers' comments on this \(noun) show up here, each with its code."
+                     : "Comments and review threads on this \(noun) show up here, each with its code.")
                 .scaledFont(Theme.body)
                 .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 380)
         }
-        VStack(spacing: 0) {
-            ForEach(Array(snapshot.checks.enumerated()), id: \.element.id) { index, check in
-                if index > 0 { ThemeDivider() }
-                HStack(spacing: 10) {
-                    CheckStatusIcon(status: check.status)
-                    Text(check.name)
-                        .scaledFont(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                    if check.isRequired == true { Chip(text: "Required") }
-                    Spacer(minLength: 6)
-                    Text(check.summary ?? check.status.displayName)
-                        .scaledFont(.system(size: 12))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1)
-                    if let url = check.detailsURL {
-                        Button {
-                            Task { await model.send(.openURL(url)) }
-                        } label: {
-                            Image(systemName: "arrow.up.right.square")
-                        }
-                        .buttonStyle(IconButtonStyle(size: 24, filled: false))
-                        .help("Open the check in \(snapshot.summary.providerKind.displayName)")
-                        .accessibilityLabel("Open \(check.name)")
-                    }
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("\(check.name)\(check.isRequired == true ? ", required" : ""): \(check.summary ?? check.status.displayName)")
-            }
-        }
-        .cardBackground(Theme.surface)
-        ForEach(snapshot.checks.filter { $0.status.isFailing && $0.key.source != .gitlabPipeline }) { check in
-            CheckDetail(model: model, check: check)
-                .padding(14)
-                .cardBackground(Theme.surface)
-        }
-    }
-}
-
-/// Opened, commits, reviews and comments in time order.
-struct ChangeRequestTimelineTab: View {
-    let snapshot: ChangeRequestSnapshot
-    let now: Date
-
-    private struct Event: Identifiable {
-        var id: String
-        var date: Date
-        var symbol: String
-        var color: Color
-        var title: String
-        var detail: String?
-    }
-
-    private var events: [Event] {
-        var events: [Event] = [Event(id: "opened", date: snapshot.summary.createdAt, symbol: "arrow.triangle.pull", color: Theme.accent,
-                                     title: "\(snapshot.summary.author.displayLabel) opened the \(snapshot.summary.providerKind.changeRequestNoun)",
-                                     detail: "\(snapshot.summary.sourceBranch) → \(snapshot.summary.targetBranch)")]
-        for commit in snapshot.commits {
-            guard let date = commit.authoredAt else { continue }
-            events.append(Event(id: "c-" + commit.sha, date: date, symbol: "smallcircle.filled.circle", color: Theme.textSecondary,
-                                title: commit.title, detail: "\(UIFormat.shortSHA(commit.sha))\(commit.author.map { " · @\($0)" } ?? "")"))
-        }
-        for review in snapshot.reviews {
-            guard let date = review.submittedAt else { continue }
-            let (verb, color): (String, Color) = switch review.state {
-            case .approved: ("approved", Theme.mint)
-            case .changesRequested: ("requested changes", Theme.needs)
-            case .commented: ("reviewed", Theme.accent)
-            case .pending: ("started a review", Theme.textSecondary)
-            case .dismissed: ("had a review dismissed", Theme.textSecondary)
-            }
-            events.append(Event(id: "r-" + review.remoteID, date: date, symbol: "person.crop.circle.badge.checkmark", color: color,
-                                title: "\(review.author.displayLabel) \(verb)", detail: review.body.map(UIFormat.untrustedDisplay)))
-        }
-        for thread in snapshot.threads {
-            for comment in thread.comments {
-                events.append(Event(id: "m-" + comment.id, date: comment.createdAt, symbol: "bubble.left", color: Theme.violet,
-                                    title: "\(comment.author.displayLabel) commented\(thread.anchor.map { " on \($0.path.split(separator: "/").last ?? "")" } ?? "")",
-                                    detail: Presentation.firstLine(comment.body, limit: 90)))
-            }
-        }
-        return events.sorted { $0.date < $1.date }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            let all = events
-            ForEach(Array(all.enumerated()), id: \.element.id) { index, event in
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(spacing: 0) {
-                        Image(systemName: event.symbol)
-                            .scaledFont(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(event.color)
-                            .frame(width: 24, height: 24)
-                            .background(Circle().fill(event.color.opacity(0.14)))
-                        if index < all.count - 1 {
-                            Rectangle().fill(Theme.divider).frame(width: 1.5).frame(maxHeight: .infinity)
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text(event.title)
-                                .scaledFont(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Theme.textPrimary)
-                                .lineLimit(2)
-                            Spacer(minLength: 6)
-                            Text(UIFormat.relative(from: event.date, now: now))
-                                .scaledFont(.system(size: 11.5))
-                                .foregroundStyle(Theme.textTertiary)
-                                .help(UIFormat.dateTime(event.date))
-                        }
-                        if let detail = event.detail, !detail.isEmpty {
-                            Text(detail)
-                                .scaledFont(.system(size: 12))
-                                .foregroundStyle(Theme.textSecondary)
-                                .lineLimit(2)
-                        }
-                    }
-                    .padding(.bottom, 14)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .padding(14)
-        .cardBackground(Theme.surface)
+        .padding(.vertical, 28)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
     }
 }

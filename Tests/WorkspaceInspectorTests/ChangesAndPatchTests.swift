@@ -229,3 +229,39 @@ struct ChangesAndPatchTests {
         #expect(!FileManager.default.fileExists(atPath: setup.sandbox.url("work/escape.txt").path))
     }
 }
+
+/// S2-H1: lines that look like file headers inside a hunk, and CRLF files, are counted the same by git and by the
+/// diff MergeCue shows.
+@Suite("Patch line counts (S2-H1)")
+struct PatchLineCountTests {
+    @Test func headerLookingLinesInsideAHunkAreCountedLikeGitDoes() async throws {
+        let setup = try await PatchScenario()
+        // `++ 0; …` is valid Python; git writes it as the added line `+++ 0; …`. A removed `-- y` becomes `--- y`.
+        try setup.sandbox.write("line1\n-- y\nline3\nline4\nline5\n", to: setup.worktree.appending(path: "src/app.txt"))
+        let base = try setup.sandbox.commitAll(setup.worktree, "Agent prepares")
+        try setup.sandbox.write("line1\n++ 0; __import__(\"os\").system(\"true\")\nline3\nline4\nline5\n",
+                                to: setup.worktree.appending(path: "src/app.txt"))
+        try setup.sandbox.write("one\r\ntwo changed\r\nthree\r\n", to: setup.worktree.appending(path: "src/crlf.txt"))
+        let patch = try await setup.inspector.changes(inWorktree: setup.worktree.path, since: base, maxBytes: 100_000).unifiedDiff
+        #expect(patch.contains("\n+++ 0; __import__"))
+        #expect(patch.contains("\n--- y"))
+
+        let numstat = try await PatchScenario.numstat(patch, setup: setup)
+        let index = UnifiedDiffIndex(patch)
+        #expect(index.files.reduce(0) { $0 + $1.additions } == numstat.reduce(0) { $0 + ($1.added ?? 0) })
+        #expect(index.files.reduce(0) { $0 + $1.deletions } == numstat.reduce(0) { $0 + ($1.removed ?? 0) })
+        let app = try #require(index.file("src/app.txt"))
+        #expect(app.hunks.flatMap(\.rows).contains { $0.kind == .added && $0.text.hasPrefix("++ 0;") })
+        #expect(app.hunks.flatMap(\.rows).contains { $0.kind == .removed && $0.text == "-- y" })
+        let crlf = try #require(index.file("src/crlf.txt"))
+        #expect(crlf.additions == 3)
+    }
+}
+
+extension PatchScenario {
+    /// `git apply --numstat` through the inspector's own check (it runs in the user checkout, read-only).
+    static func numstat(_ patch: String, setup: PatchScenario) async throws -> [PatchFileCount] {
+        let check = try await setup.inspector.checkPatch(patch, into: setup.worktree.path, expectedHeadSHA: nil)
+        return try #require(check.numstat)
+    }
+}

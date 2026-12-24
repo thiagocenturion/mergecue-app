@@ -5,7 +5,7 @@ import MergeCueStore
 extension MergeCueEngine {
     // MARK: Create
 
-    /// "Fix with AI" / "Investigate with AI" / "Draft reply" / "Address with AI": creates a task in
+    /// "Fix now" / "Investigate with AI" / "Draft reply" / "Address with AI": creates a task in
     /// `waiting_for_agent` (the only creation state) from an attention item.
     ///
     /// - `type` overrides `TaskType.inferred(from: item.reason)`.
@@ -33,6 +33,9 @@ extension MergeCueEngine {
     private func performCreate(attentionID: String, type: TaskType?, ruleID: String?) async throws -> TaskID {
         guard let item = try await database.attentionItem(id: attentionID) else {
             throw EngineError.notFound("Attention item \(attentionID)")
+        }
+        if let type, !TaskType.itemTaskTypes.contains(type) {
+            throw EngineError.invalidInput("\(type.displayName) tasks are started from a pull request, not from an inbox item.")
         }
         guard let taskType = type ?? TaskType.inferred(from: item.reason) else {
             throw EngineError.invalidInput("\(item.reason.displayName) items have no agent task. Choose a task type explicitly.")
@@ -79,7 +82,7 @@ extension MergeCueEngine {
         let by = ruleID == nil ? "you" : "rule \(ruleID ?? "")"
         await recordActivity(
             task.id, actor: ruleID == nil ? .user : .system, kind: .created,
-            message: "\(type.displayName) task created by \(by) from \(reason) on \(origin.changeRequestRef.string). Task ready to start — waiting for an agent to claim it.",
+            message: "\(type.displayName) task created by \(by) from \(reason) on \(origin.changeRequestRef.string). Task ready to start, waiting for an agent to claim it.",
             to: task.state,
             data: ruleID.map { ["rule_id": $0] } ?? [:]
         )

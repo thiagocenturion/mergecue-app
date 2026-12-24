@@ -17,7 +17,7 @@ extension MergeCueToolCatalog {
                 code is rejected with validation_failed). Returns {task_id, state, version, lease_id, \
                 lease_expires_at, heartbeat_interval_seconds, checkout?}: keep the lease_id for every later write and \
                 renew it with heartbeat/update_task before it expires. Errors: version_conflict (the task changed or \
-                another agent claimed it — re-read with get_task), terminal_state (finished tasks cannot be \
+                another agent claimed it; re-read with get_task), terminal_state (finished tasks cannot be \
                 resurrected), invalid_transition.
                 """,
             inputSchema: JSONSchema.object([
@@ -47,7 +47,7 @@ extension MergeCueToolCatalog {
             description: """
                 Report a real progress milestone on a claimed task: phase and a short message the owner sees. Renews \
                 the lease. Returns {version, lease_expires_at}; use the returned version as your next \
-                expected_version. Updates are rate limited — report milestones, not every step.
+                expected_version. Updates are rate limited: report milestones, not every step.
                 """,
             inputSchema: JSONSchema.object([
                 "task_id": SchemaFields.taskID(),
@@ -89,7 +89,7 @@ extension MergeCueToolCatalog {
                 Record a test command you actually ran in the worktree: command, its real exit_code, status, \
                 optional counts and bounded output (at most 16 KiB of UTF-8). status passed is rejected \
                 (validation_failed) with a non-zero exit code or failed > 0; use not_run when you could not run \
-                tests — never self-certify tests you did not run. Returns {artifact_id, version}.
+                tests. Never self-certify tests you did not run. Returns {artifact_id, version}.
                 """,
             inputSchema: JSONSchema.object([
                 "task_id": SchemaFields.taskID(),
@@ -112,7 +112,8 @@ extension MergeCueToolCatalog {
                 Hand your finished work to the owner for review; the task becomes ready_for_review. summary is \
                 required. Code tasks need the diff artifact from report_changes in artifact_ids, or \
                 no_changes_reason; draft_reply tasks need proposed_reply (a draft the owner may post after \
-                approval). artifact_ids must belong to this task. Returns {version, state}. This does not publish \
+                approval). Tasks covering several threads take thread_replies, one outcome and reply per thread. \
+                artifact_ids must belong to this task. Returns {version, state}. This does not publish \
                 anything: the owner reviews and approves any push, reply, thread resolution or merge in MergeCue.
                 """,
             inputSchema: JSONSchema.object([
@@ -133,6 +134,18 @@ extension MergeCueToolCatalog {
                     maxItems: IPCLimits.maxKnownRisks
                 ),
                 "no_changes_reason": JSONSchema.string("Why no code change was needed (instead of a diff artifact).", minLength: 1, maxLength: IPCLimits.maxReasonLength),
+                "thread_replies": JSONSchema.array(
+                    "For tasks covering several review threads (attached_items with a thread_id): one entry per thread with "
+                        + "your outcome and the reply to post there. Each reply is posted only if the owner approves it.",
+                    items: JSONSchema.object([
+                        "thread_id": JSONSchema.string("The thread: source.thread_id or an attached item's thread_id.", minLength: 1, maxLength: 256),
+                        "outcome": JSONSchema.string("addressed (fixed or explained), needs_human (the owner should answer), or declined (you disagree; say why).",
+                                                     enumValues: ThreadReplyOutcome.allCases.map(\.rawValue)),
+                        "reply": JSONSchema.string("Reply to the reviewer on that thread.", minLength: 1, maxLength: IPCLimits.maxProposedReplyLength),
+                        "reason": JSONSchema.string("Why, for needs_human or declined (shown to the owner, never posted).", minLength: 1, maxLength: IPCLimits.maxReasonLength),
+                    ], required: ["thread_id", "outcome"]),
+                    maxItems: IPCLimits.maxThreadReplies
+                ),
             ], required: ["task_id", "lease_id", "expected_version", "summary", "artifact_ids"])
         ),
         MergeCueToolDefinition(
@@ -159,8 +172,8 @@ extension MergeCueToolCatalog {
                 Propose an automation rule, e.g. "create a fix_review task when changes are requested on acme/*". \
                 The rule is stored inactive with status pending_activation; only the owner can activate it in the \
                 MergeCue app, and rules can never bypass approval of remote actions. create_task and \
-                request_execution need task_type; notify must not have one. Returns {rule_id, status, preview} — \
-                show the preview to the user.
+                request_execution need task_type; notify must not have one. Returns {rule_id, status, preview}. \
+                Show the preview to the user.
                 """,
             inputSchema: JSONSchema.object([
                 "name": JSONSchema.string("Short rule name.", minLength: 1, maxLength: ProposeRuleParams.maxNameLength),

@@ -62,13 +62,16 @@ final class MCPSession: @unchecked Sendable {
         process.standardInput = toChild
         process.standardOutput = fromChild
         process.standardError = FileHandle.standardError
+        let client = Client(name: clientName, version: "1.0")
+        // The SDK Client spins on a finished stream once the server has exited (e.g. after crash()) until
+        // disconnect(); disconnect as soon as the child is gone, as MCPServerVerifier does in the app.
+        process.terminationHandler = { _ in Task { await client.disconnect() } }
         try process.run()
 
         let transport = StdioTransport(
             input: FileDescriptor(rawValue: fromChild.fileHandleForReading.fileDescriptor),
             output: FileDescriptor(rawValue: toChild.fileHandleForWriting.fileDescriptor)
         )
-        let client = Client(name: clientName, version: "1.0")
         let session = MCPSession(client: client, process: process, label: label, toChild: toChild, fromChild: fromChild)
         session.initializeResult = try await client.connect(transport: transport)
         return session

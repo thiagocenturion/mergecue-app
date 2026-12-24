@@ -29,7 +29,9 @@ struct PresentationTests {
         #expect(model.userFirstName == "Mona")
         let named = AppModel(backend: MergeCuePreview.makeBackend(variant: .standard, now: testNow),
                              initialState: previewState(), environment: .fixed(now: testNow, userFullName: "Thiago Centurion"))
-        #expect(named.userFirstName == "Thiago")
+        // Synthetic data greets its sample account, never the Mac user (recordings and screenshots of demo data).
+        #expect(named.userFirstName == "Mona")
+        #expect(named.ownerProfile.name != "Thiago Centurion")
     }
 
     // MARK: Cards
@@ -51,9 +53,19 @@ struct PresentationTests {
     }
 
     @Test func compactTitlesMatchTheCards() {
-        #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: .investigateCI)) == "Investigate")
-        #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: .fixReview)) == "Fix with AI")
+        #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: .investigateCI)) == "Investigate with AI")
+        #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: .fixReview)) == "Fix now")
         #expect(Presentation.compactTitle(.openTask(TaskID.generate(), title: "Review"), section: .ready) == "Review patch")
+    }
+
+    @Test("One AI action, one label: cards, menus, titles and the board's Failing button agree (D126)")
+    func aiActionLabelsAreTheSameEverywhere() {
+        #expect(TaskType.investigateCI.actionTitle == "Investigate with AI")
+        for type in [TaskType.fixReview, .addressSuggestion, .draftReply, .investigateCI] {
+            #expect(Presentation.compactTitle(.createTask(attentionID: "a", type: type)) == type.actionTitle)
+            #expect(PrimaryAction.createTask(attentionID: "a", type: type).title == type.actionTitle)
+        }
+        #expect(FailingChecksAction.createTask(attentionID: "a").title == TaskType.investigateCI.actionTitle)
     }
 
     // MARK: Handoff honesty
@@ -81,7 +93,7 @@ struct PresentationTests {
         items = Presentation.handoffContext(waiting, state: state)
         let repository = try #require(items.first { $0.kind == .repository })
         #expect(repository.status == .warning)
-        #expect(repository.detail == "Not mapped — map a checkout")
+        #expect(repository.detail == "Not mapped. Map a checkout")
 
         state.changeRequests.removeAll()
         items = Presentation.handoffContext(waiting, state: state)
@@ -97,7 +109,7 @@ struct PresentationTests {
         #expect(repository.detail.contains("GitButler"))
     }
 
-    @Test func trackerShowsAIWorkingOnlyWithAClaim() throws {
+    @Test func trackerShowsInProgressOnlyWithAClaim() throws {
         let state = previewState()
         let working = try #require(state.task(in: .working))
         #expect(Presentation.handoffStep(working) == .working)

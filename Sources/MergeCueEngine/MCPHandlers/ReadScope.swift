@@ -106,7 +106,7 @@ extension MergeCueEngine {
         window.denied = denied ? 1 : 0
         readAuditWindows[key] = window
         readAuditWindows = readAuditWindows.filter { now.timeIntervalSince($0.value.start) < Self.readAuditWindow * 12 }
-        var detail = "MCP reads by \(client.name) (pid \(client.pid)) — started with \(method.rawValue)\(denied ? " (denied)" : "")."
+        var detail = "MCP reads by \(client.name) (pid \(client.pid)), started with \(method.rawValue)\(denied ? " (denied)" : "")."
         if let previous {
             let total = previous.counts.values.reduce(0, +)
             let breakdown = previous.counts.sorted { $0.key < $1.key }.map { "\($0.key)×\($0.value)" }.joined(separator: ", ")

@@ -103,7 +103,7 @@ public struct ResourceProvider: Sendable {
                 name: task.taskID.rawValue,
                 uri: MergeCueResourceURI.task(task.taskID).uri,
                 title: "\(task.taskID.rawValue) · \(task.type.rawValue) · \(task.state.rawValue)",
-                description: "\(task.changeRef.description) — \(String(task.title.prefix(200)))",
+                description: "\(task.changeRef.description): \(String(task.title.prefix(200)))",
                 mimeType: Self.mimeType
             )
         }

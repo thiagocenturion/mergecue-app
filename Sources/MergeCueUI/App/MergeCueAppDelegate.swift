@@ -31,7 +31,8 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
     private var statusController: StatusItemController?
     private var windowController: MainWindowController?
     private var wakeObserver: NSObjectProtocol?
-    private var pendingNotification: (changeRequestID: String?, attentionIDs: [String])?
+    private var activeObserver: NSObjectProtocol?
+    private var pendingNotification: (changeRequestID: String?, attentionIDs: [String], topics: [String])?
     private var isTerminating = false
     private var backendStopped = false
     /// SIGTERM/SIGINT (`kill`, `pkill`, logout scripts) quit through `applicationShouldTerminate`, so the runtime
@@ -85,7 +86,13 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         do {
             backend = try await backendFactory()
         } catch {
-            presentLaunchError(error)
+            if resolveLaunchError(error) {
+                // A new database has no accounts: show the window, not just the menu bar icon.
+                showsWindowOnLaunch = true
+                await launch()
+            } else {
+                NSApp.terminate(nil)
+            }
             return
         }
         self.backend = backend
@@ -110,23 +117,32 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         model.closePopoverHandler = { [weak statusController] in statusController?.closePopover() }
         NSApp.mainMenu = MainMenuBuilder.makeMenu(model: model)
 
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak model] _ in
+            // Back from the checkout in the browser (payments.md P2).
+            Task { @MainActor in await model?.checkPurchaseIfWaiting() }
+        }
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { _ in
+        ) { [weak model] _ in
             Task { await backend.handleSystemWake() }
+            Task { await model?.refreshLicenseIfDue() }
         }
 
+        model.offersScreenGuides = true
         await model.start()
         let needsOnboarding = offersOnboarding && backend.mode == .live && model.state.accounts.isEmpty
             && !UserDefaults.standard.bool(forKey: LaunchPreferences.onboardingCompletedKey)
         if needsOnboarding {
             model.showOnboarding()
-        } else if showsWindowOnLaunch {
-            model.showScreen(.inbox)
+        } else if showsWindowOnLaunch || !model.installLocation.isInstalled {
+            // Opened from the disk image (F2): show the window, so the move-to-Applications banner is seen at launch.
+            model.showScreen(.inbox, offersGuide: pendingNotification == nil)
         }
         if let pending = pendingNotification {
             pendingNotification = nil
-            model.openNotification(changeRequestID: pending.changeRequestID, attentionIDs: pending.attentionIDs)
+            model.openNotification(changeRequestID: pending.changeRequestID, attentionIDs: pending.attentionIDs, topics: pending.topics)
         }
     }
 
@@ -160,6 +176,7 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
     public func applicationWillTerminate(_ notification: Notification) {
         model?.stop()
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        if let activeObserver { NotificationCenter.default.removeObserver(activeObserver) }
     }
 
     /// Opens the main window (e.g. from a notification or URL handler).
@@ -219,25 +236,34 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
 
     // MARK: Launch errors
 
-    private func presentLaunchError(_ error: any Error) {
+    /// Explains why MergeCue can't open. Returns true when the owner chose a way out and launching can be tried again.
+    private func resolveLaunchError(_ error: any Error) -> Bool {
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+        let problem = LaunchProblem(error, otherCopyIsRunning: !others.isEmpty)
         NSApp.activate()
-        let alert = NSAlert()
-        if case RuntimeError.alreadyRunning(let socketPath)? = error as? RuntimeError {
-            alert.messageText = "MergeCue is already running"
-            alert.informativeText = "Another copy of MergeCue is serving the local agent channel (\(socketPath)). Use the MergeCue icon in the menu bar, or quit the other copy and open MergeCue again."
-            alert.addButton(withTitle: "Quit")
-            alert.runModal()
-            let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-                .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
-            others.first?.activate()
-        } else {
-            alert.alertStyle = .critical
-            alert.messageText = "MergeCue couldn't start"
-            alert.informativeText = SecretRedactor.redact((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
-            alert.addButton(withTitle: "Quit")
-            alert.runModal()
+        while true {
+            let alert = NSAlert()
+            alert.alertStyle = problem.isCritical ? .critical : .warning
+            alert.messageText = problem.title
+            alert.informativeText = problem.message
+            for action in problem.actions { alert.addButton(withTitle: action.title) }
+            let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            switch problem.actions.indices.contains(index) ? problem.actions[index] : .quit {
+            case .startNewDatabase(let path):
+                do {
+                    try MergeCueRuntime.setAsideDatabase(atPath: path)
+                    return true
+                } catch {
+                    return resolveLaunchError(error)
+                }
+            case .showInFinder(let path):
+                NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: path)])
+            case .quit:
+                if case RuntimeError.alreadyRunning? = error as? RuntimeError { others.first?.activate() }
+                return false
+            }
         }
-        NSApp.terminate(nil)
     }
 
     // MARK: Notifications
@@ -248,8 +274,9 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         let changeRequestID = info[UserNotificationDeliverer.Keys.changeRequestID] as? String
             ?? (info[UserNotificationDeliverer.Keys.deepLink] as? String).flatMap(Self.changeRequestID(fromDeepLink:))
         let attentionIDs = info[UserNotificationDeliverer.Keys.attentionItemIDs] as? [String] ?? []
+        let topics = info[UserNotificationDeliverer.Keys.topics] as? [String] ?? []
         await MainActor.run {
-            self.openNotification(changeRequestID: changeRequestID, attentionIDs: attentionIDs)
+            self.openNotification(changeRequestID: changeRequestID, attentionIDs: attentionIDs, topics: topics)
         }
     }
 
@@ -265,16 +292,17 @@ public final class MergeCueAppDelegate: NSObject, NSApplicationDelegate, UNUserN
         return id.isEmpty ? nil : id
     }
 
-    private func openNotification(changeRequestID: String?, attentionIDs: [String]) {
+    private func openNotification(changeRequestID: String?, attentionIDs: [String], topics: [String]) {
         guard let model else {
-            pendingNotification = (changeRequestID, attentionIDs)
+            pendingNotification = (changeRequestID, attentionIDs, topics)
             return
         }
-        model.openNotification(changeRequestID: changeRequestID, attentionIDs: attentionIDs)
+        model.openNotification(changeRequestID: changeRequestID, attentionIDs: attentionIDs, topics: topics)
     }
 }
 
-/// The main menu: app menu, Edit (text editing in fields), View (⌘1–⌘5, ⌘R) and Window.
+/// The main menu: app menu (About, Check for Updates), File (close tab, all tabs or the window), Edit (text editing in
+/// fields), View (⌘1–⌘6, ⌘R), Window and Help (help, support, legal pages, acknowledgements).
 enum MainMenuBuilder {
     static func makeMenu(model: AppModel) -> NSMenu {
         let main = NSMenu()
@@ -282,6 +310,9 @@ enum MainMenuBuilder {
         let appItem = NSMenuItem()
         let appMenu = NSMenu(title: "MergeCue")
         appMenu.addItem(MenuItemFactory.item(title: "About MergeCue") { model.showSettings(.about) })
+        if AppMenuContent.showsCheckForUpdates(model.configuration) {
+            appMenu.addItem(MenuItemFactory.item(title: "Check for Updates…") { model.checkForUpdatesFromMenu() })
+        }
         appMenu.addItem(.separator())
         appMenu.addItem(MenuItemFactory.item(title: "Settings…", key: ",") { model.showSettings() })
         appMenu.addItem(.separator())
@@ -294,6 +325,21 @@ enum MainMenuBuilder {
         appMenu.addItem(NSMenuItem(title: "Quit MergeCue", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         appItem.submenu = appMenu
         main.addItem(appItem)
+
+        let fileItem = NSMenuItem()
+        let file = NSMenu(title: "File")
+        // ⌘W closes the open detail tab and, with none open, the window, as in a browser (D73).
+        file.addItem(MenuItemFactory.item(title: "Close Tab", key: "w") {
+            if NSApp.keyWindow?.windowController is MainWindowController, model.closeCurrentDetail() { return }
+            NSApp.sendAction(#selector(NSWindow.performClose(_:)), to: nil, from: nil)
+        })
+        file.addItem(MenuItemFactory.item(title: "Close All Tabs", key: "w", modifiers: [.command, .option]) {
+            guard NSApp.keyWindow?.windowController is MainWindowController else { return }
+            model.closeAllDetailTabs()
+        })
+        file.addItem(NSMenuItem(title: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "W"))
+        fileItem.submenu = file
+        main.addItem(fileItem)
 
         let editItem = NSMenuItem()
         let edit = NSMenu(title: "Edit")
@@ -315,6 +361,7 @@ enum MainMenuBuilder {
             view.addItem(MenuItemFactory.item(title: screen.title, key: String(screen.shortcutDigit)) { model.showScreen(screen) })
         }
         view.addItem(.separator())
+        view.addItem(MenuItemFactory.item(title: "Search Inbox", key: "k") { model.searchInbox() })
         view.addItem(MenuItemFactory.item(title: "Refresh", key: "r") { Task { await model.refresh() } })
         viewItem.submenu = view
         main.addItem(viewItem)
@@ -322,10 +369,15 @@ enum MainMenuBuilder {
         let windowItem = NSMenuItem()
         let window = NSMenu(title: "Window")
         window.addItem(NSMenuItem(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
-        window.addItem(NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
         windowItem.submenu = window
         main.addItem(windowItem)
         NSApp.windowsMenu = window
+
+        let helpItem = NSMenuItem()
+        let help = AppMenuContent.helpMenu(model: model)
+        helpItem.submenu = help
+        main.addItem(helpItem)
+        NSApp.helpMenu = help
         return main
     }
 }

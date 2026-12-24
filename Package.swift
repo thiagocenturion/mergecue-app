@@ -22,10 +22,12 @@ let package = Package(
         .library(name: "MergeCueMCPServer", targets: ["MergeCueMCPServer"]),
         .library(name: "MergeCueRuntime", targets: ["MergeCueRuntime"]),
         .library(name: "MergeCueUI", targets: ["MergeCueUI"]),
+        .library(name: "MergeCueLicensing", targets: ["MergeCueLicensing"]),
         .executable(name: "mergecue-mcp", targets: ["mergecue-mcp"]),
         .executable(name: "mergecue-agent-sim", targets: ["mergecue-agent-sim"]),
         .executable(name: "mergecue-snapshots", targets: ["mergecue-snapshots"]),
         .executable(name: "mergecue-demo-host", targets: ["mergecue-demo-host"]),
+        .executable(name: "mergecue-diagnose", targets: ["mergecue-diagnose"]),
     ],
     dependencies: [
         .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.1"),
@@ -44,6 +46,7 @@ let package = Package(
             linkerSettings: [.linkedFramework("Security")]
         ),
         .target(name: "MergeCueIPC", dependencies: ["MergeCueCore"]),
+        .target(name: "MergeCueLicensing", dependencies: ["MergeCueCore", "MergeCueNetworking"]),
 
         // MARK: Providers
         .target(name: "GitHubAdapter", dependencies: ["MergeCueCore", "MergeCueNetworking"]),
@@ -75,7 +78,7 @@ let package = Package(
         // MARK: UI
         .target(
             name: "MergeCueUI",
-            dependencies: ["MergeCueCore", "MergeCueEngine", "MergeCueRuntime", "AgentHandoff", "WorkspaceInspector"],
+            dependencies: ["MergeCueCore", "MergeCueEngine", "MergeCueRuntime", "AgentHandoff", "WorkspaceInspector", "MergeCueLicensing"],
             resources: [.process("Resources")],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
@@ -85,6 +88,10 @@ let package = Package(
         .executableTarget(
             name: "mergecue-agent-sim",
             dependencies: ["MergeCueCore", "MergeCueIPC", "MergeCueFixtures", mcp]
+        ),
+        .executableTarget(
+            name: "mergecue-diagnose",
+            dependencies: ["MergeCueRuntime", "MergeCueCore", "MergeCueNetworking", "MergeCueStore"]
         ),
         .executableTarget(
             name: "mergecue-demo-host",
@@ -101,6 +108,7 @@ let package = Package(
         .testTarget(name: "MergeCueStoreTests", dependencies: ["MergeCueStore"]),
         .testTarget(name: "MergeCueNetworkingTests", dependencies: ["MergeCueNetworking"]),
         .testTarget(name: "MergeCueIPCTests", dependencies: ["MergeCueIPC"]),
+        .testTarget(name: "MergeCueLicensingTests", dependencies: ["MergeCueLicensing", "MergeCueCore", "MergeCueNetworking"]),
         .testTarget(name: "GitHubAdapterTests", dependencies: ["GitHubAdapter", "MergeCueFixtures"]),
         .testTarget(name: "GitLabAdapterTests", dependencies: ["GitLabAdapter", "MergeCueFixtures"]),
         .testTarget(name: "BitbucketCloudAdapterTests", dependencies: ["BitbucketCloudAdapter", "MergeCueFixtures"]),
@@ -119,7 +127,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MergeCueUITests",
-            dependencies: ["MergeCueUI", "MergeCueRuntime", "MergeCueEngine", "MergeCueCore", "AgentHandoff"]
+            dependencies: ["MergeCueUI", "MergeCueRuntime", "MergeCueEngine", "MergeCueCore", "AgentHandoff", "MergeCueLicensing"]
         ),
         .testTarget(
             name: "IntegrationTests",

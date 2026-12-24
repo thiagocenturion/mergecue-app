@@ -28,6 +28,12 @@ struct ReadinessTests {
         #expect(evaluate(draft: true) == .checksGreen)
     }
 
+    @Test func conflictsBlockHoweverGreenTheChecksAre() {
+        #expect(evaluate(merge: "DIRTY", mergeable: "CONFLICTING") == .blocked(reasons: ["Merge conflicts"]))
+        #expect(evaluate(merge: "UNKNOWN", mergeable: "CONFLICTING") == .blocked(reasons: ["Merge conflicts"]))
+        #expect(evaluate(draft: true, merge: "DIRTY", mergeable: "CONFLICTING") == .blocked(reasons: ["Draft", "Merge conflicts"]))
+    }
+
     @Test func blockedReasons() {
         #expect(evaluate(merge: "BLOCKED", decision: "CHANGES_REQUESTED", unresolved: 2, checks: .failing)
             == .blocked(reasons: ["Changes requested", "2 unresolved threads", "Checks failing"]))

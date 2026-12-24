@@ -29,6 +29,7 @@ extension MergeCueEngine {
         case .retry: .retried
         case .reopen: .reopened
         case .unblock: .unblocked
+        case .startManually: .startedManually
         }
     }
 
@@ -89,6 +90,7 @@ extension MergeCueEngine {
         )
         do {
             try await database.appendActivity(activity)
+            dropFinishedDetails(taskID)
         } catch {
             log.error("activity write failed for \(taskID): \(error)")
         }

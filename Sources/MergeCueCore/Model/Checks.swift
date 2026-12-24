@@ -101,6 +101,28 @@ public struct CheckRun: Codable, Sendable, Hashable, Identifiable {
     }
 
     public var id: String { key.id }
+
+    /// The runs that decide the change request's CI state (D84): for each check (same source, same workflow and same
+    /// name) a run that a strictly newer run replaced no longer counts, so a re-run or a later run that passed
+    /// supersedes the earlier failure. Runs with the same (or no) time are all kept: nothing says which is newer.
+    /// Order is kept. Providers list both: GitHub's rollup has every run of a job on the head.
+    public static func currentRuns(_ checks: [CheckRun]) -> [CheckRun] {
+        var newest: [String: Date] = [:]
+        for check in checks {
+            newest[check.identity] = max(newest[check.identity] ?? .distantPast, check.recency)
+        }
+        return checks.filter { $0.recency >= (newest[$0.identity] ?? .distantPast) }
+    }
+
+    /// What makes two runs the same check: source, workflow (GitHub Actions) and name.
+    var identity: String {
+        [key.source.rawValue, logLocator["workflow"] ?? "", name].joined(separator: "\u{1F}")
+    }
+
+    /// When the run last did something (its start or completion).
+    var recency: Date {
+        max(startedAt ?? .distantPast, completedAt ?? .distantPast)
+    }
 }
 
 /// Aggregate CI state for a change request head.
@@ -108,8 +130,10 @@ public enum AggregateCheckState: String, Codable, Sendable, CaseIterable {
     case none, pending, passing, failing
 
     /// Shared aggregation rule: no checks → `none`; any failing → `failing`; any queued/in-progress/unknown →
-    /// `pending`; otherwise `passing` (`cancelled` and `stale` checks are ignored unless nothing else exists).
-    public static func aggregate(_ checks: [CheckRun]) -> AggregateCheckState {
+    /// `pending`; otherwise `passing` (`cancelled` and `stale` checks are ignored unless nothing else exists). Only
+    /// the newest run of each check counts (`CheckRun.currentRuns`, D84).
+    public static func aggregate(_ all: [CheckRun]) -> AggregateCheckState {
+        let checks = CheckRun.currentRuns(all)
         guard !checks.isEmpty else { return .none }
         if checks.contains(where: { $0.status.isFailing }) { return .failing }
         if checks.contains(where: { $0.status.isPending || $0.status == .unknown }) { return .pending }

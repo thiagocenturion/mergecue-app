@@ -36,13 +36,39 @@ struct BitbucketChecksMapper: Sendable {
         return Int(digits)
     }
 
+    /// The status name of a Pipelines run without its build number ("Pipeline #103 for x" → "Pipeline for x"), so
+    /// runs of the same pipeline can be compared.
+    static func pipelineRunFamily(_ name: String?) -> String? {
+        guard let name, let range = name.range(of: #"#\d+"#, options: .regularExpression) else { return nil }
+        return name.replacingCharacters(in: range, with: "").replacingOccurrences(of: "  ", with: " ")
+    }
+
+    /// Statuses Pipelines mirrors for runs that a newer build of the same pipeline (same name apart from the build
+    /// number) replaced (D84). Each run has its own status key, so without this an old failed build stayed failing
+    /// next to the build that passed.
+    static func supersededPipelineStatuses(_ statuses: [BBCommitStatus]) -> Set<Int> {
+        var newestBuild: [String: Int] = [:]
+        var builds: [(family: String, build: Int)] = []
+        for status in statuses where status.url?.contains("pipelines") == true {
+            guard let build = pipelineBuildNumber(inStatusURL: status.url), let family = pipelineRunFamily(status.name) else { continue }
+            builds.append((family, build))
+            newestBuild[family] = max(newestBuild[family] ?? build, build)
+        }
+        return Set(builds.filter { $0.build < (newestBuild[$0.family] ?? $0.build) }.map(\.build))
+    }
+
     /// One check per status key (latest `updated_on` wins). Statuses mirrored by Bitbucket Pipelines for a pipeline
-    /// that was fetched are dropped (its steps are reported instead). A status reported for another commit than the
-    /// current head is marked `stale`.
+    /// that was fetched are dropped (its steps are reported instead), and so are those of a run a newer build of the
+    /// same pipeline replaced. A status reported for another commit than the current head is marked `stale`.
     func checks(fromStatuses statuses: [BBCommitStatus], fetchedPipelineBuildNumbers: Set<Int>) -> [CheckRun] {
         var latest: [String: BBCommitStatus] = [:]
         var order: [String] = []
+        let superseded = Self.supersededPipelineStatuses(statuses)
         for status in statuses {
+            if status.url?.contains("pipelines") == true, let build = Self.pipelineBuildNumber(inStatusURL: status.url),
+               superseded.contains(build) {
+                continue
+            }
             let key = status.key ?? status.name ?? status.url ?? ""
             guard !key.isEmpty else { continue }
             if let build = Self.pipelineBuildNumber(inStatusURL: status.url), fetchedPipelineBuildNumbers.contains(build),
@@ -236,7 +262,7 @@ enum BitbucketReadiness {
         let aggregate = AggregateCheckState.aggregate(checks)
         switch aggregate {
         case .failing:
-            let failing = checks.filter(\.status.isFailing).map(\.name)
+            let failing = CheckRun.currentRuns(checks).filter(\.status.isFailing).map(\.name)
             reasons.append("Failing checks: " + failing.joined(separator: ", "))
         case .pending:
             reasons.append("Checks still running")

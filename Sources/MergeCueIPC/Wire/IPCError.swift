@@ -19,6 +19,9 @@ public enum IPCErrorCode: String, Codable, Sendable, CaseIterable, Hashable {
     case unsupported
     case protocolVersion = "protocol_version"
     case internalError = "internal_error"
+    /// The owner turned MergeCue's agent integration off or to prompts only (Settings ▸ Agents), or the license
+    /// does not include the MCP task loop.
+    case agentIntegrationDisabled = "agent_integration_disabled"
 
     /// Unknown codes (a newer app talking to an older client) decode as `internalError` instead of failing the
     /// whole response, so the message still reaches the agent.

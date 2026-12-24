@@ -70,6 +70,23 @@ extension GitHubProvider {
         )
     }
 
+    /// `POST /repos/{o}/{r}/pulls/{n}/reviews` with `event: APPROVE` and `commit_id` = the head the user saw. GitHub
+    /// answers 422 when that commit is no longer the head (→ `ProviderError.conflict`, nothing approved) (D59).
+    public func approve(_ changeRequest: ChangeRequestKey, expectedHeadSHA: String) async throws {
+        guard !expectedHeadSHA.isEmpty else {
+            throw ProviderError.invalidRequest("Approving needs the head commit you reviewed.")
+        }
+        let repo = try Self.repoAPIPath(try await repositoryPath(changeRequest.repo))
+        do {
+            _ = try await client.send(
+                "POST", "\(repo)/pulls/\(changeRequest.number)/reviews",
+                json: RESTApprovePayload(event: "APPROVE", commitID: expectedHeadSHA)
+            )
+        } catch ProviderError.invalidRequest {
+            throw ProviderError.conflict("The pull request changed since you looked at it. Refresh and review the new commits.")
+        }
+    }
+
     /// `PUT /repos/{o}/{r}/pulls/{n}/merge` with `sha` = `expectedHeadSHA`; GitHub answers 409 when the head moved
     /// (→ `ProviderError.conflict`).
     public func merge(_ changeRequest: ChangeRequestKey, expectedHeadSHA: String) async throws {
@@ -80,5 +97,43 @@ extension GitHubProvider {
         _ = try await client.send(
             "PUT", "\(repo)/pulls/\(changeRequest.number)/merge", json: RESTMergePayload(sha: expectedHeadSHA)
         )
+    }
+}
+
+extension GitHubProvider {
+    /// `POST /repos/{o}/{r}/pulls/{n}/comments` with `commit_id` = the head the line numbers belong to, `path`,
+    /// `line` and `side: RIGHT` (D101). GitHub answers 422 when the line is not in the diff of that commit, or the
+    /// commit is not part of the pull request (→ `ProviderError.conflict`, nothing posted).
+    public func createReviewComment(_ comment: NewLineComment, on changeRequest: ChangeRequestKey) async throws -> ReviewComment {
+        guard !comment.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ProviderError.invalidRequest("A comment cannot be empty.")
+        }
+        guard !comment.headSHA.isEmpty else {
+            throw ProviderError.invalidRequest("A line comment needs the head commit its line numbers belong to.")
+        }
+        let repo = try Self.repoAPIPath(try await repositoryPath(changeRequest.repo))
+        do {
+            let created = try await client.sendJSON(
+                RESTReviewComment.self, "POST", "\(repo)/pulls/\(changeRequest.number)/comments",
+                json: RESTLineCommentPayload(body: comment.body, commitID: comment.headSHA, path: comment.path, line: comment.line, side: "RIGHT")
+            )
+            return GitHubMapping.replyComment(created)
+        } catch ProviderError.invalidRequest {
+            throw ProviderError.conflict("GitHub refused the comment: \(comment.path):\(comment.line) is not in the pull request's diff at \(comment.headSHA.prefix(12)). Refresh and review the new commits.")
+        }
+    }
+}
+
+/// `POST /pulls/{n}/comments` body of a new line comment.
+struct RESTLineCommentPayload: Encodable, Sendable {
+    var body: String
+    var commitID: String
+    var path: String
+    var line: Int
+    var side: String
+
+    enum CodingKeys: String, CodingKey {
+        case body, path, line, side
+        case commitID = "commit_id"
     }
 }

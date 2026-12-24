@@ -6,3 +6,7 @@ UI resources loaded through Bundle.module (SwiftPM and the app bundle).
 - "-dot" variants carry the mint signal dot (something needs you or is ready).
 These are coloured images, not templates: MenuBarIcon picks the variant from the status button's effective
 appearance at draw time.
+
+Guides/guide-<case>-light|dark.mp4 and .jpg: the use case videos and stills of the first-visit screen guides (D132).
+Sample data, recorded from the website's own scenes. When a scene changes, record again with
+docs/launch/gtm/capture-loops.mjs --guides, then encode with scripts/encode-guides.sh.

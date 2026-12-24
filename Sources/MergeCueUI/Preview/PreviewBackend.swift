@@ -12,6 +12,11 @@ public nonisolated enum PreviewVariant: String, Sendable, Hashable, CaseIterable
     case allCaughtUp
     /// First launch: no accounts connected.
     case noAccounts
+    /// The standard data plus 90 synthetic pull/merge requests with many threads each (list performance, D63).
+    case large
+    /// Website clips and screenshots: one fictional payments team on three providers, a polished story per use case
+    /// (see `Preview/Marketing/`). Still preview data, with the badge.
+    case marketing
 
     public var id: String { rawValue }
 }
@@ -47,6 +52,8 @@ public actor PreviewBackend: AppBackend {
     let logs: [String: LogExcerpt]
     var previews: [String: ActionPreview] = [:]
     var completedActions: [TaskID: Set<RemoteActionKind>] = [:]
+    /// Per-thread actions performed or declined ("post_reply:<thread id>"), for results with several replies (D99).
+    var settledTargets: [TaskID: Set<String>] = [:]
     var activityCounter = 0
     let clock: @Sendable () -> Date
     private let broadcaster = ChangeBroadcaster()
@@ -59,7 +66,7 @@ public actor PreviewBackend: AppBackend {
         self.clock = now
         let world = PreviewWorld(now: now())
         self.state = world.makeState(variant: variant)
-        self.logs = variant == .noAccounts ? [:] : world.makeCatalog().logs
+        self.logs = world.logs(variant: variant)
     }
 
     /// The initial state of a variant, built synchronously (snapshots render without awaiting the actor).
@@ -72,6 +79,11 @@ public actor PreviewBackend: AppBackend {
         PreviewWorld(now: now).makeCatalog().logs
     }
 
+    /// The CI log excerpts of `variant` keyed by `CheckKey.id`.
+    public nonisolated static func logExcerpts(variant: PreviewVariant, now: Date) -> [String: LogExcerpt] {
+        PreviewWorld(now: now).logs(variant: variant)
+    }
+
     public func loadState() async -> AppState { state }
 
     public nonisolated func changes() -> AsyncStream<Void> { broadcaster.stream() }
@@ -81,6 +93,8 @@ public actor PreviewBackend: AppBackend {
     }
 
     public func perform(_ command: AppCommand) async throws -> AppCommandResult {
+        // Browser sign-in: a short simulated wait for the approval (cancellable like the real one).
+        if case .finishDeviceSignIn = command { try await Task.sleep(for: .seconds(3)) }
         let result = try execute(command)
         if command.mutatesState { broadcaster.notify() }
         return result
@@ -98,8 +112,8 @@ nonisolated extension AppCommand {
     /// Whether the command can change `AppState` (read-only commands don't notify observers).
     var mutatesState: Bool {
         switch self {
-        case .copyHandoffCommand, .openInAgent, .loadCheckLog, .openURL, .requestActionPreview, .prepareAgentRegistration,
-             .findCheckouts, .exportDatabase, .requestNotificationPermission: false
+        case .copyHandoffCommand, .openInAgent, .openPromptInAgent, .openReviewInAgent, .openThreadPromptInAgent, .loadCheckLog, .loadDiff, .cachedCheckLog, .cachedDiff, .openURL, .requestActionPreview, .requestFindingsPreview, .prepareAgentRegistration,
+             .findCheckouts, .exportDatabase, .requestNotificationPermission, .beginDeviceSignIn: false
         default: true
         }
     }

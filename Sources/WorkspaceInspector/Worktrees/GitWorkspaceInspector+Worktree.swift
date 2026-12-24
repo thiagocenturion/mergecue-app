@@ -61,6 +61,11 @@ extension GitWorkspaceInspector {
         )
     }
 
+    /// L2: checking out a pull request's tree runs no filter driver its `.gitattributes` asks for (the drivers are
+    /// neutralized with `neutralizedFilterConfig`), and git-lfs, if it still runs, leaves pointer files instead of
+    /// downloading from a server a `.lfsconfig` in the pull request could name. The agent can `git lfs pull`.
+    static let checkoutEnvironment = ["GIT_LFS_SKIP_SMUDGE": "1"]
+
     // MARK: Linked worktree
 
     private func prepareLinkedWorktree(
@@ -75,7 +80,9 @@ extension GitWorkspaceInspector {
             throw WorkspaceError.headMismatch(expected: expected, actual: sha)
         }
         let added = try await git(
-            ["worktree", "add", "--detach", "--quiet", "--", destination, sha], in: context.topLevel
+            ["worktree", "add", "--detach", "--quiet", "--", destination, sha], in: context.topLevel,
+            extraEnvironment: Self.checkoutEnvironment,
+            extraConfig: try await neutralizedFilterConfig(in: context.topLevel)
         )
         guard added.succeeded else {
             _ = try? await git(["worktree", "remove", "--force", "--", destination], in: context.topLevel)
@@ -132,7 +139,10 @@ extension GitWorkspaceInspector {
             if let expected = request.fetch.expectedSHA, !Self.sameCommit(expected, sha) {
                 throw WorkspaceError.headMismatch(expected: expected, actual: sha)
             }
-            try await gitChecked(["checkout", "--quiet", "--detach", sha], in: destination)
+            try await gitChecked(
+                ["checkout", "--quiet", "--detach", sha], in: destination,
+                extraEnvironment: Self.checkoutEnvironment, extraConfig: try await neutralizedFilterConfig(in: destination)
+            )
             let gitDir = Self.canonicalPath((destination as NSString).appendingPathComponent(".git"))
             return PreparedWorktree(
                 path: destination, baseSHA: sha, localRef: localRef, gitDirs: WorktreeGitDirs(gitDir: gitDir, commonDir: gitDir)

@@ -4,6 +4,7 @@ import MergeCueCore
 import MergeCueFixtures
 import MergeCueIPC
 import MergeCueNetworking
+import SQLite3
 import Testing
 @testable import MergeCueRuntime
 
@@ -47,6 +48,10 @@ struct DemoScenarioTests {
         let a = try DemoRepository.prepare(in: first)
         let b = try DemoRepository.prepare(in: second)
         #expect(a.headSHA == b.headSHA && a.baseSHA == b.baseSHA)
+        // Demo mode without git reports exactly these SHAs (F6).
+        #expect(a.baseSHA == DemoRepository.knownBaseSHA, "\(a.baseSHA)")
+        #expect(a.headSHA == DemoRepository.knownHeadSHA, "\(a.headSHA)")
+        #expect(a.isOnDisk)
         #expect(a.headSHA != a.baseSHA)
         // Reused on relaunch.
         #expect(try DemoRepository.prepare(in: first).headSHA == a.headSHA)
@@ -82,6 +87,20 @@ struct DemoScenarioTests {
         #expect(reloaded.steps == scenario.steps)
         #expect(DemoScenario.accounts.filter { !$0.isDemo }.isEmpty)
         #expect(Set(DemoScenario.accounts.map(\.kind)) == Set(ProviderKind.allCases))
+    }
+
+    /// F6: a Mac without the Command Line Tools still gets the demo, with the same SHAs and no checkout on disk;
+    /// nothing runs git (which would open Apple's install dialog).
+    @Test func demoStartsWithoutGit() throws {
+        let home = try makeTemporaryHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let scenario = try DemoScenario(directory: home, git: URL(filePath: "/nonexistent/git"), gitAvailable: false)
+        #expect(scenario.repository.baseSHA == DemoRepository.knownBaseSHA)
+        #expect(scenario.repository.headSHA == DemoRepository.knownHeadSHA)
+        #expect(!scenario.repository.isOnDisk)
+        #expect(throws: DemoRepository.Failure.gitMissing) { try scenario.simulateForcePush(.github) }
+        scenario.advance([.github])
+        #expect(scenario.step(for: .github) == 1)
     }
 
     @Test func transportRewritesFixtureSHAsBothWays() async throws {
@@ -142,6 +161,46 @@ struct RuntimeLifecycleTests {
         #expect(!(await runtime.ipcStatus().isRunning))
         await #expect(throws: IPCError.self) { _ = try await client.ping() }
         #expect(runtime.loginItemStatus() == .unavailable)
+    }
+
+    /// The file opens, and the damage only shows when the demo reads its accounts.
+    @Test func damageInTheDemosAccountsIsReportedTooAndANewOneOpens() async throws {
+        let home = try makeTemporaryHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let paths = MergeCuePaths(root: home, fallbackSocketParent: home)
+        let options = RuntimeOptions(credentials: InMemoryCredentialStore(), monitorsNetwork: false, mappingSearchRoots: [])
+        _ = try await MergeCueRuntime.makeDemo(paths: paths, appVersion: "9.9.9", options: options)
+
+        let demoPaths = MergeCuePaths(root: paths.root.appending(path: "demo", directoryHint: .isDirectory), socketOverride: paths.socket)
+        let path = MergeCuePaths.fileSystemPath(demoPaths.database)
+        var handle: OpaquePointer?
+        try #require(sqlite3_open(path, &handle) == SQLITE_OK)
+        let damage = "UPDATE accounts SET data = 'not an account'; PRAGMA wal_checkpoint(TRUNCATE);"
+        let damaged = sqlite3_exec(handle, damage, nil, nil, nil)
+        sqlite3_close_v2(handle)
+        try #require(damaged == SQLITE_OK)
+
+        await #expect(throws: RuntimeError.databaseDamaged(path: path, isDemo: true)) {
+            _ = try await MergeCueRuntime.makeDemo(paths: paths, appVersion: "9.9.9", options: options)
+        }
+        try MergeCueRuntime.setAsideDatabase(atPath: path)
+        _ = try await MergeCueRuntime.makeDemo(paths: paths, appVersion: "9.9.9", options: options)
+    }
+
+    @Test func aDamagedDatabaseIsReportedAndANewOneOpensOnceItIsSetAside() async throws {
+        let home = try makeTemporaryHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let paths = MergeCuePaths(root: home, fallbackSocketParent: home)
+        let options = RuntimeOptions(credentials: InMemoryCredentialStore(), monitorsNetwork: false, mappingSearchRoots: [])
+        try paths.ensureDirectories()
+        try Data(repeating: 0x42, count: 8_192).write(to: paths.database)
+        let path = MergeCuePaths.fileSystemPath(paths.database)
+        await #expect(throws: RuntimeError.databaseDamaged(path: path, isDemo: false)) {
+            _ = try await MergeCueRuntime.makeLive(paths: paths, appVersion: "9.9.9", options: options)
+        }
+        let folder = try MergeCueRuntime.setAsideDatabase(atPath: path)
+        #expect(FileManager.default.fileExists(atPath: folder))
+        _ = try await MergeCueRuntime.makeLive(paths: paths, appVersion: "9.9.9", options: options)
     }
 }
 

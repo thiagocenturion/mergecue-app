@@ -1,0 +1,27 @@
+name: Header blur
+
+# Is the header blur really without colour on macOS 26 (D138)? Started by hand; see scripts/blur-check.sh.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # GitHub's Macs have Reduce Transparency on, which turns every blur into a plain colour.
+      - run: |
+          defaults write com.apple.universalaccess reduceTransparency -bool false || sudo defaults write com.apple.universalaccess reduceTransparency -bool false
+          defaults read com.apple.universalaccess reduceTransparency || true
+          killall cfprefsd universalaccessd Dock 2>/dev/null || true; sleep 5
+      - run: scripts/blur-check.sh "$RUNNER_TEMP/blur"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: blur
+          path: ${{ runner.temp }}/blur
+          retention-days: 14

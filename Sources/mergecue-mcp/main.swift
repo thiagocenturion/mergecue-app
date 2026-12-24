@@ -80,14 +80,14 @@ func runSelfTest() async -> Int32 {
     do {
         let pong = try await client.ping()
         guard pong.protocolVersion == IPCProtocol.version else {
-            logError("self-test: FAILED — MergeCue \(pong.appVersion) speaks IPC protocol \(pong.protocolVersion), this mergecue-mcp speaks \(IPCProtocol.version). Use the mergecue-mcp bundled with the app.")
+            logError("self-test: FAILED. MergeCue \(pong.appVersion) speaks IPC protocol \(pong.protocolVersion), this mergecue-mcp speaks \(IPCProtocol.version). Use the mergecue-mcp bundled with the app.")
             return 1
         }
         let data = pong.isDemo ? "demo data" : "live data"
-        logError("self-test: OK — mergecue-mcp \(version) connected to MergeCue \(pong.appVersion) (IPC protocol \(pong.protocolVersion), \(data)) at \(client.paths.socketPath).")
+        logError("self-test: OK. mergecue-mcp \(version) connected to MergeCue \(pong.appVersion) (IPC protocol \(pong.protocolVersion), \(data)) at \(client.paths.socketPath).")
         return 0
     } catch {
-        logError("self-test: FAILED — [\(error.code.rawValue)] \(error.message) (socket: \(client.paths.socketPath))")
+        logError("self-test: FAILED. [\(error.code.rawValue)] \(error.message) (socket: \(client.paths.socketPath))")
         return 1
     }
 }
@@ -110,7 +110,7 @@ func runServer() async -> Int32 {
     }
 
     do {
-        try await server.start(transport: StdioTransport())
+        try await server.start(transport: DispatchStdioTransport())
     } catch {
         logError("could not start the stdio transport: \(error)")
         return 1

@@ -34,6 +34,53 @@ public enum InvisibleText {
         }
     }
 
+    /// `text` with every invisible character written out as a visible escape (`⟦U+202E⟧`), for code the owner
+    /// reviews but MergeCue does not change (patches, diffs: M1). A `\r` that ends a line and an emoji zero-width
+    /// joiner stay as they are.
+    public static func revealed(_ text: String) -> String {
+        guard text.unicodeScalars.contains(where: isInvisible) else { return text }
+        let scalars = Array(text.unicodeScalars)
+        var output = String.UnicodeScalarView()
+        for (index, scalar) in scalars.enumerated() {
+            let next = index + 1 < scalars.count ? scalars[index + 1] : nil
+            if scalar.value == 0x0D, next == nil || next?.value == 0x0A {
+                output.append(scalar)
+            } else if isEmojiJoiner(scalars, at: index) || !isInvisible(scalar) {
+                output.append(scalar)
+            } else {
+                output.append(contentsOf: "⟦\(code(scalar))⟧".unicodeScalars)
+            }
+        }
+        return String(output)
+    }
+
+    /// Invisible characters in `text` as "U+202E ×2, U+200B" (sorted), or nil when there are none. Counts what
+    /// `revealed(_:)` escapes.
+    public static func summary(_ text: String) -> (count: Int, codes: String)? {
+        guard text.unicodeScalars.contains(where: isInvisible) else { return nil }
+        let scalars = Array(text.unicodeScalars)
+        var found: [String: Int] = [:]
+        for (index, scalar) in scalars.enumerated() where isInvisible(scalar) && !isEmojiJoiner(scalars, at: index) {
+            if scalar.value == 0x0D, index + 1 == scalars.count || scalars[index + 1].value == 0x0A { continue }
+            found[code(scalar), default: 0] += 1
+        }
+        guard !found.isEmpty else { return nil }
+        let codes = found.sorted { $0.key < $1.key }.map { $0.value > 1 ? "\($0.key) ×\($0.value)" : $0.key }.joined(separator: ", ")
+        return (found.values.reduce(0, +), codes)
+    }
+
+    /// "U+200B".
+    private static func code(_ scalar: Unicode.Scalar) -> String {
+        let hex = String(scalar.value, radix: 16, uppercase: true)
+        return "U+" + String(repeating: "0", count: max(0, 4 - hex.count)) + hex
+    }
+
+    /// A zero-width joiner between two non-ASCII emoji (part of an emoji sequence).
+    private static func isEmojiJoiner(_ scalars: [Unicode.Scalar], at index: Int) -> Bool {
+        scalars[index].value == 0x200D && index > 0 && index + 1 < scalars.count
+            && scalars[index - 1].properties.isEmoji && scalars[index + 1].properties.isEmoji && scalars[index - 1].value > 0x7F
+    }
+
     /// `text` without invisible characters, plus what was removed.
     public static func sanitized(_ text: String) -> Sanitized {
         let scalars = Array(text.unicodeScalars)

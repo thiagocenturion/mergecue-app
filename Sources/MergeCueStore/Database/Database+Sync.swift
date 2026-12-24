@@ -129,11 +129,21 @@ extension MergeCueDatabase {
             return try connection.query(
                 "SELECT data FROM change_requests WHERE account_id = ? ORDER BY updated_at DESC, id",
                 [.text(account.id)]
-            ) { try decode(ChangeRequestSnapshot.self, from: $0, column: 0) }
+            ) { decodeListRow(ChangeRequestSnapshot.self, from: $0, column: 0) }.compactMap { $0 }
         }
         return try connection.query("SELECT data FROM change_requests ORDER BY updated_at DESC, id") {
-            try decode(ChangeRequestSnapshot.self, from: $0, column: 0)
+            decodeListRow(ChangeRequestSnapshot.self, from: $0, column: 0)
+        }.compactMap { $0 }
+    }
+
+    /// Every repository with a stored change request, across accounts (notifications name the repository only when
+    /// there is more than one, D133).
+    public func followedRepositories() throws -> Set<FollowedRepository> {
+        let sql = "SELECT DISTINCT accounts.kind, change_requests.repo_full_path FROM change_requests JOIN accounts ON accounts.id = change_requests.account_id"
+        let rows = try connection.query(sql) { row in
+            ProviderKind(rawValue: row.text(0)).map { FollowedRepository(provider: $0, fullPath: row.text(1)) }
         }
+        return Set(rows.compactMap { $0 })
     }
 
     // MARK: Sync state
@@ -165,14 +175,14 @@ extension MergeCueDatabase {
     public func events(changeRequest: ChangeRequestKey) throws -> [ChangeEvent] {
         try connection.query(
             "SELECT data FROM events WHERE cr_id = ? ORDER BY occurred_at, seq", [.text(changeRequest.id)]
-        ) { try decode(ChangeEvent.self, from: $0, column: 0) }
+        ) { decodeListRow(ChangeEvent.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     /// The most recently detected events across all accounts, newest first.
     public func recentEvents(limit: Int) throws -> [ChangeEvent] {
         try connection.query(
             "SELECT data FROM events ORDER BY detected_at DESC, seq DESC LIMIT ?", [.int(max(0, limit))]
-        ) { try decode(ChangeEvent.self, from: $0, column: 0) }
+        ) { decodeListRow(ChangeEvent.self, from: $0, column: 0) }.compactMap { $0 }
     }
 
     public func event(id: String) throws -> ChangeEvent? {

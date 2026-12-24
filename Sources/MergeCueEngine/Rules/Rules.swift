@@ -9,7 +9,7 @@ import MergeCueStore
 // available — task ready to start". Rules never write to a provider.
 
 extension MergeCueEngine {
-    public static let unattendedExecutionNote = "Unattended execution not available — task ready to start"
+    public static let unattendedExecutionNote = "Unattended execution not available. Task ready to start"
 
     // MARK: CRUD
 
@@ -92,6 +92,7 @@ extension MergeCueEngine {
         let active = ((try? await database.rules()) ?? []).filter(\.isActive)
         guard !active.isEmpty else { return }
         var fired = false
+        var alerts: [ChangeRequestKey: [(rule: Rule, event: ChangeEvent)]] = [:]
         for event in events {
             let snapshot = try? await database.snapshot(event.changeRequest)
             let involvement = snapshot?.summary.involvement ?? []
@@ -100,14 +101,55 @@ extension MergeCueEngine {
                 guard case .fire = RuleEvaluator.decide(rule, event: event, involvement: involvement, now: now, firesInLastHour: recent) else {
                     continue
                 }
+                // No AI: rules that create tasks don't fire; without Pro no rule fires (access modes, D96).
+                guard await ruleActionAllowed(rule.action) else { continue }
                 guard (try? await database.recordRuleFiring(ruleID: rule.id, eventID: event.id, at: now)) == true else {
                     continue
                 }
                 fired = true
+                if rule.action == .notify { alerts[event.changeRequest, default: []].append((rule, event)) }
                 await applyRuleAction(rule, event: event)
             }
         }
+        for (key, matches) in alerts { await notifyRules(matches, on: key) }
         if fired { emit(.rules) }
+    }
+
+    /// The alert of "Notify me" rules (D129): one per change request, whatever its category switch says (the owner asked
+    /// for it with the rule), but never while alerts are paused or in quiet hours.
+    private func notifyRules(_ matches: [(rule: Rule, event: ChangeEvent)], on key: ChangeRequestKey) async {
+        guard let notifier = env.notifier, let first = matches.first, await notificationsPausedUntil() == nil else { return }
+        if let quiet = await quietHours(), quiet.contains(now) { return }
+        var names: [String] = []
+        var lines: [String] = []
+        var items: [String] = []
+        for match in matches {
+            if !names.contains(match.rule.name) { names.append(match.rule.name) }
+            let line = NotificationText.quote(match.event) ?? match.event.summary
+            if !lines.contains(line) { lines.append(line) }
+            if let item = try? await attentionItem(for: match.event), !items.contains(item.id) { items.append(item.id) }
+        }
+        let shown = lines.prefix(3).joined(separator: "\n") + (lines.count > 3 ? "\n+\(lines.count - 3) more" : "")
+        let alike = matches.map(\.event).filter { $0.type == first.event.type }
+        let people = alike.compactMap(\.actor)
+        let followed = (try? await database.followedRepositories()) ?? []
+        let repository = FollowedRepository(provider: key.repo.account.kind, fullPath: first.event.repoFullPath)
+        let fingerprint = ([key.id] + matches.map { "\($0.rule.id)|\($0.event.id)" }.sorted()).joined(separator: "\n")
+        await notifier.deliver(GroupedNotification(
+            id: "ntf_rule_" + ContentDigest.sha256Hex(fingerprint).prefix(24),
+            threadIdentifier: key.id,
+            title: NotificationText.title(for: first.event.type),
+            subtitle: NotificationText.subtitle(
+                NotificationText.names(people), NotificationText.repositoryLabel(repository, among: followed)
+            ),
+            body: SecretRedactor.redact(NotificationText.body([shown, first.event.title, "Rule: \(names.joined(separator: ", "))"])),
+            changeRequest: key,
+            attentionItemIDs: items,
+            topics: items.isEmpty ? Array(Set(matches.map { "event:" + $0.event.type.rawValue })).sorted() : [],
+            isUrgent: false,
+            person: people.first,
+            symbol: people.isEmpty ? NotificationText.symbol(for: first.event.type) : nil
+        ))
     }
 
     private func applyRuleAction(_ rule: Rule, event: ChangeEvent) async {

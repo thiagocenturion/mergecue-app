@@ -2,9 +2,10 @@ import AgentHandoff
 import MergeCueCore
 import SwiftUI
 
-/// Steps of the setup assistant.
+/// Steps of the setup assistant (B1): three screens to a populated Inbox. Repositories, agent registration and
+/// notifications are asked for when first needed (`AppModel+FirstRun`).
 enum OnboardingStep: Int, CaseIterable, Identifiable {
-    case welcome, accounts, repositories, agents, notifications, done
+    case welcome, accounts, agent
 
     var id: Int { rawValue }
 
@@ -12,10 +13,7 @@ enum OnboardingStep: Int, CaseIterable, Identifiable {
         switch self {
         case .welcome: "Welcome"
         case .accounts: "Connect accounts"
-        case .repositories: "Repositories"
-        case .agents: "Coding agent"
-        case .notifications: "Notifications"
-        case .done: "Done"
+        case .agent: "AI at work"
         }
     }
 
@@ -23,24 +21,38 @@ enum OnboardingStep: Int, CaseIterable, Identifiable {
         switch self {
         case .welcome: "hand.wave"
         case .accounts: "person.crop.circle.badge.plus"
-        case .repositories: "folder.badge.gearshape"
-        case .agents: "terminal"
-        case .notifications: "bell.badge"
-        case .done: "checkmark.seal"
+        case .agent: "sparkles"
         }
     }
 }
 
-/// The setup assistant (first live launch without accounts; later from Settings › General): welcome, connect
-/// accounts, map repositories, set up a coding agent, notifications permission, done.
+/// Footer logic of the setup assistant. Pure, so tests read it.
+nonisolated enum OnboardingFlow {
+    /// The footer's primary button; nil on Welcome, whose own Connect button is the primary.
+    static func primaryTitle(_ step: OnboardingStep, hasAccounts: Bool) -> String? {
+        switch step {
+        case .welcome: nil
+        case .accounts: hasAccounts ? "Continue" : "Skip for Now"
+        case .agent: "Open Inbox"
+        }
+    }
+
+    static func showsBack(_ step: OnboardingStep) -> Bool { step != .welcome }
+}
+
+/// The setup assistant (first live launch without accounts; later from Settings › General): Welcome (connect GitHub
+/// or explore the demo), connect accounts, choose how AI fits in, then the live Inbox.
 struct OnboardingView: View {
     @Bindable var model: AppModel
     @State private var step: OnboardingStep
+    /// The provider whose connect form is open on the accounts step.
+    @State private var expanded: ProviderKind?
     @Environment(\.textScale) private var textScale
 
-    init(model: AppModel, initialStep: OnboardingStep = .welcome) {
+    init(model: AppModel, initialStep: OnboardingStep = .welcome, expanded: ProviderKind? = nil) {
         self.model = model
         _step = State(initialValue: initialStep)
+        _expanded = State(initialValue: expanded)
     }
 
     var body: some View {
@@ -52,9 +64,12 @@ struct OnboardingView: View {
             // The step scrolls; the footer (Back / Close / Continue) stays pinned at the bottom.
             VStack(spacing: 0) {
                 ScrollView {
-                    content
-                        .padding(28)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 20) {
+                        SetupNoticeBanner(model: model)
+                        content
+                    }
+                    .padding(28)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ThemeDivider()
                 footer
@@ -96,6 +111,11 @@ struct OnboardingView: View {
                 .accessibilityLabel("Step \(item.rawValue + 1) of \(OnboardingStep.allCases.count), \(item.title), \(stateText(item))")
                 .accessibilityAddTraits(item == step ? [.isSelected] : [])
             }
+            Text("Repositories, agent setup and notifications come up when you first need them.")
+                .scaledFont(.caption)
+                .foregroundStyle(Theme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14)
             Spacer(minLength: 16)
             ModeBadge(mode: model.mode)
         }
@@ -114,31 +134,22 @@ struct OnboardingView: View {
 
     private var footer: some View {
         HStack {
-            if step != .welcome && step != .done {
+            if OnboardingFlow.showsBack(step) {
                 Button("Back") { move(-1) }
             }
             Spacer()
-            if step != .done {
-                Button("Close") { model.finishOnboarding() }
-                    .buttonStyle(.link)
-                    .keyboardShortcut(.cancelAction)
-                    .help("You can run the setup assistant again from Settings › General (Esc)")
-                    .accessibilityHint("Closes the setup assistant. You can run it again from Settings, General")
+            Button("Close") { model.finishOnboarding() }
+                .buttonStyle(.link)
+                .keyboardShortcut(.cancelAction)
+                .help("You can run the setup assistant again from Settings › General (Esc)")
+                .accessibilityHint("Closes the setup assistant. You can run it again from Settings, General")
+            if let title = OnboardingFlow.primaryTitle(step, hasAccounts: !model.state.accounts.isEmpty) {
+                Button(title) {
+                    if step == .agent { model.finishOnboarding(openInbox: true) } else { move(1) }
+                }
+                .buttonStyle(GradientButtonStyle(size: .small))
+                .keyboardShortcut(.defaultAction)
             }
-            Button(primaryTitle) {
-                if step == .done { model.finishOnboarding() } else { move(1) }
-            }
-            .buttonStyle(GradientButtonStyle(size: .small))
-            .keyboardShortcut(.defaultAction)
-        }
-    }
-
-    private var primaryTitle: String {
-        switch step {
-        case .welcome: "Get Started"
-        case .done: "Open MergeCue"
-        case .accounts where model.state.accounts.isEmpty: "Skip for Now"
-        default: "Continue"
         }
     }
 
@@ -151,16 +162,13 @@ struct OnboardingView: View {
     @ViewBuilder
     private var content: some View {
         switch step {
-        case .welcome: WelcomeStep(model: model)
-        case .accounts: AccountsStep(model: model)
-        case .repositories: RepositoriesStep(model: model)
-        case .agents:
-            StepScaffold(title: "Set up your coding agent",
-                         subtitle: "MergeCue hands tasks to Claude Code or Codex through its local MCP server. Review exactly what changes in your agent's configuration, register, then verify — an agent counts as connected only after a successful read-only round trip.") {
-                AgentSetupList(model: model)
+        case .welcome:
+            WelcomeStep(model: model) { kind in
+                expanded = kind
+                step = .accounts
             }
-        case .notifications: NotificationsStep(model: model)
-        case .done: DoneStep(model: model)
+        case .accounts: AccountsStep(model: model, expanded: $expanded)
+        case .agent: AgentStep(model: model)
         }
     }
 }
@@ -192,13 +200,15 @@ struct StepScaffold<Content: View>: View {
 
 struct WelcomeStep: View {
     let model: AppModel
+    /// Opens the accounts step with this provider's form.
+    var connect: (ProviderKind) -> Void
 
     var body: some View {
         VStack(spacing: 14) {
             Image(nsImage: AboutPane.icon)
                 .resizable()
                 .interpolation(.high)
-                .frame(width: 120, height: 120)
+                .frame(width: 112, height: 112)
                 .accessibilityLabel("MergeCue app icon")
             Text("MergeCue")
                 .scaledFont(.system(size: 34, weight: .bold))
@@ -208,19 +218,52 @@ struct WelcomeStep: View {
                 .foregroundStyle(Theme.textSecondary)
             VStack(alignment: .leading, spacing: 10) {
                 point("tray.full", "One inbox for GitHub, GitLab and Bitbucket Cloud: what needs you, what your agent is doing, what's ready.")
-                point("sparkles", "Hand a review comment or CI failure to the coding agent you already use. MergeCue runs no model itself.")
+                point(model.aiEnabled ? "sparkles" : "checkmark.bubble", OnboardingCopy.welcomeSecondPoint(model.state.agentIntegration))
                 point("lock.shield", "Tokens stay in your Keychain. Nothing is posted, pushed or applied without your approval of an exact preview. No telemetry.")
             }
             .frame(maxWidth: 520, alignment: .leading)
-            .padding(.top, 12)
+            .padding(.top, 8)
+            HStack(spacing: 10) {
+                Button {
+                    connect(.github)
+                } label: {
+                    Label("Connect GitHub", systemImage: "arrow.right.circle")
+                }
+                .buttonStyle(GradientButtonStyle())
+                .keyboardShortcut(.defaultAction)
+                if canExploreDemo {
+                    Button("Explore with Demo Data") { model.switchModeHandler?(.demo) }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .help("Relaunches MergeCue with sample pull requests. Switch back from Settings › General.")
+                }
+            }
+            .padding(.top, 14)
+            HStack(spacing: 4) {
+                Text("Using GitLab or Bitbucket Cloud?").foregroundStyle(Theme.textSecondary)
+                Button("GitLab") { connect(.gitlab) }.buttonStyle(.link)
+                Text("·").foregroundStyle(Theme.textTertiary).accessibilityHidden(true)
+                Button("Bitbucket Cloud") { connect(.bitbucketCloud) }.buttonStyle(.link)
+            }
+            .scaledFont(.callout)
             if model.mode == .demo {
                 Label(BackendMode.demo.explanation, systemImage: "info.circle")
                     .scaledFont(.caption)
                     .foregroundStyle(Theme.attentionText)
             }
+            // Not a checkbox and not a gate (docs/legal/app-notices.md §5); hidden when the site isn't configured.
+            if let legal = model.configuration.legal {
+                LegalText(model: model, markdown: LegalCopy.welcomeAgreement(legal))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 520)
+                    .padding(.top, 10)
+            }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 20)
+        .padding(.top, 8)
+    }
+
+    private var canExploreDemo: Bool {
+        model.mode == .live && model.switchModeHandler != nil
     }
 
     private func point(_ symbol: String, _ text: String) -> some View {
@@ -233,14 +276,21 @@ struct WelcomeStep: View {
 
 struct AccountsStep: View {
     let model: AppModel
-    @State private var expanded: ProviderKind?
+    @Binding var expanded: ProviderKind?
 
     var body: some View {
         StepScaffold(title: "Connect your accounts",
-                     subtitle: "MergeCue reads each provider's API directly with a token stored only in your Keychain. Read access is enough; remote writes (replies, resolving threads) stay off until you turn them on per account in Settings, and each one still needs your approval.") {
+                     subtitle: "MergeCue reads each provider's API with a token kept only in your Keychain. Read access is enough to start. Replies and resolving threads stay off until you turn them on per account, and each one still needs your approval.") {
             VStack(alignment: .leading, spacing: 10) {
-                ForEach(ProviderKind.allCases, id: \.self) { kind in
+                // GitHub first: Welcome's primary button opens it.
+                ForEach([ProviderKind.github, .gitlab, .bitbucketCloud], id: \.self) { kind in
                     providerCard(kind)
+                }
+                if !model.state.accounts.isEmpty {
+                    Label("Your Inbox fills in as the first sync finishes.", systemImage: "arrow.triangle.2.circlepath")
+                        .scaledFont(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .padding(.top, 4)
                 }
             }
         }
@@ -269,91 +319,70 @@ struct AccountsStep: View {
                     }
                 }
                 if expanded == kind {
-                    ConnectAccountForm(model: model, kind: kind, showsCancel: true) { expanded = nil }
+                    ConnectAccountForm(model: model, kind: kind, showsCancel: true, collapsesTokenForm: true) { expanded = nil }
                 }
             }
         }
     }
 }
 
-struct RepositoriesStep: View {
+/// The 3-way agent choice (D103): MCP and prompts, Prompts only, or No AI. Agent registration is optional here;
+/// the handoff panel offers it the first time a task goes to an agent.
+struct AgentStep: View {
     let model: AppModel
+    @State private var showsSetup = false
 
     var body: some View {
-        StepScaffold(title: "Map your repositories",
-                     subtitle: "Point each repository to its local checkout. Agents then work in an isolated worktree created from it; MergeCue never edits your checkout directly. Exact remote matches are confirmed automatically; anything less needs your confirmation.") {
-            VStack(alignment: .leading, spacing: 12) {
-                if model.state.accounts.isEmpty {
-                    Text("Connect an account first — then every repository it can access appears here. You can also map them later in Settings › Repositories.")
-                        .scaledFont(.callout)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    AccountRepositoriesSection(model: model)
-                }
-            }
-        }
-    }
-}
-
-struct NotificationsStep: View {
-    let model: AppModel
-    @State private var answer: String?
-
-    var body: some View {
-        StepScaffold(title: "Notifications",
-                     subtitle: "MergeCue sends one grouped notification per PR/MR when something needs you — a blocking comment, a failed check, a reviewer question — or when your agent's result is ready. Your own comments and green re-runs never notify. Quiet hours and pausing are in Settings › Notifications.") {
-            VStack(alignment: .leading, spacing: 12) {
-                Button {
-                    Task {
-                        let result = await model.send(.requestNotificationPermission)
-                        answer = result?.message
-                        await model.refreshNotificationPermission()
+        let integration = model.state.agentIntegration
+        let verified = model.state.agents.filter { $0.mcpRegistration.isVerified }.map(\.name)
+        let line = OnboardingCopy.agentStatusLine(integration, verifiedAgents: verified)
+        StepScaffold(title: "How should AI fit in?", subtitle: OnboardingCopy.agentStepSubtitle(integration)) {
+            VStack(alignment: .leading, spacing: 16) {
+                AgentIntegrationPicker(model: model)
+                Label(line.text, systemImage: line.ok ? "checkmark.circle.fill" : "info.circle")
+                    .scaledFont(.callout)
+                    .foregroundStyle(line.ok ? Theme.textPrimary : Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if model.mcpEnabled {
+                    DisclosureGroup(isExpanded: $showsSetup) {
+                        AgentSetupList(model: model)
+                            .padding(.top, 8)
+                    } label: {
+                        Text("Connect Claude Code or Codex now (optional)")
+                            .scaledFont(.callout.weight(.medium))
                     }
-                } label: {
-                    Label("Allow Notifications…", systemImage: "bell.badge")
                 }
-                .buttonStyle(GradientButtonStyle(size: .small))
-                Text("macOS asks you once. Clicking a notification opens the item in MergeCue.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(Theme.textSecondary)
-                if let answer {
-                    Text(answer).scaledFont(.callout).foregroundStyle(Theme.textPrimary)
-                }
-                NotificationPermissionCard(model: model)
             }
         }
     }
 }
 
-struct DoneStep: View {
-    let model: AppModel
-
-    var body: some View {
-        let accounts = model.state.accounts.count
-        let mapped = model.state.mappings.filter(\.isConfirmed).count
-        let agents = model.state.agents.filter { $0.mcpRegistration.isVerified }
-        StepScaffold(title: "You're set",
-                     subtitle: "MergeCue lives in your menu bar. Click it to see what needs you; open the main window for the full inbox.") {
-            VStack(alignment: .leading, spacing: 10) {
-                summary("person.crop.circle", accounts == 0 ? "No account connected yet" : "\(accounts) account\(accounts == 1 ? "" : "s") connected", ok: accounts > 0)
-                summary("folder", mapped == 0 ? "No repository mapped yet" : "\(mapped) repositor\(mapped == 1 ? "y" : "ies") mapped", ok: mapped > 0)
-                summary("terminal", agents.isEmpty ? "No agent verified yet — Copy command still works with any MCP-capable agent"
-                                                   : "\(agents.map(\.name).joined(separator: " and ")) connected", ok: !agents.isEmpty)
-                Text("Run this assistant again any time from Settings › General.")
-                    .scaledFont(.caption)
-                    .foregroundStyle(Theme.textSecondary)
-                    .padding(.top, 6)
-            }
+/// Onboarding copy that depends on the agent integration (access modes). Pure, so tests read it.
+nonisolated enum OnboardingCopy {
+    static func agentStepSubtitle(_ integration: AgentIntegration) -> String {
+        switch integration {
+        case .mcp:
+            "Pick what your company allows. With MCP, Claude Code or Codex report their progress back to MergeCue while they work. You can change this any time in Settings › Agents."
+        case .promptsOnly, .off:
+            "Pick what your company allows. You can change this any time in Settings › Agents."
         }
     }
 
-    private func summary(_ symbol: String, _ text: String, ok: Bool) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: ok ? "checkmark.circle.fill" : symbol)
-                .foregroundStyle(ok ? Theme.mint : Theme.textTertiary)
-                .frame(width: 20)
-            Text(text).scaledFont(.system(size: 14))
+    static func welcomeSecondPoint(_ integration: AgentIntegration) -> String {
+        integration.allowsAI
+            ? "Hand a review comment or CI failure to the coding agent you already use. MergeCue runs no model itself."
+            : "Approve, review and follow every pull request from one place, with or without AI."
+    }
+
+    /// The status line under the agent choice and whether it reads as done.
+    static func agentStatusLine(_ integration: AgentIntegration, verifiedAgents: [String]) -> (text: String, ok: Bool) {
+        switch integration {
+        case .mcp:
+            verifiedAgents.isEmpty
+                ? ("No agent connected yet. MergeCue offers to connect one the first time you hand off a task.", false)
+                : ("\(verifiedAgents.joined(separator: " and ")) connected", true)
+        case .promptsOnly: ("No setup needed: prompts work with any coding agent.", true)
+        case .off: ("AI features stay hidden. Turn them on any time in Settings › Agents.", true)
         }
     }
 }

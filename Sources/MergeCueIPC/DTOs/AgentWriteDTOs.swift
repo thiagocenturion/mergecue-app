@@ -21,6 +21,8 @@ public enum IPCLimits {
     public static let maxSummaryLength = 4000
     public static let maxProposedReplyLength = 65_536
     public static let maxArtifactIDs = 100
+    /// Entries of `submit_result.thread_replies` (one per thread a task can cover).
+    public static let maxThreadReplies = 21
     public static let maxKnownRisks = 50
     public static let maxKnownRiskLength = 1000
     public static let maxReasonLength = 4000
@@ -393,6 +395,8 @@ public struct SubmitResultParams: IPCMethodParams, Hashable {
     public var artifactIDs: [String]
     public var knownRisks: [String]?
     public var noChangesReason: String?
+    /// Per-thread outcomes and replies for tasks that cover several review threads ("Fix all feedback", D99).
+    public var threadReplies: [ThreadReplyDTO]?
 
     public init(
         taskID: TaskID,
@@ -402,7 +406,8 @@ public struct SubmitResultParams: IPCMethodParams, Hashable {
         proposedReply: String? = nil,
         artifactIDs: [String] = [],
         knownRisks: [String]? = nil,
-        noChangesReason: String? = nil
+        noChangesReason: String? = nil,
+        threadReplies: [ThreadReplyDTO]? = nil
     ) {
         self.taskID = taskID
         self.leaseID = leaseID
@@ -412,11 +417,18 @@ public struct SubmitResultParams: IPCMethodParams, Hashable {
         self.artifactIDs = artifactIDs
         self.knownRisks = knownRisks
         self.noChangesReason = noChangesReason
+        self.threadReplies = threadReplies
     }
 
     public func validate() throws(IPCError) {
         try IPCValidation.requireText(leaseID, field: "lease_id", maxLength: IPCLimits.maxLeaseIDLength)
         try IPCValidation.requireText(summary, field: "summary", maxLength: IPCLimits.maxSummaryLength, kind: .multiline)
+        if let threadReplies {
+            if threadReplies.count > IPCLimits.maxThreadReplies {
+                throw IPCError.invalidParams("'thread_replies' must contain at most \(IPCLimits.maxThreadReplies) entries (got \(threadReplies.count)).")
+            }
+            for entry in threadReplies { try entry.validate() }
+        }
         if let proposedReply {
             try IPCValidation.requireText(proposedReply, field: "proposed_reply", maxLength: IPCLimits.maxProposedReplyLength, kind: .multiline)
         }
@@ -436,6 +448,38 @@ public struct SubmitResultParams: IPCMethodParams, Hashable {
         case artifactIDs = "artifact_ids"
         case knownRisks = "known_risks"
         case noChangesReason = "no_changes_reason"
+        case threadReplies = "thread_replies"
+    }
+}
+
+/// One entry of `submit_result.thread_replies`: `{thread_id, outcome, reply?, reason?}`. `thread_id` is one of the
+/// task's threads (the main thread or an attached item's `thread_id`).
+public struct ThreadReplyDTO: Codable, Sendable, Hashable {
+    public var threadID: String
+    public var outcome: ThreadReplyOutcome
+    public var reply: String?
+    public var reason: String?
+
+    public init(threadID: String, outcome: ThreadReplyOutcome, reply: String? = nil, reason: String? = nil) {
+        self.threadID = threadID
+        self.outcome = outcome
+        self.reply = reply
+        self.reason = reason
+    }
+
+    func validate() throws(IPCError) {
+        try IPCValidation.requireText(threadID, field: "thread_replies.thread_id", maxLength: 256)
+        if let reply {
+            try IPCValidation.requireText(reply, field: "thread_replies.reply", maxLength: IPCLimits.maxProposedReplyLength, kind: .multiline)
+        }
+        if let reason {
+            try IPCValidation.requireText(reason, field: "thread_replies.reason", maxLength: IPCLimits.maxReasonLength, kind: .multiline)
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case outcome, reply, reason
+        case threadID = "thread_id"
     }
 }
 

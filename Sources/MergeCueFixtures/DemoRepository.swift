@@ -42,13 +42,36 @@ public struct DemoRepository: Sendable, Hashable {
 
     public enum Failure: Error, Sendable, Equatable, LocalizedError {
         case gitFailed(command: String, status: Int32, output: String)
+        /// Demo mode on a Mac without the Command Line Tools (F6): there is no repository on disk.
+        case gitMissing
 
         public var errorDescription: String? {
             switch self {
             case .gitFailed(let command, let status, let output):
                 "Demo repository: git \(command) failed (\(status)): \(output)"
+            case .gitMissing:
+                GitAvailability.missingMessage
             }
         }
+    }
+
+    /// The SHAs `prepare` produces on every machine (fixed identities, dates and a hermetic git environment).
+    public static let knownBaseSHA = "d51af5a8478573e48aeefd9274747593313f6c2e"
+    public static let knownHeadSHA = "2323146402b502e63cd9574834e23fb8bced3ca0"
+
+    /// Demo mode without git (bundle audit F6): the same SHAs, nothing on disk. The inbox, pull requests and prompts
+    /// work; code tasks report that git is missing instead of opening Apple's install dialog.
+    public static func withoutGit(in directory: URL) -> DemoRepository {
+        DemoRepository(
+            bareRepository: directory.appending(path: "remotes/acme-payments-api.git", directoryHint: .isDirectory),
+            checkout: directory.appending(path: "checkouts/payments-api", directoryHint: .isDirectory),
+            baseSHA: knownBaseSHA, headSHA: knownHeadSHA
+        )
+    }
+
+    /// Whether the synthetic checkout exists (false for `withoutGit`).
+    public var isOnDisk: Bool {
+        FileManager.default.fileExists(atPath: MergeCuePaths.fileSystemPath(checkout) + "/.git")
     }
 
     /// Creates the repositories under `directory` (or reuses them when they already exist).

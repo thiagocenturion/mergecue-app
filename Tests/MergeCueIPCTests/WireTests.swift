@@ -12,13 +12,14 @@ struct WireTests {
         #expect(names == [
             "claim_task", "fail_task", "get_change_context", "get_ci_failure", "get_diff", "get_task", "get_thread",
             "heartbeat", "list_attention", "list_rules", "list_tasks", "ping", "propose_rule", "report_changes",
-            "report_tests", "submit_result", "update_task",
+            "report_tests", "submit_result", "submit_review_findings", "update_task",
         ])
     }
 
     @Test func mutatingMethods() {
         let mutating = Set(IPCMethod.allCases.filter(\.isMutating))
-        #expect(mutating == [.claimTask, .heartbeat, .updateTask, .reportChanges, .reportTests, .submitResult, .failTask, .proposeRule])
+        #expect(mutating == [.claimTask, .heartbeat, .updateTask, .reportChanges, .reportTests, .submitResult, .failTask, .proposeRule, .submitReviewFindings])
+        #expect(IPCMethod.submitReviewFindings.requiresLease)
         #expect(IPCMethod.allCases.filter { $0.requiresLease }.allSatisfy { $0.isMutating })
         #expect(!IPCMethod.claimTask.requiresLease)
     }

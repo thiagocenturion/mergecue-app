@@ -28,6 +28,8 @@ public actor MergeCueEngine: IPCRequestHandling {
     var proposalAttempts: [Date] = []
     /// Action previews awaiting a decision (ephemeral: a restart requires a new preview).
     var previews: [String: ReviewPreview] = [:]
+    /// Heads read from the provider for reply previews, shared for a few seconds (`previewHead`).
+    var liveHeads: [ChangeRequestKey: (sha: String, readAt: Date)] = [:]
     /// Fingerprints whose write is running right now (reentrancy guard for idempotency).
     var inFlightFingerprints: Set<String> = []
     /// In-flight task creations per attention item (one active task per item, also under reentrancy).
@@ -38,6 +40,18 @@ public actor MergeCueEngine: IPCRequestHandling {
     var providerReadAttempts: [String: [Date]] = [:]
     /// Short-lived cache of provider-hitting read results.
     var providerReadCache: [String: CachedProviderRead] = [:]
+    /// Last audit of a refused MCP call per client while the agent integration is off (`AgentIntegrationPolicy.swift`).
+    var integrationDenialAudits: [String: Date] = [:]
+    /// Pro features the app's license allows (in memory, set by the app; everything allowed until told otherwise).
+    var featureLimits: EngineFeatureLimits = .unrestricted
+    /// A hot-change-request update for Sync is scheduled (coalesces bursts of task changes).
+    private var activeChangeRequestsUpdatePending = false
+    /// Finished tasks' details from the last reload, keyed by task (BP-M7): a finished task's history rarely
+    /// changes, so a reload reads only the open tasks' history. Dropped when the task changes (`emit(.tasks)`,
+    /// `recordActivity`) and whenever history is pruned or reset.
+    var finishedDetailCache: [TaskID: TaskDetail] = [:]
+    /// Bumped on every drop, so a reload that read history before a concurrent change doesn't cache it.
+    var finishedDetailGeneration = 0
 
     public init(environment: EngineEnvironment) {
         self.env = environment
@@ -64,6 +78,7 @@ public actor MergeCueEngine: IPCRequestHandling {
         await env.sync.setNotificationPreferences(await notificationPreferences())
         await env.sync.setTrackingPreferences(await trackingPreferences())
         await env.sync.setQuietHours(await quietHours())
+        await updateSyncActiveChangeRequests()
         // Leases that expired while the app was not running.
         await sweepExpiredLeases()
         let interval = env.staleCheckInterval
@@ -117,9 +132,22 @@ public actor MergeCueEngine: IPCRequestHandling {
     }
 
     func emit(_ change: EngineChange) {
+        if case .tasks(let id) = change { dropFinishedDetails(id) }
         for continuation in subscribers.values {
             continuation.yield(change)
         }
+        if case .tasks = change, isRunning, !activeChangeRequestsUpdatePending {
+            activeChangeRequestsUpdatePending = true
+            Task { await self.updateSyncActiveChangeRequests() }
+        }
+    }
+
+    /// Tells Sync which change requests have a task waiting for or claimed by an agent, so their details refresh at
+    /// the fastest tier (DECISIONS D35).
+    func updateSyncActiveChangeRequests() async {
+        activeChangeRequestsUpdatePending = false
+        guard let tasks = try? await database.tasks(states: [.waitingForAgent, .working]) else { return }
+        await env.sync.setActiveChangeRequests(Set(tasks.map(\.origin.changeRequest)))
     }
 
     // MARK: Shared helpers
@@ -205,7 +233,9 @@ enum SettingsKey {
     static let trackingPreferences = "engine.tracking_preferences"
     static let lastMaintenance = "engine.last_maintenance"
     static let agentReadAccess = "engine.agent_read_access"
+    static let agentIntegration = "engine.agent_integration"
     static let lastRefreshAt = "engine.last_refresh_at"
+    static let checkoutSearchFolders = "engine.checkout_search_folders"
     static func repositoryListFetchedAt(_ account: AccountKey) -> String { "engine.repository_list_fetched_at.\(account.id)" }
     static func performedAction(_ fingerprint: String) -> String { "engine.performed_action.\(fingerprint)" }
     static func eventTask(_ eventID: String) -> String { "engine.event_task.\(eventID)" }

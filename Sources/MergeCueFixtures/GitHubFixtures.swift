@@ -207,6 +207,23 @@ public enum GitHubFixtures {
                 let created = template.setting("body", .string(body)).setting("in_reply_to_id", .number(parent))
                 return StubTransport.json(value: created, status: 201)
             },
+            // A new line comment (D101): GitHub answers 422 for a commit that is not the head or a line outside its diff.
+            StubTransport.Route(method: "POST", pathPattern: "/repos/{owner}/{repo}/pulls/{number}/comments") { request, match in
+                guard knownPull(match), let payload = request.jsonBody, let body = payload["body"]?.stringValue,
+                      let path = payload["path"]?.stringValue, let line = payload["line"],
+                      let template = json("rest/review_comment_created.json")
+                else { return notFound }
+                let heads = ["42": IDs.head42, "7": IDs.head7, "12": IDs.head12]
+                guard payload["commit_id"]?.stringValue == heads[match["number"] ?? ""], payload["side"]?.stringValue == "RIGHT" else {
+                    return StubTransport.json(#"{"message":"Validation Failed","errors":["pull_request_review_thread.line must be part of the diff"]}"#, status: 422)
+                }
+                guard case .object(var created) = template.setting("body", .string(body)).setting("path", .string(path)).setting("line", line)
+                else { return notFound }
+                created["in_reply_to_id"] = nil
+                created["id"] = .number(2_400_001_001)
+                created["html_url"] = .string("https://github.com/acme/payments-api/pull/\(match["number"] ?? "")#discussion_r2400001001")
+                return StubTransport.json(value: .object(created), status: 201)
+            },
             StubTransport.Route(method: "POST", pathPattern: "/repos/{owner}/{repo}/issues/{number}/comments") { request, match in
                 guard knownPull(match), let body = request.jsonBody?["body"]?.stringValue,
                       let template = json("rest/issue_comment_created.json")
@@ -215,8 +232,16 @@ public enum GitHubFixtures {
             },
             StubTransport.Route(method: "POST", pathPattern: "/repos/{owner}/{repo}/pulls/{number}/reviews") { request, match in
                 guard knownPull(match), let payload = request.jsonBody, let template = json("rest/review_created.json") else { return notFound }
+                let event = payload["event"]?.stringValue
+                if event == "APPROVE" {
+                    // GitHub refuses an approval pinned to a commit that is no longer the head (422).
+                    let heads = ["42": IDs.head42, "7": IDs.head7, "12": IDs.head12]
+                    guard payload["commit_id"]?.stringValue == heads[match["number"] ?? ""] else {
+                        return StubTransport.json(#"{"message":"Validation Failed","errors":["commit_id is not part of the pull request"]}"#, status: 422)
+                    }
+                }
                 let created = template.setting("body", payload["body"] ?? .string(""))
-                    .setting("state", .string(payload["event"]?.stringValue == "REQUEST_CHANGES" ? "CHANGES_REQUESTED" : "COMMENTED"))
+                    .setting("state", .string(event == "REQUEST_CHANGES" ? "CHANGES_REQUESTED" : event == "APPROVE" ? "APPROVED" : "COMMENTED"))
                 return StubTransport.json(value: created)
             },
             StubTransport.Route(method: "PUT", pathPattern: "/repos/{owner}/{repo}/pulls/{number}/merge") { request, match in

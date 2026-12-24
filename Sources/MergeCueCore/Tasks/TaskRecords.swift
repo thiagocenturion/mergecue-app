@@ -51,11 +51,14 @@ public enum RemoteActionKind: String, Codable, Sendable, CaseIterable {
     case requestChanges = "request_changes"
     case commitAndPush = "commit_and_push"
     case merge
+    /// Post review findings as new inline comments (D101).
+    case postReviewComment = "post_review_comment"
 
     public var displayName: String {
         switch self {
         case .applyPatch: "Apply patch"
         case .postReply: "Post reply"
+        case .postReviewComment: "Post comment"
         case .resolveThread: "Resolve thread"
         case .requestChanges: "Request changes"
         case .commitAndPush: "Commit and push"
@@ -67,6 +70,7 @@ public enum RemoteActionKind: String, Codable, Sendable, CaseIterable {
     public var requiredCapability: Capability? {
         switch self {
         case .postReply: .createReply
+        case .postReviewComment: .createReviewComment
         case .resolveThread: .resolveThread
         case .requestChanges: .requestChanges
         case .merge: .merge
@@ -131,6 +135,8 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable {
     case cancelled, dismissed, retried, reopened
     /// `blocked` → `waiting_for_agent` (user unblock).
     case unblocked
+    /// "In progress" set by the owner.
+    case startedManually = "started_manually"
     case note
     case rejectedCall = "rejected_call"
 }
@@ -170,5 +176,14 @@ public struct TaskActivity: Codable, Sendable, Hashable, Identifiable {
         self.fromState = fromState
         self.toState = toState
         self.data = data
+    }
+}
+
+extension TaskActivity {
+    /// What happened since the agent (or the owner's paste) last submitted a result; everything when none was. After a
+    /// send-back, what was done with the earlier result no longer counts.
+    public static func sinceLatestResult(_ activities: [TaskActivity]) -> [TaskActivity] {
+        guard let index = activities.lastIndex(where: { $0.kind == .resultSubmitted }) else { return activities }
+        return Array(activities[index...])
     }
 }

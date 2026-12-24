@@ -188,7 +188,7 @@ struct ReadAndRuleTests {
         #expect(task.origin.attentionItemID == h.checkItemID)
         #expect(task.trigger.quoted.first?.source == UntrustedText.Source.ciLog)
         #expect(task.trigger.quoted.first?.text.contains(Fixture.token) == false)
-        #expect(try await h.activities(task.id).contains { $0.kind == .note && $0.message == "Unattended execution not available — task ready to start" })
+        #expect(try await h.activities(task.id).contains { $0.kind == .note && $0.message == "Unattended execution not available. Task ready to start" })
     }
 
     @Test("Quiet hours, max fires per hour, baseline events and inactive rules")

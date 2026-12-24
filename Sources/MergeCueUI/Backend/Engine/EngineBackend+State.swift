@@ -13,9 +13,7 @@ extension EngineBackend {
         instructionFileNames: [String],
         fileManager: FileManager = .default
     ) -> AppState {
-        let accounts = snapshot.accounts.map {
-            AccountState(account: $0.account, status: $0.status, capabilities: $0.capabilities)
-        }
+        let accounts = accountStates(snapshot.accounts)
         let tasks = snapshot.tasks.map { detail -> TaskRecord in
             var task = detail.task
             // The approval history lives in its own table too; keep whichever is more complete.
@@ -43,8 +41,13 @@ extension EngineBackend {
             lastRefreshAt: snapshot.lastRefreshAt,
             lastMaintenance: snapshot.lastMaintenance,
             worktreeCleanupCandidates: snapshot.worktreeCleanupCandidates,
-            agentReadAccess: snapshot.agentReadAccess
+            agentReadAccess: snapshot.agentReadAccess,
+            agentIntegration: snapshot.agentIntegration
         )
+    }
+
+    nonisolated static func accountStates(_ accounts: [EngineAccountState]) -> [AccountState] {
+        accounts.map { AccountState(account: $0.account, status: $0.status, capabilities: $0.capabilities) }
     }
 
     /// Which of `names` exist as regular files at the root of each checkout. Existence only: MergeCue never reads
@@ -68,13 +71,14 @@ extension EngineBackend {
     nonisolated static func actionPreview(_ preview: ReviewPreview) -> ActionPreview {
         var warnings = preview.warnings
         if preview.isSimulated {
-            warnings.append("Demo data: approving goes through the real review gate, but the provider is a fixture — nothing reaches GitHub, GitLab or Bitbucket.")
+            warnings.append("Demo data: approving goes through the real review gate, but the provider is a fixture, so nothing reaches GitHub, GitLab or Bitbucket.")
         }
         return ActionPreview(
             id: preview.id, taskID: preview.taskID, action: preview.action, title: preview.title, target: preview.target,
             body: preview.body, headSHA: preview.headSHA, fingerprint: preview.fingerprint, warnings: warnings,
             canApprove: preview.canApprove, blockedReason: preview.blockedReason, createdAt: preview.createdAt,
-            isSimulated: preview.isSimulated, claimant: preview.claimant
+            isSimulated: preview.isSimulated, claimant: preview.claimant, files: preview.files, thread: preview.thread,
+            findingIDs: preview.findingIDs
         )
     }
 

@@ -128,7 +128,12 @@ public struct MCPServerVerifier: Sendable {
         let stderrTail = StderrTail()
         errors.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
-            if data.isEmpty { handle.readabilityHandler = nil } else { stderrTail.append(data) }
+            if data.isEmpty {
+                handle.readabilityHandler = nil
+                stderrTail.finish()
+            } else {
+                stderrTail.append(data)
+            }
         }
         let exitStatus = Locked<Int32?>(nil)
         let client = Client(name: clientName, version: clientVersion)
@@ -160,6 +165,8 @@ public struct MCPServerVerifier: Sendable {
         await client.disconnect()
         try? toChild.fileHandleForWriting.close()
         await Self.stop(process)
+        // The exit can be noticed before its last words are read; they are what tells the owner what went wrong.
+        if exitedEarly != nil { await stderrTail.waitUntilFinished(atMost: .seconds(1)) }
         errors.fileHandleForReading.readabilityHandler = nil
         try? fromChild.fileHandleForReading.close()
         try? errors.fileHandleForReading.close()
@@ -308,6 +315,16 @@ public struct MCPServerVerifier: Sendable {
 /// Keeps the last 4 KiB of the helper's stderr.
 private final class StderrTail: Sendable {
     private let buffer = Locked(Data())
+    private let isFinished = Locked(false)
+
+    /// The helper closed its stderr: nothing more will come.
+    func finish() { isFinished.value = true }
+
+    /// Bounded: a process the helper left behind may keep the pipe open.
+    func waitUntilFinished(atMost limit: Duration) async {
+        let end = ContinuousClock.now + limit
+        while !isFinished.value, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(5)) }
+    }
 
     func append(_ data: Data) {
         buffer.mutate { stored in

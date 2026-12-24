@@ -142,6 +142,24 @@ public enum GitLabFixtures {
                 let project = match["project"] ?? ""
                 let lists = ["merge_requests_review_requested", "merge_requests_authored_page1", "merge_requests_authored_page2"]
                 let all = lists.flatMap { name in (data(name, step: step).flatMap { try? jsonArray($0) }) ?? [] }
+                // Watched-project listings (`author_id` / `reviewer_id`, no `iids[]`), deduplicated per iid.
+                if iids.isEmpty {
+                    let author = match.query["author_id"]?.first
+                    let reviewer = match.query["reviewer_id"]?.first
+                    var seenIIDs = Set<String>()
+                    let selected = all.filter { mr in
+                        guard "\(mr["project_id"] ?? "")" == project, (mr["state"] as? String) == "opened",
+                              seenIIDs.insert("\(mr["iid"] ?? "")").inserted
+                        else { return false }
+                        if let author { return "\((mr["author"] as? [String: Any])?["id"] ?? "")" == author }
+                        if let reviewer {
+                            let reviewers = (mr["reviewers"] as? [[String: Any]]) ?? []
+                            return reviewers.contains { "\($0["id"] ?? "")" == reviewer }
+                        }
+                        return true
+                    }
+                    return respond(json: selected, request: request)
+                }
                 let selected = all.filter { mr in
                     "\(mr["project_id"] ?? "")" == project && iids.contains("\(mr["iid"] ?? "")") && (mr["state"] as? String) == "opened"
                 }
@@ -184,6 +202,12 @@ public enum GitLabFixtures {
             },
             Route(method: "PUT", pathPattern: "/projects/{project}/merge_requests/{iid}/merge") { request, match in
                 merge(request: request, match: match, step: step)
+            },
+            Route(method: "POST", pathPattern: "/projects/{project}/merge_requests/{iid}/discussions") { request, match in
+                createDiscussion(request: request, match: match, step: step, state: state)
+            },
+            Route(method: "POST", pathPattern: "/projects/{project}/merge_requests/{iid}/approve") { request, match in
+                approve(request: request, match: match, step: step)
             },
             Route(method: "POST", pathPattern: "/projects/{project}/merge_requests/{iid}/draft_notes/bulk_publish") { request, match in
                 if (request.jsonBody?["reviewer_state"]?.stringValue) == "requested_changes" {
@@ -328,6 +352,54 @@ public enum GitLabFixtures {
         state.setResolved(resolved, discussion: match["discussion"] ?? "", mr: mrName(match))
         guard let discussion = findDiscussion(match: match, step: step, state: state) else { return notFound() }
         return respond(json: discussion, request: request)
+    }
+
+    /// `POST …/approve`: 409 when `sha` is not the head, else the approval state.
+    /// `POST …/discussions` with a text position (D101): 400 unless the position names the merge request's current
+    /// `diff_refs`, else a new diff thread with one note.
+    private static func createDiscussion(request: HTTPRequest, match: StubTransport.Match, step: Int, state: FixtureState) -> HTTPResponse {
+        guard let data = data(mrName(match), step: step),
+              let mr = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let refs = mr["diff_refs"] as? [String: Any]
+        else { return notFound() }
+        guard let body = request.jsonBody?["body"]?.stringValue, !body.isEmpty,
+              let position = request.jsonBody?["position"]?.objectValue,
+              position["head_sha"]?.stringValue == refs["head_sha"] as? String,
+              position["base_sha"]?.stringValue == refs["base_sha"] as? String,
+              position["start_sha"]?.stringValue == refs["start_sha"] as? String,
+              position["position_type"]?.stringValue == "text", position["new_line"] != nil
+        else {
+            return StubTransport.json(#"{"message":"400 Bad request - Note {:line_code=>["can't be blank", "must be a valid line code"]}"}"#, status: 400)
+        }
+        var positionObject: [String: Any] = [:]
+        for (key, value) in position {
+            switch value {
+            case .string(let text): positionObject[key] = text
+            case .number(let number): positionObject[key] = Int(number)
+            default: break
+            }
+        }
+        let note: [String: Any] = [
+            "id": state.nextNoteID(), "type": "DiffNote", "body": body,
+            "author": ["id": 7001, "username": "mona-dev", "name": "Mona Dev", "state": "active",
+                       "web_url": "https://gitlab.com/mona-dev"] as [String: Any],
+            "created_at": "2026-09-22T08:00:00.000Z", "updated_at": "2026-09-22T08:00:00.000Z",
+            "system": false, "noteable_type": "MergeRequest", "resolvable": true, "resolved": false,
+            "position": positionObject,
+        ]
+        return respond(json: ["id": "d0c1e2f3a4b5c6d7e8f90011223344556677889a", "individual_note": false, "notes": [note]] as [String: Any],
+                       request: request, status: 201)
+    }
+
+    private static func approve(request: HTTPRequest, match: StubTransport.Match, step: Int) -> HTTPResponse {
+        guard let data = data(mrName(match), step: step),
+              let mr = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return notFound() }
+        let head = mr["sha"] as? String
+        guard let sha = request.jsonBody?["sha"]?.stringValue, sha == head else {
+            return StubTransport.json(#"{"message":"SHA does not match HEAD of source branch: \#(head ?? "")"}"#, status: 409)
+        }
+        return StubTransport.json(#"{"approved":true,"approvals_left":0,"approved_by":[{"user":{"id":9120334,"username":"mona-dev"}}]}"#)
     }
 
     private static func merge(request: HTTPRequest, match: StubTransport.Match, step: Int) -> HTTPResponse {

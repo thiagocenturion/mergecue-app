@@ -128,12 +128,21 @@ struct ChangeRequestRefLabel: View {
     var body: some View {
         HStack(spacing: 6) {
             ProviderGlyph(kind: kind, size: glyphSize)
-            Text("\(Text(repoFullPath).foregroundStyle(Theme.textSecondary)) \(Text(kind.formattedNumber(number)).fontWeight(.semibold).foregroundStyle(Theme.textPrimary))")
-                .scaledFont(font)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            // Two plain texts, not one interpolated text: a board shows dozens of these, and an interpolated
+            // `Text` goes through string localization each time (D79).
+            HStack(spacing: 4) {
+                Text(verbatim: repoFullPath)
+                    .foregroundStyle(Theme.textSecondary)
+                    .truncationMode(.middle)
+                Text(verbatim: kind.formattedNumber(number))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize()
+            }
+            .scaledFont(font)
+            .lineLimit(1)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(kind.displayName) \(kind.changeRequestNoun) \(repoFullPath) number \(number)")
+        .accessibilityLabel(Text(verbatim: "\(kind.displayName) \(kind.changeRequestNoun) \(repoFullPath) number \(number)"))
     }
 }

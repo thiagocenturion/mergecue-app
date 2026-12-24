@@ -68,8 +68,9 @@ final class IPCClientExchange: @unchecked Sendable {
                 return
             }
             let seconds = self.timeout
-            self.queue.asyncAfter(deadline: .now() + seconds) { [weak self] in
-                self?.finish(.failure(Self.timeoutError(seconds)))
+            // Weak: a finished exchange is not kept alive until its timeout fires.
+            self.queue.asyncAfter(deadline: .now() + seconds) { [weak exchange = self] in
+                exchange?.finish(.failure(Self.timeoutError(seconds)))
             }
             self.attempt()
         }

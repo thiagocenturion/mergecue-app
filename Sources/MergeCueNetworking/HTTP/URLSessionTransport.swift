@@ -1,4 +1,5 @@
 import Foundation
+import os
 import MergeCueCore
 
 /// The production transport: an ephemeral `URLSession` with no cookies, no URL cache and no stored URL
@@ -10,24 +11,34 @@ import MergeCueCore
 public final class URLSessionTransport: HTTPTransport {
     /// Default per-request timeout in seconds.
     public static let defaultTimeout: TimeInterval = 30
+    /// Largest response body accepted (L1): 64 MiB, far above any API page or CI log MergeCue reads. A larger body
+    /// fails with `URLError(.dataLengthExceedsMaximum)` as soon as it is announced or received, instead of being
+    /// buffered whole.
+    public static let defaultMaxResponseBytes = 64 * 1024 * 1024
 
     public let timeout: TimeInterval
     public let userAgent: String
+    /// See `defaultMaxResponseBytes`.
+    public let maxResponseBytes: Int
     private let session: URLSession
 
     /// - Parameters:
     ///   - timeout: Idle timeout per request (default 30 s). The whole transfer may take up to 10× longer so large
     ///     CI logs can finish downloading.
     ///   - userAgent: Defaults to `MergeCue/<CFBundleShortVersionString>` (or `MergeCue/dev`).
-    public init(timeout: TimeInterval = URLSessionTransport.defaultTimeout, userAgent: String = URLSessionTransport.defaultUserAgent) {
+    public convenience init(timeout: TimeInterval = URLSessionTransport.defaultTimeout, userAgent: String = URLSessionTransport.defaultUserAgent) {
+        self.init(timeout: timeout, userAgent: userAgent, maxResponseBytes: Self.defaultMaxResponseBytes, protocolClasses: nil)
+    }
+
+    /// Tests: a smaller body cap and `URLProtocol` stubs in front of the network.
+    init(timeout: TimeInterval, userAgent: String, maxResponseBytes: Int, protocolClasses: [AnyClass]?) {
         let timeout = timeout.isFinite && timeout > 0 ? timeout : Self.defaultTimeout
         self.timeout = timeout
         self.userAgent = userAgent
-        self.session = URLSession(
-            configuration: Self.makeConfiguration(timeout: timeout, userAgent: userAgent),
-            delegate: RedirectGuard(),
-            delegateQueue: nil
-        )
+        self.maxResponseBytes = max(1, maxResponseBytes)
+        let configuration = Self.makeConfiguration(timeout: timeout, userAgent: userAgent)
+        if let protocolClasses { configuration.protocolClasses = protocolClasses }
+        self.session = URLSession(configuration: configuration, delegate: RedirectGuard(), delegateQueue: nil)
     }
 
     deinit {
@@ -70,7 +81,8 @@ public final class URLSessionTransport: HTTPTransport {
 
     public func send(_ request: HTTPRequest) async throws -> HTTPResponse {
         let urlRequest = makeURLRequest(request)
-        let (data, response) = try await session.data(for: urlRequest)
+        let counter = BoundedDataTask(limit: maxResponseBytes)
+        let (data, response) = try await counter.run(urlRequest, in: session)
         guard let http = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
@@ -79,6 +91,8 @@ public final class URLSessionTransport: HTTPTransport {
             guard let name = key as? String else { continue }
             headers[name] = (value as? String) ?? String(describing: value)
         }
+        let hops = counter.hops
+        if hops > 0 { headers[HTTPHeaders.redirectHops] = String(hops) }
         return HTTPResponse(status: http.statusCode, headers: headers, body: data, url: http.url ?? request.url)
     }
 
@@ -116,7 +130,21 @@ public enum RedirectPolicy {
         if source.scheme?.lowercased() == "https", scheme == "http" {
             return nil
         }
-        return Origin(source) == Origin(target) ? proposed : stripCredentials(proposed)
+        guard Origin(source) == Origin(target) else { return stripCredentials(proposed) }
+        // URLSession drops `Authorization` from the proposed request even for a same-origin redirect (Bitbucket's
+        // PR diffstat/commits redirect within api.bitbucket.org), so carry the original credentials over.
+        return restoringCredentials(from: original, into: proposed)
+    }
+
+    private static func restoringCredentials(from original: URLRequest?, into proposed: URLRequest) -> URLRequest {
+        guard let original else { return proposed }
+        var copy = proposed
+        for name in credentialHeaders {
+            if let value = original.value(forHTTPHeaderField: name), copy.value(forHTTPHeaderField: name) == nil {
+                copy.setValue(value, forHTTPHeaderField: name)
+            }
+        }
+        return copy
     }
 
     private static func stripCredentials(_ request: URLRequest) -> URLRequest {
@@ -144,6 +172,93 @@ struct Origin: Hashable {
         case (nil, "http"): self.port = 80
         default: self.port = nil
         }
+    }
+}
+
+/// One request as a data task with its own delegate: applies `RedirectPolicy`, counts the redirects that were
+/// followed, and collects the body up to `limit` bytes (L1), cancelling the transfer as soon as it is exceeded.
+private final class BoundedDataTask: NSObject, URLSessionDataDelegate, Sendable {
+    private struct State: Sendable {
+        var body = Data()
+        var response: URLResponse?
+        var hops = 0
+        var tooLarge = false
+        var continuation: CheckedContinuation<(Data, URLResponse), any Error>?
+    }
+
+    private let limit: Int
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    init(limit: Int) {
+        self.limit = limit
+    }
+
+    var hops: Int { state.withLock { $0.hops } }
+
+    func run(_ request: URLRequest, in session: URLSession) async throws -> (Data, URLResponse) {
+        let task = session.dataTask(with: request)
+        task.delegate = self
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                state.withLock { $0.continuation = continuation }
+                task.resume()
+            }
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest
+    ) async -> URLRequest? {
+        let follow = RedirectPolicy.followRequest(original: task.originalRequest, proposed: request)
+        if follow != nil { state.withLock { $0.hops += 1 } }
+        return follow
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        dataTask: URLSessionDataTask,
+        didReceive response: URLResponse,
+        completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
+    ) {
+        let announced = response.expectedContentLength
+        let tooLarge = announced > Int64(limit)
+        state.withLock {
+            $0.response = response
+            $0.tooLarge = $0.tooLarge || tooLarge
+            if !tooLarge, announced > 0 { $0.body.reserveCapacity(Int(announced)) }
+        }
+        completionHandler(tooLarge ? .cancel : .allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        let exceeded = state.withLock { state -> Bool in
+            guard !state.tooLarge else { return true }
+            if state.body.count + data.count > limit {
+                state.tooLarge = true
+                state.body = Data()
+                return true
+            }
+            state.body.append(data)
+            return false
+        }
+        if exceeded { dataTask.cancel() }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
+        let (continuation, result) = state.withLock { state -> (CheckedContinuation<(Data, URLResponse), any Error>?, Result<(Data, URLResponse), any Error>) in
+            let continuation = state.continuation
+            state.continuation = nil
+            if state.tooLarge { return (continuation, .failure(URLError(.dataLengthExceedsMaximum))) }
+            if let error { return (continuation, .failure(error)) }
+            guard let response = state.response ?? task.response else { return (continuation, .failure(URLError(.badServerResponse))) }
+            return (continuation, .success((state.body, response)))
+        }
+        continuation?.resume(with: result)
     }
 }
 

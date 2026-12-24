@@ -15,12 +15,24 @@ nonisolated struct PreviewCatalog {
     var bbCheckout128: ChangeRequestSnapshot
     var bbRisk9: ChangeRequestSnapshot
     var bbCheckout131: ChangeRequestSnapshot
+    /// Reviews of others' PRs/MRs, one per Reviews state (D53).
+    var bbRisk12: ChangeRequestSnapshot
+    var glLedger322: ChangeRequestSnapshot
+    var ghPayments64: ChangeRequestSnapshot
+    var bbCheckout133: ChangeRequestSnapshot
+    var ghDashboard310: ChangeRequestSnapshot
+    /// Stacked branches (D74): #63 on #42, #66 on #63 (Mona's), !325 on !322 (to review).
+    var ghPayments63: ChangeRequestSnapshot
+    var ghPayments66: ChangeRequestSnapshot
+    var glLedger325: ChangeRequestSnapshot
     var logs: [String: LogExcerpt]
 
     var all: [ChangeRequestSnapshot] {
         [ghPayments42, ghPayments61, ghDashboard318, ghPayments57,
          glPayments42, glLedger318, glIOS77, glPayments39,
-         bbPayments42, bbCheckout128, bbRisk9, bbCheckout131]
+         bbPayments42, bbCheckout128, bbRisk9, bbCheckout131,
+         bbRisk12, glLedger322, ghPayments64, bbCheckout133, ghDashboard310,
+         ghPayments63, ghPayments66, glLedger325]
     }
 }
 
@@ -43,6 +55,14 @@ nonisolated extension PreviewWorld {
             bbCheckout128: bitbucketCheckout128(),
             bbRisk9: bitbucketRisk9(),
             bbCheckout131: bb131,
+            bbRisk12: bitbucketRisk12(),
+            glLedger322: gitlabLedger322(),
+            ghPayments64: githubPayments64(),
+            bbCheckout133: bitbucketCheckout133(),
+            ghDashboard310: githubDashboard310(),
+            ghPayments63: githubPayments63(),
+            ghPayments66: githubPayments66(),
+            glLedger325: gitlabLedger325(),
             logs: logs
         )
     }
@@ -80,7 +100,7 @@ nonisolated extension PreviewWorld {
             response) before calling the processor.
             """, at: ago(minutes: 40), kind: .comment),
             comment("1893001175", mona, "Good catch. Should the key be scoped per merchant or globally?", at: ago(minutes: 32), replyTo: "1893001101"),
-            comment("1893001244", rkoval, "Per merchant — two merchants can legitimately send the same key. Store `(merchant_id, key)`.",
+            comment("1893001244", rkoval, "Per merchant. Two merchants can legitimately send the same key. Store `(merchant_id, key)`.",
                     at: ago(minutes: 20), replyTo: "1893001101"),
             comment("1893001302", jpark, "+1. And please persist it with a 24 h TTL so retries after a deploy still dedupe.",
                     at: ago(minutes: 6), replyTo: "1893001101"),
@@ -137,7 +157,7 @@ nonisolated extension PreviewWorld {
                         Reviewer(person: jpark, state: .approved, isRequired: true)],
             reviews: [Review(remoteID: "2345001", author: jpark, state: .approved, submittedAt: ago(hours: 3), commitSHA: head),
                       Review(remoteID: "2345117", author: rkoval, state: .changesRequested, submittedAt: ago(minutes: 40),
-                             body: "One blocking issue on retries — see inline.", commitSHA: head)],
+                             body: "One blocking issue on retries. See inline.", commitSHA: head)],
             approvals: ApprovalStatus(approvedBy: [jpark], requiredCount: 2, isSatisfied: false),
             threads: [blocking, outdated, conversation],
             checks: [

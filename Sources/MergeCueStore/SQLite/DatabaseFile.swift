@@ -34,6 +34,25 @@ enum DatabaseFile {
         }
     }
 
+    /// Moves the database file and its companions into the new private folder `directory`, keeping their names so
+    /// SQLite can still replay the `-wal`. The companions go first: if a move fails, everything moved so far goes back
+    /// and the database is left as it was.
+    static func moveFiles(atPath path: String, toNewDirectory directory: String) throws {
+        try createPrivateDirectory(atPath: directory)
+        var moved: [(from: String, to: String)] = []
+        for source in companionSuffixes.map({ path + $0 }) + [path] {
+            let destination = (directory as NSString).appendingPathComponent((source as NSString).lastPathComponent)
+            if rename(source, destination) == 0 {
+                moved.append((source, destination))
+            } else if errno != ENOENT {
+                let failure = posixError("move \(source)")
+                for file in moved.reversed() { _ = rename(file.to, file.from) }
+                _ = rmdir(directory)
+                throw failure
+            }
+        }
+    }
+
     /// Creates a new directory at `path` with mode 0700 (fails if it exists).
     static func createPrivateDirectory(atPath path: String) throws {
         guard mkdir(path, directoryMode) == 0 else { throw posixError("create \(path)") }

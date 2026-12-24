@@ -4,8 +4,12 @@
 //   swift run mergecue-snapshots --out <dir>     … to another directory
 //   swift run mergecue-snapshots --only popover  Render scenes whose name contains "popover"
 //   swift run mergecue-snapshots --app [variant] Run the app interactively with preview data
-//                                                (variants: standard, authExpired, allCaughtUp, noAccounts)
+//                                                (variants: standard, authExpired, allCaughtUp, noAccounts, marketing)
 //   swift run mergecue-snapshots --no-engine-demo  Skip the engine-demo-* set
+//   swift run -c release mergecue-snapshots --bench  Time list derivations and scrolling (variant large, Bench.swift)
+//   swift run -c release mergecue-snapshots --bench-card  Time building one Inbox card (CardBench.swift)
+//   swift run -c release mergecue-snapshots --bench-detail  Time switching the selected PR/MR or inbox item (DetailBench.swift)
+//   swift run -c release mergecue-snapshots --probe  Reviews board with 100+ review PRs: open, scroll, select, mark (PerfProbe.swift)
 //
 // Preview scenes are labeled "Preview data". The engine-demo-* scenes run the real engine and adapters over the
 // bundled demo fixtures (MergeCueRuntime.makeDemo in a temporary MERGECUE_HOME, no IPC server) and are labeled
@@ -41,6 +45,41 @@ if arguments.contains("--app") {
     exit(0)
 }
 
+if arguments.contains("--bench-card") {
+    _ = NSApplication.shared
+    runCardBench()
+    exit(0)
+}
+
+if arguments.contains("--bench-detail") {
+    _ = NSApplication.shared
+    runDetailBench()
+    exit(0)
+}
+
+if arguments.contains("--bench-board-card") {
+    _ = NSApplication.shared
+    runBoardCardBench()
+    exit(0)
+}
+
+if arguments.contains("--probe") {
+    _ = NSApplication.shared
+    runPerfProbe()
+    exit(0)
+}
+
+if arguments.contains("--bench-live") {
+    runLiveBench()
+    exit(0)
+}
+
+if arguments.contains("--bench") {
+    _ = NSApplication.shared
+    runListBench()
+    exit(0)
+}
+
 // MARK: - Scenes
 
 enum SceneKind {
@@ -58,6 +97,8 @@ struct Scene {
     var size: NSSize?
     var configure: (AppModel) -> Void = { _ in }
     var kind: SceneKind
+    /// Edits the preview state before the model is built (scenes render synchronously).
+    var prepare: ((inout AppState) -> Void)?
 }
 
 let now = MergeCuePreview.referenceDate()
@@ -66,33 +107,6 @@ let filter = argument(after: "--only")
 let windowSize = MainWindowMetrics.defaultSize
 let popover = SceneKind.view { AnyView(PopoverView(model: $0)) }
 let window = SceneKind.window
-
-/// Mirrors what the preview backend returns for the ready task (the backend is async; scenes render synchronously).
-func samplePreview(_ model: AppModel, _ action: RemoteActionKind) -> ActionPreview {
-    let ready = model.state.tasks.first { $0.task.state == .readyForReview }
-    let taskID = ready?.id ?? TaskID.generate()
-    let isPatch = action == .applyPatch
-    return ActionPreview(
-        id: "pv_snapshot", taskID: taskID, action: action,
-        title: isPatch ? "Apply patch to ~/Developer/acme/payments-api-clean" : "Post reply on acme/payments-api #61",
-        target: isPatch ? "~/Developer/acme/payments-api-clean · branch feature/network-retry · base c4d5e6f"
-                        : "GitHub · mona-dev · thread · Sources/Payments/RetryPolicy.swift:22",
-        body: isPatch ? (ready?.artifact(.diff)?.content ?? "") : (ready?.task.proposedReply ?? ""),
-        headSHA: ready?.task.trigger.headSHA, fingerprint: "3f9a1c7e5b2d4f60a8c1e3b5d7f9a1c3",
-        warnings: [isPatch ? "MergeCue checks for a clean state and conflicts right before applying."
-                           : "MergeCue re-checks the thread and head right before posting.",
-                   "Preview data: approving records your decision, but nothing is written or posted."],
-        canApprove: isPatch,
-        blockedReason: isPatch ? nil : "Remote writes are off for GitHub · mona-dev. Turn them on in Settings › Accounts to post or resolve.",
-        createdAt: now, isSimulated: true)
-}
-
-func showTask(_ state: TaskState) -> (AppModel) -> Void {
-    { model in
-        model.screen = .tasks
-        model.selectedTaskID = model.state.tasks.first { $0.task.state == state }?.id
-    }
-}
 
 let scenes: [Scene] = [
     // The four mockup screens.
@@ -104,6 +118,10 @@ let scenes: [Scene] = [
     }, kind: window),
     Scene(name: "2-menubar-popover", kind: popover),
     Scene(name: "3-agent-handoff", size: windowSize, configure: showTask(.waitingForAgent), kind: window),
+    Scene(name: "window-task-handoff-collapsed", size: windowSize, configure: { model in
+        showTask(.waitingForAgent)(model)
+        model.handoffCollapsed = true
+    }, kind: window),
     Scene(name: "4-result-review", size: windowSize, configure: showTask(.readyForReview), kind: window),
     Scene(name: "menubar-icon", kind: .menuBar),
 
@@ -120,6 +138,23 @@ let scenes: [Scene] = [
     Scene(name: "popover-empty", variant: .allCaughtUp, kind: popover),
     Scene(name: "popover-error", variant: .authExpired, kind: popover),
     Scene(name: "popover-onboarding", variant: .noAccounts, kind: popover),
+    // A new approval on one of your PRs (D47), in the Inbox and the popover.
+    Scene(name: "window-inbox-approval", size: windowSize, configure: { model in
+        model.screen = .inbox
+        forgetOneApproval(model)
+    }, kind: window),
+    Scene(name: "popover-approval", configure: forgetOneApproval, kind: popover),
+    // PR groups (D46): one collapsed in the Inbox and one in the popover.
+    Scene(name: "window-inbox-group-collapsed", size: windowSize, configure: { model in
+        model.screen = .inbox
+        if let item = model.state.attention.first(where: { $0.providerKind == .github && $0.number == 42 && $0.reason == .changesRequested }) {
+            model.toggleInboxGroup(item.changeRequest)
+        }
+        model.selectedAttentionID = model.state.attention.first { $0.providerKind == .bitbucketCloud && $0.reason == .reviewerQuestion }?.id
+    }, kind: window),
+    Scene(name: "popover-group-collapsed", configure: { model in
+        if let group = model.popoverGroups(.needsYou).first { model.togglePopoverGroup(group) }
+    }, kind: popover),
     Scene(name: "window-inbox-ci", size: windowSize, configure: { model in
         model.screen = .inbox
         model.selectedAttentionID = model.state.attention.first { $0.providerKind == .gitlab && $0.reason == .ciFailed }?.id
@@ -144,6 +179,13 @@ let scenes: [Scene] = [
         }?.id
     }, kind: window),
     Scene(name: "window-tasks", size: windowSize, configure: { $0.screen = .tasks }, kind: window),
+    Scene(name: "window-tasks-finished", size: windowSize, configure: { model in
+        model.screen = .tasks
+        model.showsFinishedTasks = true
+    }, kind: window),
+    Scene(name: "window-tasks-merged", size: windowSize, configure: { $0.screen = .tasks }, kind: window, prepare: attachReviewToCITask),
+    Scene(name: "window-task-merged", size: NSSize(width: windowSize.width, height: 1500), configure: showCITask, kind: window,
+          prepare: attachReviewToCITask),
     Scene(name: "window-task-working", size: windowSize, configure: showTask(.working), kind: window),
     Scene(name: "window-task-blocked", size: windowSize, configure: showTask(.blocked), kind: window),
     Scene(name: "window-task-stale", size: windowSize, configure: showTask(.stale), kind: window),
@@ -164,6 +206,24 @@ let scenes: [Scene] = [
         model.screen = .settings
         model.settingsTab = .agents
     }, kind: window),
+    // Access modes (D103): Prompts only and No AI, and the License pane (licensing off in snapshots, D104).
+    Scene(name: "window-settings-agents-prompts-only", size: windowSize, configure: { model in
+        model.screen = .settings
+        model.settingsTab = .agents
+    }, kind: window, prepare: { $0.agentIntegration = .promptsOnly }),
+    Scene(name: "window-settings-agents-no-ai", size: windowSize, configure: { model in
+        model.screen = .settings
+        model.settingsTab = .agents
+    }, kind: window, prepare: { $0.agentIntegration = .off }),
+    Scene(name: "window-inbox-no-ai", size: windowSize, configure: { model in
+        model.screen = .inbox
+        model.selectedAttentionID = model.state.attention.first { $0.reason == .reviewRequested }?.id
+    }, kind: window, prepare: { $0.agentIntegration = .off }),
+    Scene(name: "popover-no-ai", configure: { _ in }, kind: popover, prepare: { $0.agentIntegration = .off }),
+    Scene(name: "window-settings-license", size: windowSize, configure: { model in
+        model.screen = .settings
+        model.settingsTab = .license
+    }, kind: window),
     Scene(name: "window-settings-about", size: windowSize, configure: { model in
         model.screen = .settings
         model.settingsTab = .about
@@ -174,6 +234,12 @@ let scenes: [Scene] = [
         model.selectedAttentionID = model.state.attention.first {
             $0.providerKind == .github && $0.number == 42 && $0.reason == .changesRequested
         }?.id
+    }, kind: window),
+    // D146: the split line saved far to the left, then the smallest window; both columns keep their room.
+    Scene(name: "window-inbox-review-minimum-size", size: MainWindowMetrics.minimumSize, configure: { model in
+        model.screen = .inbox
+        model.setSplitWidth("inbox", 360)
+        model.selectedAttentionID = model.state.attention.first { $0.reason == .reviewRequested }?.id
     }, kind: window),
     Scene(name: "a11y-inbox-larger-text", size: windowSize, configure: { model in
         model.textSize = .larger
@@ -194,6 +260,13 @@ let scenes: [Scene] = [
         model.screen = .settings
         model.settingsTab = .notifications
     }, kind: window),
+    // D132: each screen's guide (stills; the app plays the videos).
+    Scene(name: "guide-inbox", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .inbox) }),
+    Scene(name: "guide-reviews", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .reviews) }),
+    Scene(name: "guide-prs", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .changeRequests) }),
+    Scene(name: "guide-tasks", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .tasks, index: 1) }),
+    Scene(name: "guide-rules", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .rules, index: 1) }),
+    Scene(name: "guide-settings", kind: .view { ScreenGuideView.snapshot(model: $0, screen: .settings) }),
     Scene(name: "sheet-approve-reply-blocked", kind: .view { model in
         AnyView(MergeCuePreview.approvalSheet(model: model, preview: samplePreview(model, .postReply)))
     }),
@@ -204,153 +277,6 @@ let scenes: [Scene] = [
         AnyView(MergeCuePreview.connectAccountSheet(model: model, kind: .gitlab).background(Color(nsColor: .windowBackgroundColor)))
     }),
 ]
-
-// MARK: - Rendering
-
-/// Offscreen window that reports itself key, so controls render in their active appearance.
-final class SnapshotWindow: NSWindow {
-    override var isKeyWindow: Bool { true }
-    override var isMainWindow: Bool { true }
-    override var canBecomeKey: Bool { true }
-}
-
-func settle(_ seconds: TimeInterval = 0.5) {
-    RunLoop.main.run(until: Date().addingTimeInterval(seconds))
-}
-
-func writePNG(of view: NSView, to url: URL) -> Bool {
-    view.layoutSubtreeIfNeeded()
-    let bounds = view.bounds
-    guard let rep = view.bitmapImageRepForCachingDisplay(in: bounds) else { return false }
-    view.cacheDisplay(in: bounds, to: rep)
-    guard let data = rep.representation(using: .png, properties: [:]) else { return false }
-    do {
-        try data.write(to: url)
-        return true
-    } catch {
-        FileHandle.standardError.write(Data("mergecue-snapshots: cannot write \(url.path): \(error)\n".utf8))
-        return false
-    }
-}
-
-/// Hosts a single view (sized to fit unless `size` is given) and writes its PNG.
-func renderView(_ view: AnyView, size: NSSize?, appearance: NSAppearance.Name, to url: URL) -> Bool {
-    let hosting = NSHostingView(rootView: view.environment(\.controlActiveState, .key))
-    let window = SnapshotWindow(contentRect: NSRect(origin: NSPoint(x: -30_000, y: -30_000), size: size ?? NSSize(width: 404, height: 600)),
-                                styleMask: [.borderless], backing: .buffered, defer: false)
-    window.appearance = NSAppearance(named: appearance)
-    window.isReleasedWhenClosed = false
-    window.contentView = hosting
-    window.orderFrontRegardless()
-    settle(0.25)
-    if size == nil {
-        hosting.layoutSubtreeIfNeeded()
-        window.setContentSize(hosting.fittingSize)
-    }
-    settle()
-    defer { window.orderOut(nil) }
-    return writePNG(of: hosting, to: url)
-}
-
-/// Renders `view` into a bitmap through a borderless offscreen window.
-func bitmap(of view: AnyView, size: NSSize, appearance: NSAppearance.Name) -> NSBitmapImageRep? {
-    let hosting = NSHostingView(rootView: view.environment(\.controlActiveState, .key))
-    let window = SnapshotWindow(contentRect: NSRect(origin: NSPoint(x: -30_000, y: -30_000), size: size),
-                                styleMask: [.borderless], backing: .buffered, defer: false)
-    window.appearance = NSAppearance(named: appearance)
-    window.isReleasedWhenClosed = false
-    window.contentView = hosting
-    window.orderFrontRegardless()
-    settle(1.0)
-    defer { window.orderOut(nil) }
-    hosting.layoutSubtreeIfNeeded()
-    guard let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return nil }
-    hosting.cacheDisplay(in: hosting.bounds, to: rep)
-    return rep
-}
-
-/// The main window. The window content is rendered through a borderless host (a titled window's frame view does not
-/// capture root scroll views reliably), then the real title bar controls of an identically configured titled
-/// window are composited on top, so the traffic lights sit exactly where the app shows them.
-func renderWindow(model: AppModel, size: NSSize, appearance: NSAppearance.Name, to url: URL) -> Bool {
-    let titled = SnapshotWindow(contentRect: NSRect(origin: .zero, size: size),
-                                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-                                backing: .buffered, defer: false)
-    MainWindowMetrics.configure(titled, badge: model.mode.badgeText)
-    titled.setFrameAutosaveName("")
-    titled.appearance = NSAppearance(named: appearance)
-    titled.isOpaque = false
-    titled.backgroundColor = .clear
-    titled.contentView = NSView()
-    titled.setContentSize(size)
-    titled.setFrameOrigin(NSPoint(x: -30_000, y: -30_000))
-    titled.orderFrontRegardless()
-    settle(0.3)
-    defer { titled.orderOut(nil) }
-    guard let frameView = titled.contentView?.superview,
-          let chrome = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds),
-          let content = bitmap(of: AnyView(MainWindowView(model: model)), size: size, appearance: appearance) else { return false }
-    frameView.cacheDisplay(in: frameView.bounds, to: chrome)
-    guard let output = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: content.pixelsWide, pixelsHigh: content.pixelsHigh,
-                                        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                                        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return false }
-    output.size = size
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: output)
-    content.draw(in: NSRect(origin: .zero, size: size))
-    // Title bar controls only (the rest of the titled window is empty).
-    let buttons = NSRect(x: 0, y: size.height - 32, width: 90, height: 32)
-    chrome.draw(in: buttons, from: buttons, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
-    NSGraphicsContext.restoreGraphicsState()
-    guard let data = output.representation(using: .png, properties: [:]) else { return false }
-    do {
-        try data.write(to: url)
-        return true
-    } catch {
-        return false
-    }
-}
-
-/// Draws the status item's icon + count like the menu bar does, in the given appearance.
-final class MenuBarStrip: NSView {
-    var showsDot = false
-    var count: Int?
-
-    override func draw(_ dirtyRect: NSRect) {
-        let dark = MenuBarIcon.isDark(effectiveAppearance)
-        (dark ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill()
-        bounds.fill()
-        let image = MenuBarIcon.image(showsDot: showsDot)
-        let origin = NSPoint(x: 10, y: (bounds.height - 18) / 2)
-        image.draw(in: NSRect(origin: origin, size: MenuBarIcon.pointSize))
-        if let count {
-            let text = NSAttributedString(string: "\(count)", attributes: [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize - 1, weight: .medium),
-                .foregroundColor: NSColor.labelColor,
-            ])
-            text.draw(at: NSPoint(x: origin.x + 21, y: (bounds.height - text.size().height) / 2))
-        }
-    }
-}
-
-/// Both variants (plain / dot) at 1× and 2×, in one strip per appearance.
-func renderMenuBar(appearance: NSAppearance.Name, to url: URL) -> Bool {
-    let container = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-    container.appearance = NSAppearance(named: appearance)
-    let plain = MenuBarStrip(frame: NSRect(x: 0, y: 0, width: 110, height: 24))
-    let dot = MenuBarStrip(frame: NSRect(x: 120, y: 0, width: 140, height: 24))
-    dot.showsDot = true
-    dot.count = 3
-    container.addSubview(plain)
-    container.addSubview(dot)
-    let window = SnapshotWindow(contentRect: NSRect(x: -30_000, y: -30_000, width: 260, height: 24), styleMask: [.borderless], backing: .buffered, defer: false)
-    window.appearance = NSAppearance(named: appearance)
-    window.contentView = container
-    window.orderFrontRegardless()
-    settle(0.2)
-    defer { window.orderOut(nil) }
-    return writePNG(of: container, to: url)
-}
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
@@ -364,105 +290,6 @@ do {
 
 var written: [String] = []
 
-// MARK: - Engine demo scenes
-
-/// Runs `operation` on the main actor while spinning the run loop (top-level code cannot `await` UI work here).
-func runBlocking<T>(_ operation: @escaping @MainActor () async throws -> T) -> Result<T, any Error> {
-    var result: Result<T, any Error>?
-    Task { @MainActor in
-        do { result = .success(try await operation()) } catch { result = .failure(error) }
-    }
-    while result == nil { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
-    return result ?? .failure(CancellationError())
-}
-
-struct EngineScene {
-    var name: String
-    var size: NSSize?
-    var configure: (AppModel) -> Void = { _ in }
-    /// nil = the main window.
-    var view: ((AppModel) -> AnyView)?
-}
-
-func renderEngineDemo() -> [String] {
-    var template = Array("/tmp/mcsnap-XXXXXX".utf8CString)
-    guard let created = mkdtemp(&template) else { return [] }
-    let root = URL(filePath: String(cString: created), directoryHint: .isDirectory)
-    defer { try? FileManager.default.removeItem(at: root) }
-    let paths = MergeCuePaths(root: root, fallbackSocketParent: root)
-    let launched = runBlocking { () async throws -> (EngineBackend, AppState, TaskID?) in
-        let backend = try await EngineBackend.launch(
-            mode: .demo, paths: paths, appVersion: "0.1.0",
-            runtimeOptions: RuntimeOptions(startsIPCServer: false, mappingSearchRoots: [])
-        )
-        await backend.reloadAgents()
-        // A real task from GitHub #42's requested change (Waiting for agent: no claim is faked).
-        let state = await backend.loadState()
-        var taskID: TaskID?
-        if let item = state.attention.first(where: { $0.providerKind == .github && $0.number == 42 && $0.thread != nil }) {
-            taskID = try await backend.perform(.createTask(attentionID: item.id, type: .fixReview)).createdTaskID
-        }
-        return (backend, await backend.loadState(), taskID)
-    }
-    guard case .success(let (backend, state, taskID)) = launched else {
-        if case .failure(let error) = launched {
-            FileHandle.standardError.write(Data("mergecue-snapshots: demo runtime failed: \(error)\n".utf8))
-        }
-        return []
-    }
-    defer { _ = runBlocking { await backend.shutdown() } }
-    let engineScenes: [EngineScene] = [
-        EngineScene(name: "engine-demo-inbox", size: windowSize, configure: { model in
-            model.screen = .inbox
-            model.selectedAttentionID = model.state.attention.first { $0.providerKind == .github && $0.number == 42 }?.id
-        }),
-        EngineScene(name: "engine-demo-popover", view: { AnyView(PopoverView(model: $0)) }),
-        EngineScene(name: "engine-demo-pr-detail", size: windowSize, configure: { model in
-            model.screen = .changeRequests
-            model.selectedChangeRequestID = model.state.changeRequests.first { $0.summary.providerKind == .gitlab }?.id
-        }),
-        EngineScene(name: "engine-demo-inbox-bitbucket", size: windowSize, configure: { model in
-            model.screen = .inbox
-            model.selectedAttentionID = model.state.attention.first { $0.providerKind == .bitbucketCloud }?.id
-        }),
-        EngineScene(name: "engine-demo-task-handoff", size: windowSize, configure: { model in
-            model.screen = .tasks
-            model.selectedTaskID = taskID
-        }),
-        EngineScene(name: "engine-demo-tasks", size: windowSize, configure: { $0.screen = .tasks }),
-        EngineScene(name: "engine-demo-settings-accounts", size: windowSize, configure: { $0.screen = .settings; $0.settingsTab = .accounts }),
-        EngineScene(name: "engine-demo-settings-repositories", size: windowSize, configure: { $0.screen = .settings; $0.settingsTab = .repositories }),
-        EngineScene(name: "engine-demo-settings-agents", size: windowSize, configure: { $0.screen = .settings; $0.settingsTab = .agents }),
-        EngineScene(name: "engine-demo-settings-general", size: windowSize, configure: { $0.screen = .settings; $0.settingsTab = .general }),
-        EngineScene(name: "engine-demo-settings-data", size: windowSize, configure: { $0.screen = .settings; $0.settingsTab = .data }),
-        EngineScene(name: "engine-demo-onboarding-welcome", size: NSSize(width: 900, height: 640),
-                    view: { AnyView(MergeCuePreview.onboarding(model: $0, step: 0)) }),
-        EngineScene(name: "engine-demo-onboarding-accounts", size: NSSize(width: 900, height: 640),
-                    view: { AnyView(MergeCuePreview.onboarding(model: $0, step: 1)) }),
-        EngineScene(name: "engine-demo-onboarding-agents", size: NSSize(width: 900, height: 640),
-                    view: { AnyView(MergeCuePreview.onboarding(model: $0, step: 3)) }),
-        EngineScene(name: "engine-demo-connect-github", view: { model in
-            AnyView(MergeCuePreview.connectAccountSheet(model: model, kind: .github).background(Color(nsColor: .windowBackgroundColor)))
-        }),
-    ]
-    var names: [String] = []
-    let now = Date()
-    for scene in engineScenes where filter.map({ scene.name.contains($0) }) ?? true {
-        for (suffix, appearance) in [("dark", NSAppearance.Name.darkAqua), ("light", NSAppearance.Name.aqua)] {
-            let model = AppModel(backend: backend, initialState: state, environment: .fixed(now: now, userFullName: NSFullUserName()))
-            scene.configure(model)
-            let url = outputDirectory.appending(path: "\(scene.name)-\(suffix).png")
-            let ok = if let make = scene.view {
-                renderView(make(model), size: scene.size, appearance: appearance, to: url)
-            } else {
-                renderWindow(model: model, size: scene.size ?? windowSize, appearance: appearance, to: url)
-            }
-            if ok { names.append(url.lastPathComponent) }
-        }
-    }
-    return names
-}
-
 // Rendered first: the engine runtime starts while no snapshot windows exist yet (leftover offscreen hosting views
 // keep the main run loop busy with layout and starve the start-up task).
 // `--only engine…` renders only engine scenes; other filters only preview scenes.
@@ -470,9 +297,23 @@ if !arguments.contains("--no-engine-demo"), filter.map({ $0.hasPrefix("engine") 
     written += renderEngineDemo()
 }
 
-for scene in scenes where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
+// Scenes made before the board (D74) document the list: they keep it. The board has its own scenes.
+let boardScenes = Set(d74Scenes().map(\.name))
+for scene in scenes + d48Scenes() + d53Scenes() + d60Scenes() + d74Scenes() + d88Scenes() + skillScenes() + appWave3Scenes() + sendBackScenes() + approvalCopyScenes() + legalScenes() + updateScenes() + fixAllScenes() + findingsScenes() + marketingScenes() + digestScenes() + uxPolishScenes() + signInScenes() + installLocationScenes() + appWave8Scenes() + filterScenes() where filter.map({ !$0.hasPrefix("engine") && scene.name.contains($0) }) ?? true {
     for (suffix, appearance) in [("dark", NSAppearance.Name.darkAqua), ("light", NSAppearance.Name.aqua)] {
-        let model = MergeCuePreview.makeModel(variant: scene.variant, now: now)
+        let model: AppModel
+        if let prepare = scene.prepare {
+            var state = MergeCuePreview.makeState(variant: scene.variant, now: now)
+            prepare(&state)
+            model = AppModel(backend: MergeCuePreview.makeBackend(variant: scene.variant, now: now), initialState: state,
+                             environment: .fixed(now: now, userFullName: NSFullUserName()))
+            for (id, excerpt) in PreviewBackend.logExcerpts(variant: scene.variant, now: now) { model.seedLogExcerpt(excerpt, checkID: id) }
+        } else {
+            model = MergeCuePreview.makeModel(variant: scene.variant, now: now)
+        }
+        if !boardScenes.contains(scene.name) {
+            for key in BoardKey.allCases { model.setViewMode(.list, for: key) }
+        }
         scene.configure(model)
         let url = outputDirectory.appending(path: "\(scene.name)-\(suffix).png")
         let ok = switch scene.kind {

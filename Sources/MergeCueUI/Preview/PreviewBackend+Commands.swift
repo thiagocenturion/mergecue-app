@@ -19,13 +19,21 @@ extension PreviewBackend {
             try updateAttention(id) { $0.disposition = .dismissed; $0.isUnread = false }
             return AppCommandResult(message: "Dismissed")
 
+        case .approveChangeRequest(let key):
+            for index in state.attention.indices where state.attention[index].changeRequest == key
+                && [.reviewRequested, .reapprovalNeeded, .updatedSinceReview].contains(state.attention[index].reason) {
+                state.attention[index].disposition = .resolved
+                state.attention[index].isUnread = false
+            }
+            return AppCommandResult(message: "Approved \(key.kind.formattedNumber(key.number)) (preview data, nothing was sent)", tone: .success)
+
         case .createTask(let attentionID, let type):
             return try createTask(attentionID: attentionID, type: type)
         case .cancelTask(let id):
             try transition(id, .cancel, .cancelled, "Cancelled by you; the lease was released")
             return AppCommandResult(message: "Task \(id) cancelled")
         case .retryTask(let id):
-            try transition(id, .retry, .retried, "Retry requested — waiting for an agent to claim it again") { $0.lastError = nil }
+            try transition(id, .retry, .retried, "Retry requested. Waiting for an agent to claim it again") { $0.lastError = nil }
             return AppCommandResult(message: "Task \(id) is waiting for an agent again")
         case .reopenTask(let id):
             try transition(id, .reopen, .reopened, "Reopened by you")
@@ -38,27 +46,48 @@ extension PreviewBackend {
                 if task.checkout?.policy == .blocked { task.checkout?.policy = .readOnly }
             }
             return AppCommandResult(message: "Task \(id) unblocked")
+        case .attachToTask(let id, let attentionIDs):
+            return try attach(attentionIDs, to: id)
+        case .detachFromTask(let id, let attentionID):
+            return try detach(attentionID, from: id)
+        case .mergeTask(let source, let target):
+            return try merge(source, into: target)
+        case .fixAllFeedback(let key, let selection):
+            return try createFixAllTask(key, only: selection)
+        case .startTaskManually(let id):
+            try transition(id, .startManually, .startedManually, "Marked in progress by you") { $0.lastError = nil }
+            return AppCommandResult(message: "Task \(id) is in progress")
         case .markTaskDone(let id):
             try transition(id, .markDone, .completed, "Marked done by you (no remote action)")
             resolveAttention(forTask: id)
             return AppCommandResult(message: "Task \(id) marked done")
         case .rejectResult(let id, let note):
-            try transition(id, .rejectResult, .rejected, "Discarded the result and asked for a retry" + (note.map { ": \($0)" } ?? "")) { task in
+            let feedback = OwnerFeedback.make(note: note, createdAt: now, previousSummary: nil)
+            try transition(id, .rejectResult, .rejected, feedback == nil ? "Discarded the result and asked for a retry"
+                           : "Sent back to the agent with your notes: \(feedback?.note ?? "")") { task in
+                task.ownerFeedback = OwnerFeedback.make(note: note, createdAt: now, previousSummary: task.resultSummary)
                 task.resultSummary = nil
                 task.proposedReply = nil
+                task.threadReplies = []
                 task.knownRisks = []
             }
-            return AppCommandResult(message: "Result discarded — task \(id) is waiting for an agent")
+            return AppCommandResult(message: feedback == nil ? "Result discarded. Task \(id) is waiting for an agent"
+                                    : "Sent back with your notes. Task \(id) is waiting for an agent")
 
+        case .submitOwnerResult, .startReviewTask, .submitPastedFindings, .editFinding, .editReply, .setFindingDiscarded, .requestFindingsPreview:
+            return try executeFindings(command)
         case .requestActionPreview(let id, let kind):
             return AppCommandResult(preview: try makePreview(taskID: id, kind: kind))
+        case .requestThreadActionPreview(let id, let kind, let thread):
+            return AppCommandResult(preview: try makePreview(taskID: id, kind: kind, thread: thread))
         case .approvePreview(let preview):
             return try approve(preview)
         case .declinePreview(let preview):
             try record(preview, decision: .rejected)
+            if let thread = preview.thread { settledTargets[preview.taskID, default: []].insert(Self.target(preview.action, thread)) }
             appendActivity(preview.taskID, .user, "mona-dev", .note, "Declined the \(preview.action.displayName) preview; nothing was written")
             previews[preview.id] = nil
-            return AppCommandResult(message: "Declined — nothing was written")
+            return AppCommandResult(message: "Declined. Nothing was written")
 
         case .refresh(let account):
             simulateRefresh(account)
@@ -81,6 +110,11 @@ extension PreviewBackend {
         case .setAgentReadAccess(let access):
             state.agentReadAccess = access
             return AppCommandResult(message: "Agent read access: \(access.displayName.lowercased())")
+        case .setAgentIntegration(let integration):
+            state.agentIntegration = integration
+            return AppCommandResult(message: "Agent integration: \(integration.displayName)")
+        case .setFeatureLimits:
+            return .none
 
         case .saveRule(let rule):
             var rule = rule
@@ -104,6 +138,13 @@ extension PreviewBackend {
 
         case .connectAccount(let request):
             return try connect(request)
+        case .beginDeviceSignIn(let request):
+            // Simulated: no provider is contacted; the code is a fixed sample.
+            return AppCommandResult(deviceSignIn: .sample(kind: request.kind, now: now))
+        case .finishDeviceSignIn(let id, let label):
+            let kind: ProviderKind = id.hasSuffix(ProviderKind.gitlab.rawValue) ? .gitlab : .github
+            _ = try connect(ConnectAccountRequest(kind: kind, method: .oauthDeviceFlow, label: label))
+            return AppCommandResult(message: "Preview: \(kind.displayName) browser sign-in simulated. Nothing was sent.")
         case .disconnectAccount(let key):
             disconnect(key)
             return AppCommandResult(message: "Disconnected \(key.kind.displayName). Preview: no credential existed to delete.")
@@ -115,11 +156,33 @@ extension PreviewBackend {
                 ? "Remote writes on for \(name). Every reply or resolve still needs your approval."
                 : "Remote writes off for \(name)")
 
+        case .setWatchedRepositories(let key, let repos):
+            guard let index = state.accounts.firstIndex(where: { $0.id == key }) else { throw AppBackendError.notFound("The account") }
+            state.accounts[index].account.watchedRepositories = repos
+            return AppCommandResult(message: "Preview data: watched repositories updated, nothing was synced.")
+        case .setRefreshInterval(let key, let interval):
+            guard let index = state.accounts.firstIndex(where: { $0.id == key }) else { throw AppBackendError.notFound("The account") }
+            state.accounts[index].account.refreshInterval = interval
+            return AppCommandResult(message: "Preview data: \(interval.displayName.lowercased()).")
+
         case .addMapping(let repo, let path, let checkoutPath):
             state.mappings.removeAll { $0.repo == repo && $0.checkoutPath == checkoutPath }
             state.mappings.append(RepoMapping(id: IDGenerator.mappingID(), repo: repo, repoFullPath: path, checkoutPath: checkoutPath,
                                               confidence: .probable, confirmedAt: now, createdAt: now))
             return AppCommandResult(message: "Mapped \(path) to \(checkoutPath). Preview: the checkout's remotes were not inspected.")
+        case .mapCheckoutFolder(let repo, let path, let checkoutPath, _):
+            state.mappings.removeAll { $0.repo == repo && $0.checkoutPath == checkoutPath }
+            let mapping = RepoMapping(id: IDGenerator.mappingID(), repo: repo, repoFullPath: path, checkoutPath: checkoutPath,
+                                      confidence: .probable, createdAt: now)
+            state.mappings.append(mapping)
+            return AppCommandResult(message: "Mapped \(path) to \(checkoutPath). Preview: the checkout's remotes were not inspected.",
+                                    savedMapping: mapping)
+        case .cancelCheckoutScan:
+            state.checkoutScan.isRunning = false
+            return .none
+        case .setCheckoutSearchFolders(let folders):
+            state.checkoutSearchFolders = folders ?? []
+            return AppCommandResult(message: "Preview data: search folders are not stored.")
         case .confirmMapping(let id):
             guard let index = state.mappings.firstIndex(where: { $0.id == id }) else { throw AppBackendError.notFound("The mapping") }
             state.mappings[index].confirmedAt = now
@@ -128,25 +191,37 @@ extension PreviewBackend {
             state.mappings.removeAll { $0.id == id }
             return AppCommandResult(message: "Mapping removed")
 
-        case .copyHandoffCommand(let id, let agent):
+        case .copyHandoffCommand(let id, let agent, let prompt):
             guard let record = state.tasks.first(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
             guard !record.task.isTerminal else { throw AppBackendError.invalidTransition("Task \(id) is \(record.task.state.displayName.lowercased()); reopen it first.") }
             let target = agent?.displayName ?? "your agent"
-            return AppCommandResult(message: "Command copied — paste it into \(target). The task stays “Waiting for agent” until the agent claims it.",
-                                    handoffCommand: HandoffText.command(for: id, handoffCode: record.task.handoffCode))
-        case .openInAgent(let id, let agent):
-            guard let record = state.tasks.first(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
+            return AppCommandResult(message: "Command copied. Paste it into \(target). The task stays “Waiting for agent” until the agent claims it.",
+                                    handoffCommand: prompt ?? HandoffText.command(for: id, handoffCode: record.task.handoffCode))
+        case .openInAgent(let id, let agent, let directory, _):
+            guard state.tasks.contains(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
             guard state.agents.first(where: { $0.kind == agent })?.canOpenTasks == true else {
-                throw AppBackendError.unsupported("Opening tasks in \(agent.displayName) isn't verified yet — use Copy command instead.")
+                throw AppBackendError.unsupported("Opening tasks in \(agent.displayName) isn't verified yet. Use Copy command instead.")
             }
-            let place = record.task.checkout?.worktreePath ?? record.task.checkout?.mappedCheckoutPath ?? "the task checkout"
-            return AppCommandResult(message: "Preview: MergeCue would open \(agent.displayName) in \(place). Nothing was launched.")
+            return AppCommandResult(message: "Preview: MergeCue would open \(agent.displayName) in \(directory). Nothing was launched.")
+        case .openPromptInAgent(let id, let agent, let directory, _):
+            guard state.tasks.contains(where: { $0.id == id }) else { throw AppBackendError.notFound("Task \(id)") }
+            return AppCommandResult(message: "Preview: MergeCue would open \(agent.displayName) in \(directory) with the prompt. Nothing was launched.")
+        case .openReviewInAgent(_, let agent, let directory, _):
+            return AppCommandResult(message: "Preview: MergeCue would open \(agent.displayName) in \(directory) with the review prompt. Nothing was launched.")
+        case .openThreadPromptInAgent(_, let agent, let directory, _):
+            return AppCommandResult(message: "Preview: MergeCue would open \(agent.displayName) in \(directory) with the thread prompt. Nothing was launched.")
         case .loadCheckLog(let check):
             let excerpt = logs[check.id] ?? LogExcerpt(text: "No log excerpt for this check in the preview data.", truncated: false)
             return AppCommandResult(logExcerpt: excerpt)
+        case .loadDiff:
+            // Preview threads carry their own hunks; there is no provider diff to read.
+            return AppCommandResult(diff: DiffPayload(unifiedDiff: "", files: [], truncated: false))
+        case .cachedCheckLog, .cachedDiff:
+            // The preview keeps no detail cache: its logs are seeded and its threads carry their own hunks.
+            return .none
         case .openURL(let url):
             if Self.isSynthetic(url) {
-                return AppCommandResult(message: "Preview data — \(url.host() ?? "this link") has no such repository, so the link wasn't opened.")
+                return AppCommandResult(message: "Preview data: \(url.host() ?? "this link") has no such repository, so the link wasn't opened.")
             }
             return AppCommandResult(urlToOpen: url)
 
@@ -191,6 +266,8 @@ extension PreviewBackend {
             return AppCommandResult(message: "Preview data: the login item was not changed.")
         case .requestNotificationPermission:
             return AppCommandResult(message: "Preview data: macOS was not asked for notification permission.")
+        case .sendTestNotification:
+            return AppCommandResult(message: "Preview data: no notification was sent.")
         case .exportDatabase, .resetAllData:
             throw AppBackendError.unsupported("Preview data: nothing is stored, so there is nothing to export or reset.")
         }
@@ -259,7 +336,7 @@ extension PreviewBackend {
         ]))
         state.attention[itemIndex].linkedTaskID = id
         state.attention[itemIndex].isUnread = false
-        return AppCommandResult(message: "Task \(id) created — awaiting agent connection", createdTaskID: id)
+        return AppCommandResult(message: "Task \(id) created, awaiting agent connection", createdTaskID: id)
     }
 
     func checkout(for item: AttentionItem, type: TaskType, summary: ChangeRequestSummary?) -> TaskCheckout {
@@ -267,13 +344,13 @@ extension PreviewBackend {
         let target = summary?.targetBranch ?? ""
         guard let mapping = state.mappings.first(where: { $0.repo == item.changeRequest.repo }) else {
             return TaskCheckout(policy: .readOnly, sourceBranch: source, targetBranch: target,
-                                blockedReason: type.isCodeTask ? "No checkout mapped — the agent can inspect and draft; code edits need a mapped checkout" : nil)
+                                blockedReason: type.isCodeTask ? "No checkout mapped. The agent can inspect and draft; code edits need a mapped checkout" : nil)
         }
         // The preview's GitHub acme/payments-api checkout is a GitButler workspace: never edited directly.
         if mapping.id == "map_gh_payments" {
             return TaskCheckout(policy: .readOnly, mappedCheckoutPath: mapping.checkoutPath, sourceBranch: source, targetBranch: target,
                                 isGitButlerManaged: true,
-                                blockedReason: type.isCodeTask ? "Code edits need a safe checkout — the mapped checkout is a GitButler workspace" : nil)
+                                blockedReason: type.isCodeTask ? "Code edits need a safe checkout: the mapped checkout is a GitButler workspace" : nil)
         }
         return TaskCheckout(policy: type.isCodeTask ? .isolatedWorktree : .readOnly, mappedCheckoutPath: mapping.checkoutPath,
                             baseSHA: summary?.headSHA, sourceBranch: source, targetBranch: target)
@@ -340,7 +417,7 @@ extension PreviewBackend {
             throw AppBackendError.invalidInput("Paste a token to connect \(request.kind.displayName).")
         }
         if request.method == .bitbucketAPIToken, (request.email ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
-            throw AppBackendError.invalidInput("Atlassian API tokens are used with your account email — enter it too.")
+            throw AppBackendError.invalidInput("Atlassian API tokens are used with your account email, so enter it too.")
         }
         // The token is intentionally dropped here: the preview never stores or sends credentials.
         let now = now
@@ -379,7 +456,8 @@ nonisolated extension AttentionReason {
         case .ciFailed: .ciFailed
         case .reviewRequested: .reviewRequested
         case .readyToMerge: .readyToMerge
-        case .mergeConflict: .headChanged
+        case .mergeConflict, .updatedSinceReview: .headChanged
+        case .reapprovalNeeded: .approvalReset
         }
     }
 }

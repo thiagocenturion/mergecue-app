@@ -226,6 +226,35 @@ public struct TaskErrorInfo: Codable, Sendable, Hashable {
     }
 }
 
+/// The owner's notes when they send a result back ("Send Back with Notes", D108). The owner wrote it, but it reaches
+/// the agent like any other text MergeCue relays: redacted, bounded, NUL-free, and never able to change MergeCue's
+/// rules (work only in the checkout, never publish).
+public struct OwnerFeedback: Codable, Sendable, Hashable {
+    /// At most `maxCharacters`, secrets redacted.
+    public var note: String
+    public var createdAt: Date
+    /// The summary of the result that was sent back, so the agent knows which attempt the note is about.
+    public var previousSummary: String?
+
+    public static let maxCharacters = 4_000
+
+    public init(note: String, createdAt: Date, previousSummary: String? = nil) {
+        self.note = note
+        self.createdAt = createdAt
+        self.previousSummary = previousSummary
+    }
+
+    /// Cleans the owner's text: trims, drops NUL, redacts secrets and bounds it. Nil when nothing is left.
+    public static func make(note: String?, createdAt: Date, previousSummary: String?) -> OwnerFeedback? {
+        let cleaned = (note ?? "").replacingOccurrences(of: "\u{0}", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return nil }
+        let redacted = SecretRedactor.redact(cleaned)
+        let bounded = redacted.count > maxCharacters ? String(redacted.prefix(maxCharacters - 1)) + "…" : redacted
+        let summary = previousSummary.map { SecretRedactor.redact(String($0.prefix(600))) }
+        return OwnerFeedback(note: bounded, createdAt: createdAt, previousSummary: summary)
+    }
+}
+
 /// An agent task. Holds no model or provider credentials.
 public struct MCTask: Codable, Sendable, Hashable, Identifiable {
     public var id: TaskID
@@ -250,6 +279,19 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
     /// Secret the agent must present to `claim_task` (from the handoff prompt only; never exposed over MCP reads).
     /// nil for tasks created before handoff codes existed (claims then need no code).
     public var handoffCode: String?
+    /// Inbox items added after creation ("Add to Task" / merged tasks); same change request as `origin`.
+    /// Missing in tasks stored before D38 (decodes as empty).
+    public var attachments: [TaskAttachment]
+    /// Review tasks (D101): the findings the agent (or the owner's paste) handed back, as draft inline comments.
+    /// Missing in tasks stored before D101 (decodes as empty).
+    public var findings: [ReviewFinding]
+    /// "Fix all feedback": the task covers every unresolved thread and failing check of the change request (D99).
+    public var coversAllFeedback: Bool
+    /// The agent's per-thread outcomes and replies (`submit_result.thread_replies`, D99); empty for older tasks.
+    public var threadReplies: [ThreadReplyProposal]
+    /// Set when the owner sends a result back with notes (D108); the agent reads it in `get_task` and in the prompt.
+    /// Missing in older tasks (decodes as nil).
+    public var ownerFeedback: OwnerFeedback?
 
     public init(
         id: TaskID,
@@ -270,7 +312,12 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         resultSummary: String? = nil,
         proposedReply: String? = nil,
         knownRisks: [String] = [],
-        handoffCode: String? = nil
+        handoffCode: String? = nil,
+        attachments: [TaskAttachment] = [],
+        coversAllFeedback: Bool = false,
+        threadReplies: [ThreadReplyProposal] = [],
+        findings: [ReviewFinding] = [],
+        ownerFeedback: OwnerFeedback? = nil
     ) {
         self.id = id
         self.type = type
@@ -291,7 +338,48 @@ public struct MCTask: Codable, Sendable, Hashable, Identifiable {
         self.proposedReply = proposedReply
         self.knownRisks = knownRisks
         self.handoffCode = handoffCode
+        self.attachments = attachments
+        self.coversAllFeedback = coversAllFeedback
+        self.threadReplies = threadReplies
+        self.findings = findings
+        self.ownerFeedback = ownerFeedback
     }
 
     public var isTerminal: Bool { state.isTerminal }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, type, state, version, createdAt, updatedAt, origin, trigger, checkout, lease, agentLabel, agentSessionID
+        case artifactIDs, approvals, lastError, resultSummary, proposedReply, knownRisks, handoffCode, attachments
+        case coversAllFeedback, threadReplies
+        case findings
+        case ownerFeedback
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(TaskID.self, forKey: .id)
+        type = try c.decode(TaskType.self, forKey: .type)
+        state = try c.decode(TaskState.self, forKey: .state)
+        version = try c.decode(Int.self, forKey: .version)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        origin = try c.decode(TaskOrigin.self, forKey: .origin)
+        trigger = try c.decode(TaskTriggerSnapshot.self, forKey: .trigger)
+        checkout = try c.decodeIfPresent(TaskCheckout.self, forKey: .checkout)
+        lease = try c.decodeIfPresent(AgentLease.self, forKey: .lease)
+        agentLabel = try c.decodeIfPresent(String.self, forKey: .agentLabel)
+        agentSessionID = try c.decodeIfPresent(String.self, forKey: .agentSessionID)
+        artifactIDs = try c.decode([String].self, forKey: .artifactIDs)
+        approvals = try c.decode([ApprovalRecord].self, forKey: .approvals)
+        lastError = try c.decodeIfPresent(TaskErrorInfo.self, forKey: .lastError)
+        resultSummary = try c.decodeIfPresent(String.self, forKey: .resultSummary)
+        proposedReply = try c.decodeIfPresent(String.self, forKey: .proposedReply)
+        knownRisks = try c.decode([String].self, forKey: .knownRisks)
+        handoffCode = try c.decodeIfPresent(String.self, forKey: .handoffCode)
+        attachments = try c.decodeIfPresent([TaskAttachment].self, forKey: .attachments) ?? []
+        coversAllFeedback = try c.decodeIfPresent(Bool.self, forKey: .coversAllFeedback) ?? false
+        threadReplies = try c.decodeIfPresent([ThreadReplyProposal].self, forKey: .threadReplies) ?? []
+        findings = try c.decodeIfPresent([ReviewFinding].self, forKey: .findings) ?? []
+        ownerFeedback = try c.decodeIfPresent(OwnerFeedback.self, forKey: .ownerFeedback)
+    }
 }

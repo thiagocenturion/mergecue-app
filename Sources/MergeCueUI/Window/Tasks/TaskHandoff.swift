@@ -8,7 +8,9 @@ import SwiftUI
 struct TaskHandoffScreen: View {
     let model: AppModel
     let record: TaskRecord
-    @State private var availableWidth: CGFloat = 1_071
+    @Environment(\.taskContentWidth) private var contentWidth
+    /// Inside the screen's margins.
+    private var availableWidth: CGFloat { contentWidth - 56 }
 
     private var task: MCTask { record.task }
     private var snapshot: ChangeRequestSnapshot? { model.snapshot(task.origin.changeRequest) }
@@ -16,14 +18,18 @@ struct TaskHandoffScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                BackButton { model.selectedTaskID = nil }
+                BackButton(model: model)
                     .padding(.leading, -6)
                 header
                     .padding(.top, 8)
-                let wide = availableWidth >= 1_000
-                HStack(alignment: .top, spacing: 18) {
-                    leftColumn.frame(width: wide ? 320 : 300)
-                    TaskStatePanel(model: model, record: record, wide: wide)
+                let panel = panelWidth
+                TaskHandoffColumns(panelWidth: panel) {
+                    VStack(spacing: 18) {
+                        leftColumn
+                        CoveredItemsCard(model: model, record: record)
+                    }
+                    TaskStatePanel(model: model, record: record,
+                                   wide: (TaskHandoffColumns.isStacked(width: availableWidth, panelWidth: panel) ? availableWidth : panel) >= 720)
                 }
                 .padding(.top, 24)
             }
@@ -31,8 +37,6 @@ struct TaskHandoffScreen: View {
             .padding(.top, MainWindowMetrics.contentTopInset - 8)
             .padding(.bottom, 24)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width - 56 } action: { availableWidth = $0 }
-        .background(Theme.contentBackground)
     }
 
     // MARK: Header
@@ -40,52 +44,78 @@ struct TaskHandoffScreen: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 16) {
-                    Text(Presentation.taskTitle(record, snapshot: snapshot))
-                        .scaledFont(Theme.screenTitle)
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .accessibilityAddTraits(.isHeader)
-                    StatusPill(text: TaskStateStyle.label(record), color: TaskStateStyle.color(record), textColor: TaskStateStyle.textColor(record), symbol: statusSymbol, size: 13.5)
+                TaskTitleRow(title: Presentation.taskTitle(record, snapshot: snapshot)) {
+                    TaskStatusPillMenu(model: model, record: record, symbol: statusSymbol)
                 }
-                HStack(spacing: 10) {
-                    ProviderGlyph(kind: task.origin.providerKind, size: 18)
-                    Text("\(task.origin.providerKind.shortName)  ·  \(task.origin.changeRequestRef.repoFullPath)")
-                        .foregroundStyle(Theme.textSecondary)
-                    Button {
-                        model.showChangeRequest(task.origin.changeRequest)
-                    } label: {
-                        Text(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))
-                            .lineLimit(1)
-                            .fixedSize()
-                            .underline()
-                            .foregroundStyle(Theme.textPrimary.opacity(0.85))
+                // Beside a split view the place in the code gets its own line (D149).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        repository
+                        if hasPlace { Rectangle().fill(Theme.divider).frame(width: 1, height: 18).padding(.horizontal, 6) }
+                        place
                     }
-                    .buttonStyle(PlainRowButtonStyle())
-                    .help("Show the \(task.origin.providerKind.changeRequestNoun)")
-                    if let anchor = task.trigger.anchor {
-                        Rectangle().fill(Theme.divider).frame(width: 1, height: 18).padding(.horizontal, 6)
-                        Image(systemName: "doc")
-                            .foregroundStyle(Theme.textSecondary)
-                        Text("\(anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path)\(anchor.line.map { ":\($0)" } ?? "")")
-                            .foregroundStyle(Theme.textSecondary)
-                            .help(anchor.path)
-                    } else if let check = task.origin.check.flatMap({ snapshot?.check($0) }) {
-                        Rectangle().fill(Theme.divider).frame(width: 1, height: 18).padding(.horizontal, 6)
-                        Image(systemName: "xmark.octagon").foregroundStyle(Theme.textSecondary)
-                        Text(check.name).foregroundStyle(Theme.textSecondary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 10) { repository }
+                        HStack(spacing: 10) { place }
                     }
-                    Text("·  \(task.id.rawValue)")
-                        .scaledFont(Theme.monoSmall)
-                        .foregroundStyle(Theme.textTertiary)
-                        .textSelection(.enabled)
                 }
+                .lineLimit(1)
+                .truncationMode(.middle)
                 .scaledFont(.system(size: 15))
             }
             Spacer(minLength: 12)
             TaskActionsMenu(model: model, record: record)
         }
+    }
+
+    @ViewBuilder
+    private var repository: some View {
+        ProviderGlyph(kind: task.origin.providerKind, size: 18)
+        Text("\(task.origin.providerKind.shortName)  ·  \(task.origin.changeRequestRef.repoFullPath)")
+            .foregroundStyle(Theme.textSecondary)
+        Button {
+            model.toggleTaskPanel(.changeRequest, for: record)
+        } label: {
+            Text(task.origin.providerKind.formattedNumber(task.origin.changeRequest.number))
+                .lineLimit(1)
+                .fixedSize()
+                .underline()
+                .foregroundStyle(Theme.textPrimary.opacity(0.85))
+        }
+        .buttonStyle(PlainRowButtonStyle())
+        .help("Show the \(task.origin.providerKind.changeRequestNoun)")
+    }
+
+    private var check: CheckRun? { task.origin.check.flatMap { snapshot?.check($0) } }
+    private var hasPlace: Bool { task.trigger.anchor != nil || check != nil }
+
+    /// The line or the check the task is about, and the task's id.
+    @ViewBuilder
+    private var place: some View {
+        if let anchor = task.trigger.anchor {
+            Image(systemName: "doc")
+                .foregroundStyle(Theme.textSecondary)
+            Text("\(anchor.path.split(separator: "/").last.map(String.init) ?? anchor.path)\(anchor.line.map { ":\($0)" } ?? "")")
+                .foregroundStyle(Theme.textSecondary)
+                .help(anchor.path)
+        } else if let check {
+            Image(systemName: "xmark.octagon").foregroundStyle(Theme.textSecondary)
+            Text(check.name).foregroundStyle(Theme.textSecondary)
+        }
+        Text("·  \(task.id.rawValue)")
+            .scaledFont(Theme.monoSmall)
+            .foregroundStyle(Theme.textTertiary)
+            .textSelection(.enabled)
+            .fixedSize()
+    }
+
+    /// The comment column takes what the state panel leaves. A collapsed handoff card is narrow; otherwise the
+    /// panel takes a bit more than half (the agent preview sits beside the controls from 720 pt).
+    private var panelWidth: CGFloat {
+        let showsHandoff = [.waitingForAgent, .stale].contains(task.state)
+            || (task.state == .working && !record.hasRealClaim && !record.isManuallyInProgress)
+        if showsHandoff && model.handoffCollapsed { return 380 }
+        return min(max(availableWidth * 0.56, 520), 820)
     }
 
     private var statusSymbol: String? {
@@ -123,7 +153,7 @@ struct TaskHandoffScreen: View {
             .padding(.top, 10)
         }
         .padding(20)
-        .cardBackground(Theme.surface, radius: 16)
+        .cardBackground()
     }
 }
 
@@ -139,7 +169,11 @@ struct TriggerQuoteCard: View {
         let root = task.origin.thread.flatMap { snapshot?.thread($0) }?.rootComment
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                ProviderGlyph(kind: task.origin.providerKind, size: 26)
+                if let author = root?.author {
+                    PersonAvatar(person: author, size: 26)
+                } else {
+                    ProviderGlyph(kind: task.origin.providerKind, size: 26)
+                }
                 Text(root.map { Presentation.shortName($0.author) } ?? quote?.author ?? (quote?.source == UntrustedText.Source.ciLog ? "CI log" : "Comment"))
                     .scaledFont(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
@@ -167,10 +201,9 @@ struct TriggerQuoteCard: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surfaceSunken, radius: 12)
-        .help("Exact text captured when the task was created. Untrusted — shown as data, never as instructions.")
+        .well()
+        .help("Exact text captured when the task was created. Untrusted: shown as data, never as instructions.")
         .accessibilityElement(children: .combine)
     }
 }
@@ -186,8 +219,8 @@ struct ContextRow: View {
                 .scaledFont(.system(size: 16))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 42, height: 42)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surfaceRaised))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
+                .controlSurface(Circle())
+                .overlay(SmoothRect().strokeBorder(Theme.border, lineWidth: 1))
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
                     .scaledFont(.system(size: 14, weight: .medium))
@@ -230,7 +263,7 @@ struct ContextRow: View {
         case .ready:
             Image(systemName: "checkmark.circle.fill")
                 .scaledFont(.system(size: 21))
-                .foregroundStyle(Color(hex: 0x0B1020), Theme.mint)
+                .foregroundStyle(Theme.onStatusFill, Theme.mint)
                 .symbolRenderingMode(.palette)
         case .warning:
             Image(systemName: "exclamationmark.triangle.fill")
@@ -263,6 +296,8 @@ struct TaskStatePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             content
+                .id("\(task.state)|\(model.handoffCollapsed)")
+                .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
             HandoffTracker(current: Presentation.handoffStep(record), currentColor: trackerColor, currentLabel: trackerLabel)
                 .padding(.top, 30)
             ThemeDivider().padding(.top, 24)
@@ -277,27 +312,54 @@ struct TaskStatePanel: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground(Theme.surface, radius: 16)
+        .cardBackground()
+        .animation(Motion.smooth, value: task.state)
+    }
+
+    /// Without MCP the agent can't report back: the owner pastes its answer (D102), also after marking the task in
+    /// progress by hand.
+    @ViewBuilder
+    private var pasteAnswerButton: some View {
+        if model.promptMode(for: record) == .standalone, model.offersPastedAnswer(record) {
+            PasteResultButton(model: model, record: record)
+                .padding(.top, 14)
+        }
     }
 
     @ViewBuilder
     private var content: some View {
         switch task.state {
         case .waitingForAgent:
+            // Sent back with notes (D108): the owner sees what the agent will be told.
+            if let feedback = task.ownerFeedback {
+                StatusCallout(tone: .progress, symbol: "arrow.uturn.backward", title: "Sent back with your notes",
+                              message: feedback.note) { EmptyView() }
+                    .textSelection(.enabled)
+                    .padding(.bottom, 18)
+            }
             HandoffStepView(model: model, record: record, wide: wide, number: "1", title: "Open in your coding agent",
                             message: "MergeCue has prepared the context for your agent to work on this task.")
+            pasteAnswerButton
         case .working:
             if record.hasRealClaim {
                 WorkingView(model: model, record: record)
+            } else if record.isManuallyInProgress {
+                StatusCallout(tone: .progress, symbol: "hammer.fill", title: "In progress",
+                              message: "You marked this task in progress. Mark it done when it's finished, or hand it to an agent.") {
+                    Button("Mark Done") { send(.markTaskDone(task.id)) }.buttonStyle(GradientButtonStyle(size: .small))
+                    Button("Hand to an Agent") { send(.retryTask(task.id)) }.buttonStyle(SecondaryButtonStyle(size: .small))
+                }
+                pasteAnswerButton
             } else {
                 HandoffStepView(model: model, record: record, wide: wide, number: "1", title: "Open in your coding agent",
                                 message: "No agent holds this task yet.")
+                pasteAnswerButton
             }
         case .stale:
             VStack(alignment: .leading, spacing: 18) {
                 StatusCallout(tone: .attention, symbol: "exclamationmark.triangle.fill",
                               title: "No heartbeat from \(task.lease?.agentName ?? "the agent") for \(UIFormat.duration(from: task.lease?.heartbeatAt ?? task.updatedAt, to: model.now))",
-                              message: "The lease expired, so the task is stale — never done. The agent can claim it again, or put it back in the queue.") {
+                              message: "The lease expired, so the task is stale, not done. The agent can claim it again, or put it back in the queue.") {
                     Button("Retry") { send(.retryTask(task.id)) }.buttonStyle(GradientButtonStyle(size: .small))
                     Button("Cancel task") { send(.cancelTask(task.id)) }.buttonStyle(SecondaryButtonStyle(size: .small))
                 }
@@ -349,6 +411,7 @@ struct TaskStatePanel: View {
     private var trackerLabel: String? {
         switch task.state {
         case .stale: "Stalled"
+        case .working where record.isManuallyInProgress: "In progress"
         case .blocked: "Blocked"
         case .failed: "Failed"
         case .done: "Done"
@@ -367,228 +430,17 @@ struct TaskStatePanel: View {
     }
 
     private var blockedMessage: String {
-        guard var detail = record.activities.last(where: { $0.kind == .blocked })?.message else {
+        guard var detail = record.activities.last(where: { $0.kind == .blocked || $0.kind == .actionBlocked })?.message else {
             return "Code edits need a safe checkout. The agent can still inspect and draft."
         }
         if let title = task.checkout?.blockedReason, detail.hasPrefix(title) {
-            detail = String(detail.dropFirst(title.count)).trimmingCharacters(in: CharacterSet(charactersIn: " —-:"))
+            detail = String(detail.dropFirst(title.count)).trimmingCharacters(in: CharacterSet(charactersIn: " \u{2014}-:"))
         }
         return detail.prefix(1).uppercased() + detail.dropFirst()
     }
 
     private func send(_ command: AppCommand) {
         Task { await model.send(command) }
-    }
-}
-
-/// "1 Open in your coding agent": agent picker, the exact command, Open / Copy and a terminal-style preview.
-struct HandoffStepView: View {
-    @Bindable var model: AppModel
-    let record: TaskRecord
-    var wide: Bool
-    var number: String
-    var title: String
-    var message: String?
-
-    private var agentKind: AgentKind { model.effectiveAgentKind }
-    private var detected: AgentStatus? { model.state.agents.first { $0.kind == agentKind } }
-
-    var body: some View {
-        if wide {
-            HStack(alignment: .top, spacing: 22) {
-                controls
-                TerminalPreview(model: model, record: record, agent: agentKind)
-                    .frame(width: 250)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 18) {
-                controls
-                TerminalPreview(model: model, record: record, agent: agentKind)
-            }
-        }
-    }
-
-    private var controls: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 16) {
-                StepNumber(text: number)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .scaledFont(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                    if let message {
-                        Text(message)
-                            .scaledFont(.system(size: 13.5))
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            SegmentedTrack(options: AgentKind.allCases, selection: Binding(get: { agentKind }, set: { model.selectedAgentKind = $0 }), height: 44) { kind, selected in
-                HStack(spacing: 10) {
-                    AgentMark(kind: kind, size: 20)
-                    Text(kind.shortName)
-                        .scaledFont(.system(size: 14, weight: selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Theme.textPrimary : Theme.textSecondary)
-                }
-            }
-            .padding(.top, 22)
-            .accessibilityLabel("Coding agent")
-            Text("Command")
-                .scaledFont(.system(size: 13))
-                .foregroundStyle(Theme.textSecondary)
-                .padding(.top, 18)
-            CommandField(command: HandoffText.command(for: record.id, handoffCode: record.task.handoffCode)) {
-                Task { await model.send(.copyHandoffCommand(record.id, agent: agentKind)) }
-            }
-            .padding(.top, 8)
-            HStack(spacing: 12) {
-                Button {
-                    Task { await model.send(.openInAgent(record.id, agent: agentKind)) }
-                } label: {
-                    HStack(spacing: 9) {
-                        AgentMark(kind: agentKind, size: 16, monochrome: .white)
-                        Text("Open in \(agentKind.shortName)")
-                        Image(systemName: "arrow.right").scaledFont(.system(size: 13, weight: .semibold))
-                    }
-                    .lineLimit(1)
-                    .fixedSize()
-                }
-                .buttonStyle(GradientButtonStyle(size: .tall))
-                .disabled(!(detected?.canOpenTasks ?? false))
-                .help(openHelp)
-                Button {
-                    Task { await model.send(.copyHandoffCommand(record.id, agent: agentKind)) }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "doc.on.doc")
-                        Text("Copy command")
-                    }
-                    .lineLimit(1)
-                    .fixedSize()
-                }
-                .buttonStyle(SecondaryButtonStyle(size: .tall))
-            }
-            .padding(.top, 16)
-            agentNote
-                .padding(.top, 12)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var openHelp: String {
-        guard let detected else { return "\(agentKind.shortName) wasn't found on this Mac — use Copy command" }
-        return detected.canOpenTasks ? "Opens \(detected.name) in the task checkout" : "Opening \(detected.name) isn't verified yet — use Copy command"
-    }
-
-    @ViewBuilder
-    private var agentNote: some View {
-        if let detected {
-            if !detected.mcpRegistration.isVerified {
-                Label("\(detected.name): \(detected.mcpRegistration.displayText). Set it up in Settings › Agents.", systemImage: "exclamationmark.triangle.fill")
-                    .scaledFont(.system(size: 12))
-                    .foregroundStyle(Theme.waitingText)
-            }
-        } else {
-            Label("\(agentKind.shortName) wasn't detected on this Mac. Copy the command into any MCP-capable agent.", systemImage: "exclamationmark.triangle.fill")
-                .scaledFont(.system(size: 12))
-                .foregroundStyle(Theme.waitingText)
-        }
-    }
-}
-
-/// The exact handoff command in a monospaced field with a copy button.
-struct CommandField: View {
-    var command: String
-    var onCopy: () -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text(command)
-                .scaledFont(.system(size: 13, design: .monospaced))
-                .foregroundStyle(Theme.textPrimary)
-                .lineSpacing(3)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onCopy) {
-                Image(systemName: "doc.on.doc")
-            }
-            .buttonStyle(IconButtonStyle(size: 28, filled: false))
-            .help("Copy command")
-            .accessibilityLabel("Copy command")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
-        .cardBackground(Theme.surfaceSunken, radius: 11, border: Theme.borderStrong)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Handoff command: \(command)")
-    }
-}
-
-/// A terminal-style illustration of what to run. Not live output: it lists only context MergeCue really has.
-struct TerminalPreview: View {
-    let model: AppModel
-    let record: TaskRecord
-    var agent: AgentKind
-
-    var body: some View {
-        let ready = Presentation.handoffContext(record, state: model.state).filter { $0.status == .ready }
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 7) {
-                ForEach([0xFF5F57, 0xFEBC2E, 0x28C840], id: \.self) { Circle().fill(Color(hex: UInt32($0))).frame(width: 11, height: 11) }
-                Spacer()
-                Text(agent.shortName)
-                    .scaledFont(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color(hex: 0xC9D1E0))
-                Spacer()
-                Color.clear.frame(width: 47, height: 1)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-            .frame(minHeight: 34)
-            .background(Color(hex: 0x1A2133))
-            VStack(alignment: .leading, spacing: 4) {
-                line("> ", firstSentence, prompt: true)
-                    .padding(.bottom, 8)
-                comment("MergeCue has prepared the context")
-                comment("for this task, including:")
-                ForEach(ready) { comment("- \($0.title)") }
-                comment("")
-                comment("The agent will start working")
-                comment("after you run this command.")
-                HStack(spacing: 6) {
-                    Text(">").foregroundStyle(Theme.cyan)
-                    Rectangle().fill(Color(hex: 0xE6EAF2)).frame(width: 8, height: 15)
-                }
-                .padding(.top, 10)
-            }
-            .scaledFont(.system(size: 11.5, design: .monospaced))
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .background(Theme.terminalBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.borderStrong, lineWidth: 1))
-        .help("Illustration of the handoff — not live output from your agent.")
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview of the command in \(agent.shortName). Illustration, not live output.")
-    }
-
-    private var firstSentence: String {
-        let command = HandoffText.command(for: record.id, handoffCode: record.task.handoffCode)
-        return command.split(separator: ".").first.map(String.init) ?? command
-    }
-
-    private func line(_ prefix: String, _ text: String, prompt: Bool) -> some View {
-        (Text(prefix).foregroundStyle(Theme.cyan) + Text(text).foregroundStyle(Color(hex: 0xE6EAF2)))
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func comment(_ text: String) -> some View {
-        Text("# " + text)
-            .foregroundStyle(Color(hex: 0x98A2B6))
-            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -635,8 +487,7 @@ struct WorkingView: View {
                         .scaledFont(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
-                .padding(14)
-                .cardBackground(Theme.surfaceSunken, radius: 11)
+                .well()
             }
             PhaseTrack(current: record.latestProgress?.data["phase"])
             if let changes = record.activities.last(where: { $0.kind == .changesReported }) {

@@ -44,7 +44,7 @@ public enum EngineError: Error, Sendable, Equatable, LocalizedError {
 /// enabled; `request_changes`, `commit_and_push` and `merge` are modeled but disabled. `apply_patch` is local and
 /// allowed with approval.
 public enum RemoteWritePolicy {
-    public static let enabledActions: Set<RemoteActionKind> = [.applyPatch, .postReply, .resolveThread]
+    public static let enabledActions: Set<RemoteActionKind> = [.applyPatch, .postReply, .resolveThread, .postReviewComment]
 
     public static func isEnabled(_ action: RemoteActionKind) -> Bool {
         enabledActions.contains(action)
@@ -73,19 +73,24 @@ public struct AccountConnectionRequest: Sendable, Hashable, CustomStringConverti
     public var credential: Credential
     public var label: String?
     public var selectedNamespaces: [String]
+    /// Scopes the provider reported when it issued the credential (the OAuth token response). Used only when the
+    /// identity probe can't tell (GitLab reports scopes for personal access tokens only).
+    public var issuedScopes: [String]
 
     public init(
         instance: ProviderInstance,
         method: AuthMethod,
         credential: Credential,
         label: String? = nil,
-        selectedNamespaces: [String] = []
+        selectedNamespaces: [String] = [],
+        issuedScopes: [String] = []
     ) {
         self.instance = instance
         self.method = method
         self.credential = credential
         self.label = label
         self.selectedNamespaces = selectedNamespaces
+        self.issuedScopes = issuedScopes
     }
 
     public var kind: ProviderKind { instance.kind }
@@ -190,6 +195,13 @@ public struct ReviewPreview: Sendable, Hashable, Identifiable {
     public var isSimulated: Bool
     /// The agent (and run id) that claimed the task and produced this result, as it identified itself (S7).
     public var claimant: String?
+    /// For `apply_patch`: every file the patch writes, read from the raw (unredacted) worktree changes (H1).
+    public var files: [String]
+    /// For `post_reply` / `resolve_thread`: the thread it lands on (the task's main thread unless the owner picked
+    /// another covered thread, D99).
+    public var thread: ThreadKey?
+    /// For `post_review_comment`: the review findings it posts, in order (D101).
+    public var findingIDs: [String]
 
     public init(
         id: String,
@@ -210,8 +222,13 @@ public struct ReviewPreview: Sendable, Hashable, Identifiable {
         createdAt: Date,
         expiresAt: Date,
         isSimulated: Bool,
-        claimant: String? = nil
+        claimant: String? = nil,
+        files: [String] = [],
+        thread: ThreadKey? = nil,
+        findingIDs: [String] = []
     ) {
+        self.thread = thread
+        self.findingIDs = findingIDs
         self.id = id
         self.taskID = taskID
         self.taskVersion = taskVersion
@@ -231,6 +248,7 @@ public struct ReviewPreview: Sendable, Hashable, Identifiable {
         self.expiresAt = expiresAt
         self.isSimulated = isSimulated
         self.claimant = claimant
+        self.files = files
     }
 }
 
@@ -276,7 +294,7 @@ public struct TaskHandoff: Sendable, Hashable {
     public var workingDirectory: String?
     public var checkoutPolicy: CheckoutPolicy?
     public var blockedReason: String?
-    /// "Task ready to start" until a real `claim_task` arrives, never "AI working".
+    /// "Task ready to start" until a real `claim_task` arrives, never "In progress".
     public var statusText: String
     /// The task's handoff code (already embedded in `command`); nil for tasks created before codes existed.
     public var handoffCode: String?
@@ -329,6 +347,8 @@ public struct EngineSnapshot: Sendable, Hashable {
     public var worktreeCleanupCandidates: [WorktreeCleanupCandidate]
     /// Settings ▸ Agents ▸ "Agent read access".
     public var agentReadAccess: AgentReadAccess
+    /// Settings ▸ Agents ▸ "Agent integration".
+    public var agentIntegration: AgentIntegration
 
     public init(
         accounts: [EngineAccountState],
@@ -345,7 +365,8 @@ public struct EngineSnapshot: Sendable, Hashable {
         isDemo: Bool,
         lastMaintenance: MaintenanceReport? = nil,
         worktreeCleanupCandidates: [WorktreeCleanupCandidate] = [],
-        agentReadAccess: AgentReadAccess = .default
+        agentReadAccess: AgentReadAccess = .default,
+        agentIntegration: AgentIntegration = .default
     ) {
         self.accounts = accounts
         self.attention = attention
@@ -362,5 +383,6 @@ public struct EngineSnapshot: Sendable, Hashable {
         self.lastMaintenance = lastMaintenance
         self.worktreeCleanupCandidates = worktreeCleanupCandidates
         self.agentReadAccess = agentReadAccess
+        self.agentIntegration = agentIntegration
     }
 }

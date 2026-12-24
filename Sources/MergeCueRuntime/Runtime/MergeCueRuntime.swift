@@ -46,6 +46,8 @@ public final class MergeCueRuntime: Sendable {
 
     let lifecycle = RuntimeLifecycle()
     let relay: ChangeRelay
+    /// Renews expiring OAuth sign-ins (D118). Idle in demo mode and when no client ID is configured.
+    let tokenRefresher: OAuthTokenRefresher
     let log = MCLog(category: "runtime")
 
     public var isDemo: Bool { mode == .demo }
@@ -69,6 +71,14 @@ public final class MergeCueRuntime: Sendable {
         self.demo = demo
         self.options = options
         self.relay = relay
+        let oauthClientIDs = mode == .live ? options.oauthClientIDs : OAuthClientIDs()
+        tokenRefresher = OAuthTokenRefresher(
+            accounts: { [database] in try await database.accounts() },
+            credentials: credentials, clientIDs: oauthClientIDs,
+            transport: { [providers] instance in providers.authTransport(for: instance) },
+            clock: options.clock, checkInterval: options.tokenRefreshCheckInterval,
+            onRenewed: { [sync] in await sync.accountsDidChange() }
+        )
     }
 
     // MARK: Factories
@@ -80,7 +90,7 @@ public final class MergeCueRuntime: Sendable {
         options: RuntimeOptions = RuntimeOptions()
     ) async throws -> MergeCueRuntime {
         try paths.ensureDirectories()
-        let database = try MergeCueDatabase(url: paths.database)
+        let database = try openDatabase(paths.database, isDemo: false)
         let credentials = options.credentials ?? KeychainCredentialStore()
         let providers = LiveProviderFactory(clock: options.clock, appVersion: appVersion)
         return try await assemble(
@@ -99,21 +109,30 @@ public final class MergeCueRuntime: Sendable {
         let dataPaths = MergeCuePaths(root: demoRoot, logs: paths.logs, socketOverride: paths.socket)
         try paths.ensureDirectories()
         try dataPaths.ensureDirectories()
-        let scenario = try DemoScenario(directory: demoRoot.appending(path: "scenario", directoryHint: .isDirectory))
-        let database = try MergeCueDatabase(url: dataPaths.database)
+        // F6: without the Command Line Tools the demo starts anyway, without its synthetic checkout.
+        let scenario = try DemoScenario(
+            directory: demoRoot.appending(path: "scenario", directoryHint: .isDirectory),
+            gitAvailable: GitAvailability.current() == .available
+        )
+        let database = try openDatabase(dataPaths.database, isDemo: true)
         let credentials = options.credentials ?? InMemoryCredentialStore()
-        for account in DemoScenario.accounts {
-            if let credential = DemoScenario.credentials[account.id] {
-                try credentials.save(credential, for: account.id)
+        // The first reads can meet damage that opening the file didn't.
+        do {
+            for account in DemoScenario.accounts {
+                if let credential = DemoScenario.credentials[account.id] {
+                    try credentials.save(credential, for: account.id)
+                }
+                if let existing = try await database.account(account.id) {
+                    // Keep the owner's choices (writes toggle, label) across relaunches; the account stays demo.
+                    var kept = existing
+                    kept.isDemo = true
+                    if kept != existing { try await database.upsertAccount(kept) }
+                } else {
+                    try await database.upsertAccount(account)
+                }
             }
-            if let existing = try await database.account(account.id) {
-                // Keep the owner's choices (writes toggle, label) across relaunches; the account stays demo.
-                var kept = existing
-                kept.isDemo = true
-                if kept != existing { try await database.upsertAccount(kept) }
-            } else {
-                try await database.upsertAccount(account)
-            }
+        } catch let error as StoreError {
+            throw launchError(error, at: dataPaths.database, isDemo: true)
         }
         let providers = LiveProviderFactory(clock: options.clock, appVersion: appVersion) { instance in
             scenario.transport(for: instance.kind)
@@ -131,6 +150,43 @@ public final class MergeCueRuntime: Sendable {
         )
     }
 
+    /// Opens the database; a damaged or too new one becomes a `RuntimeError` the app can offer a way out of.
+    private static func openDatabase(_ url: URL, isDemo: Bool) throws -> MergeCueDatabase {
+        do {
+            return try MergeCueDatabase(url: url)
+        } catch let error as StoreError {
+            throw launchError(error, at: url, isDemo: isDemo)
+        }
+    }
+
+    private static func launchError(_ error: StoreError, at url: URL, isDemo: Bool) -> any Error {
+        switch error {
+        case .corrupted(let detail):
+            MCLog.core.error("The database can't be read: \(detail)")
+            return RuntimeError.databaseDamaged(path: MergeCuePaths.fileSystemPath(url), isDemo: isDemo)
+        case .schemaTooNew:
+            return RuntimeError.databaseTooNew
+        case _ where error.isDiskFull || (error.sqlitePrimaryCode == 14 && hasNoFreeSpace(at: url)):
+            return RuntimeError.failed("There's no free space on the disk. Free up some space, then open MergeCue again.")
+        default:
+            return error
+        }
+    }
+
+    /// On a completely full disk SQLite can't create its journal and says "can't open" (14) instead of "full".
+    private static func hasNoFreeSpace(at url: URL) -> Bool {
+        let folder = url.deletingLastPathComponent()
+        guard let free = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity else { return false }
+        return free < 1_048_576
+    }
+
+    /// Moves the damaged database of `RuntimeError.databaseDamaged` into a folder next to it, so the next launch
+    /// starts a new one. Nothing is deleted. Returns the folder's path.
+    @discardableResult
+    public static func setAsideDatabase(atPath path: String) throws -> String {
+        try MergeCueDatabase.setAsideDatabaseFiles(atPath: path)
+    }
+
     private static func assemble(
         mode: RuntimeMode, appVersion: String, paths: MergeCuePaths, dataPaths: MergeCuePaths,
         database: MergeCueDatabase, credentials: any CredentialStoring, providers: LiveProviderFactory,
@@ -141,6 +197,8 @@ public final class MergeCueRuntime: Sendable {
         let sync = SyncCoordinator(
             database: database, credentials: credentials, providers: providers, notifier: notifier, clock: options.clock,
             configuration: options.syncConfiguration ?? .default,
+            requestLedger: providers.requestLedger,
+            holidaySource: options.holidaySource ?? (mode == .demo ? nil : EventKitHolidaySource()),
             onChange: { change in relay.forward(change) }
         )
         let workspace = GitWorkspaceInspector(
@@ -173,6 +231,9 @@ public final class MergeCueRuntime: Sendable {
         let preloaded = await LinkPreloader.preload(from: database)
         log.info("runtime (\(mode.rawValue)) starting; \(preloaded) stored change request(s) preloaded for deep links")
         await engine.start()
+        // Expired OAuth sign-ins are renewed before the first list, so it doesn't fail with 401 (D118).
+        await tokenRefresher.refreshDue()
+        await tokenRefresher.start()
         await sync.start()
         if options.monitorsNetwork, mode == .live {
             await sync.startNetworkMonitoring()
@@ -197,6 +258,7 @@ public final class MergeCueRuntime: Sendable {
         if let server = await lifecycle.takeServer() {
             await server.stop()
         }
+        await tokenRefresher.stop()
         await sync.stop()
         await engine.stop()
         await lifecycle.markStopped()
@@ -206,8 +268,15 @@ public final class MergeCueRuntime: Sendable {
     /// Call on `NSWorkspace.didWakeNotification`: every account refreshes (without advancing the demo scenario)
     /// and expired agent leases turn stale right away.
     public func handleSystemWake() async {
+        await tokenRefresher.refreshDue()
         await sync.handleSystemWake()
         _ = await engine.sweepExpiredLeases()
+    }
+
+    /// The user came back to MergeCue (popover opened, main window became key): debounced list refresh of every
+    /// account and a retry of change requests that failed terminally a while ago. Never advances the demo scenario.
+    public func userDidReturn() async {
+        await sync.userDidReturn()
     }
 
     /// The manual refresh (same as `engine.refresh(account:)`; in demo mode it advances the scenario).

@@ -57,6 +57,8 @@ extension MergeCueRuntime {
         guard let helper = mcpHelperURL else { throw RuntimeError.helperNotFound }
         switch action {
         case .register:
+            // S2-L3: never write a disk image or translocated path into an agent's configuration.
+            if MCPHelperLocator.isTransientLocation(helper) { throw RuntimeError.helperNotInstalled }
             return try MCPRegistrationPlan.register(agent, helper: helper, paths: dataPaths)
         case .unregister:
             return try MCPRegistrationPlan.unregister(
@@ -117,6 +119,21 @@ extension MergeCueRuntime {
         return script
     }
 
+    /// "Open in <agent>" (D60, D61): opens the agent in a new Terminal window in `directory` (the repository's local
+    /// checkout the owner mapped) with `prompt`. `label` names the launch script (a task id, `review-cr_…`).
+    /// `readOnly` starts the agent without write or command permissions (M3: a review of someone else's pull request).
+    @discardableResult
+    public func openPromptInAgent(agent: DetectedAgent, label: String, directory: String, prompt: String, readOnly: Bool = false) async throws -> URL {
+        var isDirectory: ObjCBool = false
+        guard directory.hasPrefix("/"), FileManager.default.fileExists(atPath: directory, isDirectory: &isDirectory), isDirectory.boolValue else {
+            throw RuntimeError.failed("\(directory) isn't a folder on this Mac. Map the repository again in Settings › Repositories.")
+        }
+        let command = try HandoffCommandBuilder.promptCommand(
+            for: agent, label: label, directory: URL(filePath: directory, directoryHint: .isDirectory), prompt: prompt, readOnly: readOnly
+        )
+        return try await AgentLauncher().openInTerminal(prompt: command, handoffDir: dataPaths.handoff)
+    }
+
     // MARK: Login item
 
     /// Launch-at-login state (`SMAppService.mainApp`).
@@ -127,11 +144,18 @@ extension MergeCueRuntime {
         case requiresApproval
         /// Not running from an app bundle (development builds, tests).
         case unavailable
+        /// Running from a mounted disk image or a translocated copy (bundle audit F2): registering would point the
+        /// login item at a copy that goes away, so it waits until MergeCue is in Applications.
+        case notInstalled
     }
 
     public func loginItemStatus() -> LoginItemStatus {
         guard Bundle.main.bundleURL.pathExtension == "app" else { return .unavailable }
-        switch SMAppService.mainApp.status {
+        let registered = SMAppService.mainApp.status
+        if MCPHelperLocator.isTransientLocation(Bundle.main.bundleURL), registered != .enabled, registered != .requiresApproval {
+            return .notInstalled
+        }
+        switch registered {
         case .enabled: return .enabled
         case .requiresApproval: return .requiresApproval
         case .notRegistered, .notFound: return .disabled
@@ -144,6 +168,8 @@ extension MergeCueRuntime {
     public func setLaunchAtLogin(_ enabled: Bool) throws -> LoginItemStatus {
         guard Bundle.main.bundleURL.pathExtension == "app" else { return .unavailable }
         if enabled {
+            // Never register a disk image or translocated copy (F2); switching it off stays possible.
+            if MCPHelperLocator.isTransientLocation(Bundle.main.bundleURL) { return loginItemStatus() }
             if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
         } else if SMAppService.mainApp.status != .notRegistered {
             try SMAppService.mainApp.unregister()

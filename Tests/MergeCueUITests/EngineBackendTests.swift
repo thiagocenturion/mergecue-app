@@ -86,6 +86,23 @@ struct EngineBackendTests {
         #expect(info.ipcRunning == false)
     }
 
+    /// M3: a review is a task too (D101), so opening it from Tasks or the popover is read-only like the side panel.
+    @Test func onlyReviewTasksOpenTheAgentReadOnly() async throws {
+        let harness = try await DemoBackendHarness.start()
+        defer { Task { await harness.stop() } }
+        let backend = harness.backend
+        var state = await harness.state()
+        let open = try #require(state.changeRequests.first { $0.summary.state == .open })
+        let item = try #require(state.attention.first { $0.thread != nil && $0.linkedTaskID == nil })
+
+        _ = try await backend.perform(.startReviewTask(open.key))
+        let fix = try #require(try await backend.perform(.createTask(attentionID: item.id, type: .fixReview)).createdTaskID)
+        state = await harness.state()
+        let review = try #require(state.tasks.first { $0.task.type == .review && $0.task.origin.changeRequest == open.key })
+        #expect(try await backend.opensReadOnly(review.id))
+        #expect(try await !backend.opensReadOnly(fix))
+    }
+
     @Test func attentionAndTaskCommands() async throws {
         let harness = try await DemoBackendHarness.start()
         defer { Task { await harness.stop() } }
@@ -100,7 +117,7 @@ struct EngineBackendTests {
         state = await harness.state()
         #expect(state.attention.first { $0.id == item.id }?.isUnread == false)
 
-        // Fix with AI → a real task, only "ready to start" (no fake claim).
+        // Fix now → a real task, only "ready to start" (no fake claim).
         let created = try await backend.perform(.createTask(attentionID: item.id, type: .fixReview))
         let taskID = try #require(created.createdTaskID)
         state = await harness.state()
@@ -113,6 +130,9 @@ struct EngineBackendTests {
         #expect(copied.handoffCommand == TaskHandoff.command(for: taskID, handoffCode: record.task.handoffCode))
         #expect(record.task.handoffCode.map { copied.handoffCommand?.contains("(handoff code: \($0))") == true } == true)
         #expect(copied.message?.contains("Task ready to start") == true)
+        // The owner's edit or custom instructions replace the generated command (D70).
+        let edited = try await backend.perform(.copyHandoffCommand(taskID, agent: .claudeCode, prompt: "Edited command"))
+        #expect(edited.handoffCommand == "Edited command")
         state = await harness.state()
         #expect(state.tasks.first { $0.id == taskID }?.state == .waitingForAgent)
 
@@ -289,10 +309,11 @@ struct EngineBackendTests {
         let other = try await DemoBackendHarness.start(registration: .registered(RegisteredMCPServer(command: "/somewhere/else/mergecue-mcp")))
         defer { Task { await other.stop() } }
         let state = await other.state()
-        if case .needsAttention = state.agents.first?.mcpRegistration {} else {
-            Issue.record("a registration with another command must need attention, got \(String(describing: state.agents.first?.mcpRegistration))")
+        if case .registeredElsewhere = state.agents.first?.mcpRegistration {} else {
+            Issue.record("a registration with another command must point to another copy (B3), got \(String(describing: state.agents.first?.mcpRegistration))")
         }
         #expect(state.agents.first?.mcpRegistration.isVerified == false)
+        #expect(state.agents.first?.mcpRegistration.needsFix == true)
     }
 }
 
@@ -340,6 +361,13 @@ struct EngineBackendMappingTests {
         #expect(ConnectGuide.gitlabInstance(from: "https://gitlab.com/") == .gitlabCom)
         #expect(ConnectGuide.gitlabInstance(from: "https://gitlab.example.com")?.apiURL.absoluteString == "https://gitlab.example.com/api/v4")
         #expect(ConnectGuide.gitlabInstance(from: "http://gitlab.example.com") == nil)
+        // F7: plain http is refused with a message (no ATS exceptions), other mistakes get a hint, valid or empty
+        // fields say nothing.
+        #expect(ConnectGuide.instanceProblem("http://gitlab.example.com") == "MergeCue connects over HTTPS only. Use the https:// address of your server.")
+        #expect(ConnectGuide.instanceProblem("HTTP://gitlab.example.com/") != nil)
+        #expect(ConnectGuide.instanceProblem("gitlab.example.com")?.contains("https://gitlab.example.com") == true)
+        #expect(ConnectGuide.instanceProblem("https://gitlab.example.com/") == nil)
+        #expect(ConnectGuide.instanceProblem("  ") == nil)
         #expect(ConnectGuide.gitlabInstance(from: "https://user:pw@gitlab.example.com") == nil)
         #expect(ConnectGuide.tokenPage(for: .gitlab, method: .personalAccessToken, wantsWrites: false)?.absoluteString.contains("scopes=read_api") == true)
         #expect(ConnectGuide.tokenPage(for: .github, method: .personalAccessToken)?.absoluteString

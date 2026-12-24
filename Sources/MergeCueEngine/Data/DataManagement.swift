@@ -37,6 +37,7 @@ extension MergeCueEngine {
     public func pruneHistory(olderThan date: Date) async throws(EngineError) -> Int {
         try await uiCall {
             let removed = try await database.pruneHistory(olderThan: date)
+            dropFinishedDetails(nil)
             emit(.audit)
             return removed
         }
@@ -88,12 +89,14 @@ extension MergeCueEngine {
     /// Settings ▸ General ▸ "Track": which PRs/MRs besides the user's own are listed. Persisted and forwarded to
     /// Sync, then an immediate refresh so the inbox reflects the choice.
     public func setTrackingPreferences(_ preferences: TrackingPreferences) async throws(EngineError) {
+        // Archiving or restoring a pull request (D89) changes what Sync may read, not what it lists: no refresh.
+        let onlyArchive = await trackingPreferences().listsTheSame(as: preferences)
         try await uiCall {
             try await database.setSetting(SettingsKey.trackingPreferences, preferences)
             await env.sync.setTrackingPreferences(preferences)
             emit(.syncStatus)
         }
-        await env.sync.refreshAll()
+        if !onlyArchive { await env.sync.refreshAll() }
     }
 
     /// The stored choice. Live default: the user's own PRs/MRs only (owner decision); demo shows everything so
@@ -194,8 +197,9 @@ extension MergeCueEngine {
             lastRefreshAt: lastRefresh ?? nil,
             isDemo: env.isDemo,
             lastMaintenance: await lastMaintenance(),
-            worktreeCleanupCandidates: (try? await worktreeCleanupCandidates()) ?? [],
-            agentReadAccess: await agentReadAccess()
+            worktreeCleanupCandidates: worktreeCleanupCandidates(from: tasks.map(\.task)),
+            agentReadAccess: await agentReadAccess(),
+            agentIntegration: await agentIntegration()
         )
     }
 }

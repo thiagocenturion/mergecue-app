@@ -45,6 +45,13 @@ public struct RuntimeOptions: Sendable {
     /// Folders scanned for checkout mapping suggestions.
     public var mappingSearchRoots: [String]
     public var ids: IDGenerator
+    /// Days off for "Pause on holidays". nil = the macOS calendars (EventKit) in live mode, none in demo mode.
+    public var holidaySource: (any HolidaySource)?
+    /// OAuth app client IDs for browser sign-in (device flow, D118). Empty = the option is hidden and token paste
+    /// is the only way in. Never a client secret.
+    public var oauthClientIDs: OAuthClientIDs
+    /// How often OAuth credentials are checked for renewal at most (they are also checked at start and on wake).
+    public var tokenRefreshCheckInterval: TimeInterval
 
     public init(
         clock: any MCClock = SystemClock(),
@@ -59,7 +66,10 @@ public struct RuntimeOptions: Sendable {
         mcpHelperOverride: URL? = nil,
         gitEnvironmentOverrides: [String: String] = [:],
         mappingSearchRoots: [String] = RuntimeOptions.defaultMappingSearchRoots,
-        ids: IDGenerator = .system
+        ids: IDGenerator = .system,
+        holidaySource: (any HolidaySource)? = nil,
+        oauthClientIDs: OAuthClientIDs = OAuthClientIDs(),
+        tokenRefreshCheckInterval: TimeInterval = 300
     ) {
         self.clock = clock
         self.syncConfiguration = syncConfiguration
@@ -74,14 +84,17 @@ public struct RuntimeOptions: Sendable {
         self.gitEnvironmentOverrides = gitEnvironmentOverrides
         self.mappingSearchRoots = mappingSearchRoots
         self.ids = ids
+        self.holidaySource = holidaySource
+        self.oauthClientIDs = oauthClientIDs
+        self.tokenRefreshCheckInterval = tokenRefreshCheckInterval
     }
 
-    /// `~/Developer`, `~/Projects`, `~/Code`, `~/src`, `~/Documents/GitHub` (only those that exist are scanned).
+    /// `~/Developer`, `~/Projects`, `~/Code`, `~/src`, `~/Documents/GitHub`, `~/Documents` — the default
+    /// Settings ▸ Repositories ▸ Search folders (the owner can edit the list; folders that do not exist are skipped).
     public static var defaultMappingSearchRoots: [String] {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        return ["Developer", "Projects", "Code", "src", "Documents/GitHub"]
+        return ["Developer", "Projects", "Code", "src", "Documents/GitHub", "Documents"]
             .map { MergeCuePaths.fileSystemPath(home.appending(path: $0, directoryHint: .isDirectory)) }
-            .filter { FileManager.default.fileExists(atPath: $0) }
     }
 }
 
@@ -89,9 +102,15 @@ public struct RuntimeOptions: Sendable {
 public enum RuntimeError: Error, Sendable, Equatable, LocalizedError {
     /// The bundled `mergecue-mcp` could not be found.
     case helperNotFound
+    /// MergeCue runs from a disk image or a translocated copy, so its helper path would not last (S2-L3).
+    case helperNotInstalled
     /// Another MergeCue instance already serves the IPC socket.
     case alreadyRunning(socketPath: String)
     case ipcFailed(String)
+    /// The database at `path` can't be read. `MergeCueRuntime.setAsideDatabase(atPath:)` makes room for a new one.
+    case databaseDamaged(path: String, isDemo: Bool)
+    /// A newer MergeCue wrote the database. It is left unchanged.
+    case databaseTooNew
     case notDemo
     case failed(String)
 
@@ -99,10 +118,16 @@ public enum RuntimeError: Error, Sendable, Equatable, LocalizedError {
         switch self {
         case .helperNotFound:
             "The MergeCue MCP helper (mergecue-mcp) was not found next to the app. Reinstall MergeCue."
+        case .helperNotInstalled:
+            "Move MergeCue to Applications first, then open it from there and register again. It's running from a disk image or a temporary copy, which agents can't keep using."
         case .alreadyRunning(let path):
             "Another MergeCue instance is already running (socket \(path)). Quit it first."
         case .ipcFailed(let message):
             "The private agent channel could not start: \(SecretRedactor.redact(message))"
+        case .databaseDamaged(let path, _):
+            "MergeCue can't read its database (\(path))."
+        case .databaseTooNew:
+            "A newer version of MergeCue saved your data, and this version can't read it. Install the latest version. Your data was not changed."
         case .notDemo:
             "This action is only available in demo mode."
         case .failed(let message):

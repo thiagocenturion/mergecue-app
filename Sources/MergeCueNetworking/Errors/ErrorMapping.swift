@@ -7,6 +7,7 @@ import MergeCueCore
 /// | --- | --- |
 /// | 401 | `unauthorized` |
 /// | 403 + `retry-after`, `x-ratelimit-remaining: 0` / `ratelimit-remaining: 0`, or a "rate limit" message | `rateLimited` |
+/// | 403 + `X-GitHub-SSO: required; url=…` | `forbidden(missingScope: nil)` with `SSOAuthorizationHint.userMessage` |
 /// | 403 otherwise | `forbidden(missingScope:)` — scope hints from `X-Accepted-OAuth-Scopes` vs `X-OAuth-Scopes`, `X-Accepted-GitHub-Permissions`, `WWW-Authenticate: … error="insufficient_scope", scope="…"`, GitLab `scope` / Bitbucket `detail.required` bodies |
 /// | 404, 410 | `notFound` |
 /// | 408 | `server(status: 408)` (retryable) |
@@ -31,6 +32,12 @@ public func mapHTTPError(_ response: HTTPResponse, parser: any RateLimitParsing)
             let info = RateLimitHeaderParsing.combined(response, preferred: parser)
             return .rateLimited(resetAt: info?.resetAt, retryAfter: info?.retryAfter)
         }
+        if let hint = ssoRequiredHint(response) {
+            // The token is fine but not yet authorized for a SAML SSO organization: reconnecting does not help,
+            // authorizing does. The hint's text (with the authorize URL) is what `SSOAuthorizationHint.find(in:)`
+            // reads back for the "Authorize for <org>" button.
+            return .forbidden(missingScope: nil, message: hint.userMessage)
+        }
         return .forbidden(missingScope: ScopeHints.missingScope(in: response, body: body.json), message: message)
     case 404, 410:
         return .notFound(message)
@@ -46,6 +53,15 @@ public func mapHTTPError(_ response: HTTPResponse, parser: any RateLimitParsing)
     default:
         return .invalidRequest(message)
     }
+}
+
+/// The `X-GitHub-SSO: required; url=…` hint of a response (header name matched case-insensitively); nil when the
+/// header is absent or is not the `required` form.
+public func ssoRequiredHint(_ response: HTTPResponse) -> SSOAuthorizationHint? {
+    guard let value = response.header(SSOAuthorizationHint.headerName),
+          let hint = SSOAuthorizationHint.parse(headerValue: value), hint.kind == .required
+    else { return nil }
+    return hint
 }
 
 /// Maps a transport failure (`URLError`, …) with the shared `ProviderError.classify` rules: `timedOut` →

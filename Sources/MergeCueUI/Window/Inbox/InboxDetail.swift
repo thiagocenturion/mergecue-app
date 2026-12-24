@@ -6,16 +6,38 @@ struct InboxDetail: View {
     let model: AppModel
 
     var body: some View {
-        Group {
+        VStack(spacing: 10) {
+            if model.detailTabsEnabled == true, !model.inboxTabs.isEmpty {
+                DetailTabBar(
+                    tabs: model.inboxTabs.compactMap { id in
+                        model.attentionItem(id).map { item in
+                            // The item's own headline ("Roman requested changes"): several tabs can share one PR.
+                            DetailTab(id: id, title: Presentation.attentionText(item, snapshot: model.snapshot(item.changeRequest)).headline,
+                                      providerKind: item.providerKind, isUnread: model.conversationIsUnread(item))
+                        }
+                    },
+                    selected: model.selectedAttentionID,
+                    onSelect: { model.selectedAttentionID = $0 },
+                    onClose: { model.closeInboxDetail($0) },
+                    onCloseAll: { model.closeAllDetailTabs() }
+                )
+            } else if model.detailTabsEnabled == nil, model.selectedAttentionID != nil {
+                DetailTabsPrompt(model: model)
+            }
+        ZStack {
             if let item = model.attentionItem(model.selectedAttentionID) {
-                ChangeRequestPanel(model: model, changeRequest: item.changeRequest, focus: item)
+                ChangeRequestPanel(model: model, changeRequest: item.changeRequest, focus: item,
+                                   onClose: model.detailTabsEnabled == true ? nil : { model.closeInboxDetail(item.id) })
                     .id(item.id)
             } else {
                 NothingSelected(title: "Select an item", symbol: "tray",
                                 message: "Pick an item to see its conversation, code context, checks and actions.")
-                    .cardBackground(Theme.panel, radius: 16)
             }
         }
+        }
+        // Selection swaps the panel at once (D66); only turning tabs on or off animates.
+        .transaction(value: model.selectedAttentionID) { $0.animation = nil }
+        .animation(Motion.smooth, value: model.detailTabsEnabled)
         .padding(.top, MainWindowMetrics.contentTopInset - 6)
         .padding(.bottom, 14)
         .padding(.trailing, 14)
@@ -35,34 +57,59 @@ struct LinkedTaskCard: View {
     var body: some View {
         let color = TaskStateStyle.color(record)
         let headline = Presentation.taskHeadline(record, snapshot: model.snapshot(record.task.origin.changeRequest), now: model.now)
-        HStack(spacing: 12) {
-            Image(systemName: record.task.state.symbolName)
-                .scaledFont(.system(size: 15, weight: .semibold))
-                .foregroundStyle(color)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(color.opacity(0.14)))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(headline)
-                        .scaledFont(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                    StatusPill(text: TaskStateStyle.label(record), color: color, textColor: TaskStateStyle.textColor(record), size: 11)
-                }
-                Text("Task \(record.id.rawValue) · \(record.task.type.displayName) · updated \(UIFormat.relative(from: record.task.updatedAt, now: model.now))")
-                    .scaledFont(.system(size: 12))
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
+        // A narrow detail puts the button under the text rather than cutting the headline to a letter or two.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                icon(color)
+                text(color, headline: headline, stacked: false)
+                    .frame(minWidth: 230, idealWidth: 230, maxWidth: .infinity, alignment: .leading)
+                openButton
             }
-            Spacer(minLength: 8)
-            Button("Open task") { model.showTask(record.id) }
-                .buttonStyle(SecondaryButtonStyle(size: .small))
+            HStack(alignment: .top, spacing: 12) {
+                icon(color)
+                VStack(alignment: .leading, spacing: 10) {
+                    text(color, headline: headline, stacked: true)
+                    openButton
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(12)
-        .cardBackground(color.opacity(0.07), border: color.opacity(0.3))
+        .cardSurface(tint: color)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Task \(record.id.rawValue), \(TaskStateStyle.label(record)): \(headline)")
+    }
+
+    private func icon(_ color: Color) -> some View {
+        Image(systemName: record.task.state.symbolName)
+            .scaledFont(.system(size: 15, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: 34, height: 34)
+            .background(Circle().fill(color.opacity(0.14)))
+            .accessibilityHidden(true)
+    }
+
+    private func text(_ color: Color, headline: String, stacked: Bool) -> some View {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(alignment: .leading, spacing: 3) {
+            layout {
+                Text(headline)
+                    .scaledFont(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(stacked ? 2 : 1)
+                StatusPill(text: TaskStateStyle.label(record), color: color, textColor: TaskStateStyle.textColor(record), size: 11)
+            }
+            Text("Task \(record.id.rawValue) · \(record.task.type.displayName) · updated \(UIFormat.relative(from: record.task.updatedAt, now: model.now))")
+                .scaledFont(.system(size: 12))
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(stacked ? 2 : 1)
+        }
+    }
+
+    private var openButton: some View {
+        Button("Open task") { model.showTask(record.id) }
+            .buttonStyle(SecondaryButtonStyle(size: .small))
+            .fixedSize()
     }
 }
 
@@ -116,14 +163,32 @@ struct CheckDetail: View {
                 if let excerpt = model.logExcerpts[check.key.id] {
                     LogExcerptView(excerpt: excerpt)
                 } else {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading log excerpt…").scaledFont(Theme.body).foregroundStyle(Theme.textSecondary)
-                    }
-                    .task { await model.loadLog(for: check.key) }
+                    // Nothing stored yet (D66): shimmering log lines while the provider is read.
+                    LogExcerptSkeleton()
+                        .task { await model.loadLog(for: check.key) }
                 }
             }
         }
+    }
+}
+
+/// Placeholder for a CI log excerpt that has never been loaded (D66).
+struct LogExcerptSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach([0.82, 0.64, 0.9, 0.48, 0.7], id: \.self) { fraction in
+                GeometryReader { proxy in
+                    Capsule().fill(Theme.surfaceRaised).frame(width: proxy.size.width * fraction, height: 9)
+                }
+                .frame(height: 9)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface.opacity(0.6)))
+        .shimmering()
+        .accessibilityElement()
+        .accessibilityLabel("Loading log excerpt")
     }
 }
 

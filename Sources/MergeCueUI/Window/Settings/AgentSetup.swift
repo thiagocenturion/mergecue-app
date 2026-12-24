@@ -16,9 +16,20 @@ struct AgentsSettings: View {
                 .scaledFont(.callout)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            AgentSetupList(model: model)
-            AgentReadAccessCard(model: model)
-            AgentBackupsCard(model: model)
+            AgentIntegrationCard(model: model)
+            // Prompts only: no registration, read access or backups (MCP is refused anyway). No AI: the picker only.
+            if model.mcpEnabled {
+                AgentSetupList(model: model)
+                AgentReadAccessCard(model: model)
+            }
+            if model.aiEnabled {
+                CustomInstructionsCard(model: model)
+                PromptLibraryCard(model: model)
+                if model.skillsAvailable { SkillsSettingsCard(model: model) }
+            }
+            if model.mcpEnabled {
+                AgentBackupsCard(model: model)
+            }
         }
     }
 }
@@ -115,6 +126,9 @@ struct AgentSetupCard: View {
     @State private var plan: MCPRegistrationPlan?
     @State private var verification: AgentVerification?
     @State private var busy = false
+    /// "Fix Registration" in progress (B3): step 1 removes the entry for the other copy, step 2 registers this one.
+    /// Each step is its own reviewed plan and its own consent click.
+    @State private var fixing = false
 
     var body: some View {
         Card {
@@ -125,12 +139,18 @@ struct AgentSetupCard: View {
                     ThemeDivider()
                     verify(agent)
                 } else {
-                    Text("\(kind.displayName) wasn't found on this Mac (login shell PATH and the usual install locations). Install it, then detect again — or copy the command and run it yourself.")
+                    Text("\(kind.displayName) wasn't found on this Mac (login shell PATH and the usual install locations). Install it, then detect again. Or copy the command and run it yourself.")
                         .scaledFont(.callout)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    CommandBlock(text: genericCommand)
-                    Button("Copy command") { model.copyToPasteboard(genericCommand, confirmation: "Command copied") }
+                    CommandBlock(text: genericCommand.command)
+                    if let note = genericCommand.note {
+                        Text(note)
+                            .scaledFont(.caption)
+                            .foregroundStyle(Theme.waitingText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Copy command") { model.copyToPasteboard(genericCommand.command, confirmation: "Command copied") }
                         .buttonStyle(SecondaryButtonStyle(size: .small))
                 }
             }
@@ -163,53 +183,90 @@ struct AgentSetupCard: View {
         VStack(alignment: .leading, spacing: 8) {
             StepTitle(number: "1", title: "Register MergeCue MCP", done: agent.mcpRegistration.isRegistered)
             if let plan {
+                if fixing {
+                    Text(RegistrationFixCopy.stepNote(plan.action, agent: kind.displayName))
+                        .scaledFont(.callout.weight(.medium))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 PlanReview(plan: plan)
                 HStack(spacing: 8) {
-                    Button(plan.action == .register ? "Register" : "Remove") {
+                    Button(RegistrationFixCopy.applyTitle(plan.action, fixing: fixing)) {
                         // The owner reviewed the plan above: this click is the explicit consent.
                         let consent = RegistrationConsent.userConfirmed(plan)
                         busy = true
                         Task {
-                            if await model.send(.applyAgentRegistration(plan, consent)) != nil { self.plan = nil }
+                            if await model.send(.applyAgentRegistration(plan, consent)) != nil {
+                                self.plan = nil
+                                // Fix, step 2: the old entry is gone; show the registration of this copy to approve.
+                                if fixing, plan.action == .unregister {
+                                    self.plan = await model.send(.prepareAgentRegistration(kind, .register))?.registrationPlan
+                                }
+                                if self.plan == nil { fixing = false }
+                            }
                             busy = false
                         }
                     }
                     .buttonStyle(GradientButtonStyle(size: .small))
                     .disabled(busy || model.mode == .preview)
                     .help("Runs exactly the command above after backing up the files it touches")
-                    Button("Copy command") { model.copyToPasteboard(plan.displayCommand, confirmation: "Command copied — run it yourself in Terminal") }
+                    Button("Copy command") { model.copyToPasteboard(plan.displayCommand, confirmation: "Command copied. Run it yourself in Terminal") }
                         .buttonStyle(SecondaryButtonStyle(size: .small))
-                    Button("Cancel") { self.plan = nil }
-                        .buttonStyle(.link)
+                    Button("Cancel") {
+                        self.plan = nil
+                        fixing = false
+                    }
+                    .buttonStyle(.link)
                 }
             } else {
-                Text(agent.mcpRegistration.isRegistered
-                     ? "Registered with this Mac's MergeCue helper (user scope)."
-                     : "MergeCue adds a user-scope MCP server named “mergecue” with \(kind.displayName)'s own CLI. You review the exact command, the config it writes and the backup location first.")
+                Text(statusText(agent))
                     .scaledFont(.callout)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let detail = agent.mcpRegistration.technicalDetail {
+                    TechnicalDetails(text: detail)
+                }
                 HStack(spacing: 8) {
-                    if agent.mcpRegistration.isRegistered {
+                    if agent.mcpRegistration.needsFix {
+                        // One primary: fixing comes first; "Copy command" stays for doing it by hand.
+                        Button("Fix Registration…") { startFix() }
+                            .buttonStyle(GradientButtonStyle(size: .small))
+                            .disabled(busy)
+                            .help("Removes the entry for the other copy, then registers this one. You approve each change.")
+                    } else if agent.mcpRegistration.isRegistered {
                         Button("Remove registration…") { loadPlan(.unregister) }
                             .buttonStyle(SecondaryButtonStyle(size: .small))
                             .disabled(busy)
+                    } else if case .unreadable = agent.mcpRegistration {
+                        Button("Check Again") {
+                            busy = true
+                            Task {
+                                await model.send(.refreshAgents)
+                                busy = false
+                            }
+                        }
+                        .buttonStyle(SecondaryButtonStyle(size: .small))
+                        .disabled(busy)
                     } else {
                         Button("Review setup…") { loadPlan(.register) }
                             .buttonStyle(GradientButtonStyle(size: .small))
                             .disabled(busy)
-                        if isMismatch(agent) {
-                            Button("Remove existing entry…") { loadPlan(.unregister) }
-                                .buttonStyle(SecondaryButtonStyle(size: .small))
-                                .disabled(busy)
-                        }
                     }
-                    Button("Copy command") {
+                    Button(agent.mcpRegistration.needsFix ? "Copy commands" : "Copy command") {
+                        let needsFix = agent.mcpRegistration.needsFix
                         Task {
-                            let result = await model.send(.prepareAgentRegistration(kind, .register))
-                            if let command = result?.registrationPlan?.displayCommand {
-                                model.copyToPasteboard(command, confirmation: "Command copied — run it yourself in Terminal")
+                            // A fix by hand is the same two steps: remove the old entry, then add this copy.
+                            var commands: [String] = []
+                            if needsFix, let remove = await model.send(.prepareAgentRegistration(kind, .unregister))?.registrationPlan {
+                                commands.append(remove.displayCommand)
                             }
+                            if let add = await model.send(.prepareAgentRegistration(kind, .register))?.registrationPlan {
+                                commands.append(add.displayCommand)
+                            }
+                            guard !commands.isEmpty else { return }
+                            model.copyToPasteboard(commands.joined(separator: "\n"),
+                                                   confirmation: commands.count == 1 ? "Command copied. Run it yourself in Terminal"
+                                                       : "Commands copied. Run them yourself in Terminal, in order")
                         }
                     }
                     .buttonStyle(SecondaryButtonStyle(size: .small))
@@ -217,17 +274,33 @@ struct AgentSetupCard: View {
                 }
             }
         }
+        .task(id: model.pendingRegistrationFix) {
+            // "Fix Registration" from a handoff (B3) lands here and starts this agent's fix.
+            guard model.pendingRegistrationFix == kind else { return }
+            model.pendingRegistrationFix = nil
+            if agent.mcpRegistration.needsFix { startFix() }
+        }
     }
 
-    private func isMismatch(_ agent: AgentStatus) -> Bool {
-        if case .needsAttention = agent.mcpRegistration { return true }
-        return false
+    private func statusText(_ agent: AgentStatus) -> String {
+        switch agent.mcpRegistration {
+        case .registered: "Registered with this Mac's MergeCue helper (user scope)."
+        case .notRegistered: "MergeCue adds a user-scope MCP server named “mergecue” with \(kind.displayName)'s own CLI. You review the exact command, the config it writes and the backup location first."
+        case .registeredElsewhere, .unreadable, .needsAttention: agent.mcpRegistration.explanation(agent: kind.displayName)
+        }
+    }
+
+    /// Step 1 of the fix: review removing the entry that points to the other copy.
+    private func startFix() {
+        fixing = true
+        loadPlan(.unregister)
     }
 
     private func loadPlan(_ action: RegistrationAction) {
         busy = true
         Task {
             plan = await model.send(.prepareAgentRegistration(kind, action))?.registrationPlan
+            if plan == nil { fixing = false }
             busy = false
         }
     }
@@ -269,13 +342,9 @@ struct AgentSetupCard: View {
         }
     }
 
-    private var genericCommand: String {
-        let helper = model.state.runtime?.helperPath ?? "/Applications/MergeCue.app/Contents/MacOS/mergecue-mcp"
-        let quoted = "'" + helper.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        switch kind {
-        case .claudeCode: return "claude mcp add --scope user mergecue -- \(quoted)"
-        case .codex: return "codex mcp add mergecue -- \(quoted)"
-        }
+    /// The manual route (F2): never a disk image or translocated helper path.
+    private var genericCommand: (command: String, note: String?) {
+        ManualMCPCommand.make(for: kind, runningHelper: model.state.runtime?.helperPath)
     }
 }
 
@@ -320,9 +389,8 @@ struct CommandBlock: View {
             .scaledFont(.caption.monospaced())
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Theme.surfaceSunken))
+            .well(horizontal: 8, vertical: 8)
     }
 }
 
@@ -344,5 +412,44 @@ struct StepTitle: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Step \(number): \(title)\(done ? ", done" : "")")
+    }
+}
+
+/// Copy for the two-step "Fix Registration" (B3). Pure, so tests read it.
+enum RegistrationFixCopy {
+    static func stepNote(_ action: RegistrationAction, agent: String) -> String {
+        switch action {
+        case .unregister: "Step 1 of 2: remove the entry that points \(agent) to the other copy of MergeCue."
+        case .register: "Step 2 of 2: register this copy of MergeCue with \(agent)."
+        }
+    }
+
+    static func applyTitle(_ action: RegistrationAction, fixing: Bool) -> String {
+        switch action {
+        case .register: "Register"
+        case .unregister: fixing ? "Remove Old Entry" : "Remove"
+        }
+    }
+}
+
+/// A path or CLI message behind a plain-language status, collapsed by default (B3).
+struct TechnicalDetails: View {
+    var text: String
+    @State private var expanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            Text(text)
+                .scaledFont(.caption.monospaced())
+                .foregroundStyle(Theme.textSecondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+        } label: {
+            Text("Details")
+                .scaledFont(.caption.weight(.medium))
+                .foregroundStyle(Theme.textSecondary)
+        }
     }
 }

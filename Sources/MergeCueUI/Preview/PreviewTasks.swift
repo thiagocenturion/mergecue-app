@@ -62,7 +62,7 @@ nonisolated extension PreviewWorld {
                                                      baseSHA: snapshot.summary.headSHA, sourceBranch: snapshot.summary.sourceBranch,
                                                      targetBranch: snapshot.summary.targetBranch))
             records.append(TaskRecord(task: task, activities: [
-                activity(id, 1, at: ago(minutes: 3), .user, "mona-dev", .created, "Created from @dchen's review comment (Fix with AI)", to: .waitingForAgent),
+                activity(id, 1, at: ago(minutes: 3), .user, "mona-dev", .created, "Created from @dchen's review comment (Fix now)", to: .waitingForAgent),
             ]))
         }
 
@@ -80,7 +80,7 @@ nonisolated extension PreviewWorld {
             task.lease = AgentLease(agentName: "Claude Code", runID: "run_2c81f0", leaseID: "lease_preview_working",
                                     claimedAt: ago(minutes: 18), heartbeatAt: now.addingTimeInterval(-40), expiresAt: later(minutes: 9))
             records.append(TaskRecord(task: task, activities: [
-                activity(id, 1, at: ago(minutes: 22), .user, "mona-dev", .created, "Created from @oscar.b's review comment (Fix with AI)", to: .waitingForAgent),
+                activity(id, 1, at: ago(minutes: 22), .user, "mona-dev", .created, "Created from @oscar.b's review comment (Fix now)", to: .waitingForAgent),
                 activity(id, 2, at: ago(minutes: 18), .agent, "Claude Code", .claimed, "Claimed the task", from: .waitingForAgent, to: .working),
                 activity(id, 3, at: ago(minutes: 16), .agent, "Claude Code", .progress, "Investigating: read the thread and the ledger client error paths",
                          data: ["phase": "investigating"]),
@@ -113,7 +113,7 @@ nonisolated extension PreviewWorld {
                 activity(id, 2, at: ago(minutes: 50), .agent, "Codex CLI", .claimed, "Claimed the task", from: .waitingForAgent, to: .working),
                 activity(id, 3, at: ago(minutes: 46), .agent, "Codex CLI", .progress, "Investigating: batch_writer.go flush paths",
                          data: ["phase": "investigating"]),
-                activity(id, 4, at: ago(minutes: 24), .system, nil, .stale, "No heartbeat for 10 minutes — lease expired. The agent may have stopped.",
+                activity(id, 4, at: ago(minutes: 24), .system, nil, .stale, "No heartbeat for 10 minutes, so the lease expired. The agent may have stopped.",
                          from: .working, to: .stale),
             ]))
         }
@@ -132,7 +132,7 @@ nonisolated extension PreviewWorld {
             records.append(TaskRecord(task: task, activities: [
                 activity(id, 1, at: ago(minutes: 8), .user, "mona-dev", .created, "Created from the failed check ci / unit-tests (Investigate with AI)", to: .waitingForAgent),
                 activity(id, 2, at: ago(minutes: 8), .system, nil, .blocked,
-                         "Blocked: map a safe checkout — ~/Developer/acme/payments-api is a GitButler workspace (gitbutler/workspace). "
+                         "Blocked: map a safe checkout because ~/Developer/acme/payments-api is a GitButler workspace (gitbutler/workspace). "
                             + "MergeCue never edits a mixed workspace; map a separate clone or let MergeCue create an isolated worktree from a clean clone.",
                          from: .waitingForAgent, to: .blocked, data: ["safety": "gitbutler_workspace"]),
             ]))
@@ -149,7 +149,7 @@ nonisolated extension PreviewWorld {
                               checkout: worktree(id, mapped: "~/Developer/checkout-web", snapshot: snapshot, base: snapshot.summary.headSHA ?? ""),
                               agentLabel: "Claude Code",
                               lastError: TaskErrorInfo(code: "agent_failed",
-                                                       message: "Couldn't reproduce — the Safari e2e suite needs a WebKit runner that isn't available in the worktree",
+                                                       message: "Couldn't reproduce: the Safari e2e suite needs a WebKit runner that isn't available in the worktree",
                                                        retryable: true, at: ago(minutes: 40)))
             records.append(TaskRecord(task: task, activities: [
                 activity(id, 1, at: ago(minutes: 70), .user, "mona-dev", .created, "Created from the failed check e2e / safari (Investigate with AI)", to: .waitingForAgent),
@@ -158,7 +158,7 @@ nonisolated extension PreviewWorld {
                 activity(id, 4, at: ago(minutes: 44), .agent, "Claude Code", .testsReported, "npx playwright test --project=webkit: not run (no WebKit runner)",
                          data: ["status": "not_run"]),
                 activity(id, 5, at: ago(minutes: 40), .agent, "Claude Code", .failed,
-                         "Couldn't reproduce — the Safari e2e suite needs a WebKit runner that isn't available in the worktree", from: .working, to: .failed,
+                         "Couldn't reproduce: the Safari e2e suite needs a WebKit runner that isn't available in the worktree", from: .working, to: .failed,
                          data: ["retryable": "true"]),
             ]))
         }
@@ -176,7 +176,7 @@ nonisolated extension PreviewWorld {
                                                                              maxBytes: 4_096)]),
                               agentLabel: "Codex CLI", resultSummary: "Rounded payouts with the currency exponent and added JPY/BHD cases.")
             records.append(TaskRecord(task: task, activities: [
-                activity(id, 1, at: ago(days: 2), .user, "mona-dev", .created, "Created from @priya.n's requested change (Fix with AI)", to: .waitingForAgent),
+                activity(id, 1, at: ago(days: 2), .user, "mona-dev", .created, "Created from @priya.n's requested change (Fix now)", to: .waitingForAgent),
                 activity(id, 2, at: ago(hours: 47), .agent, "Codex CLI", .claimed, "Claimed the task", from: .waitingForAgent, to: .working),
                 activity(id, 3, at: ago(hours: 46), .agent, "Codex CLI", .resultSubmitted, "Submitted result", from: .working, to: .readyForReview),
                 activity(id, 4, at: ago(hours: 44), .user, "mona-dev", .approved, "Approved Apply patch", from: .readyForReview, to: .approvedAction),
@@ -191,7 +191,7 @@ nonisolated extension PreviewWorld {
         let id = taskID(PreviewTaskIDs.ready)
         let thread = snapshot.threads[0]
         let base = snapshot.summary.headSHA ?? ""
-        let reply = "Thanks — switched to full jitter (capped at `maxDelay`) and injected the RNG so `RetryPolicyTests` stays deterministic. All 48 tests pass."
+        let reply = "Thanks. Switched to full jitter (capped at `maxDelay`) and injected the RNG so `RetryPolicyTests` stays deterministic. All 48 tests pass."
         let artifacts = [
             Artifact(id: "art_7c1e0b9d2f", taskID: id, kind: .diff, createdAt: ago(minutes: 20), title: "Worktree diff (recomputed by MergeCue)",
                      content: Self.readyDiff, metadata: ["files_changed": "2", "additions": "15", "deletions": "5", "base_sha": base,

@@ -16,18 +16,27 @@ extension MergeCueEngine {
                 EngineAccountState(
                     account: account,
                     status: statuses.first { $0.account == account.id } ?? AccountSyncStatus(account: account.id),
-                    capabilities: env.providers.capabilities(for: account)
+                    capabilities: capabilities(for: account)
                 )
             }
         }
     }
 
+    /// Shown when an instance address isn't https (bundle audit F7).
+    public static let httpsOnlyMessage = "MergeCue connects over HTTPS only. Use the https:// address of your server."
+
     /// Validates the credential with the provider (`currentUser()`), stores it in the credential store, then
     /// stores the account (remote writes disabled for a new account) and tells Sync to pick it up.
-    /// Reconnecting an existing account keeps its label, namespaces and writes setting.
+    /// Reconnecting an existing account keeps its label, namespaces, writes setting, watched repositories and
+    /// refresh interval.
     @discardableResult
     public func connectAccount(_ request: AccountConnectionRequest) async throws(EngineError) -> Account {
-        try await uiCall {
+        // F7: no App Transport Security exceptions, so a plain-http instance could only fail later with a transport
+        // error. Refused up front with a plain message (the token is never sent over http).
+        guard request.instance.apiURL.scheme?.lowercased() == "https", request.instance.webURL.scheme?.lowercased() == "https" else {
+            throw EngineError.invalidInput(Self.httpsOnlyMessage)
+        }
+        return try await uiCall {
             let probe = env.providers.makeProbe(instance: request.instance, credential: request.credential)
             let user: ProviderUser
             do {
@@ -42,6 +51,11 @@ extension MergeCueEngine {
             }
             let key = AccountKey(instance: request.instance, remoteUserID: user.remoteID)
             let existing = try await database.account(key)
+            if existing == nil, let limit = featureLimits.maxAccounts, try await database.accounts().count >= limit {
+                await appendAudit(actor: "user", action: "connect_account", target: "\(request.kind.rawValue):\(request.instance.host)",
+                                  outcome: .rejected, detail: "Account limit of the license (\(limit)).")
+                throw EngineError.unsupported(EngineFeatureLimits.accountLimitMessage)
+            }
             do {
                 try env.credentials.save(request.credential, for: key)
             } catch {
@@ -55,12 +69,15 @@ extension MergeCueEngine {
                 displayName: user.displayName,
                 avatarURL: user.avatarURL,
                 authMethod: request.method,
-                grantedScopes: user.grantedScopes,
+                grantedScopes: user.grantedScopes.isEmpty ? request.issuedScopes : user.grantedScopes,
                 writesEnabled: existing?.writesEnabled ?? false,
                 label: (label?.isEmpty ?? true) ? existing?.label : label,
                 selectedNamespaces: request.selectedNamespaces.isEmpty ? (existing?.selectedNamespaces ?? []) : request.selectedNamespaces,
                 connectedAt: existing?.connectedAt ?? now,
-                isDemo: env.isDemo
+                isDemo: env.isDemo,
+                watchedRepositories: existing?.watchedRepositories,
+                refreshInterval: existing?.refreshInterval,
+                signedInAsBot: user.isBot ? true : nil
             )
             do {
                 try await database.upsertAccount(account)
@@ -71,7 +88,7 @@ extension MergeCueEngine {
             await appendAudit(
                 actor: "user", action: existing == nil ? "connect_account" : "reconnect_account",
                 target: "\(key.kind.rawValue):\(key.host)/\(user.username)", outcome: .succeeded,
-                detail: "Scopes: \(user.grantedScopes.joined(separator: " "))"
+                detail: "Scopes: \(account.grantedScopes.joined(separator: " "))"
             )
             await env.sync.accountsDidChange()
             emit(.accounts)

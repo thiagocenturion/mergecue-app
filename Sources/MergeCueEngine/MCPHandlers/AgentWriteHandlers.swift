@@ -23,6 +23,7 @@ extension MergeCueEngine {
         }
         let lease = newLease(agentName: params.agentName, runID: params.runID)
         let reclaim = task.state == .stale
+        let reviewHead = await reviewStartHead(task)
         let updated = try await transition(
             task, on: .claim, by: .agent, actorName: params.agentName,
             message: "\(reclaim ? "Re-claimed" : "Claimed") by \(params.agentName); lease expires at \(Self.wireDate(lease.expiresAt)).",
@@ -31,6 +32,7 @@ extension MergeCueEngine {
             $0.lease = lease
             $0.agentLabel = params.agentName
             $0.agentSessionID = params.runID
+            if let reviewHead { $0.trigger.headSHA = reviewHead }
         }
         await appendAudit(actor: "agent:\(params.agentName)", action: IPCMethod.claimTask.rawValue, target: task.id.rawValue, outcome: .succeeded, taskID: task.id)
         return ClaimTaskResult(
@@ -49,7 +51,7 @@ extension MergeCueEngine {
         guard let expected = task.handoffCode, !expected.isEmpty else { return }
         guard let presented, !presented.isEmpty else {
             throw IPCError.validationFailed(
-                "Task \(task.id.rawValue) requires the handoff code from the owner's handoff prompt — the text "
+                "Task \(task.id.rawValue) requires the handoff code from the owner's handoff prompt: the text "
                     + "\"(handoff code: …)\" next to the task id. Pass it as handoff_code. MergeCue never reveals it "
                     + "through get_task; ask the owner for the handoff prompt if you do not have it."
             )
@@ -65,11 +67,11 @@ extension MergeCueEngine {
 
     func heartbeat(_ params: HeartbeatParams) async throws -> LeaseRenewalResult {
         let (task, lease) = try await loadForAgentWrite(params.taskID, leaseID: params.leaseID, expectedVersion: nil)
+        // Still a legal transition (working only), but no history row: the lease's `heartbeatAt` is the record,
+        // and a row per heartbeat grew every long task's history and every reload with it (BP-M7).
+        _ = try TaskStateMachine.next(from: task.state, on: .heartbeat, by: .agent)
         let renewedLease = renewed(lease)
-        let updated = try await transition(
-            task, on: .heartbeat, by: .agent, actorName: lease.agentName,
-            message: "Heartbeat from \(lease.agentName); lease renewed until \(Self.wireDate(renewedLease.expiresAt))."
-        ) { $0.lease = renewedLease }
+        let updated = try await persistUpdate(task) { $0.lease = renewedLease }
         return LeaseRenewalResult(version: updated.version, leaseExpiresAt: renewedLease.expiresAt)
     }
 
@@ -93,7 +95,7 @@ extension MergeCueEngine {
             throw IPCError(
                 code: .pathOutsideCheckout,
                 message: "Task \(task.id.rawValue) has no isolated worktree (checkout policy \(task.checkout?.policy.rawValue ?? "none")). "
-                    + "Blocked: map a safe checkout — code edits are not accepted for this task."
+                    + "Blocked: map a safe checkout. Code edits are not accepted for this task."
             )
         }
         guard PathConfinement.isSameDirectory(params.worktreePath, as: worktree) else {
@@ -102,7 +104,7 @@ extension MergeCueEngine {
                 message: "worktree_path must be the task's isolated worktree (\(worktree)); edits elsewhere are not accepted."
             )
         }
-        guard let base = checkout.baseSHA, base.caseInsensitiveCompare(params.baseSHA) == .orderedSame else {
+        guard let base = checkout.baseSHA, CommitID.same(base, params.baseSHA) else {
             throw IPCError.validationFailed(
                 "base_sha \(params.baseSHA.prefix(64)) does not match the recorded base \(checkout.baseSHA ?? "(none)") of the worktree."
             )
@@ -120,7 +122,7 @@ extension MergeCueEngine {
         } catch WorkspaceError.worktreeGitDirChanged {
             throw IPCError.validationFailed(
                 "The worktree's .git no longer points to the git directory MergeCue created for it. MergeCue refuses to run "
-                    + "git there; report_changes is rejected. Do not modify .git — the owner must recreate the worktree."
+                    + "git there; report_changes is rejected. Do not modify .git; the owner must recreate the worktree."
             )
         } catch {
             throw IPCError.internalError(
@@ -161,7 +163,7 @@ extension MergeCueEngine {
         let renewedLease = renewed(lease)
         var message = "Changes reported by \(lease.agentName): \(actual.count) file(s) in the recomputed diff "
             + "(\(verified.count) verified, \(unexpected.count) unexpected, \(missing.count) missing)."
-        if let agentHead = params.headSHA, let head = changes.headSHA, agentHead.caseInsensitiveCompare(head) != .orderedSame {
+        if let agentHead = params.headSHA, let head = changes.headSHA, !CommitID.same(agentHead, head) {
             message += " Reported head \(agentHead.prefix(12)) differs from the worktree head \(head.prefix(12))."
         }
         let updated = try await transition(
@@ -240,7 +242,9 @@ extension MergeCueEngine {
             }
         }
         let reply = params.proposedReply.map(SecretRedactor.redact)
-        if task.type == .draftReply, (reply ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        let threadReplies = try Self.threadReplies(params.threadReplies ?? [], of: task)
+        if task.type == .draftReply, (reply ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !threadReplies.contains(where: { $0.postableReply != nil }) {
             throw IPCError.validationFailed("draft_reply tasks need a proposed_reply.")
         }
         var newArtifacts: [Artifact] = []
@@ -257,6 +261,13 @@ extension MergeCueEngine {
                 content: reply, metadata: ["thread_id": task.origin.thread?.shortID ?? ""], reportedBy: .agent
             ))
         }
+        for entry in threadReplies {
+            guard let text = entry.postableReply else { continue }
+            newArtifacts.append(Artifact(
+                id: ids.artifactID(), taskID: task.id, kind: .proposedReply, createdAt: now, title: "Proposed reply (not posted)",
+                content: text, metadata: ["thread_id": entry.thread.shortID, "outcome": entry.outcome.rawValue], reportedBy: .agent
+            ))
+        }
         for artifact in newArtifacts {
             try await database.insertArtifact(artifact)
         }
@@ -268,6 +279,7 @@ extension MergeCueEngine {
         ) {
             $0.resultSummary = summary
             $0.proposedReply = reply
+            $0.threadReplies = threadReplies
             $0.knownRisks = risks
             $0.artifactIDs.append(contentsOf: newArtifacts.map(\.id))
             $0.lease = nil
@@ -278,19 +290,29 @@ extension MergeCueEngine {
     }
 
     /// "Agent result ready for review" alert (Settings ▸ Notifications ▸ Agent results), after the state is committed.
-    /// Honours the switch, pause and quiet hours. The body is the task's title only — never the agent's text.
+    /// Honours the switch, pause and quiet hours. The body is the change request's title, never the agent's text.
     func notifyResultReady(_ task: MCTask, agentName: String) async {
         guard let notifier = env.notifier, await allowsNotification(.agentResults) else { return }
         let key = task.origin.changeRequest
+        let title = switch task.type {
+        case .fixReview, .addressSuggestion, .investigateCI: "Patch ready for review"
+        case .draftReply: "Reply ready for review"
+        case .review: "Review ready"
+        }
+        let changeRequestTitle = (try? await database.snapshot(key))?.summary.title
+        let followed = (try? await database.followedRepositories()) ?? []
+        let repository = FollowedRepository(provider: key.repo.account.kind, fullPath: task.origin.changeRequestRef.repoFullPath)
         let notification = GroupedNotification(
             id: "ntf_task_" + ContentDigest.sha256Hex("\(task.id.rawValue)|\(task.version)").prefix(24),
             threadIdentifier: key.id,
-            title: "\(task.origin.changeRequestRef.repoFullPath) \(key.kind.formattedNumber(key.number))",
-            subtitle: "Ready for review · \(task.type.displayName)",
-            body: "\(agentName) submitted a result for task \(task.id.rawValue). Review it in MergeCue — nothing was published.",
+            title: title,
+            subtitle: NotificationText.subtitle(agentName, NotificationText.repositoryLabel(repository, among: followed)),
+            body: NotificationText.body([changeRequestTitle, "Nothing was pushed or posted."]),
             changeRequest: key,
-            attentionItemIDs: task.origin.attentionItemID.map { [$0] } ?? [],
-            isUrgent: false
+            attentionItemIDs: task.coveredAttentionIDs,
+            topics: ["task:" + task.id.rawValue],
+            isUrgent: false,
+            symbol: .success
         )
         await notifier.deliver(notification)
     }
@@ -346,5 +368,26 @@ extension MergeCueEngine {
 
     static func boundedList(_ values: [String]) -> String {
         BoundedText.truncate(values.joined(separator: "\n"), maxBytes: 4096).text
+    }
+}
+
+extension MergeCueEngine {
+    /// `submit_result.thread_replies` mapped to the task's covered threads (D99): every `thread_id` must be one of
+    /// them (its short id or full id), at most one entry per thread; reply and reason text is redacted.
+    static func threadReplies(_ entries: [ThreadReplyDTO], of task: MCTask) throws -> [ThreadReplyProposal] {
+        let covered = task.coveredThreads
+        var seen = Set<String>()
+        return try entries.map { entry in
+            guard let thread = covered.first(where: { $0.shortID == entry.threadID || $0.id == entry.threadID }) else {
+                throw IPCError(code: .crossScopeReference, message: "Thread '\(entry.threadID.prefix(64))' is not covered by task \(task.id.rawValue).")
+            }
+            guard seen.insert(thread.id).inserted else {
+                throw IPCError.validationFailed("thread_replies lists thread '\(entry.threadID.prefix(64))' more than once.")
+            }
+            return ThreadReplyProposal(
+                thread: thread, outcome: entry.outcome,
+                reply: entry.reply.map(SecretRedactor.redact), reason: entry.reason.map(SecretRedactor.redact)
+            )
+        }
     }
 }

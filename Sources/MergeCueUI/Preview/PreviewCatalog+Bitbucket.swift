@@ -25,7 +25,7 @@ nonisolated extension PreviewWorld {
                     at: ago(minutes: 2)),
         ])
         let general = thread(summary, id: "412060015", kind: .conversation, resolved: nil, resolvable: false, comments: [
-            comment("412060015", mona(.bitbucketCloud), "Ready for review — this also rejects signatures older than 5 minutes.", at: ago(hours: 20)),
+            comment("412060015", mona(.bitbucketCloud), "Ready for review. This also rejects signatures older than 5 minutes.", at: ago(hours: 20)),
         ])
         return ChangeRequestSnapshot(
             summary: summary,
@@ -67,7 +67,7 @@ nonisolated extension PreviewWorld {
                    <ApplePayButton amount={total} />
             """
         ), resolved: false, comments: [
-            comment("412066120", dchen, "On 320 pt wide screens the button now overlaps the promo banner — please stack them below 360 pt.",
+            comment("412066120", dchen, "On 320 pt wide screens the button now overlaps the promo banner. Please stack them below 360 pt.",
                     at: ago(minutes: 45)),
         ])
         return ChangeRequestSnapshot(

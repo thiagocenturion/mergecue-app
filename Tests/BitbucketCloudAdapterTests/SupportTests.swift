@@ -142,6 +142,29 @@ struct SupportTests {
         #expect(threads[1].key.kind == .conversation)
     }
 
+    @Test func mentionsShowThePersonsName() throws {
+        // As Bitbucket sends them: the commenter, a mention of someone the HTML names, and one of a participant.
+        let comments = try Fx.decodeComments("""
+        [
+          {"id": 1, "created_on": "2026-01-01T10:00:00.000000+00:00",
+           "user": {"display_name": "Óscar", "account_id": "557058:oscar", "uuid": "{11111111-1111-1111-1111-111111111111}"},
+           "content": {"raw": "Since when? :thinking:{: data-emoji-id='1f914' data-emoji-text='🤔' }"}},
+          {"id": 2, "created_on": "2026-01-01T10:01:00.000000+00:00", "parent": {"id": 1},
+           "content": {"raw": "@{557058:oscar} Done, cc @{6273a6f5b27b16006fba5cb9} and @{unknown-id}",
+                       "html": "<p><span class='ap-mention' data-atlassian-id='6273a6f5b27b16006fba5cb9'>@Jin Park</span> Done</p>"}}
+        ]
+        """)
+        let mapper = BitbucketMapper(instance: .bitbucketCloud, account: Fx.account)
+        let threads = BitbucketThreadBuilder(
+            mapper: mapper, changeRequest: Fx.prKey(42),
+            pullRequestURL: URL(string: "https://bitbucket.org/acme/payments-api/pull-requests/42")!, headSHA: nil
+        ).build(comments)
+        let reply = try #require(threads.first?.comments.last)
+        #expect(reply.body == "@Óscar Done, cc @Jin Park and @{unknown-id}", "an unknown id stays for the app to show as @user")
+        // Emoji stay as written in the stored text; the app draws them (ProviderMarkup.readable).
+        #expect(threads.first?.comments.first?.body.contains("data-emoji-text") == true)
+    }
+
     // MARK: Readiness and manifest
 
     @Test func readinessNeverClaimsReadyToMerge() {
@@ -187,5 +210,64 @@ struct SupportTests {
         #expect(state("COMPLETED", "NOT_RUN") == .skipped)
         #expect(BitbucketChecksMapper.status("INPROGRESS") == .inProgress)
         #expect(BitbucketChecksMapper.status("STOPPED") == .cancelled)
+    }
+}
+
+/// Conditional GETs (DECISIONS D35): Bitbucket GETs send `If-None-Match` once a response carried an ETag.
+@Suite("Bitbucket conditional requests")
+struct BitbucketConditionalRequestTests {
+    @Test func unchangedCollectionsAreRevalidatedWithIfNoneMatch() async throws {
+        let etag = #""ws-v1""#
+        let body = #"{"values":[{"workspace":{"slug":"acme","uuid":"{11111111-2222-3333-4444-555555555555}","name":"Acme"}}]}"#
+        let stub = StubTransport(routes: [
+            StubTransport.Route(method: "GET", pathPattern: "/user/workspaces") { request, _ in
+                if request.header("If-None-Match") == etag { return StubTransport.empty(status: 304, headers: ["ETag": etag]) }
+                return StubTransport.json(body, headers: ["ETag": etag])
+            },
+        ], baseURL: BitbucketFixtures.instance.apiURL)
+        let clock = TestClock()
+        let provider = BitbucketCloudProvider(
+            instance: BitbucketFixtures.instance, credential: .bearer("fixture-bitbucket-token"), transport: stub,
+            clock: clock, directory: BitbucketRepositoryDirectory()
+        )
+        let first = try await provider.listNamespaces()
+        _ = try await provider.listNamespaces()
+        #expect(stub.requests.count == 1, "workspaces are cached for the session (D36)")
+        clock.advance(by: 7 * 3_600)
+        let second = try await provider.listNamespaces()
+        #expect(first.map(\.path) == ["acme"])
+        #expect(second == first, "a 304 serves the cached page")
+        #expect(stub.requests.count == 2)
+        #expect(stub.requests.first?.header("If-None-Match") == nil)
+        #expect(stub.requests.last?.header("If-None-Match") == etag)
+    }
+
+    /// D84: each Pipelines run has its own status key; a newer build of the same pipeline replaces the older one's
+    /// status, so a failed run followed by a passing one no longer reads as failing. Other statuses are untouched.
+    @Test func aNewerPipelineBuildSupersedesTheFailedOne() throws {
+        let head = "aaaa1111bbbb2222"
+        let json = """
+        [
+          {"key": "p102", "name": "Pipeline #102 for feature/refund-guard", "state": "FAILED",
+           "url": "https://bitbucket.org/acme/payments/pipelines/results/102", "created_on": "2026-12-15T10:00:00Z",
+           "updated_on": "2026-12-15T10:05:00Z", "links": {"commit": {"href": "https://api.bitbucket.org/2.0/repositories/acme/payments/commit/\(head)"}}},
+          {"key": "p103", "name": "Pipeline #103 for feature/refund-guard", "state": "SUCCESSFUL",
+           "url": "https://bitbucket.org/acme/payments/pipelines/results/103", "created_on": "2026-12-15T10:10:00Z",
+           "updated_on": "2026-12-15T10:15:00Z", "links": {"commit": {"href": "https://api.bitbucket.org/2.0/repositories/acme/payments/commit/\(head)"}}},
+          {"key": "sonar", "name": "SonarCloud Quality Gate", "state": "FAILED", "url": "https://sonarcloud.io/x",
+           "created_on": "2026-12-15T10:00:00Z", "updated_on": "2026-12-15T10:01:00Z"}
+        ]
+        """
+        let statuses = try JSONDecoder.mergeCueProvider.decode([BBCommitStatus].self, from: Data(json.utf8))
+        let mapper = BitbucketChecksMapper(instance: .bitbucketCloud, changeRequest: Fx.prKey(42), headSHA: head)
+        let checks = mapper.checks(fromStatuses: Array(statuses.prefix(2)), fetchedPipelineBuildNumbers: [])
+        #expect(checks.map(\.name) == ["Pipeline #103 for feature/refund-guard"])
+        #expect(AggregateCheckState.aggregate(checks) == .passing)
+        // A failing status of another check still fails the head.
+        let all = mapper.checks(fromStatuses: statuses, fetchedPipelineBuildNumbers: [])
+        #expect(all.map(\.name).contains("SonarCloud Quality Gate"))
+        #expect(AggregateCheckState.aggregate(all) == .failing)
+        #expect(BitbucketChecksMapper.pipelineRunFamily("Pipeline #103 for x") == "Pipeline for x")
+        #expect(BitbucketChecksMapper.pipelineRunFamily("SonarCloud") == nil)
     }
 }

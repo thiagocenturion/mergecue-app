@@ -66,8 +66,8 @@ extension MergeCueEngine {
     /// `working` → `stale` for one task. Returns false if another writer changed the task first.
     func expireLease(_ task: MCTask, lease: AgentLease) async -> Bool {
         let message = "No heartbeat from \(lease.agentName) since \(Self.wireDate(lease.heartbeatAt)); "
-            + "the lease expired at \(Self.wireDate(lease.expiresAt)). The task is stale, not done — "
-            + "retry it or let an agent re-claim it."
+            + "the lease expired at \(Self.wireDate(lease.expiresAt)). The task is stale, not done. "
+            + "Retry it or let an agent re-claim it."
         do {
             try await transition(
                 task, on: .leaseExpired, by: .system, message: message,

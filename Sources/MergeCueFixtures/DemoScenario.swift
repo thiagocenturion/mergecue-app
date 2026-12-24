@@ -33,10 +33,11 @@ public final class DemoScenario: Sendable {
     static let stateFileName = "demo-scenario.json"
 
     /// Prepares the synthetic repository under `directory` (reused when present) and loads the persisted steps.
-    public init(directory: URL, git: URL = URL(filePath: "/usr/bin/git")) throws {
+    /// `gitAvailable: false` (no Command Line Tools, F6) skips the repository: same SHAs, no checkout on disk.
+    public init(directory: URL, git: URL = URL(filePath: "/usr/bin/git"), gitAvailable: Bool = true) throws {
         self.directory = directory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        self.repository = try DemoRepository.prepare(in: directory, git: git)
+        self.repository = gitAvailable ? try DemoRepository.prepare(in: directory, git: git) : DemoRepository.withoutGit(in: directory)
         let loaded = Self.load(from: directory.appending(path: Self.stateFileName)) ?? PersistedState()
         self.state = Mutex(loaded)
         var transports: [ProviderKind: DemoScenarioTransport] = [:]
@@ -132,6 +133,7 @@ public final class DemoScenario: Sendable {
         case .gitlab: ["refs/merge-requests/42/head", "refs/heads/\(DemoRepository.sourceBranches[1])"]
         case .bitbucketCloud: ["refs/heads/\(DemoRepository.sourceBranches[2])"]
         }
+        guard repository.isOnDisk else { throw DemoRepository.Failure.gitMissing }
         let newHead = try repository.pushNewHead(refs: refs, message: "Force-pushed \(kind.displayName) head (demo)")
         state.withLock { $0.movedHeads[kind.rawValue] = newHead }
         transport(for: kind).setSubstitutions(Self.substitutions(kind, repository: repository, movedHead: newHead))

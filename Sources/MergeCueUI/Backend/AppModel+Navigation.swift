@@ -1,10 +1,11 @@
+import AgentHandoff
 import Foundation
 import MergeCueCore
 
 extension AppModel {
     // MARK: Primary actions
 
-    /// Runs a row's primary action.
+    /// Runs a popover row's primary action (button, ⌘↩, VoiceOver).
     public func perform(_ action: PrimaryAction) async {
         switch action {
         case .createTask(let attentionID, let type):
@@ -12,11 +13,15 @@ extension AppModel {
         case .openAttention(let attentionID, _):
             showAttention(attentionID)
         case .copyCommand(let taskID):
-            await send(.copyHandoffCommand(taskID, agent: preferredAgent?.kind))
+            await copyHandoff(taskID)
         case .openTask(let taskID, _):
             showTask(taskID)
         case .retryTask(let taskID):
             await send(.retryTask(taskID))
+        case .approve(let key):
+            approve(key, fromPopover: true)
+        case .reviewWithAI(let key):
+            startReview(key)
         }
     }
 
@@ -28,8 +33,9 @@ extension AppModel {
         }
     }
 
-    /// "Fix with AI" in the window: creates the task (it starts as Waiting for agent) and opens its handoff screen.
+    /// "Fix now" in the window: creates the task (it starts as Waiting for agent) and opens its handoff screen.
     public func createTaskAndShow(attentionID: String, type: TaskType) async {
+        guard aiEnabled else { return showAttention(attentionID) }
         guard let result = await send(.createTask(attentionID: attentionID, type: type)), let taskID = result.createdTaskID else { return }
         if handoffOffer?.taskID == taskID { handoffOffer = nil }
         showTask(taskID)
@@ -39,40 +45,66 @@ extension AppModel {
 
     /// Selects an attention item in the Inbox (relaxing filters that would hide it) and shows the window.
     public func showAttention(_ id: String) {
-        screen = .inbox
+        jump(to: .inbox)
         selectedAttentionID = id
-        let visible = InboxQuery.run(state: state, filter: inboxFilter, now: now, showRead: showReadInInbox).visibleItems
-        if !visible.contains(where: { $0.id == id }) {
+        var result = InboxQuery.run(state: state, filter: inboxFilter, now: now, showRead: showReadInInbox)
+        if !result.visibleItems.contains(where: { $0.id == id }) && result.containingCard(of: id) == nil {
             inboxFilter = InboxFilter(collapseRead: inboxFilter.collapseRead)
             showReadInInbox = true
+            result = InboxQuery.run(state: state, filter: inboxFilter, now: now, showRead: showReadInInbox)
         }
-        if let item = attentionItem(id), item.isUnread {
-            Task { await send(.markRead(attentionID: id, read: true)) }
+        // An item folded into a conversation is shown through the card that represents it.
+        if let card = result.containingCard(of: id) { selectedAttentionID = card }
+        // Land on the comment the item is about (D65): its own thread's newest when folded into a card. Asked again
+        // here so opening the item that is already selected scrolls too.
+        if let item = attentionItem(id) { focusInboxItem(item, ownThread: selectedAttentionID != id) }
+        // Its change request group opens so the selection is visible.
+        if let item = attentionItem(id) { collapsedInboxGroups.remove(item.changeRequest.id) }
+        if let item = attentionItem(id), conversationIsUnread(item) {
+            Task { await markConversation(item, read: true) }
         }
         openMainWindow()
     }
 
+    /// ⌘K and ⌘F from anywhere: the Inbox with its search field focused.
+    public func searchInbox() {
+        showScreen(.inbox, offersGuide: false)
+        wantsInboxSearch = true
+    }
+
     public func showTask(_ id: TaskID) {
+        if screen != .tasks || selectedTaskID != id { rememberScreen() }
         screen = .tasks
         selectedTaskID = id
         openMainWindow()
     }
 
     public func showChangeRequest(_ key: ChangeRequestKey) {
-        screen = .changeRequests
+        jump(to: isOwnChangeRequest(key) ? .changeRequests : .reviews)
+        reviewHandoff = nil
         selectedChangeRequestID = key.id
-        changeRequestFilter.includeClosed = changeRequestFilter.includeClosed || snapshot(key)?.summary.state != .open
+        if let snapshot = snapshot(key), isPullRequestArchived(snapshot) { changeRequestFilter.includeArchived = true }
         openMainWindow()
     }
 
     /// Opens what a notification points at: its attention item when it still exists, else the change request.
-    public func openNotification(changeRequestID: String?, attentionIDs: [String]) {
+    /// An agent's result opens its task (the patch and replies).
+    public func openNotification(changeRequestID: String?, attentionIDs: [String], topics: [String] = []) {
+        screenGuide = nil
+        if let topic = topics.first(where: { $0.hasPrefix("task:") }), let id = TaskID(rawValue: String(topic.dropFirst(5))), task(id) != nil {
+            return showTask(id)
+        }
         if let id = attentionIDs.first(where: { attentionItem($0) != nil }) {
             showAttention(id)
         } else if let snapshot = snapshot(id: changeRequestID) {
-            showChangeRequest(snapshot.key)
+            // A notification without items is about approvals or state: show the approvals when there are new ones.
+            if approvalHighlights.contains(where: { $0.changeRequest == snapshot.key }) {
+                showApprovals(snapshot.key)
+            } else {
+                showChangeRequest(snapshot.key)
+            }
         } else {
-            showScreen(.inbox)
+            showScreen(.inbox, offersGuide: false)
         }
     }
 
@@ -89,20 +121,33 @@ extension AppModel {
         showsOnboarding = true
     }
 
-    /// Closes the setup assistant and remembers that it ran.
-    public func finishOnboarding() {
+    /// Closes the setup assistant and remembers that it ran. `openInbox` (its last step) shows the Inbox with the
+    /// "what next" card when an account is connected (B1).
+    public func finishOnboarding(openInbox: Bool = false) {
         showsOnboarding = false
         onboardingCompletedHandler?()
+        if openInbox {
+            showsFirstRunCoach = !state.accounts.isEmpty
+            showScreen(.inbox)
+        }
+        Task { await askForNotificationsIfNeeded() }
     }
 
     public func showSettings(_ tab: SettingsTab = .accounts) {
-        screen = .settings
+        jump(to: .settings)
         settingsTab = tab
         openMainWindow()
     }
 
+    /// "Fix Registration" (B3): Settings › Agents, starting the agent's fix there (each change still needs consent).
+    public func fixAgentRegistration(_ kind: AgentKind) {
+        pendingRegistrationFix = kind
+        showSettings(.agents)
+    }
+
     /// "View all" of a popover section.
     public func showAll(_ section: PopoverSection) {
+        screenHistory = []
         switch section {
         case .needsYou:
             screen = .inbox
@@ -111,7 +156,13 @@ extension AppModel {
                 if case .attention(let id) = item.source { return id }
                 return nil
             }
-        case .waitingForAgent, .aiWorking, .ready:
+        case .ready where sections.ready.contains(where: { if case .attention = $0.source { true } else { false } }):
+            // Ready to merge (D56): your PRs/MRs, first ready one selected.
+            screen = .changeRequests
+            if let row = sections.ready.first(where: { if case .attention = $0.source { true } else { false } }) {
+                selectedChangeRequestID = row.changeRequest.id
+            }
+        case .inProgress, .ready:
             screen = .tasks
             selectedTaskID = sections.items(section).first.flatMap { item -> TaskID? in
                 if case .task(let id) = item.source { return id }
@@ -121,9 +172,15 @@ extension AppModel {
         openMainWindow()
     }
 
-    public func showScreen(_ screen: MainScreen) {
-        self.screen = screen
+    /// Goes to a screen as such; its guide opens the first time (D132). `offersGuide` is off on the way to something
+    /// specific (a search, a notification).
+    public func showScreen(_ screen: MainScreen, offersGuide: Bool = true) {
+        let target = visibleScreens.contains(screen) ? screen : .inbox
+        // Bringing the window forward on the screen it already shows keeps the way back.
+        if self.screen != target { screenHistory = [] }
+        self.screen = target
         openMainWindow()
+        if offersGuide { offerScreenGuide() }
     }
 
     /// Closes the popover and brings the main window forward.
@@ -157,9 +214,17 @@ extension AppModel {
         state.rules.filter { $0.origin == .agentProposal && !$0.isActive }
     }
 
-    /// Accounts with a sync problem (offline, auth expired, rate limited, …).
+    /// Accounts with a sync problem (offline, auth expired, rate limited, …) or change requests that could not be
+    /// loaded.
     public var accountsWithProblems: [AccountState] {
-        state.accounts.filter { $0.status.state.isProblem }
+        state.accounts.filter { $0.status.state.isProblem || !$0.status.changeRequestErrors.isEmpty }
+    }
+
+    /// The user came back to MergeCue (popover opened, main window became key): the backend refreshes lists
+    /// (debounced per account; manual Refresh stays undebounced).
+    public func userDidReturn() {
+        let backend = backend
+        Task { await backend.userDidReturn() }
     }
 
     /// Short, user-facing account name: "GitHub · mona-dev".

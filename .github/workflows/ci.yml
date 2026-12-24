@@ -8,21 +8,35 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Pushes to main queue (the newest pending run replaces older pending ones) so a run always finishes;
+  # superseded pull request runs are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  large-files:
+    name: No builds or large files
+    if: github.event_name != 'pull_request' || github.head_ref != 'main' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/check-large-files.sh
+
   build-and-test:
     name: SwiftPM tests + app build (Xcode 26)
+    # A pull request from main (PR #1) has the same commit as the push to main: one run is enough, and macOS runners are
+    # scarce.
+    if: github.event_name != 'pull_request' || github.head_ref != 'main' || github.event.pull_request.head.repo.full_name != github.repository
     # Newest GitHub-hosted macOS image with Xcode 26 (arm64). Its default Xcode is 26.6, pinned explicitly below.
     runs-on: macos-26
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Select Xcode 26
         run: |
@@ -31,7 +45,7 @@ jobs:
           swift --version
 
       - name: Cache SwiftPM dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .build/repositories
@@ -47,7 +61,19 @@ jobs:
         env:
           # Tests must never touch the real ~/Library/Application Support/MergeCue (CLAUDE.md).
           MERGECUE_HOME: ${{ runner.temp }}/mergecue-home
-        run: swift test --skip-build
+        # Timing tests (agent detection, process runner, MCP verifier, git command timeouts, board speed) measure
+        # wall-clock bounds; on a 3-core runner they starve while ~1,500 tests start at once, so they run in
+        # their own pass after the rest.
+        # So do the suites that ran out of time there while waiting for background work (run 51063713010), and the
+        # guide videos, which play in real time. And the suites that drive a real window, scroll or wait for an
+        # animation (run 51434393770).
+        run: |
+          failed=0  # every part runs, so one failure never hides another
+          swift test --skip-build --skip '^(AgentHandoffTests|WorkspaceInspectorTests)\.|\.(BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests|ScrollSmoothnessTests|DetailFocusScrollTests|BoardSidewaysScrollTests|SplitWindowTests|AvatarImageStoreTests)/' || failed=1
+          swift test --skip-build --filter '^(AgentHandoffTests|WorkspaceInspectorTests)\.' --skip '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests)/' || failed=1
+          # The wall-clock timeout tests themselves, one at a time.
+          swift test --skip-build --no-parallel --filter '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests|BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests|ScrollSmoothnessTests|DetailFocusScrollTests|BoardSidewaysScrollTests|SplitWindowTests|AvatarImageStoreTests)/' || failed=1
+          exit $failed
 
       - name: Install XcodeGen
         run: brew install xcodegen
