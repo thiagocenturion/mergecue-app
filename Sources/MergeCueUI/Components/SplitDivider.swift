@@ -18,6 +18,8 @@ struct SplitDivider: View {
 
     @State private var isHovering = false
     @State private var dragStart: CGFloat?
+    /// Goes back to false when macOS takes the drag away without an end (a sheet opening, the app losing the mouse).
+    @GestureState private var isDragging = false
     @State private var showsCursor = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -34,6 +36,7 @@ struct SplitDivider: View {
                 .animation(reduceMotion ? nil : Motion.hover, value: active)
         }
         .frame(width: Self.thickness)
+        .contentShape(Rectangle())
         .onHover { hovering in
             // A drag passing over the line (a card or a group being moved, D74) is not the owner aiming at it, and
             // macOS reports no exit until the drag ends: the line would stay lit. Hovers with a button down are
@@ -52,17 +55,19 @@ struct SplitDivider: View {
             // The panel closed (Esc, ⌘W) or folded away in the middle of a drag: keep what was on screen.
             endDrag()
         }
-        .overlay {
-            SplitLineMouse(
-                onDrag: { moved in
+        .gesture(
+            DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .updating($isDragging) { _, state, _ in state = true }
+                .onChanged { value in
                     let start = dragStart ?? width
                     if dragStart == nil { dragStart = start }
-                    onDrag(start + (controlsLeadingPane ? moved : -moved))
-                },
-                onEnd: endDrag,
-                onDoubleClick: { withAnimation(Motion.smooth) { onReset() } }
-            )
-        }
+                    onDrag(start + (controlsLeadingPane ? value.translation.width : -value.translation.width))
+                }
+                .onEnded { _ in endDrag() }
+        )
+        .onChange(of: isDragging) { _, dragging in if !dragging { endDrag() } }
+        .onTapGesture(count: 2) { withAnimation(Motion.smooth) { onReset() } }
+        .help("Drag to resize. Double-click to restore.")
         .accessibilityElement()
         .accessibilityLabel("Column divider")
         .accessibilityValue("\(Int(width)) points")
@@ -87,78 +92,6 @@ struct SplitDivider: View {
         guard shows != showsCursor else { return }
         showsCursor = shows
         if shows { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
-    }
-}
-
-/// The mouse on a split line, handled by AppKit: on macOS 26 a SwiftUI `DragGesture` gets no events while anything in the
-/// window is `.focusable()`, and every list here is (`keyboardList`), so the lines did not move (D154).
-private struct SplitLineMouse: NSViewRepresentable {
-    /// How far the pointer is from where it was pressed, to the right.
-    var onDrag: (CGFloat) -> Void
-    /// The button was let go, or macOS took the drag away.
-    var onEnd: () -> Void
-    var onDoubleClick: () -> Void
-
-    func makeNSView(context: Context) -> MouseView {
-        let view = MouseView()
-        view.toolTip = "Drag to resize. Double-click to restore."
-        return view
-    }
-
-    func updateNSView(_ view: MouseView, context: Context) {
-        view.onDrag = onDrag
-        view.onEnd = onEnd
-        view.onDoubleClick = onDoubleClick
-    }
-
-    final class MouseView: NSView {
-        var onDrag: (CGFloat) -> Void = { _ in }
-        var onEnd: () -> Void = {}
-        var onDoubleClick: () -> Void = {}
-        /// Where the button went down, while it is held.
-        private var pressedAt: CGFloat?
-        private var isDragging = false
-
-        /// The line can be dragged in a window behind another one, like the columns of a Finder window.
-        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-        override var mouseDownCanMoveWindow: Bool { false }
-
-        override func mouseDown(with event: NSEvent) {
-            finish()
-            pressedAt = event.locationInWindow.x
-        }
-
-        override func mouseDragged(with event: NSEvent) {
-            guard let pressedAt else { return }
-            let moved = event.locationInWindow.x - pressedAt
-            guard isDragging || abs(moved) >= 1 else { return }
-            isDragging = true
-            onDrag(moved)
-        }
-
-        override func mouseUp(with event: NSEvent) {
-            let isClick = pressedAt != nil && !isDragging
-            finish()
-            if isClick, event.clickCount == 2 { onDoubleClick() }
-        }
-
-        /// A sheet opening or the app losing the mouse takes the drag away without a mouse up: the window stops being key.
-        override func viewWillMove(toWindow newWindow: NSWindow?) {
-            super.viewWillMove(toWindow: newWindow)
-            NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
-            guard let newWindow else { return }
-            NotificationCenter.default.addObserver(self, selector: #selector(windowResignedKey),
-                                                   name: NSWindow.didResignKeyNotification, object: newWindow)
-        }
-
-        @objc private func windowResignedKey(_ notification: Notification) { finish() }
-
-        private func finish() {
-            pressedAt = nil
-            guard isDragging else { return }
-            isDragging = false
-            onEnd()
-        }
     }
 }
 

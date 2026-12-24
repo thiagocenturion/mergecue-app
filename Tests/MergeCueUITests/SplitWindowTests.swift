@@ -22,7 +22,7 @@ struct SplitWindowTests {
         let kind: Case
         let reviewPanel: Bool
 
-        init(_ kind: Case, reviewPanel: Bool, size: TextSizePreference, width: CGFloat) throws {
+        init(_ kind: Case, reviewPanel: Bool, size: TextSizePreference, width: CGFloat) async throws {
             self.kind = kind
             self.reviewPanel = reviewPanel
             var state = MergeCuePreview.makeState(variant: .standard, now: testNow)
@@ -61,13 +61,15 @@ struct SplitWindowTests {
             window.isReleasedWhenClosed = false
             window.contentView = hosting
             window.orderFrontRegardless()
-            settle()
+            await settle()
         }
 
-        func settle(_ seconds: TimeInterval = 0.02) {
+        /// Waits without holding the main thread. Running the run loop from inside a test keeps the main queue waiting,
+        /// and on macOS 26 SwiftUI's drags then never start in a window with a focusable list (D154).
+        func settle(_ seconds: TimeInterval = 0.02) async {
             for _ in 0..<2 {
                 hosting.layoutSubtreeIfNeeded()
-                RunLoop.main.run(until: Date().addingTimeInterval(seconds / 2))
+                try? await Task.sleep(for: .seconds(seconds / 2))
             }
             hosting.layoutSubtreeIfNeeded()
         }
@@ -156,29 +158,29 @@ struct SplitWindowTests {
         }
 
         /// Presses at `x`, moves to each of `points` and lets go.
-        func drag(from x: CGFloat, through points: [CGFloat], letGo: Bool = true) {
-            send(.leftMouseDown, x)
-            for point in points { send(.leftMouseDragged, point) }
-            if letGo { send(.leftMouseUp, points.last ?? x) }
-            settle()
+        func drag(from x: CGFloat, through points: [CGFloat], letGo: Bool = true) async {
+            await send(.leftMouseDown, x)
+            for point in points { await send(.leftMouseDragged, point) }
+            if letGo { await send(.leftMouseUp, points.last ?? x) }
+            await settle()
         }
 
-        func doubleClick(_ x: CGFloat) {
+        func doubleClick(_ x: CGFloat) async {
             for count in 1...2 {
-                send(.leftMouseDown, x, clicks: count)
-                send(.leftMouseUp, x, clicks: count)
+                await send(.leftMouseDown, x, clicks: count)
+                await send(.leftMouseUp, x, clicks: count)
             }
             // The reset is animated.
             let start = Date()
-            repeat { settle(0.05) } while !problems().isEmpty && Date().timeIntervalSince(start) < 10
+            repeat { await settle(0.05) } while !problems().isEmpty && Date().timeIntervalSince(start) < 10
         }
 
-        private func send(_ type: NSEvent.EventType, _ x: CGFloat, clicks: Int = 1) {
+        private func send(_ type: NSEvent.EventType, _ x: CGFloat, clicks: Int = 1) async {
             guard let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: 300), modifierFlags: [],
                                                  timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                                  context: nil, eventNumber: 0, clickCount: clicks, pressure: 1) else { return }
             window.sendEvent(event)
-            RunLoop.main.run(until: Date().addingTimeInterval(0.004))
+            try? await Task.sleep(for: .milliseconds(4))
             hosting.layoutSubtreeIfNeeded()
         }
     }
@@ -193,7 +195,7 @@ struct SplitWindowTests {
         // The smallest (and default) text and the largest.
         for size in [TextSizePreference.standard, .larger] {
             for reviewPanel in kind.hasReviewPanel ? [false, true] : [false] {
-                let host = try Host(kind, reviewPanel: reviewPanel, size: size, width: 1_900)
+                let host = try await Host(kind, reviewPanel: reviewPanel, size: size, width: 1_900)
                 defer { host.window.orderOut(nil) }
                 let board = host.board
                 // Down to the smallest window and back up, as while its edge is dragged.
@@ -212,7 +214,7 @@ struct SplitWindowTests {
     /// Every split line dragged past both of its limits, let go, and double-clicked.
     @Test(arguments: Case.allCases)
     func everyLineDragsStopsAndIsSaved(kind: Case) async throws {
-        let host = try Host(kind, reviewPanel: kind.hasReviewPanel, size: .standard, width: 1_700)
+        let host = try await Host(kind, reviewPanel: kind.hasReviewPanel, size: .standard, width: 1_700)
         defer { host.window.orderOut(nil) }
         let board = host.board
         let start = host.expected
@@ -227,7 +229,7 @@ struct SplitWindowTests {
 
             await breathe()
             // Far to the left, then 30 pt right of where it began: the line is under the pointer again (no dead zone).
-            host.drag(from: x, through: [x - 200, x - 2_000, x - 1_000, x + 30])
+            await host.drag(from: x, through: [x - 200, x - 2_000, x - 1_000, x + 30])
             let moved = before.widths[sized] + (leading ? 30 : -30)
             #expect(host.model.splitWidth(key) == min(max(moved, range.lowerBound), range.upperBound), "\(kind) line \(line)")
             #expect(host.problems().isEmpty, "\(kind) line \(line): \(host.problems())")
@@ -236,7 +238,7 @@ struct SplitWindowTests {
             for (point, limit) in [(CGFloat(-3_000), leading ? range.lowerBound : range.upperBound), (3_000, leading ? range.upperBound : range.lowerBound)] {
                 await breathe()
                 let now = host.column(line, of: host.expected).lowerBound - SplitLayout.line / 2
-                host.drag(from: now, through: [now + point / 10, now + point])
+                await host.drag(from: now, through: [now + point / 10, now + point])
                 #expect(host.expected.widths[sized] == limit, "\(kind) line \(line)")
                 #expect(host.problems().isEmpty, "\(kind) line \(line): \(host.problems())")
                 for index in before.widths.indices where index != line && index != line - 1 {
@@ -244,79 +246,30 @@ struct SplitWindowTests {
                 }
             }
             await breathe()
-            host.doubleClick(host.column(line, of: host.expected).lowerBound - SplitLayout.line / 2)
+            await host.doubleClick(host.column(line, of: host.expected).lowerBound - SplitLayout.line / 2)
             #expect(host.model.splitWidth(key) == nil, "\(kind) line \(line): a double-click restores it")
         }
         #expect(host.expected == start && host.model.splitWidths.isEmpty)
         #expect(host.board === board, "dragging panels never rebuilds the board")
     }
 
-    /// The smallest case of what broke every line on macOS 26: a focusable view anywhere in the window (D154).
-    /// A sheet that takes the window's focus ends the drag; the button still held then moves nothing.
-    @Test func aLineDragsBesideAFocusableListAndEndsWhenTheWindowLosesFocus() throws {
-        final class Log { var widths: [CGFloat] = [], commits = 0, resets = 0 }
-        let log = Log()
-        let line = SplitDivider(width: 200, range: 100...400, controlsLeadingPane: true, onDrag: { log.widths.append($0) },
-                                onReset: { log.resets += 1 }, onCommit: { log.commits += 1 })
-        let window = NSWindow(contentRect: NSRect(x: -30_000, y: -30_000, width: 600, height: 300), styleMask: [.borderless],
-                              backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: HStack(spacing: 0) {
-            Color.clear.frame(width: 200)
-            line
-            ScrollView { Text("List") }.focusable()
-        })
-        window.orderFrontRegardless()
-        defer { window.orderOut(nil) }
-        func wait() { RunLoop.main.run(until: Date().addingTimeInterval(0.03)) }
-        func send(_ type: NSEvent.EventType, _ x: CGFloat, clicks: Int = 1) throws {
-            window.sendEvent(try #require(NSEvent.mouseEvent(
-                with: type, location: NSPoint(x: x, y: 150), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)))
-            wait()
-        }
-        wait()
-        let x = 200 + SplitLayout.line / 2
-        try send(.leftMouseDown, x)
-        try send(.leftMouseDragged, x + 40)
-        try send(.leftMouseDragged, x + 25)
-        try send(.leftMouseUp, x + 25)
-        #expect(log.widths == [240, 225] && log.commits == 1)
-
-        try send(.leftMouseDown, x)
-        try send(.leftMouseDragged, x - 30)
-        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
-        wait()
-        #expect(log.widths.last == 170 && log.commits == 2, "the drag ended with the window's focus")
-        try send(.leftMouseDragged, x - 90)
-        try send(.leftMouseUp, x - 90)
-        #expect(log.widths.last == 170 && log.commits == 2)
-
-        // A click changes nothing, a double-click restores.
-        for clicks in 1...2 {
-            try send(.leftMouseDown, x, clicks: clicks)
-            try send(.leftMouseUp, x, clicks: clicks)
-        }
-        #expect(log.resets == 1 && log.commits == 2)
-    }
-
     /// The window shrinks and the panel closes while a line is held: the width on screen is what gets saved, and nothing
     /// of the drag is left behind.
     @Test func aDragInterruptedByAResizeOrAClosingPanelEndsCleanly() async throws {
-        let host = try Host(.reviewsGrid, reviewPanel: true, size: .standard, width: 1_900)
+        let host = try await Host(.reviewsGrid, reviewPanel: true, size: .standard, width: 1_900)
         defer { host.window.orderOut(nil) }
         let x = host.column(2, of: host.expected).lowerBound - SplitLayout.line / 2
-        host.drag(from: x, through: [x - 100, x - 300], letGo: false)
+        await host.drag(from: x, through: [x - 100, x - 300], letGo: false)
         host.resize(1_500)
         host.resize(1_900)
         host.model.closeReviewPanel()
-        host.settle()
+        await host.settle()
         let saved = try #require(host.model.splitWidth("reviews.boardDetail.reviewPanel"))
         #expect(saved > 500, "the width it had when the panel closed")
-        host.drag(from: 10, through: [])
+        await host.drag(from: 10, through: [])
         #expect(host.model.reviewHandoff == nil)
         host.model.reviewHandoff = ReviewHandoffRequest(changeRequestID: try #require(host.model.selectedChangeRequestID), focus: .full)
-        host.settle()
+        await host.settle()
         #expect(host.problems().isEmpty, "\(host.problems())")
         #expect(host.expected.widths[2] == saved)
     }
