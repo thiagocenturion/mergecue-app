@@ -68,10 +68,12 @@ jobs:
         # guide videos, which play in real time. And the suites that drive a real window, scroll or wait for an
         # animation (run 51434393770).
         run: |
-          swift test --skip-build --skip '^(AgentHandoffTests|WorkspaceInspectorTests)\.|\.(BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests|ScrollSmoothnessTests|DetailFocusScrollTests|BoardSidewaysScrollTests|SplitWindowTests)/'
-          swift test --skip-build --filter '^(AgentHandoffTests|WorkspaceInspectorTests)\.' --skip '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests)/'
+          failed=0  # every part runs, so one failure never hides another
+          swift test --skip-build --skip '^(AgentHandoffTests|WorkspaceInspectorTests)\.|\.(BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests|ScrollSmoothnessTests|DetailFocusScrollTests|BoardSidewaysScrollTests|SplitWindowTests|AvatarImageStoreTests)/' || failed=1
+          swift test --skip-build --filter '^(AgentHandoffTests|WorkspaceInspectorTests)\.' --skip '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests)/' || failed=1
           # The wall-clock timeout tests themselves, one at a time.
-          swift test --skip-build --no-parallel --filter '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests|BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests|ScrollSmoothnessTests|DetailFocusScrollTests|BoardSidewaysScrollTests|SplitWindowTests)/'
+          swift test --skip-build --no-parallel --filter '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests|BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests|ScrollSmoothnessTests|DetailFocusScrollTests|BoardSidewaysScrollTests|SplitWindowTests|AvatarImageStoreTests)/' || failed=1
+          exit $failed
 
       - name: Install XcodeGen
         run: brew install xcodegen
