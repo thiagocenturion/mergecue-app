@@ -148,9 +148,8 @@ Rules for whoever picks an item:
   D153 read again, nothing to fix — 839715d
 - [x] App: with scroll bars that always show (macOS does this with a mouse connected), a grid could be pushed 17 pt sideways
   with no panel open (D147). Found by GitHub's Macs, which show them; tested with both settings here
-- [ ] Tests, IN PROGRESS (lead, 2026-12-24): `SplitWindowTests` can't drag the split lines on GitHub's macOS 26, so CI is
-  red there. Not an app bug: macOS 26 starts such a drag only in the active window, and the tests use a hidden one (D154).
-  Open: a test window that counts as active
+- [x] Tests: `SplitWindowTests` could not drag the split lines on GitHub's macOS 26. Not an app bug: macOS 26 starts such a
+  drag only in the active window, and the tests used a hidden one. It counts as active now (D154); CI is green (run 51526731106)
 
 ## In progress
 
