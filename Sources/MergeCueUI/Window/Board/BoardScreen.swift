@@ -121,6 +121,8 @@ extension EnvironmentValues {
     @Entry var boardPanelInset: CGFloat = 0
     /// The board's own width, panels or not.
     @Entry var boardWidth: CGFloat = 0
+    /// What an always visible vertical scroll bar takes from it.
+    @Entry var boardScrollBarWidth: CGFloat = 0
 }
 
 /// Trailing room for the panels over the board (D87), for a header whose trailing controls would sit under them.

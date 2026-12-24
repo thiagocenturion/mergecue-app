@@ -70,6 +70,8 @@ struct BoardSidewaysScrollTests {
         let board = await Board(size: CGSize(width: 1_360, height: 860))
         defer { board.window.orderOut(nil) }
         try await board.settle { board.scrollView != nil }
+        // With always visible scroll bars (GitHub's Macs, or a mouse connected) the board makes room after its first layout.
+        try await board.settle { board.reach < 1 }
         #expect(abs(board.reach) < 1, "nothing is covered: \(board.reach)")
         board.model.openChangeRequest(try #require(board.model.board(.reviews).sections.flatMap(\.ids).first))
         try await board.settle { board.reach > 100 }

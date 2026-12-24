@@ -26,13 +26,15 @@ final class KeyWindow: NSWindow { override var canBecomeKey: Bool { true } }
 
 func pump(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
-func check(_ name: String, onScreen: Bool, key: Bool, real: Bool = false, step: Double = 0.004, numbered: Bool = false) {
+func check(_ name: String, onScreen: Bool, key: Bool, real: Bool = false, step: Double = 0.004, numbered: Bool = false, titled: Bool = false) {
     let log = Log()
     let origin = onScreen ? NSPoint(x: 200, y: 200) : NSPoint(x: -30_000, y: -30_000)
-    let window: NSWindow = key ? KeyWindow(contentRect: NSRect(origin: origin, size: NSSize(width: 600, height: 400)), styleMask: [.titled], backing: .buffered, defer: false)
+    let window: NSWindow = key || titled ? KeyWindow(contentRect: NSRect(origin: origin, size: NSSize(width: 600, height: 400)), styleMask: [.titled], backing: .buffered, defer: false)
         : NSWindow(contentRect: NSRect(origin: origin, size: NSSize(width: 600, height: 400)), styleMask: [.borderless], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
-    window.contentView = NSHostingView(rootView: Line(log: log))
+    let hosting = NSHostingView(rootView: Line(log: log))
+    hosting.sizingOptions = []  // a titled window would shrink to the content's smallest height, away from the mouse
+    window.contentView = hosting
     if key { NSApp.activate(); window.makeKeyAndOrderFront(nil) } else { window.orderFrontRegardless() }
     pump(0.5)
     let down = 200.0, points = [down - 20, down - 100, down - 60]
@@ -66,6 +68,7 @@ print(ProcessInfo.processInfo.operatingSystemVersionString)
 check("as the tests do it", onScreen: false, key: false)
 check("same, 50 ms between events", onScreen: false, key: false, step: 0.05)
 check("same, on screen", onScreen: true, key: false)
+check("a titled window", onScreen: false, key: false, titled: true)
 if CommandLine.arguments.contains("--real") {
     check("key window, made-up events", onScreen: true, key: true)
     check("key window, numbered events, 50 ms", onScreen: true, key: true, step: 0.05, numbered: true)

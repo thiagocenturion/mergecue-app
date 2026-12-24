@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 // The panels slide over the board's trailing side (D87). Cards in a grid keep their columns, so the board scrolls
@@ -66,13 +67,14 @@ struct BoardSidewaysRoom: ViewModifier {
     var width: CGFloat
     @Environment(\.boardPanelInset) private var covered
     @Environment(\.boardWidth) private var boardWidth
+    @Environment(\.boardScrollBarWidth) private var scrollBar
 
     func body(content view: Content) -> some View {
         if isActive {
             view
                 // A given width, not `containerRelativeFrame`: that lays the whole board out twice when it appears.
-                .frame(width: boardWidth, alignment: .topLeading)
-                .padding(.trailing, covered > 0 ? BoardReach.scrollRoom(rows: rows, width: width, covered: covered) : 0)
+                .frame(width: max(0, boardWidth - scrollBar), alignment: .topLeading)
+                .padding(.trailing, covered > 0 ? BoardReach.scrollRoom(rows: rows, width: width, covered: covered - scrollBar) : 0)
         } else {
             view
         }
@@ -94,6 +96,15 @@ struct BoardSidewaysRoom: ViewModifier {
 struct BoardSidewaysScroll: ViewModifier {
     var isActive: Bool
     @Environment(\.boardPanelInset) private var covered
+    @State private var overflows = false
+    @State private var barsStayVisible = NSScroller.preferredScrollerStyle == .legacy
+
+    /// What an always visible scroll bar takes from the board's width (macOS shows them with a mouse connected); 0 when
+    /// they float over the content. SwiftUI's own measurements leave it out for a view that scrolls both ways, and the
+    /// board could be pushed sideways by just that much.
+    private var scrollBar: CGFloat {
+        overflows && barsStayVisible ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+    }
 
     func body(content: Content) -> some View {
         if isActive {
@@ -101,6 +112,11 @@ struct BoardSidewaysScroll: ViewModifier {
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 .defaultScrollAnchor(.topLeading, for: .alignment)
                 .contentMargins(.trailing, covered, for: .scrollIndicators)
+                .environment(\.boardScrollBarWidth, scrollBar)
+                .onScrollGeometryChange(for: Bool.self) { $0.contentSize.height > $0.containerSize.height } action: { overflows = $1 }
+                .onReceive(NotificationCenter.default.publisher(for: NSScroller.preferredScrollerStyleDidChangeNotification)) { _ in
+                    barsStayVisible = NSScroller.preferredScrollerStyle == .legacy
+                }
         } else {
             content
         }

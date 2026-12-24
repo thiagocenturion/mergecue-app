@@ -146,6 +146,8 @@ Rules for whoever picks an item:
   with green CI, two lists claimed to be empty under a filter, and the site promised conflict alerts the app doesn't have. 2,005 tests passed — 2a474ec (site: 5dac708)
 - [x] QA: Prompts only and No AI checked on clean macOS 15 and 26 (docs/launch/qa/fresh-install.md, run 51474698352);
   D153 read again, nothing to fix — 839715d
+- [x] App: with scroll bars that always show (macOS does this with a mouse connected), a grid could be pushed 17 pt sideways
+  with no panel open (D147). Found by GitHub's Macs, which show them; tested with both settings here
 
 ## In progress
 

@@ -34,15 +34,16 @@ struct DetailFocusScrollTests {
         let conversationOffset = try await Self.scrolledOffset(model, snapshot: snapshot, request: DetailFocusRequest(
             changeRequestID: snapshot.key.id, target: .thread(thread.key)))
         let commentOffset = try await Self.scrolledOffset(model, snapshot: snapshot, request: DetailFocusRequest(
-            changeRequestID: snapshot.key.id, target: .thread(thread.key), commentID: newest.id))
+            changeRequestID: snapshot.key.id, target: .thread(thread.key), commentID: newest.id), past: conversationOffset)
         #expect(commentOffset > 0, "the comment's anchor was found")
         #expect(commentOffset > conversationOffset, "the newest comment sits below the start of its conversation")
         #expect(model.detailFocusRequest == nil, "the request is consumed")
     }
 
-    /// Renders the panel with `request` pending and returns how far it scrolled.
+    /// Renders the panel with `request` pending and returns how far it scrolled, waiting for it to get `past` an offset
+    /// (at most 10 seconds more: a busy Mac runs the second scroll late).
     private static func scrolledOffset(_ model: AppModel, snapshot: ChangeRequestSnapshot,
-                                       request: DetailFocusRequest) async throws -> CGFloat {
+                                       request: DetailFocusRequest, past: CGFloat = 0) async throws -> CGFloat {
         model.detailFocusRequest = request
         let hosting = NSHostingView(rootView: ChangeRequestPanel(model: model, changeRequest: snapshot.key, focus: nil)
             .environment(\.isLiveRendering, false)
@@ -62,6 +63,9 @@ struct DetailFocusScrollTests {
         }
         // The second scroll, once layout settles, runs 350 ms after the first.
         try await Task.sleep(for: .milliseconds(500))
+        for _ in 0..<100 where (Self.mainScrollView(in: hosting)?.contentView.bounds.origin.y ?? 0) <= past {
+            try await Task.sleep(for: .milliseconds(100))
+        }
         return mainScrollView(in: hosting)?.contentView.bounds.origin.y ?? offset
     }
 

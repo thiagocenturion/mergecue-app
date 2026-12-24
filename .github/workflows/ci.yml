@@ -65,12 +65,13 @@ jobs:
         # wall-clock bounds; on a 3-core runner they starve while ~1,500 tests start at once, so they run in
         # their own pass after the rest.
         # So do the suites that ran out of time there while waiting for background work (run 51063713010), and the
-        # guide videos, which play in real time.
+        # guide videos, which play in real time. And the suites that drive a real window, scroll or wait for an
+        # animation (run 51434393770).
         run: |
-          swift test --skip-build --skip '^(AgentHandoffTests|WorkspaceInspectorTests)\.|\.(BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests)/'
+          swift test --skip-build --skip '^(AgentHandoffTests|WorkspaceInspectorTests)\.|\.(BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests|ScrollSmoothnessTests|DetailFocusScrollTests|BoardSidewaysScrollTests|SplitWindowTests)/'
           swift test --skip-build --filter '^(AgentHandoffTests|WorkspaceInspectorTests)\.' --skip '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests)/'
           # The wall-clock timeout tests themselves, one at a time.
-          swift test --skip-build --no-parallel --filter '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests|BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests)/'
+          swift test --skip-build --no-parallel --filter '\.(VerifierTests|DetectionTests|ProcessRunnerTests|CommandTests|BoardPerformanceTests|RunProcessTests|FinishedPullRequestTests|ReviewFindingsUITests|ScreenGuideVideoTests|ScrollSmoothnessTests|DetailFocusScrollTests|BoardSidewaysScrollTests|SplitWindowTests)/'
 
       - name: Install XcodeGen
         run: brew install xcodegen
