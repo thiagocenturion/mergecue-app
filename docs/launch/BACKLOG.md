@@ -148,6 +148,8 @@ Rules for whoever picks an item:
   D153 read again, nothing to fix — 839715d
 - [x] App: with scroll bars that always show (macOS does this with a mouse connected), a grid could be pushed 17 pt sideways
   with no panel open (D147). Found by GitHub's Macs, which show them; tested with both settings here
+- [x] App: on macOS 26 the split lines could not be dragged in Rules, the Inbox, Reviews, Pull requests and Tasks (only in
+  Settings): the scroll area beside a line covered it. The line is on top now (D149). `SplitWindowTests` found it in CI
 
 ## In progress
 

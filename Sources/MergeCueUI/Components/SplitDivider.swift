@@ -123,6 +123,9 @@ struct SplitLine: View {
                 if saved != model.splitWidths { model.splitWidths = saved }
             }
         )
+        // Over its neighbours: their scroll views reach 16 pt past their column (`shadowRoom`), across the whole line, and
+        // macOS 26 gives the click to the scroll view on top.
+        .zIndex(1)
     }
 }
 
