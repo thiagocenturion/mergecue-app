@@ -148,9 +148,9 @@ Rules for whoever picks an item:
   D153 read again, nothing to fix — 839715d
 - [x] App: with scroll bars that always show (macOS does this with a mouse connected), a grid could be pushed 17 pt sideways
   with no panel open (D147). Found by GitHub's Macs, which show them; tested with both settings here
-- [ ] App, IN PROGRESS (lead, 2026-12-24): on GitHub's macOS 26.7.3 `SplitWindowTests` can't drag the split lines in Rules,
-  the Inbox, Reviews, Pull requests and Tasks (Settings works; macOS 27 works everywhere). Cause unknown. Putting the
-  line on top (`zIndex`, c3de4a0) did not help and is taken back
+- [ ] App, IN PROGRESS (lead, 2026-12-24): on macOS 26 the split lines could not be dragged in Rules, the Inbox, Reviews,
+  Pull requests and Tasks. Cause: a SwiftUI drag gesture gets no events there while a list can take the keyboard. The
+  lines use AppKit's mouse events now (D154). Open: CI on macOS 26, and hover with a real pointer
 
 ## In progress
 

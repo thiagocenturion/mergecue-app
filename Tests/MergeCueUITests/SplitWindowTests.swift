@@ -251,6 +251,55 @@ struct SplitWindowTests {
         #expect(host.board === board, "dragging panels never rebuilds the board")
     }
 
+    /// The smallest case of what broke every line on macOS 26: a focusable view anywhere in the window (D154).
+    /// A sheet that takes the window's focus ends the drag; the button still held then moves nothing.
+    @Test func aLineDragsBesideAFocusableListAndEndsWhenTheWindowLosesFocus() throws {
+        final class Log { var widths: [CGFloat] = [], commits = 0, resets = 0 }
+        let log = Log()
+        let line = SplitDivider(width: 200, range: 100...400, controlsLeadingPane: true, onDrag: { log.widths.append($0) },
+                                onReset: { log.resets += 1 }, onCommit: { log.commits += 1 })
+        let window = NSWindow(contentRect: NSRect(x: -30_000, y: -30_000, width: 600, height: 300), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: HStack(spacing: 0) {
+            Color.clear.frame(width: 200)
+            line
+            ScrollView { Text("List") }.focusable()
+        })
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
+        func wait() { RunLoop.main.run(until: Date().addingTimeInterval(0.03)) }
+        func send(_ type: NSEvent.EventType, _ x: CGFloat, clicks: Int = 1) throws {
+            window.sendEvent(try #require(NSEvent.mouseEvent(
+                with: type, location: NSPoint(x: x, y: 150), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)))
+            wait()
+        }
+        wait()
+        let x = 200 + SplitLayout.line / 2
+        try send(.leftMouseDown, x)
+        try send(.leftMouseDragged, x + 40)
+        try send(.leftMouseDragged, x + 25)
+        try send(.leftMouseUp, x + 25)
+        #expect(log.widths == [240, 225] && log.commits == 1)
+
+        try send(.leftMouseDown, x)
+        try send(.leftMouseDragged, x - 30)
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        wait()
+        #expect(log.widths.last == 170 && log.commits == 2, "the drag ended with the window's focus")
+        try send(.leftMouseDragged, x - 90)
+        try send(.leftMouseUp, x - 90)
+        #expect(log.widths.last == 170 && log.commits == 2)
+
+        // A click changes nothing, a double-click restores.
+        for clicks in 1...2 {
+            try send(.leftMouseDown, x, clicks: clicks)
+            try send(.leftMouseUp, x, clicks: clicks)
+        }
+        #expect(log.resets == 1 && log.commits == 2)
+    }
+
     /// The window shrinks and the panel closes while a line is held: the width on screen is what gets saved, and nothing
     /// of the drag is left behind.
     @Test func aDragInterruptedByAResizeOrAClosingPanelEndsCleanly() async throws {
