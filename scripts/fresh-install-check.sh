@@ -125,6 +125,37 @@ ps -o %cpu=,rss= -p "$(pgrep -x MergeCue | head -1)" | awk '{printf "  note: %s%
 running && ok "still running" || bad "stopped by itself"
 quit_app
 
+# The setting is written while the app is closed, as Settings › Agents stores it; the choice itself isn't clicked here.
+demo_db="$data/demo/mergecue.sqlite"
+integration() { sqlite3 "$demo_db" "INSERT INTO settings (key, value) VALUES ('engine.agent_integration', '\"$1\"') ON CONFLICT(key) DO UPDATE SET value = excluded.value"; }
+# One agent call, as soon as the app answers (or after 20 s): prints the answer.
+ask_app() {
+    local answer=""
+    for _ in $(seq 8); do
+        answer="$({ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"fresh-install-check","version":"1"}}}'
+            echo '{"jsonrpc":"2.0","method":"notifications/initialized"}'; sleep 0.5
+            echo '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_attention","arguments":{}}}'; sleep 2; } |
+            "$helper" 2>/dev/null | grep '"id":3')"
+        [[ -n "$answer" && "$answer" != *app_unavailable* ]] && break
+    done
+    echo "$answer"
+}
+for mode in prompts_only off mcp; do
+    say "== Sample data with the agent setting \"$mode\""
+    check "setting saved" integration "$mode"
+    open "$installed" --args --demo --show-window; wait_for 20 running || bad "did not start"
+    ask_app >"$out/mcp-$mode.txt"
+    if [[ "$mode" == mcp ]]; then
+        # Back to the default: agents are served again.
+        grep -q '"isError":false' "$out/mcp-$mode.txt" && ok "serves agents again" || bad "still refuses agents: $(cut -c1-300 "$out/mcp-$mode.txt")"
+    else
+        grep -q "agent_integration_disabled" "$out/mcp-$mode.txt" && ok "refuses agents" || bad "did not refuse an agent: $(cut -c1-300 "$out/mcp-$mode.txt")"
+    fi
+    sleep 4; shot "agents-$mode"
+    running && ok "still running" || bad "stopped by itself"
+    quit_app
+done
+
 say "== Crashes and log"
 sleep 3; found="$(crashes)"
 [[ -z "$found" ]] && ok "no crash reports" || { bad "crash reports: $found"; tr '\n' '\0' <<<"$found" | xargs -0 -I{} cp {} "$out/"; }
