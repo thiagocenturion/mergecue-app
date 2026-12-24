@@ -146,6 +146,7 @@ Rules for whoever picks an item:
   with green CI, two lists claimed to be empty under a filter, and the site promised conflict alerts the app doesn't have. 2,005 tests passed — 2a474ec (site: 5dac708)
 
 ## In progress
+- routine (2026-12-24 00:40): fresh install, Prompts only and No AI on clean Macs, plus a review of D153 — QA (docs/launch/qa/, scripts/fresh-install-check.sh)
 
 ## Next: app (one at a time, in order)
 - [x] One filter button with a panel and removable chips for Reviews, Pull requests and the Inbox (owner's request, D152)
