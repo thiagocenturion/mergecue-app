@@ -9,6 +9,8 @@ hand, runs `scripts/fresh-install-check.sh`. No account is connected and no agen
 | macOS 26, Apple silicon (virtual) | `b3025d9` (18:43): split views, Approve, Apple silicon only, header fix | **All passed** (run 51410081953) |
 | macOS 15.8.3, Apple silicon (virtual) | `aece04c` (20:01): the new filters | **All passed** (run 51410081953, second try: it downloaded the build after the 20:01 upload) |
 | macOS 15.8.3 and 26.7.3 (virtual) | `aece04c`: Prompts only and No AI added to the check | **All passed** (run 51474698352, 2026-12-24) |
+| macOS 15 and 26 (virtual) | `f02fa8a`: merge conflicts show Blocked (D153) | **All passed** (run 51490412029, 2026-12-24) |
+| macOS 15 and 26 (virtual) | `b7f0da1`: a grid no longer slides sideways with visible scroll bars. The current test build | **All passed** (run 51525360582, 2026-12-24) |
 
 ## What passed on macOS 26 and 15
 
@@ -40,6 +42,5 @@ hand, runs `scripts/fresh-install-check.sh`. No account is connected and no agen
 
 ## Not covered
 
-- The conflict fix of `2a474ec` (D153): it is newer than the test build these runs download.
 - A real person dragging the app to Applications, connecting a live account, or registering an agent on a clean Mac.
 - Choosing Prompts only or No AI by hand, the Documents prompt text, and the guide videos on macOS 15.
